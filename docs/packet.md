@@ -15,7 +15,8 @@ code, game files or images. One packet asks one question about one rule.
   the antialiasing name it asked for was not found and its text was unpinned),
   stays unchanged at [`v3/packet.json`](../packets/nif_backface_cull_v1.signs/v3/packet.json).
   Version 2, measured in round 25 (result void: antialiasing was TAA), stays
-  unchanged at [`packets/nif_backface_cull_v1.signs/packet.json`](../packets/nif_backface_cull_v1.signs/packet.json);
+  unchanged at [`v2/packet.json`](../packets/nif_backface_cull_v1.signs/v2/packet.json)
+  (moved there from the packet folder's root, bytes and SHA-256 unchanged);
   its template `photo_v1` is retired, so it can be analysed but not built.
   A measured version is never edited: every change is a new version in its own
   `v<N>/` folder.

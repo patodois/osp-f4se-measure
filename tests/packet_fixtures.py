@@ -15,7 +15,7 @@ import packet_format as pf  # noqa: E402
 # version 3 (photo_v2, round 26) and version 2 (photo_v1, retired, round 25).
 V4_PACKET = ROOT / 'packets' / 'nif_backface_cull_v1.signs' / 'v4' / 'packet.json'
 V3_PACKET = ROOT / 'packets' / 'nif_backface_cull_v1.signs' / 'v3' / 'packet.json'
-V2_PACKET = ROOT / 'packets' / 'nif_backface_cull_v1.signs' / 'packet.json'
+V2_PACKET = ROOT / 'packets' / 'nif_backface_cull_v1.signs' / 'v2' / 'packet.json'
 CANARY_PACKET = V4_PACKET
 
 
