@@ -249,7 +249,8 @@ A mark arriving after the run has ended changes nothing and says so.
 
 ## 5. What the plugin writes
 
-Only `Data\F4SE\Plugins\osp_measure\runs\<packet id>-<session>\run.json`,
+Only `Data\F4SE\Plugins\osp_measure\runs\<packet id>-<session12>\run.json`
+(`<session12>`: the first 12 characters of the session id),
 rewritten (temporary file, flush, replace) after every mark and after every
 F4SE message once the run exists. Folder and file names pass
 `osp::seq::child`, which accepts single components of `[A-Za-z0-9_.-]` only, so

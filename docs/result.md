@@ -21,7 +21,9 @@ crops to equal the packet byte for byte in meaning.
 
 ## run.json (plugin)
 
-Folder: `Data\F4SE\Plugins\osp_measure\runs\<packet id>-<session prefix>-<n>\`.
+Folder: `Data\F4SE\Plugins\osp_measure\runs\<packet id>-<session12>\`, where
+`<session12>` is the first 12 characters of the session id (`run_id`; one run
+per game process, so there is no counter).
 
 | Field | Content |
 | --- | --- |
