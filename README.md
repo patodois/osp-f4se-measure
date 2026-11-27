@@ -1,5 +1,7 @@
 # osp_measure
 
+<!-- images: title, pipeline diagram -->
+
 An F4SE plugin that measures how Fallout 4 behaves, for people who own the
 game and want to help check the rules of a clean-room reader of its data.
 
@@ -11,8 +13,15 @@ measurement: a packet asks one question, fixes its decision rule before anyone
 measures, and turns a short session of typed console commands into a result
 made of numbers and hashes.
 
+What it records from the running game: versions, loaded plugins, settings,
+player values, node transforms and the camera, and, for a packet, each step's
+pose, settle times and screenshot statistics.
+
 It supports exactly **Fallout 4 1.10.163.0** (the Steam build before the 2024
 update) with **F4SE 0.6.23**, on Windows and on a Mac through Wine.
+
+The host tests need neither the SDK nor the game: `make test`, with a C++17
+compiler and Python 3 with `numpy` and `Pillow` ([Build](#build)).
 
 ## What it never does
 
