@@ -38,10 +38,32 @@ mock every native library, subprocess and signal they do not own.
 | `include/osp/nodes.hpp`, `scene.hpp`, `scene3.hpp` | Node and scene dumps (v6 to v8). |
 | `include/osp/sequencer.hpp`, `sequencer_layout.hpp` | Packet plan, closed command list, step checks, `run.json` (v9). |
 | `tools/osp_packet.py`, `packet_format.py`, `result_format.py` | Packet validation, expansion, analysis and `check`. |
+| `packets/nif_backface_cull_v1.signs/v<N>/packet.json` | Measurement packets, one folder per version; a measured version is never edited. |
+| `schemas/` | JSON Schemas of packets and results. |
 | `tools/node_dump.py`, `scene_dump.py`, `scene3_dump.py`, `bone_proofs.py` | Offline readers of the dumps. |
 | `tools/verify_sdk.py`, `sdk-sha256.json` | The SDK pin. |
 | `tools/check_public_tree.py`, `.public-tree.cfg` | The public-tree gate. |
+| `tests/` | Native unit tests (`*.cpp`) and Python tests, all run by `make test`. |
 | `docs/` | Formats ([packet](docs/packet.md), [result](docs/result.md), [snapshot](docs/format.md), dumps), the [sequencer](docs/sequencer.md), [provenance](docs/provenance.md). |
+
+Two version numbers, both from the same DLL: snapshot files write
+`plugin_version: 5`, the snapshot metadata version ([docs/format.md](docs/format.md)),
+and the sequencer's `run.json` writes `plugin_version: 9`
+([docs/sequencer.md](docs/sequencer.md)). Neither names the build; only the
+DLL's SHA-256 does (`environment.plugin_dll` in a result).
+
+## Shortest path to a test (no SDK, no game)
+
+```sh
+make test   # a native C++17 compiler and python3 with numpy and Pillow
+python3 tools/osp_packet.py validate packets/nif_backface_cull_v1.signs/v4/packet.json
+```
+
+`make test` exits 0: each native test prints a `PASS:` line and each Python
+suite ends with `OK`. `validate` prints
+`VALID: nif_backface_cull_v1.signs v4 sha256 ef4c03ea…; 32 parts, 8 screenshots`.
+Version 2 (`v2/`) prints `INVALID` on purpose: its template `photo_v1` is
+retired, so it can be analysed but not built.
 
 ## Rules that hold
 
