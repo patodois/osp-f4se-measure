@@ -57,6 +57,17 @@ class PacketError(ValueError):
     pass
 
 
+# Windows opens these as devices, with or without an extension. The plugin's
+# safe_component (include/osp/sequencer.hpp) does not refuse them, so the
+# validator keeps them out of every name that becomes a file or folder.
+DEVICE_NAMES = frozenset(['con', 'prn', 'aux', 'nul'] + ['com%d' % i for i in range(1, 10)]
+                         + ['lpt%d' % i for i in range(1, 10)])
+
+
+def windows_device_name(name):
+    return isinstance(name, str) and name.split('.')[0].rstrip(' ').lower() in DEVICE_NAMES
+
+
 def validate_command(line, cell=None):
     """Return (verb, args) for one allowed console line or raise PacketError.
 
@@ -311,6 +322,8 @@ def validate_packet(p, retired_ok=False):
         errors.append('packet_schema must be 1')
     if not isinstance(p['id'], str) or not ID_RE.fullmatch(p['id']):
         errors.append('id must match ' + ID_RE.pattern)
+    elif windows_device_name(p['id']):
+        errors.append('id must not be a Windows device name')
     if type(p['version']) is not int or p['version'] < 1:
         errors.append('version must be a positive integer')
     if not isinstance(p['rule'], str) or not RULE_RE.fullmatch(p['rule']):
@@ -354,6 +367,8 @@ def validate_packet(p, retired_ok=False):
                         or m['kind'] not in ('full', 'light')
                         or not str(m['name']).lower().endswith(('.esm', '.esp', '.esl'))):
                     errors.append('active_plugins[%d] must be {name, kind}' % i)
+                elif windows_device_name(m['name']):
+                    errors.append('active_plugins[%d] must not be a Windows device name' % i)
             names = [str(m.get('name', '')).lower() for m in plugins if isinstance(m, dict)]
             if len(set(names)) != len(names):
                 errors.append('active_plugins has duplicates')
@@ -366,6 +381,8 @@ def validate_packet(p, retired_ok=False):
             for f in r['hashed_files']:
                 if not isinstance(f, str) or not FILE_RE.fullmatch(f):
                     errors.append('hashed_files entry is not a plain file name: %r' % (f,))
+                elif windows_device_name(f):
+                    errors.append('hashed_files entry must not be a Windows device name: %r' % (f,))
         if isinstance(r['ini_keys'], list):
             for k in r['ini_keys']:
                 if not isinstance(k, str) or not INI_KEY_RE.fullmatch(k):
@@ -376,6 +393,8 @@ def validate_packet(p, retired_ok=False):
     if not e:
         if not isinstance(b['file'], str) or not FILE_RE.fullmatch(b['file']) or not b['file'].lower().endswith('.esp'):
             errors.append('bench_plugin.file must be a plain .esp name inside Data')
+        elif windows_device_name(b['file']):
+            errors.append('bench_plugin.file must not be a Windows device name')
         if type(b['size']) is not int or not 0 < b['size'] <= 64 * 1024 * 1024:
             errors.append('bench_plugin.size must be a positive integer')
         if not isinstance(b['sha256'], str) or not SHA_RE.fullmatch(b['sha256']):
@@ -406,6 +425,8 @@ def validate_packet(p, retired_ok=False):
             errors.append('image_checks is required from %s on' % TEMPLATE)
     if not isinstance(p['screenshot_base_name'], str) or not re.fullmatch(r'[A-Za-z0-9_]{1,32}', p['screenshot_base_name']):
         errors.append('screenshot_base_name must be a plain name')
+    elif windows_device_name(p['screenshot_base_name']):
+        errors.append('screenshot_base_name must not be a Windows device name')
     tol = p['position_tolerance']
     if not _number(tol) or not 0 < tol <= 1:
         errors.append('position_tolerance must be in (0, 1]')

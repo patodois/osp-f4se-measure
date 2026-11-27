@@ -254,6 +254,12 @@ rewritten (temporary file, flush, replace) after every mark and after every
 F4SE message once the run exists. Folder and file names pass
 `osp::seq::child`, which accepts single components of `[A-Za-z0-9_.-]` only, so
 no write can leave `osp_measure\runs`. The run file holds no absolute path.
+`safe_component` does not refuse Windows device names (`CON`, `PRN`, `AUX`,
+`NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, with or without an extension), which
+Windows would open as devices. The packet validator refuses them in the packet
+id, the screenshot base name, the bench plugin, the active plugins and
+`hashed_files`, so no valid packet reaches the plugin with one; refusing them
+in the plugin itself is left for the next plugin rebuild.
 Screenshots stay where the game writes them; the plugin only reads them to hash
 and bind them, and records at each mark any file it left for later (empty, or
 still open for writing). Format: [result.md](result.md) (run schema 2).

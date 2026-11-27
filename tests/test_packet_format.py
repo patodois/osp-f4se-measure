@@ -288,6 +288,31 @@ class MalformedValues(unittest.TestCase):
             self.assertTrue(all(isinstance(e, str) for e in errors), i)
 
 
+class WindowsDeviceNames(unittest.TestCase):
+    """Names that become files or folders on Windows must not be reserved device names."""
+
+    def test_device_names_are_refused(self):
+        def bench(p, name):
+            p['bench_plugin']['file'] = name
+            p['requirements']['active_plugins'][-1]['name'] = name
+        cases = [
+            (lambda p: p.update(id='nul'), 'id'),
+            (lambda p: p.update(id='com1.signs'), 'id'),
+            (lambda p: p.update(screenshot_base_name='CON'), 'screenshot_base_name'),
+            (lambda p: bench(p, 'Aux.esp'), 'bench_plugin.file'),
+            (lambda p: p['requirements']['hashed_files'].append('LPT9.ba2'), 'hashed_files'),
+            (lambda p: p['requirements']['active_plugins'].insert(0, dict(name='prn.esm', kind='full')),
+             'active_plugins'),
+        ]
+        for change, fragment in cases:
+            p = fx.canary_packet()
+            change(p)
+            errors = pf.validate_packet(p)
+            self.assertTrue(any(fragment in e and 'Windows device name' in e for e in errors), (fragment, errors))
+        for name in ('console', 'nullable', 'com10', 'lpt0', 'auxiliary.esp', 'con_x'):
+            self.assertFalse(pf.windows_device_name(name), name)
+
+
 class PlanLimits(unittest.TestCase):
     """The validator refuses what the plugin would refuse in the game (include/osp/sequencer.hpp)."""
 
