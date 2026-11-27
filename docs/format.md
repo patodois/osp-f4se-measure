@@ -1,5 +1,12 @@
 # JSON schema version 4
 
+Two version numbers, on purpose: snapshot files write `schema_version: 4` and
+`plugin_version: 5`, the version of the snapshot metadata described here. The
+same DLL reports `plugin_version: 9` in the sequencer's `run.json`
+([sequencer.md](sequencer.md)). A snapshot's 5 never names the DLL build; the
+DLL's SHA-256 does. Giving snapshots the DLL's number is left for a plugin
+rebuild.
+
 Files contain one UTF-8 JSON object and a trailing newline. Timestamps use UTC
 RFC3339 with milliseconds. `session_id` is 32 hexadecimal characters generated
 once per Load; `sequence` starts at 1 for each process. Each filename is
