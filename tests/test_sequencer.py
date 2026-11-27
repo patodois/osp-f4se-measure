@@ -93,6 +93,29 @@ class Parity(unittest.TestCase):
                     for x in pf.expand(p)]
             self.assertEqual(got['parts'], want)
 
+    def test_plan_limits_match_the_plugin(self):
+        # The largest packet the validator accepts compiles to a plan the plugin
+        # accepts; one more step, or a plan over the byte limit, is refused on both sides.
+        top = fx.with_steps(fx.canary_packet(), pf.MAX_STEPS)
+        over = fx.with_steps(fx.canary_packet(), pf.MAX_STEPS + 1)
+        big = fx.with_steps(fx.canary_packet(), pf.MAX_STEPS, id_length=48, plugins=246, ini=40)
+        with tempfile.TemporaryDirectory() as t:
+            path = Path(t) / 'plan.txt'
+            path.write_text(pf.compile_plan(top, '0' * 64))
+            got = json.loads(native('plan', path))
+            self.assertTrue(got['ok'], got)
+            self.assertEqual(len(got['parts']), pf.MAX_PARTS)
+            self.assertNotEqual(pf.validate_packet(over), [])
+            path.write_text(pf.plan_text(over, '0' * 64))
+            got = json.loads(native('plan', path))
+            self.assertFalse(got['ok'])
+            self.assertIn('too many parts', got['error'])
+            self.assertNotEqual(pf.validate_packet(big), [])
+            path.write_text(pf.plan_text(big, '0' * 64))
+            got = json.loads(native('plan', path))
+            self.assertFalse(got['ok'])
+            self.assertIn('too large', got['error'])
+
     def test_tampered_plans_are_rejected(self):
         p, digest = pf.load(fx.CANARY_PACKET)
         plan = pf.compile_plan(p, digest)

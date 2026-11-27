@@ -167,6 +167,30 @@ def write_run(folder, packet, shots, settle=(41.0, 41.0), status='complete', pos
     return run
 
 
+def with_steps(packet, n, id_length=None, plugins=0, ini=0):
+    """A copy of a photo_v2 packet grown to n steps with copies of its first measure step.
+
+    id_length pads every added step id to that many characters; plugins adds that
+    many long plugin names before the bench plugin; ini adds that many long setting
+    names. All three only grow the compiled plan.
+    """
+    p = copy.deepcopy(packet)
+    first = next(s for s in p['steps'] if s['kind'] == 'measure')
+    for k in range(n - len(p['steps'])):
+        s = copy.deepcopy(first)
+        s['id'] = ('m%03d' % k).ljust(id_length or 4, 'x')
+        p['steps'].append(s)
+    if plugins:
+        r = p['requirements']
+        extra = [dict(name=('p%03d' % k).ljust(91, 'x') + '.esp', kind='full') for k in range(plugins)]
+        r['active_plugins'] = r['active_plugins'][:-1] + extra + r['active_plugins'][-1:]
+    p['requirements']['ini_keys'] += [('K%03d' % k).ljust(64, 'x') + ':' + 'S' * 32 for k in range(ini)]
+    parts = pf.expand(p) if p['template'] == pf.TEMPLATE else []
+    p['expected_outputs'] = dict(parts=len(parts), marks=len(parts),
+                                 screenshots=sum(x['shots'] for x in parts), steps=len(p['steps']))
+    return p
+
+
 def with_canary(packet):
     """A packet variant with one canary step and canary criterion (for void tests)."""
     p = copy.deepcopy(packet)

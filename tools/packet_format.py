@@ -40,8 +40,14 @@ STATS = ('mean_r', 'mean_g', 'mean_b', 'mean_gray', 'std_gray', 'red_excess')
 AA_MODES = ('FXAA', 'TAA', 'none')
 OPS = ('<', '<=', '>', '>=')
 SHOTS = ('photo', 'repeat')
-MAX_STEPS = 40
+# Limits the plugin applies to plan.txt and part files (include/osp/sequencer.hpp:
+# max_parts, max_plan_bytes, max_bat_lines); a test reads them from the header.
+MAX_PARTS = 256
+MAX_PLAN_BYTES = 65536
 MAX_BAT_LINES = 16
+# photo_v2 expands to start, note, cell and end plus seven parts per step, so
+# 36 steps make exactly MAX_PARTS parts.
+MAX_STEPS = (MAX_PARTS - 4) // 7
 # The closed list. Arguments are checked per verb; anything else is refused.
 CLOSED_LIST = ('player.setpos', 'player.setangle', 'tfc', 'tm', 'tcl',
                'screenshot', 'coc', MARK)
@@ -492,6 +498,13 @@ def validate_packet(p, retired_ok=False):
                 except PacketError as ex:
                     errors.append('part %s: %s' % (x['name'], ex))
             errors += layout_errors(parts)
+        if len(parts) > MAX_PARTS:
+            errors.append('the expansion makes %d parts; the plugin accepts at most %d' % (len(parts), MAX_PARTS))
+        if not errors and p['template'] == TEMPLATE:
+            # The packet digest is always 64 hex digits, so any stands in for it here.
+            size = len(plan_text(p, '0' * 64))
+            if size > MAX_PLAN_BYTES:
+                errors.append('plan.txt would be %d bytes; the plugin accepts at most %d' % (size, MAX_PLAN_BYTES))
     return errors
 
 
@@ -584,6 +597,11 @@ def compile_plan(p, packet_sha256):
     errors = validate_packet(p)
     if errors:
         raise PacketError('invalid packet: ' + '; '.join(errors))
+    return plan_text(p, packet_sha256)
+
+
+def plan_text(p, packet_sha256):
+    """The plan text of a packet already validated; compile_plan is the checked entry point."""
     tol = float32_word(p['position_tolerance'])
     lines = ['osp-plan %d' % PLAN_FORMAT,
              'packet %s %d %s' % (p['id'], p['version'], packet_sha256),

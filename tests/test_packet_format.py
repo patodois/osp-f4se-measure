@@ -263,6 +263,44 @@ class Packets(unittest.TestCase):
         q['canary_exemption'] = 'x' * 30
         self.assertInvalid(q, 'canary steps not used')
 
+class PlanLimits(unittest.TestCase):
+    """The validator refuses what the plugin would refuse in the game (include/osp/sequencer.hpp)."""
+
+    def test_limits_mirror_the_plugin_header(self):
+        import re
+        header = (fx.ROOT / 'include' / 'osp' / 'sequencer.hpp').read_text()
+        line = re.search(r'constexpr std::size_t (max_parts=.*);', header).group(1)
+        limits = {k.strip(): int(v) for k, v in (x.split('=') for x in line.split(','))}
+        self.assertEqual(limits['max_parts'], pf.MAX_PARTS)
+        self.assertEqual(limits['max_plan_bytes'], pf.MAX_PLAN_BYTES)
+        self.assertEqual(limits['max_bat_lines'], pf.MAX_BAT_LINES)
+        # photo_v2: start, note, cell and end, plus seven parts per step.
+        self.assertEqual(pf.MAX_STEPS, (pf.MAX_PARTS - 4) // 7)
+        schema = __import__('json').loads((fx.ROOT / 'schemas' / 'packet.schema.json').read_text())
+        self.assertEqual(schema['properties']['steps']['maxItems'], pf.MAX_STEPS)
+
+    def test_step_count_at_the_part_limit(self):
+        base = fx.canary_packet()
+        top = fx.with_steps(base, pf.MAX_STEPS)
+        self.assertEqual(pf.validate_packet(top), [])
+        self.assertEqual(len(pf.expand(top)), pf.MAX_PARTS)
+        over = fx.with_steps(base, pf.MAX_STEPS + 1)
+        self.assertGreater(len(pf.expand(over)), pf.MAX_PARTS)
+        errors = pf.validate_packet(over)
+        self.assertTrue(any('steps must hold 1 to %d' % pf.MAX_STEPS in e for e in errors), errors)
+
+    def test_plan_size_limit(self):
+        big = fx.with_steps(fx.canary_packet(), pf.MAX_STEPS, id_length=48, plugins=246, ini=40)
+        self.assertGreater(len(pf.plan_text(big, '0' * 64)), pf.MAX_PLAN_BYTES)
+        errors = pf.validate_packet(big)
+        self.assertTrue(any('plan.txt would be' in e for e in errors), errors)
+        with self.assertRaises(pf.PacketError):
+            pf.compile_plan(big, '0' * 64)
+        fits = fx.with_steps(fx.canary_packet(), pf.MAX_STEPS, id_length=48, plugins=60)
+        self.assertLessEqual(len(pf.plan_text(fits, '0' * 64)), pf.MAX_PLAN_BYTES)
+        self.assertEqual(pf.validate_packet(fits), [])
+
+
 class Schema(unittest.TestCase):
     def test_structural_schema_matches_validator_fields(self):
         import json as _json

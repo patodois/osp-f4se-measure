@@ -35,7 +35,7 @@ code, game files or images. One packet asks one question about one rule.
 | `bat_prefix`, `template` | Prefix of the typed part files (`cull01a`…) and the expansion template: `photo_v2`; `photo_v1` is retired. |
 | `screenshot_base_name` | File name prefix of the game's screenshots in the game folder. |
 | `position_tolerance` | Largest allowed difference, in world units, between the requested and the observed player position. |
-| `steps` | Ordered poses. Each has `id`, `kind` (`measure` or `canary`), `position` (three numbers, typed with nine decimals), integer `angles`, `settle_seconds`, `simulated_time` (`require`: game time must also have advanced by the settle time; `record`: recorded only), `free_camera_seconds`, and up to eight bench-local `roots` whose root transforms are recorded at capture. |
+| `steps` | One to 36 ordered poses (36 steps expand to 256 parts, the most the plugin accepts). Each has `id`, `kind` (`measure` or `canary`), `position` (three numbers, typed with nine decimals), integer `angles`, `settle_seconds`, `simulated_time` (`require`: game time must also have advanced by the settle time; `record`: recorded only), `free_camera_seconds`, and up to eight bench-local `roots` whose root transforms are recorded at capture. |
 | `mask` | `corners32` excludes fixed 32×32 corners (the Round21+ convention); `none` excludes nothing. |
 | `image_checks` | Required from `photo_v2` on. Photograph and repeat must agree inside the listed `crops`: each listed statistic within `max_stat_difference`, and at most `max_pixels_over_threshold` pixels differing by more than `pixel_threshold` in any channel. A crop listed here need not be used by any measure (for example a band where an overlay would appear). |
 | `crops` | Named regions, each the union of one to eight integer `[x0, y0, x1, y1)` rectangles in the required resolution. Fixed in the packet, never chosen after seeing an image. |
@@ -213,7 +213,8 @@ writes, under `<new-folder>/game-root/`:
 
 `plan.txt` is the plugin's compiled view of the packet (plan format 2): ASCII
 lines, every number either exact text or an IEEE binary32 word, a space inside
-a name written as `|`. It names the SHA-256 of `packet.json`, the required
+a name written as `|`, at most 65536 bytes and 256 parts (the plugin's
+limits in `include/osp/sequencer.hpp`, which the validator mirrors). It names the SHA-256 of `packet.json`, the required
 executable's size and SHA-256 (`exe` line) and the SHA-256 of every part file.
 `validate` and the tests check that it is exactly `compile_plan(packet)`.
 The tool never writes into a game folder.
