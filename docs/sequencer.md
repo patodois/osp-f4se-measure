@@ -430,5 +430,11 @@ as a candidate of the name version 3 asked for) and, without `--game-dir`,
   a build older than packet version 4 refuses a plan with a setting name
   without a section ("bad ini line"), and every plan it accepted is still
   accepted; `plugin_version`
-  stays 9 because this document gives no rule for raising it, and `run.json`
-  identifies the exact build by the SHA-256 of `osp_measure.dll`.
+  stays 9 because this document gave no rule for raising it, and `run.json`
+  identifies the exact build by the SHA-256 of `osp_measure.dll`
+  (`environment.plugin_dll`). So `plugin_min_version` cannot tell the two v9
+  builds apart: it cannot keep the older one away from a packet, and only the
+  DLL hash in the result shows which build ran. Version 4's plan is still safe
+  from the older build, which refuses it at start. Rule from now on: the next
+  build that changes which plans or packets it accepts raises `plugin_version`
+  (pending a plugin rebuild; the DLL used for the recorded runs is unchanged).
