@@ -117,6 +117,11 @@ def _rect_ok(r, width, height):
             and 0 <= r[0] < r[2] <= width and 0 <= r[1] < r[3] <= height)
 
 
+def _named(value, names):
+    """Membership for a name read from JSON: a list or object there is no name, not an exception."""
+    return isinstance(value, str) and value in names
+
+
 def _keys(obj, required, optional=(), where='packet'):
     errors = []
     if not isinstance(obj, dict):
@@ -168,12 +173,12 @@ def _criterion_errors(c, steps, crops, where):
         if e:
             errors += e
             continue
-        if m['step'] not in steps:
+        if not _named(m['step'], steps):
             errors.append(w + ' names an unknown step')
         if m['stat'] not in STATS:
             errors.append(w + ' has an unknown statistic')
         for k in ('target', 'control'):
-            if m[k] not in crops:
+            if not _named(m[k], crops):
                 errors.append(w + ' names an unknown crop for ' + k)
         if m['target'] == m['control']:
             errors.append(w + ' compares a crop with itself')
@@ -196,12 +201,12 @@ def _criterion_errors(c, steps, crops, where):
             if e:
                 out += e
                 continue
-            if row['measure'] not in measures:
+            if not _named(row['measure'], measures):
                 out.append(w + ' names an unknown measure')
             if row['op'] not in OPS:
                 out.append(w + ' has an unknown operator')
             if relative:
-                if row['ref'] not in measures or row['ref'] == row['measure']:
+                if not _named(row['ref'], measures) or row['ref'] == row['measure']:
                     out.append(w + ' needs another known measure as ref')
                 if not _number(row['factor']) or not _number(row.get('offset', 0)):
                     out.append(w + ' needs finite factor and offset')
@@ -253,10 +258,12 @@ def image_check_errors(c, crops):
     errors = _keys(c, IMAGE_CHECKS, ('notes',), 'image_checks')
     if errors:
         return errors
-    if (not isinstance(c['crops'], list) or not c['crops'] or len(set(c['crops'])) != len(c['crops'])
+    if (not isinstance(c['crops'], list) or not c['crops'] or not all(isinstance(x, str) for x in c['crops'])
+            or len(set(c['crops'])) != len(c['crops'])
             or any(x not in crops for x in c['crops'])):
         errors.append('image_checks.crops must list known crops without duplicates')
-    if (not isinstance(c['stats'], list) or not c['stats'] or len(set(c['stats'])) != len(c['stats'])
+    if (not isinstance(c['stats'], list) or not c['stats'] or not all(isinstance(x, str) for x in c['stats'])
+            or len(set(c['stats'])) != len(c['stats'])
             or any(x not in STATS for x in c['stats'])):
         errors.append('image_checks.stats must list known statistics without duplicates')
     if not _number(c['max_stat_difference']) or not 0 <= c['max_stat_difference'] <= 255:
@@ -473,7 +480,8 @@ def validate_packet(p, retired_ok=False):
             errors.append(w + '.expected must be supported or refuted')
         errors += _criterion_errors(k['criterion'], canary_steps, crops, w + '.criterion')
         if isinstance(k['criterion'], dict) and isinstance(k['criterion'].get('measures'), dict):
-            used |= {m.get('step') for m in k['criterion']['measures'].values() if isinstance(m, dict)}
+            used |= {m.get('step') for m in k['criterion']['measures'].values()
+                     if isinstance(m, dict) and isinstance(m.get('step'), str)}
     if canary_steps - used:
         errors.append('canary steps not used by any canary: ' + ', '.join(sorted(canary_steps - used)))
     if not canaries:

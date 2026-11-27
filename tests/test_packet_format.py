@@ -263,6 +263,31 @@ class Packets(unittest.TestCase):
         q['canary_exemption'] = 'x' * 30
         self.assertInvalid(q, 'canary steps not used')
 
+class MalformedValues(unittest.TestCase):
+    """JSON of the wrong shape gives validation errors, never an exception."""
+
+    def test_unhashable_values_are_errors(self):
+        cases = [
+            lambda p: p['criterion']['measures']['front_044'].update(step=['x']),
+            lambda p: p['criterion']['measures']['front_044'].update(target={'a': 1}),
+            lambda p: p['criterion']['supported_if_all'][0].update(measure=[1]),
+            lambda p: p['criterion']['controls'].append(dict(measure='front_044', op='>', ref=[1], factor=1)),
+            lambda p: p['image_checks'].update(crops=[[1, 2]]),
+            lambda p: p['canaries'][0]['criterion']['measures']['canary'].update(step={'a': 1}),
+            lambda p: p.update(template=['photo_v2']),
+            lambda p: p.update(mask={'x': 1}),
+            lambda p: p['steps'][0].update(kind=[1]),
+            lambda p: p['requirements'].update(active_plugins=[dict(name=['x'], kind='full')] * 2),
+        ]
+        for i, change in enumerate(cases):
+            p = fx.with_canary(fx.canary_packet())
+            self.assertEqual(pf.validate_packet(p), [])
+            change(p)
+            errors = pf.validate_packet(p)
+            self.assertTrue(errors, i)
+            self.assertTrue(all(isinstance(e, str) for e in errors), i)
+
+
 class PlanLimits(unittest.TestCase):
     """The validator refuses what the plugin would refuse in the game (include/osp/sequencer.hpp)."""
 

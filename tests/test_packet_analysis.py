@@ -141,6 +141,30 @@ class Analysis(unittest.TestCase):
             r = osp_packet.analyze(Path(t) / 'run', game_dir=Path(t) / 'game')
             self.assertIn('requirement violated: data_unmodded', r['decision']['void_reasons'])
 
+    def test_check_reports_malformed_results(self):
+        # `check` is the gate for submitted results: a wrong shape fails, with no traceback.
+        with tempfile.TemporaryDirectory() as t:
+            fx.write_run(t, fx.canary_packet(), ALL_GOOD)
+            osp_packet.analyze(t)
+            good = json.loads((Path(t) / 'result.json').read_text())
+            bad = []
+            for change in (lambda r: r.update(steps=None), lambda r: r.update(steps=[{'shots': 1}]),
+                           lambda r: r['decision'].update(verdict=['x']), lambda r: r.update(criterion=[]),
+                           lambda r: r['run'].update(status={'a': 1}), lambda r: r.update(requirements=None)):
+                r = copy.deepcopy(good)
+                change(r)
+                bad.append(r)
+            for i, r in enumerate(bad):
+                path = Path(t) / ('bad%d.json' % i)
+                path.write_text(json.dumps(r))
+                got = osp_packet.check(path)
+                self.assertFalse(got['ok'], i)
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    code = osp_packet.main(['check', str(path)])
+                self.assertEqual(code, 1, (i, out.getvalue()))
+                self.assertIn('FAIL: ', out.getvalue())
+
     def test_data_unmodded_needs_the_hashes(self):
         # An inventory without the hashes the packet asks for cannot meet the requirement.
         r = self.run_case()

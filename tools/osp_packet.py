@@ -233,11 +233,25 @@ def analyze(folder, packet_path=None, screenshots=None, game_dir=None, system=No
     return result
 
 
+# A field of the wrong shape in a submitted result surfaces as one of these while
+# the decision is recomputed; `check` reports it as a failed check.
+MALFORMED = (TypeError, KeyError, AttributeError, IndexError, ValueError)
+
+
 def check(result_path, packet_path=None):
     result = json.loads(Path(result_path).read_text())
-    problems = rf.validate_result(result)
+    packet = digest = None
     if packet_path:
         packet, digest = pf.load(packet_path)
+    try:
+        return _check(result, packet, digest)
+    except MALFORMED as e:
+        return dict(ok=False, problems=['result is malformed (%s: %s)' % (type(e).__name__, e)])
+
+
+def _check(result, packet, digest):
+    problems = rf.validate_result(result)
+    if packet is not None:
         if digest != result['packet']['sha256']:
             problems.append('result names packet %s, not %s' % (result['packet']['sha256'], digest))
         for key in ('criterion', 'canaries', 'requirements', 'crops', 'mask', 'position_tolerance',
@@ -329,8 +343,14 @@ def main(argv=None):
             print(('OK: verdict %s, admissible %s' % (r['verdict'], r['admissible'])) if r['ok']
                   else '\n'.join('FAIL: ' + p for p in r['problems']))
             return 0 if r['ok'] else 1
-    except (pf.PacketError, rf.ResultError, OSError, ValueError, KeyError) as e:
+    except KeyError as e:
+        print('ERROR: missing field %s' % e)
+        return 2
+    except (pf.PacketError, rf.ResultError, OSError, ValueError) as e:
         print('ERROR: %s' % e)
+        return 2
+    except (TypeError, AttributeError, IndexError) as e:
+        print('ERROR: malformed input (%s: %s)' % (type(e).__name__, e))
         return 2
     return 2
 
