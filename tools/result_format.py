@@ -333,11 +333,18 @@ def requirement_status(result):
         x = req['executable']
         status['executable'] = ('unverified' if exe is None else
                                 'met' if (exe.get('size'), exe.get('sha256')) == (x['size'], x['sha256']) else 'violated')
-    data = value('data_inventory')
-    if data is None:
+    # Data is unmodded when it holds only the allowed directories, no plugin file
+    # outside the required load order, and every master and archive the packet
+    # names (their hashes are recorded for comparison between runs; the packet
+    # carries no reference digests, so a changed file cannot be told here).
+    data, hashed = value('data_inventory'), value('hashed_files')
+    if data is None or hashed is None:
         status['data_unmodded'] = 'unverified'
+    elif (data.get('unexpected_directories') or data.get('inactive_plugin_files')
+          or any(row.get('missing') or not row.get('sha256') for row in hashed)):
+        status['data_unmodded'] = 'violated'
     else:
-        status['data_unmodded'] = 'met' if not data.get('unexpected_directories') else 'violated'
+        status['data_unmodded'] = 'met'
     return status
 
 

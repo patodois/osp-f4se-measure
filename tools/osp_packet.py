@@ -87,7 +87,8 @@ def tool_environment(packet, game_dir):
         unexpected_directories=[d for d in directories if d.lower() not in DATA_DIRECTORIES_ALLOWED],
         inactive_plugin_files=[f for f in plugins if f.lower() not in active],
         archives=len([f for f in files if f.lower().endswith('.ba2')]),
-        rule='Data may hold only the directories ' + ', '.join(DATA_DIRECTORIES_ALLOWED)), 'tool')
+        rule='Data may hold only the directories ' + ', '.join(DATA_DIRECTORIES_ALLOWED)
+             + ', no plugin file outside the active list, and every file in hashed_files'), 'tool')
     return out
 
 

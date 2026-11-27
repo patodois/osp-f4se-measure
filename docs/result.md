@@ -74,6 +74,14 @@ The plugin never writes an absolute path into `run.json`.
 | `data_inventory` | tool | top-level `Data` directories and plugin files, from `--game-dir` | no `--game-dir` |
 | `gpu_driver`, `gpu_vendor` | person | `--system` JSON the person writes | not declared |
 
+`data_unmodded` is met only when both tool rows are filled and `Data` holds no
+directory outside `F4SE`, `Scripts`, `Strings` and `Video`, no plugin file the
+active list does not name, and every file in `hashed_files`. Without
+`--game-dir` it is unverified; a missing listed file, an extra directory or an
+inactive plugin file violates it. The packet carries no reference digests, so a
+listed file with other bytes is not detected here: its SHA-256 is recorded for
+comparison between results. The archive count is recorded only.
+
 ## Qualification of a step
 
 A step's numbers enter the criterion only if all of these hold:

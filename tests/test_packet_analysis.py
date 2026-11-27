@@ -119,15 +119,37 @@ class Analysis(unittest.TestCase):
             fx.write_run(Path(t) / 'run', p, ALL_GOOD)
             data = Path(t) / 'game' / 'Data'
             (data / 'F4SE').mkdir(parents=True)
-            (data / 'Fallout4.esm').write_bytes(b'esm')
+            for name in p['requirements']['hashed_files']:
+                (data / name).write_bytes(b'esm')
             r = osp_packet.analyze(Path(t) / 'run', game_dir=Path(t) / 'game')
             self.assertTrue(r['decision']['admissible'], r['decision']['admissibility_reasons'])
             hashed = r['environment']['hashed_files']['value']
             self.assertEqual(hashed[0]['size'], 3)
-            self.assertTrue(hashed[1]['missing'])
+            # A master or archive the packet names is missing: Data is not the required one.
+            (data / p['requirements']['hashed_files'][1]).unlink()
+            r = osp_packet.analyze(Path(t) / 'run', game_dir=Path(t) / 'game')
+            self.assertTrue(r['environment']['hashed_files']['value'][1]['missing'])
+            self.assertIn('requirement violated: data_unmodded', r['decision']['void_reasons'])
+            self.assertFalse(r['decision']['admissible'])
+            (data / p['requirements']['hashed_files'][1]).write_bytes(b'esm')
+            # A plugin file in Data that the load order does not name.
+            (data / 'Extra.esp').write_bytes(b'esp')
+            r = osp_packet.analyze(Path(t) / 'run', game_dir=Path(t) / 'game')
+            self.assertIn('requirement violated: data_unmodded', r['decision']['void_reasons'])
+            (data / 'Extra.esp').unlink()
             (data / 'textures').mkdir()
             r = osp_packet.analyze(Path(t) / 'run', game_dir=Path(t) / 'game')
             self.assertIn('requirement violated: data_unmodded', r['decision']['void_reasons'])
+
+    def test_data_unmodded_needs_the_hashes(self):
+        # An inventory without the hashes the packet asks for cannot meet the requirement.
+        r = self.run_case()
+        result = copy.deepcopy(r)
+        result['environment']['data_inventory'] = dict(
+            value=dict(directories=['F4SE'], unexpected_directories=[], inactive_plugin_files=[], archives=4,
+                       rule='x'), filled_by='tool', reason=None)
+        result['environment']['hashed_files'] = dict(value=None, filled_by='none', reason='not hashed')
+        self.assertEqual(rf.requirement_status(result)['data_unmodded'], 'unverified')
 
     def test_interface_in_the_repeat_is_rejected(self):
         # Round 25: the repeat showed the console box and the compass while the photo did not.
