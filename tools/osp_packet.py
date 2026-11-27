@@ -152,6 +152,10 @@ def measure_shots(packet, records, screenshot_dir):
         for shot, s in record['shots'].items():
             if s.get('status') != 'bound':
                 continue
+            # The name comes from run.json: only a plain file name inside the folder is opened.
+            if not isinstance(s.get('file'), str) or not pf.FILE_RE.fullmatch(s['file']):
+                s.update(status='bad_file_name')
+                continue
             path = Path(screenshot_dir) / s['file']
             if not path.is_file():
                 s.update(status='file_missing')
@@ -211,8 +215,13 @@ def assemble(packet, packet_sha256, run, run_sha256, kind, screenshot_dir, game_
     return result
 
 
-def analyze(folder, packet_path=None, screenshots=None, game_dir=None, system=None, kind='sequencer_run', out=None):
-    """Write result.json in the run folder, or at `out` (for evidence that must stay untouched)."""
+def analyze(folder, packet_path=None, screenshots=None, game_dir=None, system=None, kind='sequencer_run', out=None,
+            replace=False):
+    """Write result.json in the run folder, or at `out` (for evidence that must stay untouched).
+
+    An existing result.json in the run folder is replaced only with replace=True;
+    an existing `out` file is never replaced.
+    """
     folder = Path(folder)
     run_bytes = (folder / 'run.json').read_bytes()
     run = json.loads(run_bytes)
@@ -227,8 +236,9 @@ def analyze(folder, packet_path=None, screenshots=None, game_dir=None, system=No
     if problems:
         raise rf.ResultError('; '.join(problems))
     target = Path(out) if out else folder / 'result.json'
-    if out and target.exists():
-        raise rf.ResultError('refusing to overwrite ' + target.name)
+    if target.exists() and (out or not replace):
+        raise rf.ResultError('refusing to overwrite ' + target.name +
+                             ('' if out else ' in the run folder (use --replace to recompute it)'))
     target.write_text(json.dumps(result, indent=1, sort_keys=True) + '\n')
     return result
 
@@ -310,7 +320,8 @@ def main(argv=None):
     a.add_argument('--screenshots')
     a.add_argument('--game-dir')
     a.add_argument('--system')
-    a.add_argument('--out', help='write result.json here instead of the run folder')
+    a.add_argument('--out', help='write result.json here instead of the run folder (never replaced)')
+    a.add_argument('--replace', action='store_true', help='replace an existing result.json in the run folder')
     a.add_argument('--retrospective', action='store_true',
                    help='kind retrospective: never admissible, for evidence not made with this packet')
     c = sub.add_parser('check')
@@ -335,7 +346,8 @@ def main(argv=None):
             return 0
         if args.command == 'analyze':
             result = analyze(args.folder, args.packet, args.screenshots, args.game_dir, args.system,
-                             kind='retrospective' if args.retrospective else 'sequencer_run', out=args.out)
+                             kind='retrospective' if args.retrospective else 'sequencer_run', out=args.out,
+                             replace=args.replace)
             print(summary(result))
             return 0
         if args.command == 'check':

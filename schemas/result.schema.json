@@ -108,7 +108,7 @@
     "shot": {
       "type": "object", "required": ["status"],
       "properties": {
-        "status": {"enum": ["bound", "missing", "file_missing", "hash_mismatch"]},
+        "status": {"enum": ["bound", "missing", "file_missing", "hash_mismatch", "bad_file_name"]},
         "file": {"type": "string"}, "size": {"type": "integer"},
         "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "width": {"type": "integer"}, "height": {"type": "integer"},

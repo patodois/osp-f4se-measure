@@ -127,18 +127,18 @@ class Analysis(unittest.TestCase):
             self.assertEqual(hashed[0]['size'], 3)
             # A master or archive the packet names is missing: Data is not the required one.
             (data / p['requirements']['hashed_files'][1]).unlink()
-            r = osp_packet.analyze(Path(t) / 'run', game_dir=Path(t) / 'game')
+            r = osp_packet.analyze(Path(t) / 'run', game_dir=Path(t) / 'game', replace=True)
             self.assertTrue(r['environment']['hashed_files']['value'][1]['missing'])
             self.assertIn('requirement violated: data_unmodded', r['decision']['void_reasons'])
             self.assertFalse(r['decision']['admissible'])
             (data / p['requirements']['hashed_files'][1]).write_bytes(b'esm')
             # A plugin file in Data that the load order does not name.
             (data / 'Extra.esp').write_bytes(b'esp')
-            r = osp_packet.analyze(Path(t) / 'run', game_dir=Path(t) / 'game')
+            r = osp_packet.analyze(Path(t) / 'run', game_dir=Path(t) / 'game', replace=True)
             self.assertIn('requirement violated: data_unmodded', r['decision']['void_reasons'])
             (data / 'Extra.esp').unlink()
             (data / 'textures').mkdir()
-            r = osp_packet.analyze(Path(t) / 'run', game_dir=Path(t) / 'game')
+            r = osp_packet.analyze(Path(t) / 'run', game_dir=Path(t) / 'game', replace=True)
             self.assertIn('requirement violated: data_unmodded', r['decision']['void_reasons'])
 
     def test_check_reports_malformed_results(self):
@@ -164,6 +164,39 @@ class Analysis(unittest.TestCase):
                     code = osp_packet.main(['check', str(path)])
                 self.assertEqual(code, 1, (i, out.getvalue()))
                 self.assertIn('FAIL: ', out.getvalue())
+
+    def test_screenshot_names_are_single_components(self):
+        # run.json is input: a name that leaves the screenshot folder is never opened.
+        with tempfile.TemporaryDirectory() as t:
+            fx.write_run(Path(t) / 'run', fx.canary_packet(), ALL_GOOD)
+            run_path = Path(t) / 'run' / 'run.json'
+            run = json.loads(run_path.read_text())
+            bound = [s for s in run['screenshots'] if s.get('status') == 'bound']
+            outside = Path(t) / 'outside.png'
+            outside.write_bytes((Path(t) / 'run' / 'screenshots' / bound[0]['file']).read_bytes())
+            for name in (str(outside), '../outside.png', 'a/../../outside.png', '..', ''):
+                bound[0]['file'] = name
+                run_path.write_text(json.dumps(run))
+                r = osp_packet.analyze(Path(t) / 'run', replace=True)
+                b = bound[0]['bound_to']
+                shot = next(x for x in r['steps'] if x['id'] == b['step'])['shots'][b['shot']]
+                self.assertEqual(shot['status'], 'bad_file_name', name)
+                self.assertNotIn('crops', shot)
+
+    def test_analyze_keeps_an_existing_result(self):
+        with tempfile.TemporaryDirectory() as t:
+            fx.write_run(t, fx.canary_packet(), ALL_GOOD)
+            osp_packet.analyze(t)
+            path = Path(t) / 'result.json'
+            path.write_text('kept\n')
+            with self.assertRaises(rf.ResultError):
+                osp_packet.analyze(t)
+            self.assertEqual(path.read_text(), 'kept\n')
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(osp_packet.main(['analyze', t]), 2)
+                self.assertEqual(osp_packet.main(['analyze', t, '--replace']), 0)
+            self.assertIn('--replace', out.getvalue())
+            self.assertNotEqual(path.read_text(), 'kept\n')
 
     def test_data_unmodded_needs_the_hashes(self):
         # An inventory without the hashes the packet asks for cannot meet the requirement.
@@ -254,7 +287,7 @@ class Analysis(unittest.TestCase):
             # A found key with a value of the wrong type is not a match either.
             run['environment']['ini'] = [dict(key='sAntiAliasing:Display', found=True, value=1)]
             (Path(t) / 'run.json').write_text(json.dumps(run))
-            self.assertEqual(osp_packet.analyze(t)['decision']['requirements']['antialiasing'], 'unverified')
+            self.assertEqual(osp_packet.analyze(t, replace=True)['decision']['requirements']['antialiasing'], 'unverified')
 
     def test_antialiasing_is_read_from_its_exact_key_only(self):
         # Round 26: the setting existed only as SAntiAliasing:Display. Version 4 is keyed to that
@@ -365,22 +398,22 @@ class Analysis(unittest.TestCase):
             r['decision']['verdict'] = 'refuted'
             path.write_text(json.dumps(r))
             self.assertFalse(osp_packet.check(path)['ok'])
-            osp_packet.analyze(t)
+            osp_packet.analyze(t, replace=True)
             r = json.loads(path.read_text())
             r['steps'][1]['shots']['photo']['crops']['sign_band']['red_excess'] = 40.0
             path.write_text(json.dumps(r))
             self.assertFalse(osp_packet.check(path)['ok'])
-            osp_packet.analyze(t)
+            osp_packet.analyze(t, replace=True)
             r = json.loads(path.read_text())
             r['criterion']['supported_if_all'][0]['factor'] = 5.0
             path.write_text(json.dumps(r))
             self.assertFalse(osp_packet.check(path, Path(t) / 'packet.json')['ok'])
-            osp_packet.analyze(t)
+            osp_packet.analyze(t, replace=True)
             r = json.loads(path.read_text())
             r['image_checks']['max_stat_difference'] = 99.0
             path.write_text(json.dumps(r))
             self.assertFalse(osp_packet.check(path, Path(t) / 'packet.json')['ok'])
-            osp_packet.analyze(t)
+            osp_packet.analyze(t, replace=True)
             r = json.loads(path.read_text())
             r['steps'][0]['image_agreement']['overlay_watch']['pixels_over_threshold'] = 5
             path.write_text(json.dumps(r))

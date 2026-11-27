@@ -48,7 +48,7 @@ The plugin never writes an absolute path into `run.json`.
 | `requirements`, `bench_plugin`, `position_tolerance`, `steps_requested`, `crops`, `mask`, `criterion`, `canaries` | Copies from the packet, so `check` needs nothing else. |
 | `run` | Status, reasons, ids, the packet SHA-256 the plugin saw, SHA-256 of `run.json`, unexpected and pending screenshots. |
 | `environment` | Every fingerprint field as `{value, filled_by, reason}`. A field nobody could fill is `null` with a reason, never a guess. |
-| `steps` | Per step: requested pose and its float32 words; settle outcome, attempts, wall-clock and simulated seconds; observed player position words; seconds the free camera was held; the measured camera at capture and repeat (state, completeness, all words); recorded roots; per shot the file, size, SHA-256, width, height and the statistics of every crop. |
+| `steps` | Per step: requested pose and its float32 words; settle outcome, attempts, wall-clock and simulated seconds; observed player position words; seconds the free camera was held; the measured camera at capture and repeat (state, completeness, all words); recorded roots; per shot the file, size, SHA-256, width, height and the statistics of every crop. A shot's status is `bound`, `missing`, `file_missing`, `hash_mismatch`, or `bad_file_name` when the name in `run.json` is not a plain file name (such a file is never opened). |
 | `decision` | Verdict, criterion verdict, numbers-only verdict (the criterion's conditions applied to the measures while ignoring step qualification; never a decision), void reasons, admissibility and reasons, the status of each requirement, every step's qualification failures, every measure and condition with its numbers, and each canary. |
 | `verdict` | `supported`, `refuted`, `inconclusive` or `void`. |
 | `analysis` | Tool name and version; `images_included: false`. |
@@ -128,7 +128,9 @@ A step's numbers enter the criterion only if all of these hold:
 - `executable` (photo_v2): met when the recorded size and SHA-256 equal the
   packet's; the plugin already refuses the run before any step otherwise.
 
-`analyze --out <file>` writes the result elsewhere than the run folder and
-refuses to overwrite, for stored evidence that must stay untouched. Accepting a rule needs
+`analyze` refuses to replace an existing `result.json` in the run folder
+unless given `--replace`. `analyze --out <file>` writes the result elsewhere
+than the run folder and never overwrites, for stored evidence that must stay
+untouched. Accepting a rule needs
   admissible results; the acceptance rule itself (two independent results, or
   one plus the maintainer's) lives with the engine project, not here.
