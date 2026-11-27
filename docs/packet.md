@@ -216,5 +216,7 @@ lines, every number either exact text or an IEEE binary32 word, a space inside
 a name written as `|`, at most 65536 bytes and 256 parts (the plugin's
 limits in `include/osp/sequencer.hpp`, which the validator mirrors). It names the SHA-256 of `packet.json`, the required
 executable's size and SHA-256 (`exe` line) and the SHA-256 of every part file.
-`validate` and the tests check that it is exactly `compile_plan(packet)`.
+`build` writes exactly `compile_plan(packet)`, which validates the packet
+first; `validate` checks the packet (including the plan limits) but writes no
+plan. `tests/test_sequencer.py` feeds compiled plans to the plugin's own parser.
 The tool never writes into a game folder.
