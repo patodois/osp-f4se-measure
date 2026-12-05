@@ -306,6 +306,26 @@ Function InventoryNear(string asLog, string asTag, string asPlugin, int aiBaseId
 	Put(asLog, asTag + " inventory " + ((a != None) as int) + " " + r.GetInventoryWeight() + " " + r.GetInventoryValue() + " " + InventoryText(r, a))
 EndFunction
 
+; Changes the game: places one actor of the base aiBaseId at the player (enabled), waits one second, writes
+; `found FORMID X Y Z` and the `inventory` line as Inventory writes it, and deletes the actor (`found none` when
+; nothing was placed).
+Function InventoryPlaced(string asLog, string asTag, string asPlugin, int aiBaseId) global
+	Form base = Game.GetFormFromFile(aiBaseId, asPlugin)
+	ObjectReference r = None
+	if base
+		r = Game.GetPlayer().PlaceAtMe(base, 1, false, false, false)
+	endif
+	if !r
+		Put(asLog, asTag + " found none")
+		return
+	endif
+	Utility.Wait(1.0)
+	Put(asLog, asTag + " found " + r.GetFormID() + " " + r.GetPositionX() + " " + r.GetPositionY() + " " + r.GetPositionZ())
+	Actor a = r as Actor
+	Put(asLog, asTag + " inventory " + ((a != None) as int) + " " + r.GetInventoryWeight() + " " + r.GetInventoryValue() + " " + InventoryText(r, a))
+	r.Delete()
+EndFunction
+
 ; Reads one item on a holder: `holds COUNT EQUIPPED`, EQUIPPED -1 when the holder is not an actor.
 Function Holds(string asLog, string asTag, string asRefPlugin, int aiRefId, string asItemPlugin, int aiItemId) global
 	ObjectReference r = RefOf(asRefPlugin, aiRefId)

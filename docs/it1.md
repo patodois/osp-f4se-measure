@@ -67,7 +67,8 @@ FillTo 6 s).
   holders), the runtime value of every global the lists name, the player
   line; then 200 draws of every case (player level 1); then 200 spawns of
   each spawn case.
-- **Part B.** Snapshot `start`; the natives' protocol and the player's
+- **Part B.** Snapshot `start`; (version 3) the start inventories as part A
+  reads them; the natives' protocol and the player's
   inventory after it; then for each offset −1, 0, +1: `FillTo(offset)`, a
   snapshot `enc0..2`, the player's inventory, and 12 movement segments (the
   forward key held 1.5, 2.25 and 3.0 s at headings 180 then 0 and 270 then 90,
@@ -118,6 +119,23 @@ thresholds are version 1's):
 - With LVLM 3 over six use-all entries, the ten pilot draws all gave the first
   three entries' items. A fourth LVLM variant is added: only the first LVLM
   eligible entries, in the record's order, are given.
+
+## Version 3 (after part A, before part B)
+
+Part A's start reads found none of the six holders: the test save's place is
+not the place the private input assumed. Its maker loads a test cell from the
+main menu; that cell holds containers and no actor, and has no encounter
+zone. Draws do not depend on the place, so part A's draws stand; its start
+reads are reported as not read. Version 3:
+
+- part B begins with the start inventories (before anything it changes):
+  three of the test cell's own containers never opened (found by base and
+  record position, as in version 2) and three actors placed by the probe from
+  their bases (`InventoryPlaced`: `PlaceAtMe` enabled, read one second later,
+  deleted); a placed actor's start is the engine's placed-actor start;
+- the level variant "held to the place's zone" is dropped (no zone), so part
+  B's level draws compare the player's level only;
+- nothing else changes.
 
 ## Decision rules (tools/analyze_it1.py; fixed before the run, not tuned)
 

@@ -52,7 +52,7 @@ INPUTS = dict(
                                                    outfit=[dict(item="i07")], template_flags=0, template=None),
                             actor_templated_a=dict(id=0x702, base=0x802, pos=[200, -20, 0], kind="actor", templated=True, cnto=[], outfit=[dict(item="i07")],
                                                    template_flags=129, template=dict(cnto=[], outfit=[dict(item="i09")])),
-                            actor_templated_b=dict(id=0x703, base=0x803, pos=[300, -30, 0], kind="actor", templated=True, cnto=[], outfit=[dict(item="i07")],
+                            actor_templated_b=dict(id=0, base=0x803, pos=None, placed=True, kind="actor", templated=True, cnto=[], outfit=[dict(item="i07")],
                                                    template_flags=129, template=dict(cnto=[], outfit=[dict(item="i10")])),
                             container_fixed_a=dict(id=0x704, base=0x804, pos=[400, -40, 0], kind="container", templated=False,
                                                    cnto=[dict(item="i08", count=5)], outfit=[]),
@@ -112,12 +112,15 @@ class DesignTests(unittest.TestCase):
         self.assertEqual({h["seconds"] for h in holds}, set(it1_design.DURATIONS))
         self.assertEqual([r["offset"] for r in reads if r["question"] == "encumbrance"], [-1, 0, 1])
         calls = [c for s in steps for c in s.get("commands", []) if '"osp_probe.Natives' in c]
-        self.assertEqual(calls, [f'cgf "osp_probe.NativesItems" "{LOG}" "k0" "test.esm" {0x602} {0x300}',
-                                 f'cgf "osp_probe.NativesEquip" "{LOG}" "k1" "test.esm" {0x301} {0x302} {0x303} '
+        first = len([r for r in reads if r["question"] in ("start", "globals")])
+        self.assertEqual(calls, [f'cgf "osp_probe.NativesItems" "{LOG}" "k{first}" "test.esm" {0x602} {0x300}',
+                                 f'cgf "osp_probe.NativesEquip" "{LOG}" "k{first + 1}" "test.esm" {0x301} {0x302} {0x303} '
                                  f'{0x304} {0x305}'])
         steps, reads = it1_design.steps("A", INPUTS, LOG)
         near = [c for s in steps for c in s.get("commands", []) if '"osp_probe.InventoryNear"' in c]
         self.assertEqual(near[0], f'cgf "osp_probe.InventoryNear" "{LOG}" "k1" "test.esm" {0x801} 100 -10 0')
+        placed = [c for s in steps for c in s.get("commands", []) if '"osp_probe.InventoryPlaced"' in c]
+        self.assertEqual(placed, [f'cgf "osp_probe.InventoryPlaced" "{LOG}" "k3" "test.esm" {0x803}'])
         steps, reads = it1_design.steps("B", INPUTS, LOG)
         # Every segment is before-dumped, held, and the state ends with a dump.
         names = [s.get("scene") or s.get("name") for s in steps if "scene" in s or "hold" in s]
@@ -346,6 +349,16 @@ class AnalysisTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             write_run(Path(tmp), "A", lines)
             a = an.analyse(tmp)
+            # The public summary keeps roles and numbers only, and passes the checker.
+            import harness_result
+            plan = json.loads((Path(tmp)/"plan.json").read_text())
+            plan.update(plugin_installed_sha256="1" * 64); plan["experiment"]["inputs_sha256"] = "2" * 64
+            (Path(tmp)/"plan.json").write_text(json.dumps(plan))
+            (Path(tmp)/"ready.json").write_text(json.dumps(dict(game=dict(version="1.10.163.0"), f4se=dict(version="0.6.23"))))
+            summary = harness_result.build_it1([Path(tmp)], "Windows 10", "abc1234", "2026-12-05")
+            self.assertEqual(harness_result.check(summary), [])
+            self.assertEqual(summary["verdicts"]["draws_draws_single_level_1"], "confirmed")
+            self.assertFalse(summary["accepted_measurement"])
         v = {(d["question"], d["case"]): d for d in a["draws"]}
         self.assertEqual(v["draws", "single"]["verdict"], "confirmed")
         self.assertEqual(v["draws", "choice"]["verdict"], "confirmed")

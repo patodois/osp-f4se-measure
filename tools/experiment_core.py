@@ -309,7 +309,7 @@ JUMP_PATTERNS = {
     # spawns, nativesitems, nativesequip and fillto too; docs/it1.md)
     "cgf": r'cgf "osp_probe\.(?:open|mark|stage|stagedone|running|completed|objectivedisplayed|'
            r'objectivecompleted|player|globalvalue|valueof|values|xpforlevel|level|change|rewardxp|placed|'
-           r'inventory|inventorynear|holds|draws|spawns|nativesitems|nativesequip|fillto)"'
+           r'inventory|inventorynear|inventoryplaced|holds|draws|spawns|nativesitems|nativesequip|fillto)"'
            r' "osp_[0-9a-f]{32}"(?: "[a-z0-9_ .-]{1,128}"| -?[0-9]{1,10}){0,9}',
 }
 # Arguments after the log name (the tag counts) of each probe function, as
@@ -317,7 +317,7 @@ JUMP_PATTERNS = {
 PROBE_ARITY = {"open": 0, "mark": 1, "stage": 3, "stagedone": 4, "running": 3, "completed": 3,
                "objectivedisplayed": 4, "objectivecompleted": 4, "player": 1, "globalvalue": 3, "valueof": 5,
                "values": 5, "xpforlevel": 2, "level": 3, "change": 7, "rewardxp": 5, "placed": 5,
-               "inventory": 3, "inventorynear": 6, "holds": 5, "draws": 6, "spawns": 4, "nativesitems": 4,
+               "inventory": 3, "inventorynear": 6, "inventoryplaced": 3, "holds": 5, "draws": 6, "spawns": 4, "nativesitems": 4,
                "nativesequip": 7, "fillto": 5}
 # Verbs the game's command table does not list (checked against the ready
 # snapshot's catalogue otherwise).

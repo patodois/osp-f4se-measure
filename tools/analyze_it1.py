@@ -551,7 +551,8 @@ def start(found, reads, inputs, globals_read, snapshots):
             # Found by base and position: the reference must be the record's own (its load-order ID is the
             # record's ID: the input's plugin is the first master).
             row["found_record"] = (found_line != ["none"] and INTEGER.fullmatch(found_line[0]) is not None
-                                   and int(found_line[0]) == spec["id"])
+                                   and (spec.get("placed") or int(found_line[0]) == spec["id"]))
+            row["placed"] = bool(spec.get("placed"))
         inventory = next((w for k, w in lines if k == "inventory"), None)
         if inventory is None or inventory == ["none"] or row.get("found_record") is False:
             row.update(read=False)

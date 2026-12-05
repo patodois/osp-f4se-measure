@@ -30,7 +30,10 @@ from situation import probe_command, probe_wait
 # Version 2 (docs/it1.md, "Version 2"), after the pilot of 2026-12-05: the placed holders are found by base and
 # position (GetFormFromFile gave none for them), and the natives' protocol is two calls (the ten-argument call
 # never ran). Waits and counts unchanged.
-VERSION = 2
+# Version 3 (docs/it1.md, "Version 3"), after part A's first run: the save's place is a test cell with no actor
+# and no encounter zone. Its own containers are read, the three actors are placed by the probe from their bases,
+# and the start inventories move to the head of part B (part A keeps its reads, reported).
+VERSION = 3
 PARTS = ("P", "A", "B")
 PLAYER = "00000014"
 DRAWS = 200
@@ -112,8 +115,10 @@ def check_inputs(inputs):
     for role in HOLDERS:
         if role not in holders:
             raise ValueError(f"it1.json: start holder {role}")
-        _ident(holders[role].get("id"), role)
         _ident(holders[role].get("base"), role + " base")
+        if holders[role].get("placed"):
+            continue
+        _ident(holders[role].get("id"), role)
         pos = holders[role].get("pos")
         if not isinstance(pos, list) or len(pos) != 3 or not all(type(v) in (int, float) and abs(v) < 1e7 for v in pos):
             raise ValueError(f"it1.json: start holder {role} needs its record's position (three numbers)")
@@ -130,7 +135,8 @@ def check_inputs(inputs):
 
 def design_digest():
     """SHA-256 of the fixed design (constants only, no records)."""
-    text = json.dumps(dict(version=VERSION, parts=PARTS, natives_calls=2, holders_found_by="base and position", draws=DRAWS, pilot_draws=PILOT_DRAWS, levels_b=LEVELS_B,
+    text = json.dumps(dict(version=VERSION, parts=PARTS, natives_calls=2, holders_found_by="base and position",
+                           start_inventories_in="P, A and B", actors="placed by the probe", draws=DRAWS, pilot_draws=PILOT_DRAWS, levels_b=LEVELS_B,
                            offsets=OFFSETS, axes=AXES, durations=DURATIONS, before_ms=BEFORE_MS, after_ms=AFTER_MS,
                            ms_per_draw=MS_PER_DRAW, draw_margin_ms=DRAW_MARGIN_MS,
                            waits=[WAIT_AFTER_OPEN, WAIT_AFTER_NATIVES, WAIT_AFTER_FILL, WAIT_AFTER_SETLEVEL,
@@ -245,8 +251,11 @@ class _Builder:
         self.call("Inventory", ["player", 0], question="start", holder="player")
         for role in HOLDERS:
             h = self.inputs["start"]["holders"][role]
-            self.call("InventoryNear", [self.plugin, h["base"]] + [int(round(v)) for v in h["pos"]], question="start",
-                      holder=role)
+            if h.get("placed"):
+                self.call("InventoryPlaced", [self.plugin, h["base"]], question="start", holder=role)
+            else:
+                self.call("InventoryNear", [self.plugin, h["base"]] + [int(round(v)) for v in h["pos"]],
+                          question="start", holder=role)
         for ident in globals_named(self.inputs):
             self.call("GlobalValue", [self.plugin, ident], question="globals", id=ident)
         self.call("Player", [], question="start", read="player")
@@ -300,6 +309,7 @@ def steps(part, inputs, log):
         b.natives()
         b.fill(1, 0)
     if part == "B":
+        b.start_inventories()
         b.natives()
         for k, offset in enumerate(OFFSETS):
             b.fill(offset, k)
