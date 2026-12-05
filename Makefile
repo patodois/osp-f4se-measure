@@ -52,6 +52,7 @@ test: build/unit build/settings_unit build/console_unit build/weapon_unit build/
 	python3 tests/test_legacy_nodes.py $(HOST_CXX)
 	python3 tests/test_legacy_scene.py $(HOST_CXX)
 	python3 -m unittest discover -s tests -p 'test_compare_settings.py'
+	python3 tests/run_experiment_tests.py
 	python3 -m unittest discover -s tests -p 'test_harness_result.py'
 	python3 tests/test_packet_format.py
 	python3 tests/test_packet_analysis.py

@@ -1,0 +1,358 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""Pure planning and reversible file operations; no game launch on import."""
+import contextlib
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import time
+import uuid
+
+
+def _replace(source, destination, attempts=40):
+    """os.replace; on Windows a reader holding the destination open (the game
+    reading control.tag) refuses the rename for a moment, so retry briefly."""
+    for attempt in range(attempts):
+        try:
+            os.replace(source, destination)
+            return
+        except PermissionError:
+            if os.name != "nt" or attempt == attempts - 1:
+                raise
+            time.sleep(0.05)
+
+
+def atomic_bytes(path, data, mode=0o600):
+    path = Path(path)
+    temporary = path.with_name(path.name + ".osp-" + uuid.uuid4().hex + ".tmp")
+    try:
+        with temporary.open("xb") as stream:
+            os.chmod(temporary, mode)
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        _replace(temporary, path)
+    finally:
+        if temporary.exists(): temporary.unlink()
+
+
+def write_json(path, value):
+    atomic_bytes(path, (json.dumps(value, indent=2, allow_nan=False) + "\n").encode())
+
+
+def patch_ini(data, updates):
+    """Preserve encoding/newlines and unrelated lines; patch duplicate keys too."""
+    if data.startswith(b"\xff\xfe"):
+        bom, encoding = b"\xff\xfe", "utf-16-le"
+    elif data.startswith(b"\xfe\xff"):
+        bom, encoding = b"\xfe\xff", "utf-16-be"
+    elif data.startswith(b"\xef\xbb\xbf"):
+        bom, encoding = b"\xef\xbb\xbf", "utf-8"
+    else:
+        bom, encoding = b"", "latin-1"
+    text = data[len(bom):].decode(encoding)
+    newline = "\r\n" if "\r\n" in text else "\n"
+    wanted = {(section.casefold(), key.casefold()): (section, key, str(value))
+              for (section, key), value in updates.items()}
+    seen, section, lines = set(), "", []
+    for line in text.splitlines(keepends=True):
+        stripped = line.strip()
+        match = re.fullmatch(r"\[([^]]+)\](?:\s*[;#].*)?", stripped)
+        if match:
+            section = match.group(1).casefold()
+        key = re.match(r"\s*([^;#=\s][^=]*?)\s*=", line)
+        identity = (section, key.group(1).strip().casefold()) if key else None
+        if identity in wanted:
+            original_key = key.group(1).strip()
+            ending = "\r\n" if line.endswith("\r\n") else "\n" if line.endswith("\n") else ""
+            line = original_key + "=" + wanted[identity][2] + ending
+            seen.add(identity)
+        lines.append(line)
+    result = "".join(lines)
+    missing = {}
+    for identity, (section, key, value) in wanted.items():
+        if identity not in seen:
+            missing.setdefault(section, []).append((key, value))
+    for section, keys in missing.items():
+        parts = result.splitlines(keepends=True)
+        start = next((i for i, line in enumerate(parts)
+                      if re.match(r"\s*\[" + re.escape(section) + r"\]\s*(?:[;#].*)?$", line.strip(), re.I)), None)
+        added = "".join(key + "=" + value + newline for key, value in keys)
+        if start is not None:
+            end = next((i for i in range(start + 1, len(parts)) if parts[i].lstrip().startswith("[")), len(parts))
+            if end and not parts[end-1].endswith(("\n", "\r")):
+                parts[end-1] += newline
+            parts.insert(end, added)
+            result = "".join(parts)
+        else:
+            if result and not result.endswith(("\n", "\r")):
+                result += newline
+            result += newline + "[" + section + "]" + newline + added
+    return bom + result.encode(encoding)
+
+
+def muted_no_autosave(data):
+    updates = {("MAIN", "bSaveOn" + trigger): "0" for trigger in ("Pause", "Travel", "Wait", "Rest")}
+    updates.update({("General", "bSaveGameOnQuit"): "0", ("SaveGame", "bSaveGameOnQuit"): "0",
+                    ("SaveGame", "fAutosaveEveryXMins"): "0", ("AudioMenu", "fAudioMasterVolume"): "0"})
+    for index in range(8):
+        updates[("AudioMenu", "fVal" + str(index))] = "0"
+    return patch_ini(data, updates)
+
+
+def _sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+class FileTransaction:
+    """Persist originals before mutation, restore all files even after failures.
+
+    Each journal entry lists the SHA-256 of every content the harness writes to
+    that path (`written_sha256`), journaled before the write. `restore()` at the
+    end of the run that staged the files puts the originals back as before.
+    `recover()` (a journal left by an interrupted run) refuses a journal already
+    restored, and replaces or unlinks a file only while it holds bytes the harness
+    wrote; a file already in its original state is left alone, and any other
+    content is reported and never touched.
+    """
+    def __init__(self, journal):
+        self.directory = Path(journal)
+        self.entries = []
+
+    def stage(self, path, replacement):
+        self.stage_many([(path, replacement)])
+
+    def stage_edit(self,path,transform):
+        """Remember metadata before reading original bytes for an INI edit."""
+        self._remember(path)
+        entry=self.entries[-1]
+        original=Path(entry["backup"]).read_bytes() if entry["existed"] else b""
+        data=transform(original)
+        entry["written_sha256"]=[_sha256(data)]
+        write_json(self.directory/"journal.json",dict(restored=False,entries=self.entries))
+        atomic_bytes(path,data,entry["mode"])
+
+    def stage_many(self, replacements):
+        """Journal a whole generated batch set before creating any of its files."""
+        pending = []
+        for path, replacement in replacements:
+            self._remember(path)
+            self.entries[-1]["written_sha256"] = [_sha256(replacement)]
+            pending.append((Path(path), replacement, self.entries[-1]["mode"]))
+        write_json(self.directory / "journal.json", dict(restored=False, entries=self.entries))
+        for path, replacement, mode in pending:
+            atomic_bytes(path, replacement, mode)
+
+    def rewrite(self, path, data):
+        """Write new bytes to a file this transaction staged, journaling them first."""
+        path = Path(path).absolute()
+        entry = next((e for e in self.entries if e["path"] == str(path)), None)
+        if entry is None:
+            raise ValueError("file not staged")
+        digest = _sha256(data)
+        if digest not in entry["written_sha256"]:
+            entry["written_sha256"].append(digest)
+            write_json(self.directory / "journal.json", dict(restored=False, entries=self.entries))
+        atomic_bytes(path, data, entry["mode"])
+
+    def _remember(self, path):
+        path = Path(path).absolute()
+        if path.is_symlink():
+            raise ValueError(f"refusing to replace a symlink: {path}")
+        if any(entry["path"] == str(path) for entry in self.entries):
+            raise ValueError("file already staged")
+        exists = path.exists()
+        metadata = path.stat() if exists else None
+        backup = self.directory / (str(len(self.entries)) + ".original")
+        if exists:
+            atomic_bytes(backup, path.read_bytes())
+        self.entries.append(dict(path=str(path), existed=exists, backup=str(backup),
+                                 mode=stat.S_IMODE(metadata.st_mode) if metadata else 0o600,
+                                 atime_ns=metadata.st_atime_ns if metadata else None,
+                                 mtime_ns=metadata.st_mtime_ns if metadata else None))
+
+    def restore(self, owned_only=False):
+        failures = []
+        for entry in reversed(self.entries):
+            path = Path(entry["path"])
+            try:
+                if owned_only and not self._owned(entry, path, failures):
+                    continue
+                if entry["existed"]:
+                    atomic_bytes(path, Path(entry["backup"]).read_bytes(), entry["mode"])
+                    os.utime(path, ns=(entry["atime_ns"], entry["mtime_ns"]))
+                elif path.exists():
+                    path.unlink()  # exact recorded file; never a recursive cleanup
+            except OSError as error:
+                failures.append(f"{path}: {error}")
+        write_json(self.directory / "journal.json", dict(restored=not failures, entries=self.entries, errors=failures))
+        if failures:
+            raise RuntimeError("INI/file restoration incomplete: " + "; ".join(failures))
+
+    @staticmethod
+    def _owned(entry, path, failures):
+        """True when the file holds bytes the harness wrote, so restoring it loses nothing."""
+        written = entry.get("written_sha256")
+        if not isinstance(written, list) or not written:
+            failures.append(f"{path}: journal does not record the bytes written; left as is")
+            return False
+        if path.is_symlink():
+            failures.append(f"{path}: now a symlink; left as is")
+            return False
+        current = _sha256(path.read_bytes()) if path.exists() else None
+        original = _sha256(Path(entry["backup"]).read_bytes()) if entry["existed"] else None
+        if current == original:
+            return False  # already in its original state: never written, or restored before
+        if current is not None and current not in written:
+            failures.append(f"{path}: changed since the harness wrote it; left as is")
+            return False
+        return True
+
+    @classmethod
+    def recover(cls, directory):
+        """Restore from a journal left by an interrupted run; refuse one already restored."""
+        transaction = cls(directory)
+        record = json.loads((transaction.directory / "journal.json").read_text())
+        if record.get("restored") is True:
+            raise RuntimeError("journal already restored; nothing was changed")
+        transaction.entries = record["entries"]
+        transaction.restore(owned_only=True)
+
+
+def save_inventory(directory):
+    result = {}
+    for path in sorted(Path(directory).iterdir()):
+        if path.suffix.casefold() not in (".fos", ".f4se") or not path.is_file():
+            continue
+        metadata = path.stat()
+        result[path.name] = dict(size=metadata.st_size, mtime_ns=metadata.st_mtime_ns,
+                                 sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    return result
+
+
+def save_metadata(directory):
+    return {p.name:dict(size=p.stat().st_size,mtime_ns=p.stat().st_mtime_ns)
+            for p in Path(directory).iterdir() if p.is_file() and p.suffix.casefold() in (".fos",".f4se")}
+
+
+def latest_save(directory):
+    saves = [p for p in Path(directory).iterdir() if p.suffix.casefold() == ".fos" and p.is_file()]
+    if not saves:
+        raise ValueError("no existing .fos save available")
+    return max(saves, key=lambda p: (p.stat().st_mtime_ns, p.name))
+
+
+def validate_command(command):
+    """Experiments use one explicit console command per line, no script nesting.
+
+    A closed list: what SMOKE, E1, E2 and M1 type. Nothing that saves, loads,
+    toggles god mode or runs another script file is accepted."""
+    if not isinstance(command, str) or not command or len(command) > 1000 or any(c in command for c in "\r\n;\x00"):
+        raise ValueError("invalid/multiple console command")
+    verb = command.split()[0].casefold().rsplit(".", 1)[-1]
+    allowed = {"setlevel", "setav", "forceav", "restoreav", "damageav", "coc", "placeatme", "picklastref",
+               "removeallitems", "additem", "equipitem", "startcombat", "stopcombat", "ospsnap", "ospnodes", "qqq",
+               "getisid", "getav", "getcombatstate", "getdistance", "getincell", "moveto", "getequipped",
+               "getpos", "setpos", "getangle", "setangle"}
+    if verb not in allowed:
+        raise ValueError("command is outside the no-save experiment allowlist: " + verb)
+    if verb in ("ospsnap", "ospnodes") and command.split() != [verb]:
+        # The plugin's commands take no console arguments (docs/format.md, docs/node-dump.md).
+        raise ValueError("ospsnap and ospnodes take no arguments")
+    # No tgm: god mode suppresses the very health loss E2 needs to observe.
+    return command
+
+
+def parse_sequence(text):
+    """Wait, snapshot and screenshot directives are interpreted by the harness, not the game."""
+    steps, batch = [], []
+    def flush():
+        if batch:
+            steps.append({"commands": batch.copy()})
+            batch.clear()
+    for number, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.casefold() == "qqq":
+            flush()
+            steps.append({"quit": True})
+        elif line.casefold().startswith("wait "):
+            flush()
+            if not re.fullmatch(r"wait\s+[0-9]+",line,re.I):
+                raise ValueError(f"invalid wait at line {number}")
+            milliseconds = int(line.split()[1])
+            if not 0 <= milliseconds <= 60000:
+                raise ValueError(f"invalid wait at line {number}")
+            steps.append({"wait_ms": milliseconds})
+        elif line.casefold().startswith("screenshot "):
+            flush();tag=line.split(maxsplit=1)[1]
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,96}",tag):raise ValueError("invalid screenshot tag")
+            steps.append({"screenshot":tag})
+        elif line.casefold().startswith("snapshot "):
+            flush()
+            tag = line.split(maxsplit=1)[1]
+            if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,96}", tag):
+                raise ValueError("invalid snapshot tag")
+            steps.append({"commands": ["ospsnap"], "tag": tag})
+        else:
+            batch.append(validate_command(line))
+    flush()
+    quits = [i for i, step in enumerate(steps) if step.get("quit")]
+    if quits and quits != [len(steps)-1]:
+        raise ValueError("qqq is allowed only once at the end")
+    if len({s["tag"] for s in steps if "tag" in s}) != sum("tag" in s for s in steps):
+        raise ValueError("snapshot tags must be unique")
+    return steps
+
+
+def load_launch_profile(highball):
+    root = Path(highball)
+    logs = list((root / "logs").glob("*f4se_loader.exe.log"))
+    if not logs:
+        raise ValueError("no Highball F4SE launch log")
+    log = max(logs, key=lambda p: p.stat().st_mtime_ns)
+    lines = log.read_text(errors="replace").splitlines()
+    engine = re.fullmatch(r"# gin (\S+) bottle=(.+) renderer=(\S+)", lines[0])
+    if not engine or len(lines) < 3 or not lines[1].startswith("# wine "):
+        raise ValueError("unrecognized Highball launch header")
+    engine_id, bottle_name, renderer = engine.groups()
+    sync = re.search(r"\bsync=(\S+)", lines[2])
+    version = re.search(r"\bwinver=(\S+)", lines[2])
+    dpi = re.search(r"\bdpi=(\d+)", lines[2])
+    if not sync or not version or not dpi or sync[1] not in ("none", "msync", "esync"):
+        raise ValueError("unrecognized resolved sync/winver/dpi")
+    engine_root, bottle = root / "engines" / engine_id, root / "bottles" / bottle_name
+    manifest = json.loads((engine_root / "manifest.json").read_text())
+    metadata = json.loads((bottle / "bottle.json").read_text())
+    loader = Path(lines[1][len("# wine "):])
+    if not loader.is_relative_to(bottle) or loader.name.casefold() != "f4se_loader.exe":
+        raise ValueError("launch path does not belong to logged bottle")
+    environment = {}
+    for key, value in manifest.get("baseEnv", {}).items():
+        environment[key] = value.replace("${frameworks}", str(engine_root / "frameworks"))
+    env_keys = {"WINEDLLOVERRIDES", "CX_FWD_COMPAT_GL_CTX", "DXVK_CONFIG_FILE", "DXVK_LOG_PATH", "DXMT_LOG_PATH", "MVK_CONFIG_LOG_LEVEL"}
+    for line in lines:
+        match = re.match(r"# ([A-Z_]+)=(.*)", line)
+        if match and match[1] in env_keys:
+            environment[match[1]] = match[2]
+        if match and match[1] == "WINEDLLPATH_PREPEND":
+            # This engine reads its own WINEDLLPATH_PREPEND. Passing the list as
+            # WINEDLLPATH left the renderer DLLs unfound and the game on wined3d,
+            # where pipeline creation asserted (observed live, 2026-11-09).
+            environment["WINEDLLPATH_PREPEND"] = match[2]
+    # Remaining variables as observed in the environment Highball gives the
+    # bottle's own wineserver (ps eww): loader path, the audio buffer library when
+    # the engine ships it, the frame-generation opt-out, and the sync switches.
+    environment.update(WINEPREFIX=str(bottle), WINEESYNC="1" if sync[1] == "esync" else "0",
+                       WINEMSYNC="1" if sync[1] == "msync" else "0", DISABLE_LSFGM="1",
+                       WINELOADER=str(engine_root / "engine/lib/wine/../../bin/wine"))
+    audio = engine_root / "frameworks/libhbaudiobuf.dylib"
+    if audio.is_file():
+        environment["DYLD_INSERT_LIBRARIES"] = str(audio)
+    return dict(log=str(log), engine=str(engine_root), bottle=str(bottle), renderer=renderer,
+                sync=sync[1], winver=version[1], dpi=int(dpi[1]),
+                bottle_requested_sync=metadata.get("sync"), manifest_arch=manifest.get("arch"),
+                wine=str(engine_root / "engine/bin/wine"), loader=str(loader), environment=environment)

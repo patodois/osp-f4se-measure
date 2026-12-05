@@ -1,0 +1,1025 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""Experiment harness for Fallout 4 1.10.163 with F4SE 0.6.23 and this plugin.
+
+Runs SMOKE, E1, E2 and M1 (docs/harness.md) on native Windows, and SMOKE, E1
+and E2 on macOS under Wine (Highball). --dry-run performs no writes, launch, UI
+or signals. A person starts it; it never saves the game."""
+import argparse
+import ctypes
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import time
+import uuid
+
+from experiment_core import (FileTransaction, atomic_bytes, latest_save, load_launch_profile,
+                             muted_no_autosave, parse_sequence, patch_ini, save_inventory, write_json)
+from experiment_core import save_metadata
+from snapshot_index import SnapshotIndex
+from e1_design import make_design, sequence_text, burst_commands
+from burst_validation import (context as validation_context, make_proof, require_proof,
+                              ready_projection, initial_projection)
+import windows_desktop as windows
+
+ROOT = Path(__file__).resolve().parents[1]
+# Native Windows replaces the macOS desktop boundary (ps, AppKit, CGEvent,
+# ioreg, screencapture) with windows_desktop; the experiment logic is shared.
+WINDOWS = sys.platform == "win32"
+WINDOWS_GAME = Path(r"C:\Program Files (x86)\Steam\steamapps\common\Fallout 4")
+HANDLED_SIGNALS = tuple(getattr(signal, name) for name in ("SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK")
+                        if hasattr(signal, name))
+
+
+def return_key():
+    return windows.RETURN if WINDOWS else 36
+
+
+def key_codes():
+    return windows.KEY_CODES if WINDOWS else KEY_CODES
+
+
+def screen_capture(path, pid=None):
+    """Harness-owned screenshot: the game's client area on Windows, the screen on macOS."""
+    if WINDOWS:
+        windows.capture(str(path), pid)
+        return
+    subprocess.run(["/usr/sbin/screencapture","-x",str(path)],check=True)
+
+
+def process_list():
+    if WINDOWS:
+        return windows.process_list()
+    text = subprocess.check_output(["/bin/ps", "-ww", "-axo", "pid=,command="], text=True)
+    return {int(line.split(maxsplit=1)[0]): line.split(maxsplit=1)[1]
+            for line in text.splitlines() if len(line.split(maxsplit=1)) == 2}
+
+
+def process_identity(pid):
+    if WINDOWS:
+        return windows.process_identity(pid)
+    values = []
+    for field in ("command=", "lstart="):
+        p = subprocess.run(["/bin/ps", "-ww", "-p", str(pid), "-o", field], text=True, capture_output=True)
+        if p.returncode or not p.stdout.strip():
+            return None
+        values.append(p.stdout.strip())
+    return tuple(values)
+
+
+def process_comm(pid):
+    if WINDOWS:
+        return windows.process_comm(pid)
+    p = subprocess.run(["/bin/ps", "-ww", "-p", str(pid), "-o", "comm="], text=True, capture_output=True)
+    return p.stdout.strip() if p.returncode == 0 else ""
+
+
+def started_at(pid):
+    """Process start as epoch seconds, from ps in the C locale; None if unknown."""
+    if WINDOWS:
+        return windows.started_at(pid)
+    p = subprocess.run(["/bin/ps", "-p", str(pid), "-o", "lstart="], text=True, capture_output=True,
+                       env={"LC_ALL": "C", "PATH": "/bin:/usr/bin"})
+    try:
+        return time.mktime(time.strptime(p.stdout.strip(), "%a %b %d %H:%M:%S %Y"))
+    except ValueError:
+        return None
+
+
+def in_bottle(pid, bottle):
+    # Observed live on Highball/Wine 10: ps shows no environment for Wine processes,
+    # so WINEPREFIX cannot be read back. Windows Steam is started by its Unix path
+    # inside the bottle; accept that path, or a WINEPREFIX when one is visible.
+    p = subprocess.run(["/bin/ps", "eww", "-p", str(pid), "-o", "command="], text=True, capture_output=True)
+    return p.returncode == 0 and (re.search(r"(?:^|\s)WINEPREFIX="+re.escape(str(bottle))+r"(?=\s|$)",p.stdout) is not None or
+                                  str(bottle) + "/drive_c/" in p.stdout)
+
+
+def executable_name(command):
+    first=re.search(r"([A-Za-z0-9_.-]+\.exe)(?=\s|\"|$)",command,re.I)
+    return first[1].casefold() if first else None
+
+
+def game_command(command):
+    return executable_name(command)=="fallout4.exe"
+
+
+def is_game(pid, command):
+    """A real game process, not a shell or tool whose arguments mention the name.
+
+    Wine rewrites argv[0] to the Windows image path, which ps reports as comm.
+    """
+    if not game_command(command):
+        return False
+    return re.split(r"[\\/]", process_comm(pid))[-1].casefold() == "fallout4.exe"
+
+
+class OwnedGame:
+    def __init__(self, token, bottle, before, log):
+        self.token, self.bottle, self.before, self.log = token, bottle, before, log
+        self.pid, self.identity = None, None
+        self.launched = None
+
+    def owned(self, pid):
+        # Wine gives its processes no visible environment, parent or process group
+        # that ties them to the launcher (each has ppid 1 and its own group). The
+        # evidence used instead: execute() refuses to start while any game process
+        # exists, the candidate must be the only new game process, and it must have
+        # started after this run's own launch. ps reports whole seconds.
+        if self.launched is None:
+            return False
+        started = started_at(pid)
+        return started is not None and started >= math.floor(self.launched) - 1
+
+    def discover(self):
+        matches = [(pid, command) for pid, command in process_list().items()
+                   if pid not in self.before and is_game(pid, command)]
+        if len(matches) > 1:
+            raise RuntimeError("multiple new game processes; refusing ambiguous PID")
+        if matches and not self.owned(matches[0][0]):
+            raise RuntimeError("new game process predates this launch; refusing to adopt it")
+        if matches:
+            self.pid = matches[0][0]
+            self.identity = process_identity(self.pid)
+            if self.identity:
+                self.log("owned_game", pid=self.pid, command=self.identity[0], started=self.identity[1])
+                return True
+        return False
+
+    def alive(self):
+        return self.pid is not None and process_identity(self.pid) == self.identity
+
+    def stop(self):
+        if not self.alive():
+            return
+        if WINDOWS:
+            # WM_CLOSE to the owned window, then TerminateProcess of that PID
+            # only; image path, creation time and launch evidence are rechecked
+            # before each act. Nothing is ever ended by name.
+            if not is_game(self.pid, self.identity[0]) or not self.owned(self.pid):
+                raise RuntimeError("game ownership no longer provable; nothing sent")
+            outcome = windows.terminate(self.pid, self.identity,
+                                        lambda: is_game(self.pid, self.identity[0]) and self.owned(self.pid))
+            self.log("stopped", pid=self.pid, outcome=outcome, command=self.identity[0])
+            return
+        # Every signal rechecks saved PID, command/start time and the launch-time
+        # evidence. No name/pattern/process-group termination exists.
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            if not self.alive():
+                return
+            if not is_game(self.pid, self.identity[0]) or not self.owned(self.pid):
+                raise RuntimeError("game ownership no longer provable; no signal sent")
+            self.log("signal", pid=self.pid, signal=int(sig), command=self.identity[0])
+            os.kill(self.pid, sig)
+            end = time.monotonic() + 5
+            while self.alive() and time.monotonic() < end:
+                time.sleep(0.1)
+        if self.alive():
+            raise RuntimeError("owned game did not exit")
+
+
+class Console:
+    def __init__(self, game, keycode, log):
+        self.game, self.keycode, self.log = game, keycode, log
+        self.opened = False
+        self.focused = False
+        self.title_key = windows.SPACE if WINDOWS else 49
+        self.nudges = 0
+        self.text_actions = 0
+        self.toggled_ns = None
+
+    def action(self, command=None, toggle=False, keys=()):
+        if not self.game.alive():
+            raise RuntimeError("owned game is not alive")
+        presses = [(int(code), False) for code in keys]
+        if toggle:
+            presses.append((self.keycode, False))
+        if command:
+            # Only generated ASCII batch names or qqq reach this code.
+            if not re.fullmatch(r"(?:bat osp_[a-z0-9_]+|qqq)", command):
+                raise ValueError("unexpected UI command")
+            presses += [key_codes()[character] for character in command] + [(return_key(), False)]
+        self.bring_to_front()
+        if not presses:
+            return
+        # Keys go to whatever application is in front. Observed live (2026-11-09):
+        # activation can silently fail and the keys then land elsewhere. Never
+        # type unless the game is verifiably in front, and recheck while typing.
+        for index,(code, shift) in enumerate(presses):
+            if front_pid() != self.game.pid:
+                raise RuntimeError("game window is not in front; no further keys sent")
+            if toggle and index==len(keys):
+                self.toggled_ns=time.monotonic_ns()
+            press_key(code, shift, 0.15 if code == self.keycode else text_hold())
+            if toggle and index==len(keys):
+                self.opened = not self.opened
+                # key_down_ns: when the toggle key went down; the world stops or
+                # resumes on the game's next frame after it.
+                self.log("console_open" if self.opened else "console_closed",key_down_ns=self.toggled_ns)
+                time.sleep(console_open_pause())  # the console needs a moment before it takes text
+
+    def bring_to_front(self):
+        """Activate the game through AppKit; verified by the caller before typing."""
+        if WINDOWS:
+            windows.bring_to_front(self.game.pid)
+            return
+        source=("ObjC.import('AppKit');var a=$.NSRunningApplication.runningApplicationWithProcessIdentifier(%d);"
+                "a.isNil()?'none':String(a.activateWithOptions(3))" % self.game.pid)
+        for _ in range(10):
+            if front_pid() == self.game.pid:
+                return
+            result=subprocess.run(["/usr/bin/osascript","-l","JavaScript","-e",source],text=True,capture_output=True,timeout=15)
+            if result.returncode or result.stdout.strip()=="none":
+                raise RuntimeError("Owned game accessibility process unavailable")
+            # AppKit activation can claim success without changing the front app.
+            # System Events can raise that exact owned process (observed live on macOS).
+            if front_pid()==self.game.pid:return
+            subprocess.run(["/usr/bin/osascript","-e",
+                'tell application "System Events" to set frontmost of (first application process whose unix id is '+str(self.game.pid)+') to true'],
+                check=True,capture_output=True,timeout=15)
+            time.sleep(0.3)
+        raise RuntimeError("game window could not be brought to the front")
+
+    def focus(self, required=True):
+        # The game window opens behind the application that launched it. Wine
+        # registers the process with the window server a little after it starts,
+        # so early attempts may find nothing to bring forward (observed live,
+        # 2026-11-09); those are retried by the caller unless required.
+        try:
+            self.action()
+        except RuntimeError:
+            if required:
+                raise
+            return False
+        if not self.focused:
+            self.focused = True
+            self.log("focused")
+        return True
+
+    def nudge(self):
+        # Return passes the title prompt and confirms CONTINUE in menu mode.
+        # No text is sent until a successful load is observed.
+        try:
+            self.action(keys=(self.title_key,))
+        except RuntimeError:
+            return False
+        self.nudges += 1
+        return True
+
+    def hold(self, codes, seconds):
+        """Hold physical keys together while the console is closed (Windows).
+
+        The game window must stay in front for the whole hold; the keys are
+        released in reverse order even when the check fails."""
+        if not WINDOWS:
+            raise RuntimeError("key holds use the native Windows boundary only")
+        if not self.game.alive():
+            raise RuntimeError("owned game is not alive")
+        if self.opened:
+            raise RuntimeError("console must be closed before a hold")
+        self.bring_to_front()
+        def in_front():
+            if front_pid() != self.game.pid:
+                raise RuntimeError("game window left the front during a hold")
+        in_front()
+        return windows.hold_keys(codes, seconds, in_front)
+
+    def execute(self, command):
+        self.action(command, toggle=not self.opened)
+        self.text_actions += 1
+        self.log("console_command", command=command)
+
+    def close(self):
+        if self.opened:
+            self.action(toggle=True)
+
+
+# Physical key codes of the ANSI layout for the characters the harness types.
+# Letters, digits, space and underscore sit on the same keys on ABNT2.
+KEY_CODES={character:(code,False) for character,code in zip(
+    "asdfhgzxcvbqweryt123465", (0,1,2,3,4,5,6,7,8,9,11,12,13,14,15,16,17,18,19,20,21,22,23))}
+KEY_CODES.update({character:(code,False) for character,code in
+    (("9",25),("7",26),("8",28),("0",29),("o",31),("u",32),("i",34),("p",35),("l",37),("j",38),
+     ("k",40),("n",45),("m",46),(" ",49))})
+KEY_CODES["_"]=(27,True)
+def text_hold():
+    """Held long enough for a slow machine sampling input once per ~17 ms frame."""
+    return 0.08 if WINDOWS else 0.06
+
+
+def console_open_pause():
+    return 0.6 if WINDOWS else 0.4
+
+
+def press_key(code, shift=False, hold=0.06, poll=None):
+    """Post one held key press. The game samples the keyboard per frame, and the
+    instantaneous presses System Events generates were not seen by it (observed
+    live, 2026-11-09)."""
+    if WINDOWS:
+        return windows.press_key(code, shift, hold, poll)
+    graphics=ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+    graphics.CGEventCreateKeyboardEvent.restype=ctypes.c_void_p
+    graphics.CGEventCreateKeyboardEvent.argtypes=[ctypes.c_void_p,ctypes.c_uint16,ctypes.c_bool]
+    graphics.CGEventSetFlags.argtypes=[ctypes.c_void_p,ctypes.c_uint64]
+    graphics.CGEventPost.argtypes=[ctypes.c_uint32,ctypes.c_void_p]
+    core=ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    core.CFRelease.argtypes=[ctypes.c_void_p]
+    def post(key,down,flags):
+        event=graphics.CGEventCreateKeyboardEvent(None,key,down)
+        if not event:
+            raise RuntimeError("cannot create keyboard event")
+        graphics.CGEventSetFlags(event,flags)
+        graphics.CGEventPost(0,event);core.CFRelease(event)
+    flags=0x20000 if shift else 0
+    if shift:post(56,True,flags)
+    try:
+        if shift:time.sleep(0.02)
+        post(code,True,flags)
+        try:
+            if poll is None:time.sleep(hold)
+            else:
+                remaining=hold
+                while remaining>0:
+                    poll();interval=min(.05,remaining);time.sleep(interval);remaining-=interval
+                poll()
+        finally:post(code,False,flags)
+        time.sleep(0.03)
+    finally:
+        if shift:post(56,False,0);time.sleep(0.02)
+
+
+def _input_source_api():
+    """Native binding boundary, replaced entirely by fakes in host tests."""
+    carbon=ctypes.CDLL("/System/Library/Frameworks/Carbon.framework/Carbon")
+    core=ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    pointer=ctypes.c_void_p
+    for name,result,arguments in (("TISCopyCurrentKeyboardInputSource",pointer,[]),
+            ("TISGetInputSourceProperty",pointer,[pointer,pointer]),("TISCreateInputSourceList",pointer,[pointer,ctypes.c_bool]),
+            ("TISSelectInputSource",ctypes.c_int32,[pointer])):
+        getattr(carbon,name).restype=result;getattr(carbon,name).argtypes=arguments
+    core.CFStringCreateWithCString.restype=pointer;core.CFStringCreateWithCString.argtypes=[pointer,ctypes.c_char_p,ctypes.c_uint32]
+    core.CFStringGetCString.argtypes=[pointer,ctypes.c_char_p,ctypes.c_long,ctypes.c_uint32]
+    core.CFDictionaryCreate.restype=pointer
+    core.CFDictionaryCreate.argtypes=[pointer,ctypes.POINTER(pointer),ctypes.POINTER(pointer),ctypes.c_long,pointer,pointer]
+    core.CFArrayGetCount.restype=ctypes.c_long;core.CFArrayGetCount.argtypes=[pointer]
+    core.CFArrayGetValueAtIndex.restype=pointer;core.CFArrayGetValueAtIndex.argtypes=[pointer,ctypes.c_long]
+    core.CFRelease.argtypes=[pointer]
+    key=pointer.in_dll(carbon,"kTISPropertyInputSourceID")
+    callbacks=tuple(ctypes.addressof(ctypes.c_char.in_dll(core,name)) for name in
+                    ("kCFTypeDictionaryKeyCallBacks","kCFTypeDictionaryValueCallBacks"))
+    return carbon,core,key,callbacks
+
+
+def input_source(select=None):
+    """Query/select an already enabled input source; never enable/install one."""
+    if select is not None and not isinstance(select,str):
+        raise TypeError("keyboard input source ID must be text")
+    if select is not None and (not select or not select.isascii()):
+        raise ValueError("keyboard input source ID must be nonempty ASCII")
+    carbon,core,key,callbacks=_input_source_api()
+    pointer=ctypes.c_void_p
+    def identifier(source):
+        buffer=ctypes.create_string_buffer(256)
+        value=carbon.TISGetInputSourceProperty(source,key)
+        return buffer.value.decode() if value and core.CFStringGetCString(value,buffer,256,0x08000100) else None
+    owned=[]
+    def keep(value):
+        if not value:raise RuntimeError("cannot query keyboard input sources")
+        owned.append(value);return value
+    try:
+        current=identifier(keep(carbon.TISCopyCurrentKeyboardInputSource()))
+        if not current:raise RuntimeError("cannot identify original keyboard input source")
+        if select and select!=current:
+            wanted=keep(core.CFStringCreateWithCString(None,select.encode("ascii"),0x08000100))
+            keys=(pointer*1)(key);values=(pointer*1)(wanted)
+            query=keep(core.CFDictionaryCreate(None,keys,values,1,*callbacks))
+            found=keep(carbon.TISCreateInputSourceList(query,False))
+            if core.CFArrayGetCount(found)<1:
+                raise RuntimeError("keyboard input source is not enabled on this Mac: "+select)
+            if carbon.TISSelectInputSource(core.CFArrayGetValueAtIndex(found,0)):
+                raise RuntimeError("cannot select keyboard input source: "+select)
+        return current
+    finally:
+        for value in reversed(owned):core.CFRelease(value)
+
+
+def front_pid():
+    """Frontmost application PID for the key-delivery guard; None if unknown."""
+    if WINDOWS:
+        return windows.front_pid()
+    try:
+        asn=subprocess.run(["/usr/bin/lsappinfo","front"],text=True,capture_output=True,timeout=5).stdout.strip()
+        info=subprocess.run(["/usr/bin/lsappinfo","info","-only","pid",asn],text=True,capture_output=True,timeout=5).stdout
+        return int(info.split("=")[-1].strip())
+    except (OSError,ValueError,subprocess.SubprocessError):
+        return None
+
+
+def poll(predicate, seconds, description):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        value = predicate()
+        if value:
+            return value
+        time.sleep(0.1)
+    raise TimeoutError(description)
+
+
+def wait_for_idle(seconds=120):
+    """Used between the two live validation sessions; never sends input."""
+    if WINDOWS:
+        while True:
+            idle=windows.idle_seconds()
+            if idle>=seconds:
+                if windows.error_report_windows():
+                    raise RuntimeError("Windows error reporting window blocks the next session; no launch")
+                return idle
+            time.sleep(min(5,seconds-idle))
+    while True:
+        result=subprocess.check_output(["/usr/sbin/ioreg","-c","IOHIDSystem"],text=True)
+        values=re.findall(r'"HIDIdleTime"\s*=\s*(\d+)',result)
+        if not values:raise RuntimeError("cannot establish HID inactivity; no launch")
+        idle=min(int(n)/1e9 for n in values)
+        if idle>=seconds:
+            front=subprocess.check_output(["/usr/bin/osascript","-e",
+                'tell application "System Events"\nset targetProcess to first application process whose frontmost is true\nreturn {name of targetProcess, name of every window of targetProcess}\nend tell'],text=True)
+            if "problem reporter" in front.casefold():
+                raise RuntimeError("Problem Reporter blocks the next session; no launch")
+            return idle
+        time.sleep(min(5,seconds-idle))
+
+
+def accessibility_status():
+    """No prompting API: AXIsProcessTrusted has no options/dialogue."""
+    if WINDOWS:
+        return windows.interactive_status()
+    try:
+        api=ctypes.CDLL("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
+        query=api.AXIsProcessTrusted
+        query.argtypes=[]; query.restype=ctypes.c_bool
+        return dict(trusted=bool(query()), api="AXIsProcessTrusted")
+    except (OSError, AttributeError) as error:
+        return dict(trusted=False, api="AXIsProcessTrusted", error=str(error))
+
+
+def require_accessibility():
+    status=accessibility_status()
+    if WINDOWS and not status["trusted"]:
+        raise RuntimeError("No interactive desktop: run the harness in the logged-in session (for example a scheduled task with the interactive user's principal), not over SSH. No launch or file changes performed.")
+    if not status["trusted"]:
+        raise RuntimeError("Accessibility permission denied for this terminal/runner; enable it in System Settings > Privacy & Security > Accessibility, then rerun --preflight. No launch or file changes performed.")
+    return status
+
+
+def launch_preflight(profile):
+    """Refuse unsafe live entry, including callers that bypass a round wrapper.
+
+    Read-only checks happen before temporary writes and again before Popen.
+    No waiting, focus changes, login, or process termination occurs here.
+    """
+    if WINDOWS:
+        return windows_preflight(profile)
+    permission=require_accessibility()
+    if Path(profile['bottle']).name!='Games':
+        raise RuntimeError('live execution requires the Games bottle')
+    processes=process_list()
+    if any(is_game(pid,command)for pid,command in processes.items()):
+        raise RuntimeError('game already running; no files changed or process closed')
+    steam=[pid for pid,command in processes.items()
+           if executable_name(command)=='steam.exe' and in_bottle(pid,profile['bottle'])]
+    if not steam:raise RuntimeError('Windows Steam must already be running in the Games bottle')
+    raw=subprocess.check_output(['/usr/sbin/ioreg','-c','IOHIDSystem'],text=True,timeout=15)
+    values=re.findall(r'"HIDIdleTime"\s*=\s*(\d+)',raw)
+    if not values:raise RuntimeError('cannot establish HID inactivity; no launch')
+    idle=min(int(n)/1e9 for n in values)
+    if idle<120:raise RuntimeError('HIDIdleTime below 120 seconds; no launch')
+    front=subprocess.check_output(['/usr/bin/osascript','-e',
+        'tell application "System Events"\nset p to first application process whose frontmost is true\nreturn {name of p, name of every window of p}\nend tell'],text=True,timeout=15).strip()
+    if not front:raise RuntimeError('cannot establish front application; no launch')
+    if 'problem reporter' in front.casefold():raise RuntimeError('Problem Reporter blocks launch')
+    return dict(processes=processes,steam=steam,idle_seconds=idle,front=front,accessibility=permission)
+
+
+def windows_preflight(profile):
+    """Native Windows launch guard: interactive desktop, no game, Steam already
+    running, 120 s without input, no error-reporting window in the way."""
+    permission=require_accessibility()
+    processes=process_list()
+    if any(is_game(pid,command) for pid,command in processes.items()):
+        raise RuntimeError('game already running; no files changed or process closed')
+    steam=[pid for pid,command in processes.items() if executable_name(command)=='steam.exe']
+    if not steam:raise RuntimeError('Steam must already be running; no launch')
+    idle=windows.idle_seconds()
+    if idle<120:raise RuntimeError('less than 120 seconds without keyboard/mouse input; no launch')
+    if windows.error_report_windows():raise RuntimeError('Windows error reporting window open; no launch')
+    return dict(processes=processes,steam=steam,idle_seconds=idle,front_pid=windows.front_pid(),
+                accessibility=permission)
+
+
+def load_windows_profile(game_directory):
+    """Native launch: f4se_loader.exe in the game folder, no environment changes."""
+    game=Path(game_directory)
+    return dict(platform="windows",loader=str(game/"f4se_loader.exe"),game=str(game/"Fallout4.exe"),environment={})
+
+
+def saves_directory(documents, choice=None):
+    """The folder CONTINUE loads from. On Windows the default follows the
+    effective sLocalSavePath of Fallout4Custom.ini, so the harness never reads
+    a save folder the game is not using; macOS keeps Saves."""
+    if isinstance(choice,(str,Path)):
+        name=str(choice)
+    elif WINDOWS:
+        name="Saves"
+        custom=Path(documents)/"Fallout4Custom.ini"
+        if custom.is_file():
+            section=""
+            for line in custom.read_bytes().decode("latin-1").splitlines():
+                stripped=line.strip()
+                if stripped.startswith("["):section=stripped.strip("[]").casefold()
+                key,_,value=stripped.partition("=")
+                if section=="general" and key.strip().casefold()=="slocalsavepath" and value.strip():
+                    name=value.strip()
+    else:
+        name="Saves"
+    from pathlib import PureWindowsPath
+    windows_form=PureWindowsPath(name)
+    if windows_form.drive or windows_form.root or name.startswith("/"):
+        raise ValueError("save folder must be a relative folder under Documents/My Games/Fallout4")
+    name=name.replace("\\","/").strip("/")
+    if not name or ".." in Path(name).parts:
+        raise ValueError("save folder must be a relative folder under Documents/My Games/Fallout4")
+    return Path(documents)/name
+
+
+def prepare_plan(args, *, validation=False, mode=None, save=None):
+    profile = load_windows_profile(getattr(args,"game_dir",None) or WINDOWS_GAME) if WINDOWS else load_launch_profile(args.highball)
+    documents = args.documents
+    saves = saves_directory(documents, getattr(args,"saves_dir",None))
+    save = Path(save) if save else latest_save(saves)
+    name=args.experiment.casefold()
+    selected_list=getattr(args,"settings_list",None)
+    if isinstance(selected_list,Path) and (name!="e2" or not selected_list.resolve().is_relative_to((ROOT/"build").resolve()) or not selected_list.is_file()):
+        raise ValueError("temporary settings list requires an E2 file under build/")
+    provenance_file=args.prepared/"provenance.json"
+    if name=="smoke":
+        experiment=dict(name=name, snapshot_count=1)
+        sequence="qqq\n"; steps=parse_sequence(sequence)
+    elif name=="e1":
+        provenance=json.loads(provenance_file.read_text())
+        design=make_design("validation" if validation else args.design)
+        sequence=sequence_text(design,provenance["actor_values"])
+        steps=parse_sequence(sequence)
+        experiment=dict(name=name,design=design,snapshot_count=1+len(design["points"]))
+    elif name=="m1":
+        if not WINDOWS:raise ValueError("M1 holds movement keys through the native Windows boundary only")
+        from m1_design import make_design as motion_design, steps as motion_steps
+        design=motion_design()
+        steps=motion_steps(design)
+        experiment=dict(name=name,design=design,snapshot_count=1,scene_count=sum("scene" in s for s in steps))
+        sequence=json.dumps(design,sort_keys=True)
+    else:
+        experiment=json.loads((args.prepared/(name+".json")).read_text())
+        sequence=(args.prepared/experiment["sequence"]).read_text()
+        steps=parse_sequence(sequence)
+        if not any("tag" in step for step in steps):raise ValueError("experiment has no snapshots")
+        experiment["snapshot_count"]=1+sum("tag" in step for step in steps)
+    if any(("hold" in s or "scene" in s) for s in steps) and name!="m1":raise ValueError("key holds and scene dumps are M1-only")
+    token=uuid.uuid4().hex; batch="osp_"+token
+    if any(c in save.stem for c in '\r\n";'):
+        raise ValueError("unsafe save filename for console load")
+    # Startup batch must be strictly ASCII before any temporary write.
+    save.stem.encode("ascii")
+    native=profile.get("platform")=="windows"
+    for p in ((profile["loader"],profile["game"]) if native else (profile["wine"], profile["loader"])):
+        if not Path(p).is_file():raise ValueError("launch component missing: "+p)
+    for key in (() if native else ("engine", "bottle")):
+        if not Path(profile[key]).is_dir():raise ValueError("launch component missing: "+profile[key])
+    built=ROOT/"build/osp_measure.dll"
+    installed=Path(profile["loader"]).parent/"Data/F4SE/Plugins/osp_measure.dll"
+    built_hash=hashlib.sha256(built.read_bytes()).hexdigest() if built.exists() else None
+    installed_hash=hashlib.sha256(installed.read_bytes()).hexdigest() if installed.exists() else None
+    return dict(token=token,name=name,profile=profile,save=str(save),experiment=experiment,
+                execution_mode=mode or ("burst" if name=="e1" else "step"),validation=validation,
+                console_timing="toggle_return",
+                steps=steps,batch=batch,startup="bat "+batch+"_start",
+                command=[profile["loader"]] if native else [profile["wine"],profile["loader"]],
+                game_directory=str(Path(profile["loader"]).parent),
+                provenance_file=str(provenance_file),sequence_sha256=hashlib.sha256(sequence.encode()).hexdigest(),
+                plugin_build_sha256=built_hash,plugin_installed_sha256=installed_hash,
+                settings_override_sha256=hashlib.sha256(selected_list.read_bytes()).hexdigest() if isinstance(selected_list,Path) else None,
+                plugin_matches=bool(built_hash and built_hash==installed_hash),
+                documents=str(documents),saves_directory=str(saves),run_directory=str(args.output/(name+"-"+token)))
+
+
+def guard_combat_capture(provenance,tag,value,run):
+    """Stop at the first crippled/paused endpoint; never count later windows."""
+    if not provenance.get("time_probe"):return
+    from analyze_e2 import ap_progress,window_evidence
+    if tag=="ap_calibration_after":
+        before=json.loads((run/"ap_calibration_before.json").read_text())
+        if not ap_progress(before,value,provenance["time_probe"])["advanced"]:
+            raise RuntimeError("AP calibration has no independent progression signal")
+    if "_heal_" in tag or "_damage_" in tag:
+        before=value if "_heal_" in tag else json.loads((run/(tag.replace("_damage_","_heal_")+".json")).read_text())
+        evidence=window_evidence(provenance,before,value,0)
+        if not evidence["body_conditions_known"] or not evidence["body_restored_before"] or evidence["crippled"]:
+            raise RuntimeError("body-condition guard: stop from this pair onward")
+        if "_damage_" in tag and not evidence["time_advanced"]:
+            raise RuntimeError("AP witness absent: stop from this pair onward and inspect screenshot")
+
+
+def execute(plan,args):
+    # Also enforce at this callable boundary: no journal, mkdir, INI or launch
+    # may precede the non-prompting permission query.
+    require_accessibility()
+    if not plan["plugin_matches"]:
+        raise RuntimeError("install the DLL whose copy is build/osp_measure.dll before execution (dry-run remains available)")
+    proof=None
+    if plan["name"]=="e1" and plan["execution_mode"]=="burst" and not plan["validation"]:
+        proof=require_proof(args.prepared/"burst-validation.json",validation_context(plan,ROOT))
+    preflight=launch_preflight(plan['profile'])
+    before_processes=preflight['processes']
+    run=Path(plan["run_directory"]);run.mkdir(parents=True,exist_ok=False)
+    journal=run/"originals";journal.mkdir()
+    events=(run/"harness.jsonl").open("x",encoding="utf-8")
+    def log(event,**values):
+        events.write(json.dumps(dict(event=event,monotonic_ns=time.monotonic_ns(),time_ns=time.time_ns(),**values))+"\n")
+        events.flush()
+    log('preflight',**preflight)
+    write_json(run/"plan.json",plan)
+    provenance={} if plan["name"] in ("smoke","m1") else json.loads(Path(plan["provenance_file"]).read_text())
+    write_json(run/"provenance.json",provenance)
+    transaction=FileTransaction(journal)
+    saves=Path(plan.get("saves_directory") or Path(plan["documents"])/"Saves")
+    before_saves=save_inventory(saves)
+    before_metadata={n:{k:r[k] for k in ("size","mtime_ns")} for n,r in before_saves.items()}
+    write_json(run/"saves-before.json",before_saves)
+    snapshots=Path(plan["documents"])/"F4SE/osp-measure"
+    snapshots.mkdir(parents=True,exist_ok=True)
+    index=SnapshotIndex(snapshots,{p.name for p in snapshots.glob("*.json")})
+    game=OwnedGame(plan["token"],plan["profile"].get("bottle"),set(before_processes),log)
+    console=Console(game,args.console_keycode,log)
+    environment=os.environ.copy()
+    environment.update(plan["profile"]["environment"],OSP_MEASURE_RUN=plan["token"])
+    if "wine" in plan["profile"]:
+        environment["PATH"]=str(Path(plan["profile"]["wine"]).parent)+os.pathsep+environment.get("PATH","")
+    captures=[]; failure=None;cleanup_errors=[]; deadline=time.monotonic()+args.run_timeout
+    incoming_handlers={sig:signal.getsignal(sig) for sig in HANDLED_SIGNALS}
+    def bounded_poll(predicate,timeout,description):
+        remaining=deadline-time.monotonic()
+        if remaining<=0:raise TimeoutError("overall experiment time limit exceeded")
+        return poll(predicate,min(timeout,remaining),description)
+    def record(capture,tag):
+        value=capture.value
+        if value.get("session_id")!=index.session:raise RuntimeError("snapshot belongs to another session")
+        expected_mode="full" if tag=="ready" else "light"
+        if value.get("schema_version")!=4 or value.get("capture_mode")!=expected_mode:
+            raise RuntimeError("unexpected capture schema/mode")
+        destination=run/(tag+".json")
+        atomic_bytes(destination,capture.raw)
+        captures.append(dict(tag=tag,path=destination.name,source=str(capture.path),sequence=value["sequence"]))
+        log("snapshot",tag=tag,sequence=value["sequence"],path=str(capture.path))
+        if tag in plan["experiment"].get("screen_capture_tags",[]):
+            screen_capture(run/(tag+".png"),game.pid)
+        if save_metadata(saves)!=before_metadata:raise RuntimeError("save inventory changed; aborting without touching saves")
+        if plan["name"]=="e2":
+            try:guard_combat_capture(provenance,tag,value,run)
+            except RuntimeError as error:
+                log("combat_blocked",tag=tag,reason=str(error))
+                screen_capture(run/(tag+"_blocked.png"),game.pid)
+                raise
+        if plan["name"]=="e2" and "_heal_" in tag:
+            health_id=provenance["actor_values"]["health"]["form_id"]
+            health=next((r for r in value["player"]["actor_values"] if r.get("form_id")==health_id),{})
+            current,maximum=health.get("current"),health.get("maximum")
+            if (type(current) not in (int,float) or type(maximum) not in (int,float) or
+                not math.isfinite(current) or not math.isfinite(maximum) or
+                current<10*provenance["weapon_base_damage"] or abs(current-maximum)>0.001):
+                raise RuntimeError("healing/survival check failed; no further combat window opened")
+        return value
+    def record_scene(capture,name,kind):
+        value=capture.value
+        if value.get("session_id")!=index.session or value.get("node_dump_schema")!=(2 if kind=="scene" else 1):
+            raise RuntimeError("unexpected node dump identity or schema")
+        destination=run/(name+"."+kind+".json")
+        atomic_bytes(destination,capture.raw)
+        captures.append(dict(tag=name,path=destination.name,source=str(capture.path),scene_counter=value.get("dump_counter")))
+        log("scene",tag=name,counter=value.get("dump_counter"),complete=value.get("complete"),path=str(capture.path))
+        if save_metadata(saves)!=before_metadata:raise RuntimeError("save inventory changed; aborting without touching saves")
+        return value
+    previous_source=None
+    try:
+        if isinstance(getattr(args,"input_source",None),str) and args.input_source:
+            # The console key did not open under the Brazilian input source in any
+            # of twelve symbol keys (observed live, 2026-11-09). Select an already
+            # enabled source for the run; the previous one is restored in cleanup.
+            previous_source=input_source(args.input_source)
+            log("input_source",selected=args.input_source,previous=previous_source)
+        prefs,custom=Path(plan["documents"])/"Fallout4Prefs.ini",Path(plan["documents"])/"Fallout4Custom.ini"
+        difficulty=getattr(args,"difficulty",None)
+        if difficulty is not None and (plan["name"]!="e2" or type(difficulty) is not int or not 0<=difficulty<=5):
+            raise ValueError("temporary difficulty override is restricted to E2 and values zero to five")
+        transaction.stage_edit(prefs,lambda raw:patch_ini(muted_no_autosave(raw),{("GamePlay","iDifficulty"):str(difficulty)}) if difficulty is not None else muted_no_autosave(raw))
+        if difficulty is not None:log("temporary_difficulty_ini",section="GamePlay",value=difficulty,loaded_save_override_unknown=True)
+        # A load in sStartingConsoleCommand left the game on its loading card for
+        # good (observed live, 2026-11-09). By default the save is loaded through
+        # the main menu instead: Return passes the title prompt and then confirms
+        # the highlighted CONTINUE, which loads the most recent save. Nothing is
+        # typed into a menu, where letters are shortcuts (delete, new game).
+        by_menu=getattr(args,"load_by_startup_command",False) is not True
+        if by_menu:console.title_key=return_key()
+        startup={("General","sStartingConsoleCommand"):"" if by_menu else plan["startup"]}
+        transaction.stage_edit(custom,lambda original:patch_ini(original,{**startup,
+            ("General","bSaveGameOnQuit"):"0",("SaveGame","bSaveGameOnQuit"):"0",
+            ("General","bAlwaysActive"):"1",("SaveGame","bDisableAutoSave"):"1",("SaveGame","bAllowScriptedAutosave"):"0",
+            ("SaveGame","bAllowScriptedForceSave"):"0"}))
+        control=snapshots/"control.tag";transaction.stage(control,b"")
+        game_dir=Path(plan["game_directory"])
+        settings_list=getattr(args,"settings_list",None)
+        if isinstance(settings_list,Path):
+            if plan["name"]!="e2" or not settings_list.resolve().is_relative_to((ROOT/"build").resolve()):
+                raise ValueError("temporary settings list is E2-only and must be under build/")
+            transaction.stage(game_dir/"Data/F4SE/Plugins/osp_measure_settings.txt",settings_list.read_bytes())
+            log("temporary_settings_list",source=str(settings_list),sha256=hashlib.sha256(settings_list.read_bytes()).hexdigest())
+        if not by_menu:
+            transaction.stage(game_dir/(plan["batch"]+"_start.txt"),('load "'+Path(plan["save"]).stem+'"\r\n').encode("ascii"))
+        steps=[{"commands":["ospsnap"],"tag":"ready"}]+plan["steps"]
+        burst=plan["name"]=="e1" and plan["execution_mode"]=="burst"
+        if burst:
+            commands=burst_commands(plan["experiment"]["design"],provenance["actor_values"])
+            steps=[steps[0],dict(commands=commands,burst=True)]
+        batches=[(game_dir/(plan["batch"]+"_s"+str(i)+".txt"),("\r\n".join(s["commands"])+"\r\n").encode("ascii"))
+                 for i,s in enumerate(steps) if "commands" in s]
+        transaction.stage_many(batches)
+        log('prelaunch_recheck',**launch_preflight(plan['profile']))
+        with (run/"launch.log").open("xb") as launch_log:
+            game.launched=time.time()
+            detach=dict(creationflags=getattr(subprocess,"CREATE_NEW_PROCESS_GROUP",0x200)) if WINDOWS else dict(start_new_session=True)
+            launcher=subprocess.Popen(plan["command"],cwd=plan["game_directory"],env=environment,
+                                      stdout=launch_log,stderr=subprocess.STDOUT,**detach)
+            log("launcher",pid=launcher.pid,command=plan["command"])
+            bounded_poll(game.discover,args.start_timeout,"cannot prove ownership of a new Fallout4.exe process")
+            write_json(run/"owned-game.json",dict(pid=game.pid,command=game.identity[0],started=game.identity[1]))
+            refocused=[0.0]
+            def loaded_while_in_front():
+                capture=index.find(loaded=True)
+                if capture is None and time.monotonic()-refocused[0]>=3:
+                    refocused[0]=time.monotonic()
+                    if console.focus(required=False):console.nudge()
+                return capture
+            loaded=bounded_poll(loaded_while_in_front,args.start_timeout,"no successful autoload snapshot")
+            console.focus()
+            if WINDOWS:
+                # Scancodes are physical keys; the layout is recorded only. The
+                # first live run (2026-12-05) typed correctly under a Brazilian
+                # ABNT2 layout, and the game ignored a per-window layout request.
+                log("keyboard_layout",game_window=windows.keyboard_layout(game.pid))
+            log("title_keys",count=console.nudges)
+            settle=getattr(args,"settle_seconds",None)
+            if isinstance(settle,(int,float)) and settle>0:
+                # The load routine returns before the world accepts input.
+                time.sleep(settle);console.focus()
+            if loaded.value.get("schema_version",0)<4 or not loaded.value.get("capabilities",{}).get("light_capture"):
+                raise RuntimeError("install a plugin with light capture (snapshot schema 4) before running experiments")
+            log("loaded",snapshot=str(loaded.path),session=index.session)
+            for i,step in enumerate(steps):
+                if time.monotonic()>deadline:raise TimeoutError("overall experiment time limit exceeded")
+                if not game.alive():raise RuntimeError("owned game exited before experiment completed")
+                if step.get("quit"):break
+                if "screenshot" in step:
+                    console.close()
+                    screen_capture(run/(step["screenshot"]+".png"),game.pid)
+                    log("screenshot",name=step["screenshot"]);continue
+                if "wait_ms" in step:
+                    console.close();began=time.monotonic_ns();time.sleep(step["wait_ms"]/1000)
+                    log("wait",step=i,requested_ms=step["wait_ms"],actual_ms=(time.monotonic_ns()-began)/1e6)
+                    continue
+                if "hold" in step:
+                    # The world runs only while the console is closed; the keys
+                    # are held between two measured pauses (docs/harness.md, M1).
+                    console.close();time.sleep(step["before_ms"]/1000)
+                    held=console.hold(step["hold"],step["seconds"])
+                    time.sleep(step["after_ms"]/1000)
+                    log("hold",step=i,name=step["name"],keys=step["hold"],requested_s=step["seconds"],**held)
+                    continue
+                if "scene" in step:
+                    # schema 1 (nodes=) or 2 (nodes2=) dump of one reference, typed
+                    # as ospnodes after its request is in control.tag (docs/node-dump.md).
+                    name=step["scene"];tag=plan["token"]+":"+name;kind=step["kind"]
+                    transaction.rewrite(control,(tag+"\n"+("nodes2=" if kind=="scene" else "nodes=")+step["form_id"]+"\n").encode("ascii"))
+                    console.execute("bat "+plan["batch"]+"_s"+str(i))
+                    log("batch",step=i,commands=step["commands"],tag=tag)
+                    capture=bounded_poll(lambda:index.find_dump(kind,tag),args.snapshot_timeout,"node dump not confirmed: "+tag)
+                    record_scene(capture,name,kind)
+                    continue
+                name="burst" if step.get("burst") else step.get("tag")
+                tag=plan["token"]+":"+name if name else None
+                if tag:transaction.rewrite(control,(tag+"\nmode="+("full" if name=="ready" else "light")+"\n").encode("ascii"))
+                if name=="ready" and isinstance(getattr(args,"console_keycode_scan",None),list):
+                    # The console key depends on keyboard and input source. In game,
+                    # after the load, try each candidate until ready is captured; a
+                    # wrong key only moves the character in a session never saved.
+                    found=None
+                    for candidate in args.console_keycode_scan:
+                        console.keycode=candidate;console.opened=False
+                        console.execute("bat "+plan["batch"]+"_s"+str(i))
+                        try:
+                            found=bounded_poll(lambda:index.find(tag=tag),4,"candidate")
+                        except TimeoutError:
+                            log("console_key_rejected",keycode=candidate);continue
+                        log("console_key_found",keycode=candidate);break
+                    if found is None:raise TimeoutError("No ready capture with any candidate console key; no further commands sent")
+                    index.pending[found.path.name]=found;index.seen.add(found.path.name)
+                    index.next_sequence-=1
+                else:
+                    console.execute("bat "+plan["batch"]+"_s"+str(i))
+                log("batch",step=i,commands=step["commands"],tag=tag)
+                if any(c.split()[0].casefold()=="coc" for c in step["commands"]):
+                    # A cell transition closes the console itself. Toggling it
+                    # again before the settling wait instead opened it during
+                    # loading and inverted subsequent delivery (observed live on macOS).
+                    console.opened=False
+                    log("console_transition",step=i,state="closed_by_cell_load")
+                names=[p["id"] for p in plan["experiment"]["design"]["points"]] if step.get("burst") else ([name] if name else [])
+                for point_name in names:
+                    message="snapshot not confirmed: "+str(tag)
+                    if point_name=="ready":
+                        message="No ready capture: console may not have opened. Check --console-keycode (ABNT2), Accessibility/Automation permission and osp_measure.log; no further commands sent"
+                    retries=0 if (point_name=="ready" or step.get("burst")) else 2
+                    while True:
+                        try:
+                            capture=bounded_poll(lambda:index.find(tag=tag),8 if retries else args.snapshot_timeout,message)
+                            break
+                        except TimeoutError:
+                            if not retries:raise
+                            # A missed console key leaves the harness and the game out
+                            # of step; toggle once more and repeat the capture command.
+                            retries-=1;console.opened=False
+                            log("capture_retry",step=i,remaining=retries)
+                            console.execute("bat "+plan["batch"]+"_s"+str(i))
+                    value=record(capture,point_name)
+                    if point_name=="ready":
+                        catalog={c.casefold() for c in value.get("console_commands",[])}
+                        required={c.split()[0].casefold().rsplit(".",1)[-1] for s in steps for c in s.get("commands",[])}|{"qqq"}
+                        # ospnodes is the documented alias of ospsnap's slot, which the
+                        # catalogue lists under ospsnap only (docs/node-dump.md).
+                        if "ospnodes" in required:required=(required-{"ospnodes"})|{"ospsnap"}
+                        if required-catalog:raise RuntimeError("required commands absent from SDK table: "+repr(sorted(required-catalog)))
+                        if proof and ready_projection(value)!=proof["ready_settings"]:
+                            raise RuntimeError("ready settings differ from burst validation; revalidate")
+                        if plan["name"]=="e1":
+                            level=value.get("player",{}).get("level")
+                            if type(level) is not int or level>plan["experiment"]["design"]["points"][0]["level"]:
+                                raise RuntimeError("E1 requires a level-one save; setlevel cannot lower level. Make that existing save the most recent before validation/E1")
+                            if proof and initial_projection(value,provenance["actor_values"])!=proof["ready_player"]:
+                                raise RuntimeError("initial player observations differ from burst validation; revalidate")
+            console.execute("qqq")
+            bounded_poll(lambda:not game.alive(),10,"qqq did not exit the owned game")
+            index.assert_no_extra()
+    except BaseException as error:
+        failure=repr(error);log("failure",error=failure)
+    finally:
+        for sig in HANDLED_SIGNALS:signal.signal(sig,signal.SIG_IGN)
+        try:
+            try:game.stop()
+            except BaseException as error:cleanup_errors.append("process cleanup: "+repr(error))
+            try:transaction.restore()
+            except BaseException as error:cleanup_errors.append("file restoration: "+repr(error))
+            if previous_source:
+                try:input_source(previous_source)
+                except BaseException as error:cleanup_errors.append("keyboard input source restoration: "+repr(error))
+            after_saves=save_inventory(saves)
+            if after_saves!=before_saves:cleanup_errors.append("save inventory differs; no saves restored/removed")
+            write_json(run/"saves-after.json",after_saves)
+            write_json(run/"result.json",dict(success=failure is None and not cleanup_errors,failure=failure,
+                       cleanup_errors=cleanup_errors,captures=captures,execution_mode=plan["execution_mode"],
+                       console_text_actions=console.text_actions,burst_validated=bool(proof),
+                       measurement_accepted=bool(failure is None and not cleanup_errors and not plan["validation"])))
+            events.close()
+        finally:
+            for sig,handler in incoming_handlers.items():signal.signal(sig,handler)
+
+    if failure or cleanup_errors:raise RuntimeError(f"experiment failed: {failure}; see {run/'result.json'}")
+    return run
+
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("E1","E2","M1","SMOKE"))
+    parser.add_argument("--dry-run",action="store_true")
+    parser.add_argument("--preflight",action="store_true")
+    parser.add_argument("--validate-burst",action="store_true")
+    parser.add_argument("--design",choices=("minimal","full"),default="minimal")
+    parser.add_argument("--highball",type=Path,default=Path.home()/"Library/Application Support/Highball")
+    parser.add_argument("--documents",type=Path,default=Path.home()/"Documents/My Games/Fallout4")
+    parser.add_argument("--prepared",type=Path,default=ROOT/"build/experiments")
+    parser.add_argument("--output",type=Path,default=ROOT/"build/experiment-runs")
+    parser.add_argument("--console-keycode",type=int,default=windows.CONSOLE if WINDOWS else 50,
+                        help="macOS virtual key code (default 50) or, on Windows, set-1 scancode (default 41, the key left of 1)")
+    parser.add_argument("--game-dir",type=Path,default=WINDOWS_GAME,help="Windows only: game folder holding f4se_loader.exe")
+    parser.add_argument("--saves-dir",help="save folder under --documents that CONTINUE loads; Windows default follows sLocalSavePath of Fallout4Custom.ini, macOS default Saves")
+    parser.add_argument("--start-timeout",type=float)
+    parser.add_argument("--snapshot-timeout",type=float)
+    parser.add_argument("--run-timeout",type=float)
+    parser.add_argument("--settle-seconds",type=float,default=12,help="wait after the load before the first console command")
+    parser.add_argument("--input-source",help="already enabled keyboard input source ID to use during the run, e.g. com.apple.keylayout.US")
+    parser.add_argument("--settings-list",type=Path,help="E2 temporary private name list under build/; journal and restore installed list")
+    parser.add_argument("--console-keycode-scan",type=lambda s:[int(x) for x in s.split(",")],
+                        help="comma-separated key codes to try, in game, until the ready capture arrives")
+    parser.add_argument("--load-by-startup-command",action="store_true",
+                        help="load through sStartingConsoleCommand (hung the game on Highball) instead of the menu")
+    parser.add_argument("--difficulty",type=int,choices=range(6),help="E2-only temporary GamePlay iDifficulty INI stimulus; exact restoration, save precedence unproven")
+    parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
+    args=parser.parse_args(argv)
+    try:
+        if args.preflight:
+            status=accessibility_status();print(json.dumps(status,indent=2));return 0 if status["trusted"] else 1
+        if args.recover:
+            if args.dry_run:print("Would restore exact files from",args.recover/"originals/journal.json")
+            else:
+                if any(is_game(pid,c) for pid,c in process_list().items()):raise RuntimeError("recovery requires game closed; no process terminated")
+                FileTransaction.recover(args.recover/"originals")
+                lock=args.prepared/".run.lock"
+                if lock.exists() and process_identity(int(lock.read_text())) is None:lock.unlink()
+            return 0
+        if args.validate_burst:
+            if args.experiment not in (None,"E1"):raise ValueError("--validate-burst is only for E1")
+            args.experiment="E1"
+        if not args.experiment:parser.error("choose SMOKE, E1, E2, M1 or --preflight")
+        if args.difficulty is not None and args.experiment!="E2":raise ValueError("temporary difficulty is E2-only")
+        if args.settings_list is not None and args.experiment!="E2":raise ValueError("temporary settings list is E2-only")
+        if WINDOWS and args.input_source:raise ValueError("--input-source is macOS-only; Windows sends physical scancodes")
+        smoke=args.experiment=="SMOKE"
+        # Defaults for the slower native Windows machine (2 cores, integrated GPU).
+        start,snapshot,work=((120,20,300) if smoke else (300,60,14400)) if WINDOWS else ((40,10,60) if smoke else (180,30,14400))
+        args.start_timeout=args.start_timeout if args.start_timeout is not None else start
+        args.snapshot_timeout=args.snapshot_timeout if args.snapshot_timeout is not None else snapshot
+        args.run_timeout=args.run_timeout if args.run_timeout is not None else work
+        if any(not math.isfinite(v) or not 0<v<=86400 for v in (args.start_timeout,args.snapshot_timeout,args.run_timeout)):
+            raise ValueError("timeouts must be finite positive values up to one day")
+        if not 0<=args.console_keycode<=127:raise ValueError("invalid console key code")
+        if not math.isfinite(args.settle_seconds) or not 0<=args.settle_seconds<=60:
+            raise ValueError("settle seconds must be finite and between zero and 60")
+        if args.console_keycode_scan is not None and (not args.console_keycode_scan or
+                any(not 0<=code<=127 for code in args.console_keycode_scan)):
+            raise ValueError("invalid console key scan")
+        if not args.dry_run:require_accessibility()
+        plan=prepare_plan(args,validation=args.validate_burst,mode="step" if args.validate_burst else None)
+        if args.dry_run:
+            display={k:v for k,v in plan.items() if k!="steps"}
+            display.update(step_count=3 if plan["execution_mode"]=="burst" else len(plan["steps"])+1,
+                           snapshot_count=plan["experiment"].get("snapshot_count"),
+                           wait_ms=0 if plan["execution_mode"]=="burst" else sum(s.get("wait_ms",0) for s in plan["steps"]),
+                           console_text_actions=3 if plan["execution_mode"]=="burst" else None,
+                           validation_sessions=2 if args.validate_burst else 0,
+                           validation_total_snapshots=18 if args.validate_burst else 0,
+                           first_steps=plan["steps"][:4],dry_run=True,
+                           accessibility="required before live writes/launch; use --preflight",
+                           validation="two fresh sessions, eight ascending points each" if args.validate_burst else "matching --validate-burst proof required for E1 burst",
+                           ini_actions="journal exact bytes/mode/timestamps; mute; disable autosaves; restore on exit",
+                           shutdown="qqq then only owned PID with ps command/start/environment recheck")
+            print(json.dumps(display,indent=2));return 0
+        if not args.output.resolve().is_relative_to((ROOT/"build").resolve()):raise ValueError("game-data output must stay under ignored build/")
+        if not args.prepared.resolve().is_relative_to((ROOT/"build").resolve()):raise ValueError("prepared data and burst proof must stay under ignored build/")
+        proof_inputs=validation_context(plan,ROOT) if args.validate_burst else None
+        if plan["name"]=="e1" and not args.validate_burst:
+            require_proof(args.prepared/"burst-validation.json",validation_context(plan,ROOT))
+        lock=args.prepared/".run.lock"
+        # SMOKE does not require generated E1/E2 files, but uses this common lock.
+        args.prepared.mkdir(parents=True,exist_ok=True)
+        with lock.open("x") as stream:stream.write(str(os.getpid()))
+        try:
+            handlers={sig:signal.getsignal(sig) for sig in HANDLED_SIGNALS}
+            def interrupt(signum,frame):raise KeyboardInterrupt("signal "+str(signum))
+            for sig in handlers:signal.signal(sig,interrupt)
+            try:
+                if args.validate_burst:
+                    write_json(args.prepared/"burst-validation.json",dict(passed=False,status="pending_or_failed",context=proof_inputs))
+                run=execute(plan,args);print(run)
+                if args.validate_burst:
+                    print("Waiting for 120 seconds HID inactivity before the fresh burst session",flush=True)
+                    wait_for_idle()
+                    second=prepare_plan(args,validation=True,mode="burst",save=plan["save"])
+                    if validation_context(second,ROOT)!=proof_inputs:raise RuntimeError("validation context changed between sessions")
+                    burst=execute(second,args);print(burst)
+                    if validation_context(second,ROOT)!=proof_inputs:raise RuntimeError("validation context changed during sessions")
+                    proof=make_proof(run,burst,proof_inputs)
+                    write_json(args.prepared/"burst-validation.json",proof)
+                    print("Eight step/burst observations match; proof recorded")
+                elif plan["name"]!="smoke":
+                    subprocess.run([sys.executable,str(ROOT/"tools"/("analyze_"+plan["name"]+".py")),str(run)],check=True)
+            finally:
+                for sig,handler in handlers.items():signal.signal(sig,handler)
+        finally:lock.unlink()
+    except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as error:
+        parser.exit(2,str(error)+"\n")
+    return 0
+
+
+if __name__=="__main__":raise SystemExit(main())

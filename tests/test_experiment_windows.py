@@ -1,0 +1,243 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""Native Windows boundary of the harness, against a fake Win32 layer.
+
+Runs on any host: windows_desktop.api() is replaced by FakeWin32, and the
+harness's WINDOWS switch is patched on, so no native call is made.
+"""
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest import mock
+import zlib
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"tools"))
+import experiment_core as core
+import run_experiment as harness
+import windows_desktop as win
+from e1_design import ROLES
+
+GAME = "C:\\Steam\\steamapps\\common\\Fallout 4\\Fallout4.exe"
+
+
+class FakeWin32:
+    def __init__(self):
+        self.events = []
+        self.table = {4: "System", 10: "steam.exe", 20: "Fallout4.exe"}
+        self.paths = {10: "C:\\Steam\\steam.exe", 20: GAME}
+        self.created = {10: 100, 20: win.EPOCH_AS_FILETIME + 1002 * 10**7}
+        self.live = {10, 20}
+        self.foreground = 10
+        self.focus_after = 0
+        self.window_table = {20: [0x2000], 10: [0x1000]}
+        self.layouts = {0x2000: "04160409"}
+        self.closes_exit = True
+        self.idle = 200000
+
+    def processes(self): return dict(self.table)
+    def image_path(self, pid): return self.paths.get(pid) if pid in self.live else None
+    def creation_time(self, pid): return self.created.get(pid) if pid in self.live else None
+    def alive(self, pid): return pid in self.live
+    def windows(self, pid): return list(self.window_table.get(pid, [])) if pid in self.live else []
+    def foreground_pid(self): return self.foreground
+
+    def activate(self, window, alt_tap=False):
+        self.events.append(("activate", window, alt_tap))
+        if self.focus_after <= 0:
+            self.foreground = next(pid for pid, windows in self.window_table.items() if window in windows)
+        self.focus_after -= 1
+
+    def scancode(self, code, down): self.events.append(("key", code, down))
+    def close_window(self, window):
+        self.events.append(("close", window))
+        if self.closes_exit: self.live.discard(20)
+    def terminate(self, pid):
+        self.events.append(("terminate", pid)); self.live.discard(pid)
+    def layout(self, window): return self.layouts.get(window)
+    def idle_milliseconds(self): return self.idle
+    def session_id(self): return 1
+    def input_desktop(self): return True
+    def client_rect(self, window): return (0, 0, 2, 1)
+    def capture(self, rect): return 2, 1, bytes([1, 2, 3, 255, 4, 5, 6, 255])
+
+
+class Fake(unittest.TestCase):
+    def setUp(self):
+        self.api = FakeWin32()
+        patches = [mock.patch.object(win, "api", return_value=self.api), mock.patch.object(win.time, "sleep"),
+                   mock.patch.object(harness, "WINDOWS", True)]
+        for patch in patches:
+            patch.start(); self.addCleanup(patch.stop)
+
+
+class PureTests(unittest.TestCase):
+    def test_every_typed_character_has_a_physical_scancode(self):
+        text = "bat osp_" + "0123456789abcdef" + "_s12 qqq"
+        strokes = win.keystrokes(text)
+        self.assertEqual(len(strokes), len(text))
+        self.assertEqual(win.KEY_CODES["_"], (0x0C, True))
+        self.assertEqual(win.KEY_CODES["q"], (0x10, False))
+        self.assertEqual(win.KEY_CODES["a"], (0x1E, False))
+        self.assertEqual(win.KEY_CODES["1"], (0x02, False))
+        self.assertEqual(win.KEY_CODES["0"], (0x0B, False))
+        self.assertEqual(win.KEY_CODES[" "], (0x39, False))
+        self.assertEqual(len({code for code, _ in win.KEY_CODES.values()}), len(win.SCANCODES))
+        with self.assertRaises(ValueError): win.keystrokes("bat;")
+
+    def test_png_is_rgb_from_bgra_rows(self):
+        data = win.png_bytes(2, 1, bytes([1, 2, 3, 255, 4, 5, 6, 255]))
+        self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual(data[16:24], (2).to_bytes(4, "big") + (1).to_bytes(4, "big"))
+        start = data.index(b"IDAT") + 4
+        length = int.from_bytes(data[start-8:start-4], "big")
+        self.assertEqual(zlib.decompress(data[start:start+length]), bytes([0, 3, 2, 1, 6, 5, 4]))
+        with self.assertRaises(ValueError): win.png_bytes(2, 2, b"\x00" * 8)
+
+    def test_filetime_and_basename(self):
+        self.assertEqual(win.filetime_to_epoch(win.EPOCH_AS_FILETIME + 25 * 10**7), 25)
+        self.assertEqual(win.basename("C:\\a b\\Fallout4.exe"), "Fallout4.exe")
+
+
+class DesktopTests(Fake):
+    def test_process_identity_and_game_detection(self):
+        self.assertEqual(harness.process_list()[20], GAME)
+        self.assertEqual(harness.process_identity(20), (GAME, str(self.api.created[20])))
+        self.assertTrue(harness.is_game(20, GAME))
+        self.assertFalse(harness.is_game(10, "C:\\Steam\\steam.exe"))
+        self.assertEqual(harness.started_at(20), 1002)
+        self.api.live.discard(20)
+        self.assertIsNone(harness.process_identity(20))
+
+    def test_bring_to_front_retries_with_alt_and_gives_up(self):
+        self.api.focus_after = 1
+        win.bring_to_front(20)
+        self.assertEqual(self.api.events, [("activate", 0x2000, False), ("activate", 0x2000, True)])
+        self.api.foreground, self.api.focus_after, self.api.events = 10, 100, []
+        with self.assertRaises(RuntimeError): win.bring_to_front(20, attempts=3)
+        self.assertEqual(len(self.api.events), 3)
+        self.api.window_table[20] = []
+        with self.assertRaises(RuntimeError): win.bring_to_front(20)
+
+    def test_held_key_releases_key_and_shift_even_on_interruption(self):
+        win.press_key(0x0C, True, 0.1)
+        self.assertEqual(self.api.events, [("key", 0x2A, True), ("key", 0x0C, True), ("key", 0x0C, False), ("key", 0x2A, False)])
+        self.api.events = []
+        def poll(): raise RuntimeError("synthetic focus loss")
+        with self.assertRaises(RuntimeError): win.press_key(0x10, True, 0.1, poll)
+        self.assertEqual(self.api.events[-2:], [("key", 0x10, False), ("key", 0x2A, False)])
+
+    def test_console_types_scancodes_only_while_the_game_is_in_front(self):
+        game = harness.OwnedGame("synthetic", None, set(), lambda *a, **k: None)
+        game.pid, game.identity = 20, harness.process_identity(20)
+        console = harness.Console(game, win.CONSOLE, lambda *a, **k: None)
+        console.execute("bat osp_a1")
+        keys = [code for kind, code, down in (e for e in self.api.events if e[0] == "key") if down]
+        self.assertEqual(keys[0], win.CONSOLE)
+        self.assertEqual(keys[-1], win.RETURN)
+        self.assertIn(win.LEFT_SHIFT, keys)
+        self.assertTrue(console.opened)
+        self.api.events, self.api.focus_after = [], 100
+        self.api.foreground = 10
+        with mock.patch.object(win, "bring_to_front"):
+            with self.assertRaises(RuntimeError): console.execute("qqq")
+        self.assertFalse([e for e in self.api.events if e[0] == "key"])
+
+    def test_owned_game_close_then_terminate_with_identity_checks(self):
+        game = harness.OwnedGame("synthetic", None, set(), lambda *a, **k: None)
+        game.pid, game.identity, game.launched = 20, harness.process_identity(20), 1001.5
+        game.stop()
+        self.assertEqual(self.api.events, [("close", 0x2000)])
+        self.api.live.add(20); self.api.closes_exit = False; self.api.events = []
+        clock = iter(range(0, 1000, 5))
+        with mock.patch.object(win.time, "monotonic", side_effect=lambda: next(clock)):
+            game.stop()
+        self.assertEqual(self.api.events, [("close", 0x2000), ("terminate", 20)])
+        # Started before this run's launch: never closed or terminated.
+        self.api.live.add(20); self.api.events = []; game.launched = 5000
+        with self.assertRaises(RuntimeError): game.stop()
+        self.assertEqual(self.api.events, [])
+
+    def test_capture_writes_png_of_the_client_area(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/"shot.png"
+            harness.screen_capture(path, 20)
+            self.assertTrue(path.read_bytes().startswith(b"\x89PNG"))
+
+    def test_preflight_requires_steam_idle_no_game_and_no_error_report(self):
+        self.api.live.discard(20); self.api.table.pop(20)
+        self.assertEqual(harness.launch_preflight({})["steam"], [10])
+        self.api.idle = 5000
+        with self.assertRaisesRegex(RuntimeError, "120 seconds"): harness.launch_preflight({})
+        self.api.idle = 200000; self.api.table[30] = "WerFault.exe"; self.api.window_table[30] = [0x3000]; self.api.live.add(30)
+        with self.assertRaisesRegex(RuntimeError, "error reporting"): harness.launch_preflight({})
+        self.api.table.pop(30); self.api.table.pop(10)
+        with self.assertRaisesRegex(RuntimeError, "Steam"): harness.launch_preflight({})
+        self.api.table[10] = "steam.exe"; self.api.table[20] = "Fallout4.exe"; self.api.live.add(20)
+        with self.assertRaisesRegex(RuntimeError, "already running"): harness.launch_preflight({})
+
+    def test_no_interactive_desktop_refuses_before_anything(self):
+        with mock.patch.object(self.api, "input_desktop", return_value=False):
+            with self.assertRaisesRegex(RuntimeError, "interactive desktop"): harness.require_accessibility()
+
+
+class PlanTests(Fake):
+    def fixture(self, root, custom=b"[General]\r\nSLocalSavePath=TestSaves\\\r\n"):
+        game = root/"game"; game.mkdir()
+        (game/"f4se_loader.exe").write_bytes(b"synthetic"); (game/"Fallout4.exe").write_bytes(b"synthetic")
+        docs = root/"Documents"; (docs/"Saves").mkdir(parents=True); (docs/"TestSaves").mkdir()
+        (docs/"Saves/owner.fos").write_bytes(b"owner")
+        (docs/"TestSaves/synthetic.fos").write_bytes(b"synthetic")
+        (docs/"Fallout4Custom.ini").write_bytes(custom)
+        (docs/"Fallout4Prefs.ini").write_bytes(b"[AudioMenu]\r\nfAudioMasterVolume=1\r\n")
+        prepared = root/"prepared"; prepared.mkdir()
+        (prepared/"provenance.json").write_text(json.dumps(dict(actor_values={r: dict(editor_id="synthetic_"+r, form_id="synthetic_"+r) for r in ROLES})))
+        return game, docs, prepared
+
+    def test_save_folder_follows_the_custom_ini_and_never_the_owner_folder(self):
+        with tempfile.TemporaryDirectory() as directory:
+            game, docs, prepared = self.fixture(Path(directory))
+            self.assertEqual(harness.saves_directory(docs), docs/"TestSaves")
+            self.assertEqual(harness.saves_directory(docs, "Other"), docs/"Other")
+            for bad in ("..\\x", "C:\\abs", "/abs"):
+                with self.assertRaises(ValueError): harness.saves_directory(docs, bad)
+            args = mock.Mock(game_dir=game, documents=docs, experiment="E1", design="minimal", prepared=prepared,
+                             output=Path(directory)/"runs", saves_dir=None)
+            plan = harness.prepare_plan(args, validation=True)
+            self.assertEqual(Path(plan["save"]).name, "synthetic.fos")
+            self.assertEqual(plan["command"], [str(game/"f4se_loader.exe")])
+            self.assertEqual(plan["profile"]["platform"], "windows")
+            self.assertEqual(Path(plan["saves_directory"]), docs/"TestSaves")
+
+    def test_launch_failure_restores_files_and_reads_only_the_test_saves(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); game, docs, prepared = self.fixture(root)
+            args = mock.Mock(game_dir=game, documents=docs, experiment="E1", design="minimal", prepared=prepared,
+                             output=root/"runs", console_keycode=win.CONSOLE, start_timeout=.1, snapshot_timeout=.1,
+                             run_timeout=1, saves_dir=None, input_source=None, difficulty=None,
+                             settings_list=None, load_by_startup_command=False)
+            plan = harness.prepare_plan(args, validation=True); plan["plugin_matches"] = True
+            custom = (docs/"Fallout4Custom.ini").read_bytes()
+            read = []
+            original = core.save_inventory
+            def inventory(path):
+                read.append(Path(path)); return original(path)
+            with mock.patch.object(harness, "launch_preflight", return_value=dict(processes={10: "steam.exe"})), \
+                 mock.patch.object(harness, "save_inventory", side_effect=inventory), \
+                 mock.patch.object(harness.subprocess, "Popen", side_effect=RuntimeError("synthetic launch failure")) as popen, \
+                 mock.patch.object(harness.signal, "signal"):
+                with self.assertRaises(RuntimeError): harness.execute(plan, args)
+            self.assertIn("creationflags", popen.call_args.kwargs)
+            self.assertNotIn("start_new_session", popen.call_args.kwargs)
+            self.assertEqual(set(read), {docs/"TestSaves"})
+            self.assertEqual((docs/"Fallout4Custom.ini").read_bytes(), custom)
+            self.assertEqual(sorted(p.name for p in game.iterdir()), ["Fallout4.exe", "f4se_loader.exe"])
+
+    def test_macos_input_source_is_refused_on_windows(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(SystemExit):
+                harness.main(["SMOKE", "--dry-run", "--input-source", "com.apple.keylayout.US", "--documents", directory])
+
+
+if __name__ == "__main__":
+    unittest.main()
