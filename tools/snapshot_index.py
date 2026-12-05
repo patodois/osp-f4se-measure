@@ -51,7 +51,10 @@ class SnapshotIndex:
             if capture:
                 self.pending[path.name] = capture
         for name, capture in list(self.pending.items()):
-            if loaded and capture.value.get("event") != "post_load_game":
+            # loaded=True: a save loaded; a tuple names the events that count
+            # (a jump from the menu also takes the game's new-game capture).
+            events = loaded if isinstance(loaded, tuple) else ("post_load_game",)
+            if loaded and capture.value.get("event") not in events:
                 continue
             if tag is not None and capture.value.get("tag") != tag:
                 continue

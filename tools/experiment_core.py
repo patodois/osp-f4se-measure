@@ -145,6 +145,18 @@ class FileTransaction:
         for path, replacement, mode in pending:
             atomic_bytes(path, replacement, mode)
 
+    def watch(self, path):
+        """Journal a file the game may create (the console output file) without
+        writing it: restore() removes it, and recover() removes it only while
+        the journal says it did not exist before the run."""
+        if Path(path).exists():
+            raise ValueError(f"refusing to watch a file that exists: {path}")
+        self._remember(path)
+        entry = self.entries[-1]
+        entry["written_sha256"] = []
+        entry["game_written"] = True
+        write_json(self.directory / "journal.json", dict(restored=False, entries=self.entries))
+
     def rewrite(self, path, data):
         """Write new bytes to a file this transaction staged, journaling them first."""
         path = Path(path).absolute()
@@ -195,6 +207,10 @@ class FileTransaction:
     def _owned(entry, path, failures):
         """True when the file holds bytes the harness wrote, so restoring it loses nothing."""
         written = entry.get("written_sha256")
+        if entry.get("game_written") is True and entry.get("existed") is False:
+            # A file the game created under the harness's own run-token name
+            # (watch): absent before the run, so removing it loses nothing.
+            return path.exists() and not path.is_symlink()
         if not isinstance(written, list) or not written:
             failures.append(f"{path}: journal does not record the bytes written; left as is")
             return False
@@ -244,14 +260,68 @@ def latest_save(directory):
     return max(saves, key=lambda p: (p.stat().st_mtime_ns, p.name))
 
 
+# The jump's kinds (JUMP, tools/situation.py): each a closed pattern of the
+# whole command, not free text. A reference is the player or a load-order form
+# ID; a quest, an editor ID or a form ID; numbers are plain decimals. None of
+# them saves, loads or runs a script file.
+_REF = r"(?:player|[0-9a-f]{8})"
+_FORM = r"[0-9a-f]{8}"
+_EDID = r"[a-z][a-z0-9_]{0,99}"
+_QUEST = r"(?:" + _EDID + r"|" + _FORM + r")"
+_STAGE = r"[0-9]{1,9}"
+_NUM = r"-?[0-9]+(?:\.[0-9]+)?"
+JUMP_PATTERNS = {
+    # quest stage set and get, quest running, objectives
+    "setstage": r"setstage " + _QUEST + " " + _STAGE,
+    "getstage": r"getstage " + _QUEST,
+    "getstagedone": r"getstagedone " + _QUEST + " " + _STAGE,
+    "getquestrunning": r"getquestrunning " + _QUEST,
+    "getobjectivedisplayed": r"getobjectivedisplayed " + _QUEST + " " + _STAGE,
+    "getobjectivecompleted": r"getobjectivecompleted " + _QUEST + " " + _STAGE,
+    # quest variables read-out
+    "getvmquestvariable": r"getvmquestvariable " + _QUEST + " " + _EDID,
+    # globals (the game hour among them); `set` is a script statement, not a table command
+    "set": r"set " + _EDID + " to " + _NUM,
+    "getglobalvalue": r"getglobalvalue " + _EDID,
+    # perks
+    "addperk": _REF + r"\.addperk " + _FORM,
+    "removeperk": _REF + r"\.removeperk " + _FORM,
+    "hasperk": _REF + r"\.hasperk " + _FORM,
+    # factions
+    "addtofaction": _REF + r"\.addtofaction " + _FORM + r" -?[0-9]{1,3}",
+    "removefromfaction": _REF + r"\.removefromfaction " + _FORM,
+    "setfactionrank": _REF + r"\.setfactionrank " + _FORM + r" -?[0-9]{1,3}",
+    "getinfaction": _REF + r"\.getinfaction " + _FORM,
+    "getfactionrank": _REF + r"\.getfactionrank " + _FORM,
+    # locks
+    "lock": _FORM + r"\.lock [0-9]{1,3}",
+    "unlock": _FORM + r"\.unlock",
+    "getlocked": _FORM + r"\.getlocked",
+    "getlocklevel": _FORM + r"\.getlocklevel",
+    # weather
+    "fw": r"fw " + _FORM,
+    "getiscurrentweather": r"getiscurrentweather " + _FORM,
+    # the console output file: only the harness's own name in the game folder
+    "scof": r"scof osp_[0-9a-f]{32}_console\.txt",
+}
+# Verbs the game's command table does not list (checked against the ready
+# snapshot's catalogue otherwise).
+NOT_IN_TABLE = {"set"}
+
+
 def validate_command(command):
     """Experiments use one explicit console command per line, no script nesting.
 
-    A closed list: what SMOKE, E1, E2 and M1 type. Nothing that saves, loads,
-    toggles god mode or runs another script file is accepted."""
+    A closed list: what SMOKE, E1, E2 and M1 type, and the jump's kinds, each
+    a closed pattern of the whole command (JUMP_PATTERNS). Nothing that saves,
+    loads, toggles god mode or runs another script file is accepted."""
     if not isinstance(command, str) or not command or len(command) > 1000 or any(c in command for c in "\r\n;\x00"):
         raise ValueError("invalid/multiple console command")
     verb = command.split()[0].casefold().rsplit(".", 1)[-1]
+    if verb in JUMP_PATTERNS:
+        if not re.fullmatch(JUMP_PATTERNS[verb], command.casefold()):
+            raise ValueError("command does not fit the closed pattern of " + verb)
+        return command
     allowed = {"setlevel", "setav", "forceav", "restoreav", "damageav", "coc", "placeatme", "picklastref",
                "removeallitems", "additem", "equipitem", "startcombat", "stopcombat", "ospsnap", "ospnodes", "qqq",
                "getisid", "getav", "getcombatstate", "getdistance", "getincell", "moveto", "getequipped",

@@ -21,7 +21,7 @@ import uuid
 
 from experiment_core import (FileTransaction, atomic_bytes, latest_save, load_launch_profile,
                              muted_no_autosave, parse_sequence, patch_ini, save_inventory, write_json)
-from experiment_core import save_metadata
+from experiment_core import save_metadata, validate_command, NOT_IN_TABLE
 from snapshot_index import SnapshotIndex
 from e1_design import make_design, sequence_text, burst_commands
 from burst_validation import (context as validation_context, make_proof, require_proof,
@@ -567,6 +567,7 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
     if isinstance(selected_list,Path) and (name!="e2" or not selected_list.resolve().is_relative_to((ROOT/"build").resolve()) or not selected_list.is_file()):
         raise ValueError("temporary settings list requires an E2 file under build/")
     provenance_file=args.prepared/"provenance.json"
+    token=uuid.uuid4().hex
     if name=="smoke":
         experiment=dict(name=name, snapshot_count=1)
         sequence="qqq\n"; steps=parse_sequence(sequence)
@@ -583,6 +584,26 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         steps=motion_steps(design)
         experiment=dict(name=name,design=design,snapshot_count=1,scene_count=sum("scene" in s for s in steps))
         sequence=json.dumps(design,sort_keys=True)
+    elif name=="jump":
+        # A situation file (tools/situation.py) as console batches: the cell
+        # load alone, the forced changes, the read-outs; the console output
+        # file named by this run's token, journaled and removed afterwards.
+        import situation as situation_format
+        source=getattr(args,"situation",None)
+        if not isinstance(source,Path) or not source.is_file():raise ValueError("JUMP needs --situation FILE")
+        directives,digest=situation_format.read_file(source)
+        order_file=getattr(args,"load_order",None)
+        order=json.loads(order_file.read_text()) if isinstance(order_file,Path) else None
+        batch=situation_format.compile_batch(directives,order)
+        console_file="osp_"+token+"_console.txt"
+        from_menu=getattr(args,"jump_from_menu",False) is True
+        sequence=situation_format.sequence_text(batch,console_file,from_menu)
+        steps=parse_sequence(sequence)
+        effective={"fallout4.esm":0};effective.update({str(k).casefold():int(v) for k,v in (order or {}).items()})
+        experiment=dict(name=name,situation_sha256=digest,console_file=console_file,load_order=effective,
+                        reads=batch["reads"],applied=batch["applied"],not_applied=batch["not_applied"],
+                        from_menu=from_menu,startup_lines=situation_format.startup_lines(batch,console_file) if from_menu else [],
+                        snapshot_count=1+sum("tag" in step for step in steps))
     else:
         experiment=json.loads((args.prepared/(name+".json")).read_text())
         sequence=(args.prepared/experiment["sequence"]).read_text()
@@ -590,7 +611,7 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         if not any("tag" in step for step in steps):raise ValueError("experiment has no snapshots")
         experiment["snapshot_count"]=1+sum("tag" in step for step in steps)
     if any(("hold" in s or "scene" in s) for s in steps) and name!="m1":raise ValueError("key holds and scene dumps are M1-only")
-    token=uuid.uuid4().hex; batch="osp_"+token
+    batch="osp_"+token
     if any(c in save.stem for c in '\r\n";'):
         raise ValueError("unsafe save filename for console load")
     # Startup batch must be strictly ASCII before any temporary write.
@@ -634,6 +655,37 @@ def guard_combat_capture(provenance,tag,value,run):
             raise RuntimeError("AP witness absent: stop from this pair onward and inspect screenshot")
 
 
+def console_places(plan):
+    """Where the game may write the console output file the jump names: the
+    game folder (its working folder) and the documents folder."""
+    name=plan["experiment"]["console_file"]
+    return [("game folder",Path(plan["game_directory"])/name),("documents folder",Path(plan["documents"])/name)]
+
+
+def collect_console(plan,run,log):
+    """Copies the console output file into the run (console.txt, raw, never
+    published) before the restoration removes it; says where it was found."""
+    found=[(label,path) for label,path in console_places(plan) if path.is_file() and not path.is_symlink()]
+    if not found:
+        write_json(run/"console-file.json",dict(found_in=None,reason="no console output file in the game folder or the documents folder"))
+        log("console_file",found_in=None);return
+    label,path=found[0];data=path.read_bytes()
+    atomic_bytes(run/"console.txt",data)
+    write_json(run/"console-file.json",dict(found_in=label,bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),
+                                            also_in=[l for l,_ in found[1:]]))
+    log("console_file",found_in=label,bytes=len(data))
+
+
+def check_load_order(ready,expected):
+    """The jump's form IDs hold only for the load order they were written for:
+    every plugin it names must stand at that index in the ready snapshot."""
+    plugins={str(p.get("name","")).casefold():p for p in ready.get("plugins",{}).get("items",[])}
+    for name,index in expected.items():
+        p=plugins.get(name)
+        if p is None or p.get("kind")!="full" or p.get("mod_index")!=index:
+            raise RuntimeError("load order differs from the jump's: "+name+"; no jump command sent")
+
+
 def execute(plan,args):
     # Also enforce at this callable boundary: no journal, mkdir, INI or launch
     # may precede the non-prompting permission query.
@@ -653,7 +705,7 @@ def execute(plan,args):
         events.flush()
     log('preflight',**preflight)
     write_json(run/"plan.json",plan)
-    provenance={} if plan["name"] in ("smoke","m1") else json.loads(Path(plan["provenance_file"]).read_text())
+    provenance={} if plan["name"] in ("smoke","m1","jump") else json.loads(Path(plan["provenance_file"]).read_text())
     write_json(run/"provenance.json",provenance)
     transaction=FileTransaction(journal)
     saves=Path(plan.get("saves_directory") or Path(plan["documents"])/"Saves")
@@ -737,6 +789,13 @@ def execute(plan,args):
         # the highlighted CONTINUE, which loads the most recent save. Nothing is
         # typed into a menu, where letters are shortcuts (delete, new game).
         by_menu=getattr(args,"load_by_startup_command",False) is not True
+        # A jump from the menu: the startup console command loads the jump's
+        # cell from the main menu, no save is loaded and no key is pressed
+        # before the game's new-game (or load) capture.
+        from_menu=plan["name"]=="jump" and plan["experiment"].get("from_menu") is True
+        if from_menu:
+            by_menu=False;console.title_key=None
+            for line in plan["experiment"]["startup_lines"]:validate_command(line)
         if by_menu:console.title_key=return_key()
         startup={("General","sStartingConsoleCommand"):"" if by_menu else plan["startup"]}
         transaction.stage_edit(custom,lambda original:patch_ini(original,{**startup,
@@ -751,7 +810,9 @@ def execute(plan,args):
                 raise ValueError("temporary settings list is E2-only and must be under build/")
             transaction.stage(game_dir/"Data/F4SE/Plugins/osp_measure_settings.txt",settings_list.read_bytes())
             log("temporary_settings_list",source=str(settings_list),sha256=hashlib.sha256(settings_list.read_bytes()).hexdigest())
-        if not by_menu:
+        if from_menu:
+            transaction.stage(game_dir/(plan["batch"]+"_start.txt"),("\r\n".join(plan["experiment"]["startup_lines"])+"\r\n").encode("ascii"))
+        elif not by_menu:
             transaction.stage(game_dir/(plan["batch"]+"_start.txt"),('load "'+Path(plan["save"]).stem+'"\r\n').encode("ascii"))
         steps=[{"commands":["ospsnap"],"tag":"ready"}]+plan["steps"]
         burst=plan["name"]=="e1" and plan["execution_mode"]=="burst"
@@ -761,6 +822,10 @@ def execute(plan,args):
         batches=[(game_dir/(plan["batch"]+"_s"+str(i)+".txt"),("\r\n".join(s["commands"])+"\r\n").encode("ascii"))
                  for i,s in enumerate(steps) if "commands" in s]
         transaction.stage_many(batches)
+        if plan["name"]=="jump":
+            # Where the game may write the console output file: journaled as
+            # absent, so the run's restoration removes it (console.txt keeps a copy).
+            for place in console_places(plan):transaction.watch(place[1])
         log('prelaunch_recheck',**launch_preflight(plan['profile']))
         with (run/"launch.log").open("xb") as launch_log:
             game.launched=time.time()
@@ -772,10 +837,10 @@ def execute(plan,args):
             write_json(run/"owned-game.json",dict(pid=game.pid,command=game.identity[0],started=game.identity[1]))
             refocused=[0.0]
             def loaded_while_in_front():
-                capture=index.find(loaded=True)
+                capture=index.find(loaded=("post_load_game","new_game") if from_menu else True)
                 if capture is None and time.monotonic()-refocused[0]>=3:
                     refocused[0]=time.monotonic()
-                    if console.focus(required=False):console.nudge()
+                    if console.focus(required=False) and console.title_key is not None:console.nudge()
                 return capture
             loaded=bounded_poll(loaded_while_in_front,args.start_timeout,"no successful autoload snapshot")
             console.focus()
@@ -874,6 +939,8 @@ def execute(plan,args):
                         # ospnodes is the documented alias of ospsnap's slot, which the
                         # catalogue lists under ospsnap only (docs/node-dump.md).
                         if "ospnodes" in required:required=(required-{"ospnodes"})|{"ospsnap"}
+                        required-=NOT_IN_TABLE
+                        if plan["name"]=="jump":check_load_order(value,plan["experiment"]["load_order"])
                         if required-catalog:raise RuntimeError("required commands absent from SDK table: "+repr(sorted(required-catalog)))
                         if proof and ready_projection(value)!=proof["ready_settings"]:
                             raise RuntimeError("ready settings differ from burst validation; revalidate")
@@ -893,6 +960,9 @@ def execute(plan,args):
         try:
             try:game.stop()
             except BaseException as error:cleanup_errors.append("process cleanup: "+repr(error))
+            if plan["name"]=="jump":
+                try:collect_console(plan,run,log)
+                except BaseException as error:cleanup_errors.append("console output file: "+repr(error))
             try:transaction.restore()
             except BaseException as error:cleanup_errors.append("file restoration: "+repr(error))
             if caps_before is not None:
@@ -921,7 +991,7 @@ def execute(plan,args):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("E1","E2","M1","SMOKE"))
+    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("E1","E2","JUMP","M1","SMOKE"))
     parser.add_argument("--dry-run",action="store_true")
     parser.add_argument("--preflight",action="store_true")
     parser.add_argument("--validate-burst",action="store_true")
@@ -946,6 +1016,9 @@ def main(argv=None):
     parser.add_argument("--load-by-startup-command",action="store_true",
                         help="load through sStartingConsoleCommand (hung the game on Highball) instead of the menu")
     parser.add_argument("--difficulty",type=int,choices=range(6),help="E2-only temporary GamePlay iDifficulty INI stimulus; exact restoration, save precedence unproven")
+    parser.add_argument("--situation",type=Path,help="JUMP: a situation file under build/ (tools/situation.py)")
+    parser.add_argument("--load-order",type=Path,help="JUMP: JSON object of plugin file name to load-order index (Fallout4.esm is 0)")
+    parser.add_argument("--jump-from-menu",action="store_true",help="JUMP: load the cell from the main menu (startup console command), no save loaded")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
     args=parser.parse_args(argv)
     try:
@@ -962,7 +1035,16 @@ def main(argv=None):
         if args.validate_burst:
             if args.experiment not in (None,"E1"):raise ValueError("--validate-burst is only for E1")
             args.experiment="E1"
-        if not args.experiment:parser.error("choose SMOKE, E1, E2, M1 or --preflight")
+        if not args.experiment:parser.error("choose SMOKE, E1, E2, M1, JUMP or --preflight")
+        if args.experiment=="JUMP":
+            if args.situation is None or not args.situation.resolve().is_relative_to((ROOT/"build").resolve()):
+                raise ValueError("JUMP needs --situation FILE under build/ (a situation file names records)")
+            if args.load_order is not None and not args.load_order.resolve().is_relative_to((ROOT/"build").resolve()):
+                raise ValueError("--load-order FILE stays under build/")
+        elif args.situation is not None or args.load_order is not None or args.jump_from_menu:
+            raise ValueError("--situation, --load-order and --jump-from-menu are JUMP-only")
+        if args.jump_from_menu and args.load_by_startup_command:
+            raise ValueError("--jump-from-menu already loads by the startup command")
         if args.difficulty is not None and args.experiment!="E2":raise ValueError("temporary difficulty is E2-only")
         if args.settings_list is not None and args.experiment!="E2":raise ValueError("temporary settings list is E2-only")
         if WINDOWS and args.input_source:raise ValueError("--input-source is macOS-only; Windows sends physical scancodes")
