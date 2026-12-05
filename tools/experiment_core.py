@@ -280,8 +280,13 @@ JUMP_PATTERNS = {
     "getobjectivecompleted": r"getobjectivecompleted " + _QUEST + " " + _STAGE,
     # quest variables read-out
     "getvmquestvariable": r"getvmquestvariable " + _QUEST + " " + _EDID,
-    # globals (the game hour among them); `set` is a script statement, not a table command
-    "set": r"set " + _EDID + " to " + _NUM,
+    # globals (the game hour among them); `set` is a script statement, not a table command.
+    # C1 (docs/c1.md) also sets a global to the value of one condition function
+    # (a closed list of names) of the player, a form ID or the console's picked
+    # reference, with one form ID, `male`/`female` or no parameter.
+    "set": r"set " + _EDID + " to (?:" + _NUM + r"|(?:" + _REF + r"\.)?(?:(?:getinfaction|getfactionrank|hasperk|"
+           r"haskeyword|getincell|getincurrentlocation|getisid|getglobalvalue) " + _FORM + r"|getissex (?:male|female)|"
+           r"getdead))",
     "getglobalvalue": r"getglobalvalue " + _EDID,
     # perks
     "addperk": _REF + r"\.addperk " + _FORM,
@@ -306,10 +311,12 @@ JUMP_PATTERNS = {
     # the probe (papyrus/osp_probe.psc): only its own functions, the run's own
     # log name, then quoted plain names and decimal whole numbers (AV1's
     # change, rewardxp and placed change the game; docs/av1.md; IT1's draws,
-    # spawns, nativesitems, nativesequip and fillto too; docs/it1.md)
+    # spawns, nativesitems, nativesequip and fillto too; docs/it1.md; C1's ask
+    # with setrank or kill, and setglobal; docs/c1.md)
     "cgf": r'cgf "osp_probe\.(?:open|mark|stage|stagedone|running|completed|objectivedisplayed|'
            r'objectivecompleted|player|globalvalue|valueof|values|xpforlevel|level|change|rewardxp|placed|'
-           r'inventory|inventorynear|inventoryplaced|holds|draws|spawns|nativesitems|nativesequip|fillto)"'
+           r'inventory|inventorynear|inventoryplaced|holds|draws|spawns|nativesitems|nativesequip|fillto|ask|'
+           r'setglobal)"'
            r' "osp_[0-9a-f]{32}"(?: "[a-z0-9_ .-]{1,128}"| -?[0-9]{1,10}){0,9}',
 }
 # Arguments after the log name (the tag counts) of each probe function, as
@@ -318,7 +325,7 @@ PROBE_ARITY = {"open": 0, "mark": 1, "stage": 3, "stagedone": 4, "running": 3, "
                "objectivedisplayed": 4, "objectivecompleted": 4, "player": 1, "globalvalue": 3, "valueof": 5,
                "values": 5, "xpforlevel": 2, "level": 3, "change": 7, "rewardxp": 5, "placed": 5,
                "inventory": 3, "inventorynear": 6, "inventoryplaced": 3, "holds": 5, "draws": 6, "spawns": 4, "nativesitems": 4,
-               "nativesequip": 7, "fillto": 5}
+               "nativesequip": 7, "fillto": 5, "ask": 6, "setglobal": 4}
 # Verbs the game's command table does not list (checked against the ready
 # snapshot's catalogue otherwise).
 NOT_IN_TABLE = {"set"}

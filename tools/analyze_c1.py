@@ -1,0 +1,411 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""C1 analysis (docs/c1.md): the probe's log of one part read into numbers and
+the verdicts of the decision rules fixed in docs/c1.md.
+
+    python3 tools/analyze_c1.py RUN
+
+Writes RUN/analysis-c1.json. Records appear by their roles in the private
+input (subjects, cases, list and item roles); form IDs the probe writes are
+compared with the input's, never published.
+"""
+from collections import Counter
+import hashlib
+import json
+import math
+from pathlib import Path
+import sys
+
+from analyze_it1 import INTEGER, NUMBER, draw_series, homogeneity, inventory_words, judge_case, probe_lines
+from experiment_core import write_json
+import c1_design
+
+PLAYER_FORM = 0x14
+ROWS = {67: "in a place", 359: "in a location", 70: "sex", 71: "in a faction", 73: "faction rank",
+        448: "has a perk", 560: "has a keyword", 46: "dead", 74: "global value"}
+
+
+def _num(word):
+    return float(word) if NUMBER.fullmatch(word) else None
+
+
+def _int_or_float(v):
+    return int(v) if v is not None and float(v).is_integer() else v
+
+
+# ---------------------------------------------------------------------------- part P and A: the two routes
+
+def console_value(lines):
+    """(value, reason): the scratch global the probe read after the console's set; the sentinel means the
+    set of the function's value did not take."""
+    if not lines:
+        return None, "no probe line"
+    kind, words = lines[0]
+    if kind != "global" or not words or _num(words[0]) is None:
+        return None, "the global was not read"
+    v = _num(words[0])
+    if v == c1_design.SENTINEL:
+        return None, "the console's set left the sentinel (the line did not run)"
+    return _int_or_float(v), None
+
+
+def ask_values(lines):
+    """(subject form ID, [numbers]) of an Ask line, or (None, reason)."""
+    if not lines:
+        return None, "no probe line"
+    kind, words = lines[0]
+    if kind != "ask" or not words or words == ["none"]:
+        return None, "no subject or no form of the kind (ask none)"
+    if not all(INTEGER.fullmatch(w) for w in words):
+        return None, "malformed"
+    return int(words[0]), [int(w) for w in words[1:]]
+
+
+def expected_subject(inputs, subject):
+    if subject == "player":
+        return PLAYER_FORM
+    if subject in inputs.get("records", {}):
+        return inputs["records"][subject]["ref"]
+    return None  # a placed actor: any reference of its base near the player
+
+
+def cond_reads(found, reads, inputs):
+    """One row per probe read of the two routes, with its value(s) and the expectation."""
+    out = []
+    for r in reads:
+        if r["question"] != "cond":
+            continue
+        lines = found.get(r["tag"], [])
+        row = {k: r.get(k) for k in ("tag", "row", "route", "subject", "case", "expect", "listed_rank", "on_base",
+                                     "expect_rank", "cond_function", "what", "parameter", "placed")}
+        if r["route"] == "console" or r.get("what") == "global":
+            v, reason = console_value(lines) if r["route"] == "console" else (
+                (_int_or_float(_num(lines[0][1][0])), None) if lines and lines[0][0] == "global" and lines[0][1]
+                and _num(lines[0][1][0]) is not None else (None, "the global was not read"))
+            row.update(value=v, reason=reason)
+        else:
+            subject_id, values = ask_values(lines)
+            if subject_id is None:
+                row.update(value=None, reason=values)
+            else:
+                want = expected_subject(inputs, r["subject"])
+                row["subject_is_expected"] = None if want is None else subject_id == want
+                row["values"] = values
+                what = r["what"]
+                if what == "faction" and len(values) == 2:
+                    row.update(value=values[0], rank=values[1])
+                elif what in ("sex", "perk", "dead") and len(values) == 1:
+                    row["value"] = values[0]
+                elif what == "keyword" and len(values) == 2:
+                    row.update(value=values[0], base_value=values[1])
+                elif what == "cell" and len(values) == 2:
+                    row.update(value=values[0], parent_is_place=values[1] == inputs["place"]["id"],
+                               parent_known=values[1] in (inputs["place"]["id"], inputs["place"]["other_id"]))
+                elif what == "location" and len(values) == 2:
+                    locs = {v: k for k, v in inputs["locations"].items()}
+                    row.update(value=values[0], current_location=locs.get(values[1], "none" if values[1] == 0
+                                                                         else "another"))
+                else:
+                    row.update(value=None, reason="malformed")
+        out.append(row)
+    return out
+
+
+def judge_rows(rows, inputs):
+    """Cases per (row, subject, case), both routes side by side; the verdicts of docs/c1.md."""
+    # Console reads of a placed actor count only when the console's pick was that actor (row 0 check).
+    pick = {}
+    current = None
+    for r in rows:
+        if r["row"] == 0 and r["route"] == "console" and r.get("placed"):
+            current = r["placed"] if r.get("value") == 1 else None
+            pick[r["placed"]] = r.get("value")
+        elif r["route"] == "console" and r["subject"] == "selected":
+            r["subject"] = current or "unpicked"
+    cases = {}
+    for r in rows:
+        if r["row"] == 0:
+            continue
+        key = (r["row"], r["subject"], r["case"])
+        c = cases.setdefault(key, dict(row=r["row"], subject=r["subject"], case=r["case"], expect=r.get("expect"),
+                                       listed_rank=r.get("listed_rank"), console=[], papyrus=[]))
+        c[r["route"]].append(r)
+        if r["route"] == "papyrus" and r.get("what") == "faction" and r["row"] == 71:
+            k73 = (73, r["subject"], r["case"])
+            c73 = cases.setdefault(k73, dict(row=73, subject=r["subject"], case=r["case"],
+                                             expect=r["expect_rank"] if r.get("expect_rank") is not None else (
+                                                 r["listed_rank"] if r.get("listed_rank") is not None
+                                                 and r["listed_rank"] >= 0 else None),
+                                             listed_rank=r.get("listed_rank"), console=[], papyrus=[]))
+            c73["papyrus"].append(dict(r, value=r.get("rank")))
+    out = []
+    for key in sorted(cases, key=lambda k: (k[0], str(k[1]), str(k[2]))):
+        c = cases[key]
+        cv = [r.get("value") for r in c["console"]]
+        pv = [r.get("value") for r in c["papyrus"]]
+        moved = any(r.get("what") == "cell" and r.get("parent_is_place") is False for r in c["papyrus"])
+        wrong = any(r.get("subject_is_expected") is False for r in c["papyrus"])
+        row = dict(row=c["row"], subject=c["subject"], case=c["case"], expect=c["expect"],
+                   listed_rank=c["listed_rank"], console=cv, papyrus=pv,
+                   console_reasons=sorted({r["reason"] for r in c["console"] if r.get("reason")}),
+                   papyrus_reasons=sorted({r["reason"] for r in c["papyrus"] if r.get("reason")}))
+        for extra in ("base_value", "current_location", "parent_is_place"):
+            vals = [r[extra] for r in c["papyrus"] if extra in r]
+            if vals:
+                row["papyrus_" + extra] = vals
+        answered_c = [v for v in cv if v is not None]
+        answered_p = [v for v in pv if v is not None]
+        row["routes_agree"] = (None if not (answered_c and answered_p) else
+                               all(v == answered_c[0] for v in answered_c + answered_p))
+        primary, route = (answered_c, "console") if answered_c else (answered_p, "papyrus")
+        row["judged_by"] = route if primary else None
+        if wrong:
+            row["outcome"] = "not judged: the probe found another reference"
+        elif c["subject"] == "unpicked":
+            row["outcome"] = "not judged: the console's pick was not the placed actor"
+        elif not primary:
+            row["outcome"] = "no answer"
+        elif c["expect"] is None:
+            row["outcome"] = "noted"
+        elif moved and c["row"] in (67, 359):
+            row["outcome"] = "not judged: the subject is not in the place"
+        else:
+            row["outcome"] = "agrees" if all(v == c["expect"] for v in primary) else "differs"
+        out.append(row)
+    verdicts = {}
+    for number in ROWS:
+        mine = [r for r in out if r["row"] == number]
+        judged = [r for r in mine if r["outcome"] in ("agrees", "differs")]
+        routes = sorted({r["judged_by"] for r in judged if r["judged_by"]})
+        if not judged:
+            verdict = "open" if not any(r["outcome"] == "noted" for r in mine) else "noted only"
+        elif any(r["outcome"] == "differs" for r in judged):
+            verdict = "corrected"
+        else:
+            verdict = "confirmed"
+        verdicts[str(number)] = dict(verdict=verdict, judged=len(judged), agrees=sum(r["outcome"] == "agrees"
+                                                                                       for r in judged),
+                                     routes=routes, routes_disagree=sum(r["routes_agree"] is False for r in mine),
+                                     noted=[dict(subject=r["subject"], case=r["case"], console=r["console"],
+                                                 papyrus=r["papyrus"]) for r in mine if r["outcome"] == "noted"])
+    return out, verdicts, pick
+
+
+def changes(found, reads):
+    out = []
+    for r in reads:
+        if r["question"] != "change":
+            continue
+        lines = found.get(r["tag"], [])
+        out.append(dict(tag=r["tag"], change=r["change"], row=r.get("row"), subject=r.get("subject"),
+                        value=r.get("value"), line=[lines[0][0]] + lines[0][1] if lines else None))
+    return out
+
+
+# ---------------------------------------------------------------------------- part B: IT1's open cases
+
+def raw_draws(lines):
+    """Each valid draw as a Counter of form -> count (draw_series's validity rules)."""
+    out = []
+    for kind, words in lines:
+        if kind != "draw" or len(words) < 4 or not INTEGER.fullmatch(words[1]) or int(words[1]) > 0:
+            continue
+        entries = inventory_words(words[3:], False)
+        if entries is None or any(c <= 0 for _, c in entries):
+            continue
+        out.append(Counter({f: c for f, c in entries if f}))
+    return out
+
+
+def ammo_rows(found, reads, b):
+    ids = {it["id"]: role for role, it in b["items"].items()}
+    rows = []
+    for r in reads:
+        if r["question"] != "ammo":
+            continue
+        lines = found.get(r["tag"], [])
+        s = draw_series(lines, ids)
+        draws = raw_draws(lines)
+        weapon = b["items"][r["item"]] if r.get("item") else None
+        if weapon is None:
+            lst = b["lists"][r["list"]]
+            weapon = next((b["items"][e["item"]] for e in lst["entries"] if "item" in e), None)
+        own_ammo = b["items"].get(weapon.get("ammo")) if weapon and weapon.get("ammo") else None
+        counts, other = Counter(), Counter()
+        with_weapon = 0
+        for d in draws:
+            with_weapon += bool(weapon and d.get(weapon["id"]))
+            a = sum(c for f, c in d.items() if own_ammo and f == own_ammo["id"])
+            counts[a] += 1
+            other[sum(1 for f in d if f != (weapon or {}).get("id") and f != (own_ammo or {}).get("id"))] += 1
+        given = [k for k, n in counts.items() for _ in range(n) if k]
+        step = 0
+        for k in given:
+            step = math.gcd(step, k)
+        rows.append(dict(tag=r["tag"], case=r["case"], level_planned=r["level"],
+                         level=(s["start"] or {}).get("level"), planned=r["draws"], valid=len(draws),
+                         with_weapon=with_weapon, weapon_has_ammo_record=own_ammo is not None,
+                         with_ammo=sum(n for k, n in counts.items() if k),
+                         ammo_counts={str(k): n for k, n in sorted(counts.items())},
+                         ammo_min=min(given) if given else None, ammo_max=max(given) if given else None,
+                         ammo_mean=sum(given) / len(given) if given else None, ammo_step=step or None,
+                         draws_with_other_forms=sum(n for k, n in other.items() if k),
+                         _counts=counts, _read=r))
+    # Pre-set comparisons (docs/c1.md, part B): the same list at the two levels; two weapons at level 1.
+    comparisons = []
+    by = {(x["case"], x["level_planned"]): x for x in rows}
+    for (case, level), x in by.items():
+        other = by.get((case, c1_design.LEVELS_B[1])) if level == c1_design.LEVELS_B[0] else None
+        if other and x["with_ammo"] and other["with_ammo"]:
+            same, p = homogeneity(x["_counts"], other["_counts"])
+            comparisons.append(dict(what=f"{case}: level {level} against {c1_design.LEVELS_B[1]}", same=same, p=p))
+    firsts = [x for x in rows if "item" not in x["_read"] and x["level_planned"] == c1_design.LEVELS_B[0]
+              and x["with_ammo"]][:2]
+    if len(firsts) == 2:
+        same, p = homogeneity(firsts[0]["_counts"], firsts[1]["_counts"])
+        comparisons.append(dict(what=f"{firsts[0]['case']} against {firsts[1]['case']} at level "
+                                     f"{c1_design.LEVELS_B[0]} (ammo counts)", same=same, p=p))
+    for x in rows:
+        del x["_counts"], x["_read"]
+    return rows, comparisons
+
+
+def templated_rows(found, reads, b):
+    out = []
+    spec = {t["role"]: t for t in b.get("templated", [])}
+    for r in reads:
+        if r["question"] != "templated":
+            continue
+        t = spec[r["actor"]]
+        lines = dict((k, w) for k, w in found.get(r["tag"], []))
+        inv = lines.get("inventory")
+        row = dict(actor=r["actor"], template_flags=t["template_flags"], own_only=len(t["own_only"]),
+                   template_only=len(t["template_only"]), both=len(t["both"]))
+        if not inv or len(inv) < 4:
+            row.update(verdict="no answer", reason="no inventory line")
+            out.append(row)
+            continue
+        entries = inventory_words(inv[3:], inv[0] == "1") or []
+        forms = {e[0] for e in entries if e[0]}
+        hits = dict(own_only=len(forms & set(t["own_only"])), template_only=len(forms & set(t["template_only"])),
+                    both=len(forms & set(t["both"])),
+                    neither=len(forms - set(t["own_only"]) - set(t["template_only"]) - set(t["both"])))
+        row.update(read_forms=len(forms), hits=hits)
+        if hits["template_only"] and not hits["own_only"]:
+            row["verdict"] = "from the template"
+        elif hits["own_only"] and not hits["template_only"]:
+            row["verdict"] = "from its own record"
+        elif hits["own_only"] and hits["template_only"]:
+            row["verdict"] = "both"
+        else:
+            row["verdict"] = "undecided (no item only one side can give)"
+        out.append(row)
+    return out
+
+
+def global_rows(found, reads, b):
+    inputs = dict(items=b["items"], lists=b["lists"], cases=[])
+    roles = {it["id"]: role for role, it in b["items"].items()}
+    out = []
+    for r in reads:
+        if r["question"] != "global_draws":
+            continue
+        s = draw_series(found.get(r["tag"], []), roles)
+        case = dict(role=r["case"], list=r["list"], count=1)
+        gid = next(c["global"] for c in b["global_cases"] if c["list"] == r["list"])
+        level = (s["start"] or {}).get("level") or 1
+        judged = judge_case(inputs, case, level, Counter(s["draws"]), {gid: float(r["global_value"])}, len(s["draws"]))
+        # The lvlm candidates under IT1's corrected rules (b10 = chance of nothing, LVLG replaces LVLD).
+        # (When the tree has no entry with byte 10 set, b10 has no variant and its rule is moot.)
+        has_b10 = any("b10=" in v["variant"] for v in judged["variants"])
+        lvlm = {}
+        for v in judged["variants"]:
+            parts = dict(p.split("=") for p in v["variant"].split(", ") if "=" in p)
+            if parts.get("lvlg") == "replaces" and parts.get("b10") == ("chance_none" if has_b10 else None) \
+                    and set(parts) <= {"lvlg", "b10", "lvlm"}:
+                lvlm[parts.get("lvlm", "ignored")] = dict(consistent=v["consistent"], p=v["p"])
+        out.append(dict(tag=r["tag"], case=r["case"], global_value=r["global_value"], valid=len(s["draws"]),
+                        invalid=s["invalid"], unknown_forms=s["unknown_forms"], empty=sum(1 for d in s["draws"] if not d),
+                        verdict=judged["verdict"], consistent=judged["consistent"],
+                        lvlm_under_it1_rules=lvlm,
+                        distribution=judged["distribution"] if len(judged["distribution"]) <= 60 else None))
+    return out
+
+
+# ---------------------------------------------------------------------------- the run
+
+def analyse(run):
+    run = Path(run)
+    plan = json.loads((run / "plan.json").read_text())
+    experiment = plan["experiment"]
+    reads, inputs = experiment["reads"], experiment["inputs"]
+    result = dict(method="probe user log (papyrus/osp_probe.psc) by tag; decision rules in docs/c1.md",
+                  part=experiment["part"], design_sha256=experiment["design_sha256"],
+                  design_version=experiment["design_version"], reported_only=experiment["part"] == "P")
+    log = run / "probe.log"
+    if not log.is_file():
+        result.update(probe_log=None, reason="no probe log in the run")
+        write_json(run / "analysis-c1.json", result)
+        return result
+    data = log.read_bytes()
+    found = probe_lines(data.decode("latin-1"))
+    result["probe_log"] = dict(sha256=hashlib.sha256(data).hexdigest(), bytes=len(data),
+                               lines=sum(len(v) for v in found.values()), calls=len(reads),
+                               answered=sum(1 for r in reads if found.get(r["tag"])))
+    where = []
+    for r in reads:
+        if r["question"] in ("where", "level"):
+            lines = found.get(r["tag"], [])
+            w = lines[0][1] if lines and lines[0][0] == "player" else None
+            where.append(dict(phase=r.get("phase") or f"level {r.get('level')}",
+                              level=int(float(w[6])) if w and len(w) >= 7 and _num(w[6]) is not None else None))
+    result["player"] = where
+    rows = cond_reads(found, reads, inputs)
+    if rows:
+        cases, verdicts, pick = judge_rows(rows, inputs)
+        result["console_route"] = dict(reads=sum(r["route"] == "console" for r in rows),
+                                       answered=sum(r["route"] == "console" and r.get("value") is not None
+                                                    for r in rows),
+                                       sentinel_left=sum(r["route"] == "console" and (r.get("reason") or "").startswith(
+                                           "the console's set left") for r in rows))
+        result["papyrus_route"] = dict(reads=sum(r["route"] == "papyrus" for r in rows),
+                                       answered=sum(r["route"] == "papyrus" and r.get("value") is not None
+                                                    for r in rows))
+        result["console_pick"] = pick
+        number = next((r for r in rows if r["row"] == 0 and not r.get("placed")), None)
+        if number:
+            result["console_number_test"] = dict(expect=number.get("expect"), value=number.get("value"),
+                                                 reason=number.get("reason"))
+        result["cases"] = cases
+        result["verdicts"] = verdicts
+    ch = changes(found, reads)
+    if ch:
+        result["changes"] = ch
+    b = inputs.get("b")
+    if b:
+        ammo, comparisons = ammo_rows(found, reads, b)
+        if ammo:
+            result["ammo"] = dict(rows=ammo, comparisons=comparisons)
+        t = templated_rows(found, reads, b)
+        if t:
+            result["templated"] = t
+        g = global_rows(found, reads, b)
+        if g:
+            result["global_draws"] = g
+    write_json(run / "analysis-c1.json", result)
+    return result
+
+
+def main(argv):
+    if len(argv) != 1:
+        raise SystemExit("usage: analyze_c1.py RUN")
+    a = analyse(argv[0])
+    p = a.get("probe_log") or {}
+    v = {k: x["verdict"] for k, x in a.get("verdicts", {}).items()}
+    print(f"C1 part {a['part']}: {p.get('answered')} of {p.get('calls')} probe calls answered; console "
+          f"{a.get('console_route')}; verdicts {v}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

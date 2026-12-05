@@ -66,3 +66,12 @@ Function RemoveItem(Form akItemToRemove, int aiCount, bool abSilent, ObjectRefer
 Form[] Function GetInventoryItems() native
 ; GetInventoryWeight: "Returns inventory weight for this reference"
 float Function GetInventoryWeight() native
+; For C1 (docs/c1.md). Listed on ObjectReference_Script (copy 2024-12-28), one line each there:
+; GetCurrentLocation: "Obtains this reference's current location"
+Location Function GetCurrentLocation() native
+; GetParentCell: "Obtains the cell this object is currently in"
+Cell Function GetParentCell() native
+; HasKeyword: "Returns if this reference has the specified Keyword in its list of keywords"
+bool Function HasKeyword(Keyword akKeyword) native
+; IsInLocation: "Returns true if the object is currently in that location or a child of that location"
+bool Function IsInLocation(Location akLocation) native

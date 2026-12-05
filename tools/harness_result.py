@@ -73,6 +73,8 @@ def build(run, platform, harness_commit, date, also=None):
         return build_av1([run] + ([Path(also)] if also else []), platform, harness_commit, date)
     if plan["name"] == "it1":
         return build_it1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "c1":
+        return build_c1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -469,6 +471,85 @@ def _it1_part(a):
     return out
 
 
+C1_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-c1.json", "probe-log.json",
+               "probe.log", "scripts-before.json", "scripts-after.json")
+
+
+def build_c1(runs, platform, harness_commit, date):
+    """C1: the pilot and parts A and B (docs/c1.md), each a run from the same level-1 save, in one summary.
+    Subjects, factions, perks, keywords, locations, lists and items appear by the private input's roles."""
+    parts, evidence, plugin, game = {}, {}, None, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "c1":
+            raise ValueError("a C1 summary takes C1 runs only")
+        a = json.loads((run / "analysis-c1.json").read_text())
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        if a["part"] in parts:
+            raise ValueError("two runs of the same C1 part")
+        names = list(C1_EVIDENCE) + sorted(c["path"] for c in json.loads((run / "result.json").read_text())["captures"]
+                                          if c["tag"] != "ready")
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in names if (run / n).is_file()}
+        part = {k: a[k] for k in ("console_number_test", "console_route", "papyrus_route", "console_pick", "verdicts",
+                                  "ammo", "templated", "global_draws", "player") if k in a}
+        if "cases" in a:
+            part["cases"] = [{k: c.get(k) for k in ("row", "subject", "case", "expect", "listed_rank", "console",
+                                                    "papyrus", "papyrus_base_value", "papyrus_current_location",
+                                                    "papyrus_parent_is_place", "routes_agree", "judged_by", "outcome",
+                                                    "console_reasons", "papyrus_reasons") if k in c}
+                             for c in a["cases"]]
+        if "changes" in a:
+            part["changes"] = [{k: c.get(k) for k in ("change", "row", "subject", "value", "line")}
+                               for c in a["changes"]]
+            for c in part["changes"]:  # the probe's line without the subject's form ID
+                if c["line"] and c["line"][0] == "ask":
+                    c["line"] = ["ask"] + c["line"][2:]
+        part.update(design_sha256=plan["experiment"]["design_sha256"],
+                    design_version=plan["experiment"]["design_version"],
+                    probe_sha256=plan["experiment"]["probe"]["pex_sha256"],
+                    inputs_sha256=plan["experiment"]["inputs_sha256"],
+                    probe_calls=a.get("probe_log", {}).get("calls"),
+                    probe_answered=a.get("probe_log", {}).get("answered"),
+                    reported_only=a.get("reported_only"))
+        parts[a["part"]] = part
+    verdicts = {}
+    for number, v in parts.get("A", {}).get("verdicts", {}).items():
+        verdicts[f"condition_{number}"] = v["verdict"]
+    for t in parts.get("B", {}).get("templated", []):
+        verdicts["template_inventory_" + t["actor"]] = t["verdict"]
+    for g in parts.get("B", {}).get("global_draws", []):
+        verdicts[f"global_list_value_{g['global_value']}"] = g["verdict"]
+    accepted = "A" in parts and bool(verdicts) and all(
+        v == "confirmed" for k, v in verdicts.items() if k.startswith("condition_"))
+    return _short(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="C1",
+        question="The value the game gives for the condition functions the engine models (in a place, in a "
+                 "location, sex, in a faction, faction rank, has a perk, has a keyword, dead, a global's value), read "
+                 "by the console's own evaluation and by the Papyrus native of the same meaning; and three of IT1's "
+                 "open cases: the ammunition that comes with a weapon from a leveled list, an actor whose base takes "
+                 "its inventory from a template, and a list whose global, chance of nothing and maximum count meet.",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_c1.py", decision_rules="docs/c1.md", design="tools/c1_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts), read_outs="the probe's user log (papyrus/osp_probe.psc) and the plugin's "
+                    "player snapshots",
+                    routes="console: a scratch global set to a sentinel, then to the condition function's value "
+                           "(set GLOBAL to [REF.]FUNCTION PARAMETER), read by the probe; Papyrus: the native of the "
+                           "same meaning, called by the probe",
+                    draws="AddItem of the list to one placed empty container, read and emptied, per case and level "
+                          "in one session",
+                    start="a level-1 save, never saved; each part a fresh game process"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None, accepted_measurement=accepted,
+        status="every condition row confirmed" if accepted else "see verdicts",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers)."))
+
+
 FORBIDDEN = (
     (re.compile(r"[A-Za-z]:\\\\|[A-Za-z]:/|/Users/|/home/|\\\\Users\\\\", re.I), "local path"),
     (re.compile(r"\b[0-9A-Fa-f]{8}\b"), "possible form id"),
@@ -508,13 +589,13 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1: each other part's run")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1 and C1: each other part's run")
     verify = sub.add_parser("check")
     verify.add_argument("files", nargs="+", type=Path)
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] != "it1":
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]

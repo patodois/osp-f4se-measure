@@ -14,3 +14,6 @@ int Function GetFormID() native
 ; GetWeight, among the "F4SE Member Functions" (the script extender's addition; its script files are not opened):
 ; "Returns this form's weight as a float"
 float Function GetWeight() native
+; For C1 (docs/c1.md), listed on Form_Script (copy 2025-08-31):
+; HasKeyword, a member function: "Returns if this form has the specified Keyword attached"
+bool Function HasKeyword(Keyword akKeyword) native

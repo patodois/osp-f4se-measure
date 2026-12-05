@@ -16,6 +16,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `JUMP` | A situation file as console commands (a test aid): the place and the forced stages, then read-outs ([below](#jump-a-situation-file-as-a-console-batch)). | `--situation FILE` and `--load-order FILE` under `build/` | Windows, macOS/Wine |
 | `AV1` | Level, XP and actor values through the probe and the snapshots, in two parts ([av1.md](av1.md)). | `build/experiments/av1.json`, `--probe` | Windows |
 | `IT1` | Leveled-list draws, start inventories, the item natives and encumbrance through the probe, the snapshots and node dumps, in a pilot and two parts ([it1.md](it1.md)). | `build/experiments/it1.json`, `--probe` | Windows |
+| `C1` | Nine condition functions read two ways (the console's own evaluation into a scratch global, and the Papyrus native of the same meaning), and three of IT1's open cases, in a pilot and two parts ([c1.md](c1.md)). | `build/experiments/c1.json`, `--probe` | Windows |
 
 ## What a run needs
 
@@ -54,6 +55,7 @@ python3 tools/run_experiment.py JUMP --situation build/jump/S.situation --load-o
 python3 tools/run_experiment.py JUMP ... --jump-from-menu   # no save: the cell from the main menu
 python3 tools/run_experiment.py AV1 --av1-part A --probe build/probe/osp_probe.pex   # then --av1-part B
 python3 tools/run_experiment.py IT1 --it1-part P --probe build/probe/osp_probe.pex   # then A, then B
+python3 tools/run_experiment.py C1 --c1-part P --probe build/probe/osp_probe.pex    # then A, then B
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
@@ -188,7 +190,9 @@ four functions that do (set, damage, restore and modify an actor value,
 reward XP, place a disabled actor and delete it), in a session never saved.
 IT1 ([it1.md](it1.md)) calls the probe's item functions, which add, remove,
 drop and equip items and place and delete containers, in a session never
-saved. What exists on 1.10.163, and how we know:
+saved. C1 ([c1.md](c1.md)) also sets a scratch global and a faction rank from the
+console, places actors with the console, and sets globals, a faction rank and
+kills an actor through the probe, in a session never saved. What exists on 1.10.163, and how we know:
 
 | Piece | Exact name | Source |
 | --- | --- | --- |

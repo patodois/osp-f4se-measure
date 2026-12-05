@@ -24,12 +24,17 @@
 ; GetInventoryValue, GetContainer, AddItem, RemoveItem, RemoveAllItems, DropObject, Drop, Actor.IsEquipped,
 ; EquipItem, UnequipItem, IsOverEncumbered, Form.GetFormID, Utility.GetCurrentRealTime and Utility.Wait, and three
 ; functions the script extender adds to the game's scripts (ObjectReference.GetInventoryItems and
-; GetInventoryWeight, Form.GetWeight; listed as such on the public wiki).
+; GetInventoryWeight, Form.GetWeight; listed as such on the public wiki); for C1 (docs/c1.md) also
+; Actor.IsInFaction, GetFactionRank, SetFactionRank, GetActorBase, HasPerk, IsDead, Kill, ActorBase.GetSex,
+; ObjectReference.HasKeyword, GetParentCell, IsInLocation, GetCurrentLocation, Form.HasKeyword and
+; GlobalVariable.SetValue.
 ;
 ; Reads and changes. The JUMP read-outs call only reads. AV1 also calls the four functions marked
 ; "changes the game" below: they change actor values, the player's XP or place a disabled actor, in a
 ; session that is never saved. IT1 adds reads of inventories and the changes marked below (items added,
-; removed, dropped and equipped; containers placed and deleted), in a session that is never saved.
+; removed, dropped and equipped; containers placed and deleted), in a session that is never saved. C1 adds the
+; condition reads of Ask and the changes marked there (a faction rank set, an actor killed, a global set), in a
+; session that is never saved.
 ScriptName osp_probe
 
 Function Put(string asLog, string asText) global
@@ -568,4 +573,92 @@ Function FillTo(string asLog, string asTag, string asPlugin, int aiItemId, int a
 	string after = Burden(p, cw)
 	Utility.Wait(1.0)
 	Put(asLog, asTag + " fill " + w + " " + units + " " + before + " " + after + " " + Burden(p, cw))
+EndFunction
+
+; ---------------------------------------------------------------------------------------------------------
+; C1 (docs/c1.md): the Papyrus natives with the meaning of the condition functions the engine models.
+
+; The subject of a C1 read: `player`, or (asSubject `near`) the reference closest to the player, within 4000 units,
+; whose base is aiId of asPlugin (Game.FindClosestReferenceOfType at the player's position).
+Actor Function Subject(string asSubject, string asPlugin, int aiId) global
+	Actor p = Game.GetPlayer()
+	if asSubject == "player"
+		return p
+	endif
+	Form base = Game.GetFormFromFile(aiId, asPlugin)
+	if !base
+		return None
+	endif
+	return Game.FindClosestReferenceOfType(base, p.GetPositionX(), p.GetPositionY(), p.GetPositionZ(), 4000.0) as Actor
+EndFunction
+
+; One read of a subject (Subject) against the form aiFormId of asPlugin, one line `ask SUBJECT VALUE...` (SUBJECT the
+; subject's form ID, decimal) or `ask none` (no subject, or no form of the kind the read needs):
+;   faction   IsInFaction GetFactionRank
+;   setrank   (changes the game) SetFactionRank(faction, 2), then IsInFaction GetFactionRank
+;   sex       GetActorBase().GetSex()                      (the form is not read)
+;   perk      HasPerk
+;   keyword   the reference's HasKeyword, then its base's (Form.HasKeyword)
+;   cell      GetParentCell() == the form (0 or 1), then GetParentCell()'s form ID (0: none)
+;   location  IsInLocation, then GetCurrentLocation()'s form ID (0: none)
+;   dead      IsDead                                       (the form is not read)
+;   kill      (changes the game) IsDead, Kill(None), one second, IsDead
+Function Ask(string asLog, string asTag, string asSubject, string asPlugin, int aiSubjectId, string asWhat, int aiFormId) global
+	Actor a = Subject(asSubject, asPlugin, aiSubjectId)
+	if !a
+		Put(asLog, asTag + " ask none")
+		return
+	endif
+	string head = asTag + " ask " + a.GetFormID()
+	Form f = None
+	if aiFormId != 0
+		f = Game.GetFormFromFile(aiFormId, asPlugin)
+	endif
+	if asWhat == "faction" && (f as Faction)
+		Put(asLog, head + " " + (a.IsInFaction(f as Faction) as int) + " " + a.GetFactionRank(f as Faction))
+	elseif asWhat == "setrank" && (f as Faction)
+		a.SetFactionRank(f as Faction, 2)
+		Put(asLog, head + " " + (a.IsInFaction(f as Faction) as int) + " " + a.GetFactionRank(f as Faction))
+	elseif asWhat == "sex"
+		Put(asLog, head + " " + a.GetActorBase().GetSex())
+	elseif asWhat == "perk" && (f as Perk)
+		Put(asLog, head + " " + (a.HasPerk(f as Perk) as int))
+	elseif asWhat == "keyword" && (f as Keyword)
+		Put(asLog, head + " " + (a.HasKeyword(f as Keyword) as int) + " " + ((a.GetActorBase() as Form).HasKeyword(f as Keyword) as int))
+	elseif asWhat == "cell" && (f as Cell)
+		Cell c = a.GetParentCell()
+		int cellId = 0
+		if c
+			cellId = c.GetFormID()
+		endif
+		Put(asLog, head + " " + ((c == (f as Cell)) as int) + " " + cellId)
+	elseif asWhat == "location" && (f as Location)
+		Location l = a.GetCurrentLocation()
+		int locId = 0
+		if l
+			locId = l.GetFormID()
+		endif
+		Put(asLog, head + " " + (a.IsInLocation(f as Location) as int) + " " + locId)
+	elseif asWhat == "dead"
+		Put(asLog, head + " " + (a.IsDead() as int))
+	elseif asWhat == "kill"
+		int deadBefore = a.IsDead() as int
+		a.Kill(None)
+		Utility.Wait(1.0)
+		Put(asLog, head + " " + deadBefore + " " + (a.IsDead() as int))
+	else
+		Put(asLog, asTag + " ask none")
+	endif
+EndFunction
+
+; Changes the game: sets the global aiId of asPlugin to aiValue (SetValue); `setglobal BEFORE AFTER`.
+Function SetGlobal(string asLog, string asTag, string asPlugin, int aiId, int aiValue) global
+	GlobalVariable g = Game.GetFormFromFile(aiId, asPlugin) as GlobalVariable
+	if !g
+		Put(asLog, asTag + " setglobal none")
+		return
+	endif
+	float before = g.GetValue()
+	g.SetValue(aiValue as float)
+	Put(asLog, asTag + " setglobal " + before + " " + g.GetValue())
 EndFunction

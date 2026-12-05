@@ -10,3 +10,5 @@ ScriptName GlobalVariable extends Form Native
 
 ; https://falloutck.uesp.net/wiki/GetValue_-_GlobalVariable (listed on GlobalVariable_Script, copy 2024-12-30)
 float Function GetValue() native
+; For C1 (docs/c1.md), listed on GlobalVariable_Script (copy 2024-12-30): "Sets this global variable's current value"
+Function SetValue(float afNewValue) native

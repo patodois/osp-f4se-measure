@@ -19,3 +19,18 @@ Function EquipItem(Form akItem, bool abPreventRemoval, bool abSlient) native
 Function UnequipItem(Form akItem, bool abPreventEquip, bool abSilent) native
 ; IsOverEncumbered: "Is this actor over encumbered?"
 bool Function IsOverEncumbered() native
+; For C1 (docs/c1.md). Listed on Actor_Script (copy 2024-12-29), one line each there:
+; GetActorBase: "Gets the ActorBase of the actor"
+ActorBase Function GetActorBase() native
+; GetFactionRank: "Retrieves this actor's rank in the specified faction"
+int Function GetFactionRank(Faction akFaction) native
+; SetFactionRank: "Sets this actor's rank in the specified faction, adding it to the faction if necessary"
+Function SetFactionRank(Faction akFaction, int aiRank) native
+; HasPerk: "Checks to see if this actor has the given Perk"
+bool Function HasPerk(Perk akPerk) native
+; IsDead: "Obtains whether this actor is dead or not"
+bool Function IsDead() native
+; IsInFaction: "Returns whether this actor is in the specified faction"
+bool Function IsInFaction(Faction akFaction) native
+; Kill: "Kills this actor with the specified actor as the guilty party" (the probe passes None)
+Function Kill(Actor akKiller) native
