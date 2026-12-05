@@ -54,7 +54,7 @@ stubs written from the public Creation Kit wiki (source per line in
 
 ## Design
 
-Three runs, each a fresh game process, never saved
+Three runs (four from version 4), each a fresh game process, never saved
 ([al1_design.py](../tools/al1_design.py)).
 
 - **P, pilot (reported only).** A new game started from the main menu (the
@@ -124,6 +124,19 @@ the same call, right after `Start`; and the case that reverted runs last in
 part A. The native `SetValue` on the constant global was refused by the game
 ("cannot set the value of a constant", its script log); the console's `set`
 had changed it in the first pilot.
+
+**Version 4 (after A, before C).** In A, the move to the cluster of candidates
+of the first several-candidate alias did not move the player (the target is
+not a persistent reference; the player stayed where the previous case had put
+it), so its labels could not be told apart there. Part C, a new game from the
+main menu, moves the player to a persistent reference of the same world, then
+sets the player's position (`player.setpos x`, `y`, `z`, 64 units above the
+candidate) on one candidate of the cluster, waits 30 s, reads the alias, stops
+and starts the quest (the alias read in the same call), then does the same on a
+second candidate of the cluster, about 500 units away. At the first position
+the closest candidate and the first among the loaded differ; at the second,
+the closest changes and the first among the loaded does not. Each start of
+part C is judged by row 3's rule.
 
 ## Decision rules
 

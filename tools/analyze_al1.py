@@ -245,7 +245,7 @@ def player_at(lines):
 
 def aliases(found, reads, inputs):
     targets = {t["role"]: t for t in inputs.get("targets", [])}
-    loaded = {c["role"]: c for c in inputs.get("loaded", [])}
+    loaded = {c["role"]: c for c in inputs.get("loaded", []) + inputs.get("cluster", [])}
     phases, out, starts, clocks, seen = {}, [], [], [], {}
     where = {}
     for r in reads:
@@ -318,6 +318,13 @@ def aliases(found, reads, inputs):
 def verdicts(rows, part):
     """One verdict per target (docs/al1.md): rows 1, 2 and 5 at t300; rows 3 and 4 after their loaded case."""
     out = {}
+    if part == "C":  # every start of a cluster case is judged (docs/al1.md, version 4)
+        for row in rows:
+            if row["phase"].startswith("start "):
+                out[row["target"] + " at " + row["phase"][6:]] = dict(
+                    row=row["row"], phase=row["phase"], verdict=row["verdict"],
+                    **({"labels": row["labels"]} if "labels" in row else {}))
+        return out
     for row in rows:
         role, phase = row["target"], row["phase"]
         judged = (phase == "start " + _case_of(role, row) if row["row"] in (3, 4) and _case_of(role, row) else
@@ -515,7 +522,7 @@ def analyse(run):
                                answered=sum(1 for r in reads if found.get(r["tag"])),
                                marks=sum(1 for k in found if k.startswith("m")))
     _CASES.clear()
-    for c in inputs.get("loaded", []):
+    for c in inputs.get("loaded", []) if part != "C" else []:
         for role in c["reads"]:
             _CASES.setdefault(role, c["role"])
     rows, starts, clocks, where = aliases(found, reads, inputs)

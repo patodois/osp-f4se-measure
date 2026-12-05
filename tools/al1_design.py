@@ -24,6 +24,12 @@ game refuses a plain Start outside the story manager); the one that starts rever
 StartQuest reads the case's reference aliases in the same call, right after Start (the judged read of rows 3 and 4),
 the cases of the event-scoped quests are dropped, and the case that reverted runs last.
 
+Version 4 (after A): A's move to the cluster of candidates of the first several-candidate alias did not move the player
+(a reference that is not persistent; the player stayed at the previous case). Part C, a new game from the menu, moves
+to a persistent reference in the same world, then sets the player's position on one candidate of the cluster and
+restarts the quest, then on another candidate and restarts it again: the closest candidate changes, the first among
+the loaded does not.
+
 `steps(part, inputs, log)` returns the harness steps (experiment_core format) and the list of reads: one dict per
 probe call, keyed by its tag (`k0`, ...).
 """
@@ -35,9 +41,9 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 3
-PARTS = ("P", "A", "B")
-FROM_MENU = ("P", "A")
+VERSION = 4
+PARTS = ("P", "A", "B", "C")
+FROM_MENU = ("P", "A", "C")
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 30000
 WAIT_AFTER_START = 10000
@@ -86,13 +92,17 @@ def check_inputs(inputs):
     for t in roles.values():
         if t.get("source") and t["source"] not in roles:
             raise ValueError("al1.json: an external target names its source's role")
-    for c in inputs.get("loaded", []):
+    for c in inputs.get("loaded", []) + inputs.get("cluster", []):
         if not ROLE.fullmatch(c.get("role", "")):
             raise ValueError("al1.json: a loaded case has a role")
         m = c.get("move", {})
-        if not ((set(m) == {"coc"} and EDID.fullmatch(m["coc"])) or (set(m) == {"moveto"} and
-                                                                      _ident(m["moveto"], "moveto", 0xFEFFFFFF))):
+        if not ((set(m) == {"coc"} and EDID.fullmatch(m["coc"])) or (set(m) in ({"moveto"}, {"moveto", "setpos"}) and
+                                                                      _ident(m["moveto"], "moveto", 0xFEFFFFFF))
+                or set(m) == {"setpos"}):
             raise ValueError("al1.json: a loaded case moves by a cell editor ID or to a reference")
+        if "setpos" in m and not (isinstance(m["setpos"], list) and len(m["setpos"]) == 3 and all(
+                isinstance(v, (int, float)) and math.isfinite(v) and abs(v) < 1e6 for v in m["setpos"])):
+            raise ValueError("al1.json: setpos is three finite coordinates")
         for s in c.get("start", []):
             if s.get("target") not in roles or s.get("restart") not in (0, 1):
                 raise ValueError("al1.json: a start names a target role and restart 0 or 1")
@@ -194,9 +204,14 @@ class _Builder:
         m = c["move"]
         if "coc" in m:
             self.text.append(f"coc {m['coc']}")
-        else:
+            self.wait(WAIT_AFTER_LOAD)
+        if "moveto" in m:
             self.text.append(f"player.moveto {form(m['moveto'])}")
-        self.wait(WAIT_AFTER_LOAD)
+            self.wait(WAIT_AFTER_LOAD)
+        if "setpos" in m:
+            for axis, v in zip("xyz", m["setpos"]):
+                self.text.append(f"player.setpos {axis} {v:.1f}")
+            self.wait(WAIT_AFTER_LOAD)
         phase = "before " + c["role"]
         self.clock(phase)
         for r in c["reads"]:
@@ -257,7 +272,9 @@ class _Builder:
 def steps(part, inputs, log):
     """(steps, reads) of one part."""
     if part not in PARTS:
-        raise ValueError("AL1 part is P, A or B")
+        raise ValueError("AL1 part is P, A, B or C")
+    if part == "C" and not inputs.get("cluster"):
+        raise ValueError("al1.json: part C needs the cluster cases")
     check_inputs(inputs)
     if part in ("P", "B") and not inputs.get("b"):
         raise ValueError("al1.json: parts P and B need the b section")
@@ -265,7 +282,10 @@ def steps(part, inputs, log):
     b.text += [probe_command("Open", log, "open"), f"wait {WAIT_AFTER_OPEN}"]
     if part in FROM_MENU:
         b.all_reads("t0")
-        if part == "A":
+        if part == "C":
+            for c in inputs["cluster"]:
+                b.loaded_case(c)
+        elif part == "A":
             done = 0
             for phase, seconds in PHASES[1:]:
                 b.wait(max(0, seconds - done) * 1000)
@@ -315,7 +335,7 @@ def describe(inputs):
     """Counts of the design for this input (no names)."""
     out = {}
     for p in PARTS:
-        if p in ("P", "B") and not inputs.get("b"):
+        if (p in ("P", "B") and not inputs.get("b")) or (p == "C" and not inputs.get("cluster")):
             continue
         st, reads = steps(p, inputs, "osp_" + "0" * 32)
         out[p] = dict(reads=len(reads), minutes=math.ceil(wait_seconds(st) / 60))

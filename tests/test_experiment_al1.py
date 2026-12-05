@@ -57,6 +57,12 @@ INPUTS = dict(
                  reads=["one_a"], at=dict(world=0, interior=True, pos=[0.0, 0.0, 0.0])),
             dict(role="outside_a", row=3, move=dict(moveto=0x403), start=[dict(target="several_a", restart=1)],
                  reads=["several_a"], at=dict(world=0x3C, interior=False, pos=[1000.0, 1000.0, 0.0]))],
+    cluster=[dict(role="cluster_1", row=3, move=dict(moveto=0x402, setpos=[1000.0, 1000.0, 64.0]),
+                  start=[dict(target="several_a", restart=1)], reads=["several_a"],
+                  at=dict(world=0x3C, interior=False, pos=[1000.0, 1000.0, 0.0])),
+             dict(role="cluster_2", row=3, move=dict(setpos=[5000.0, 5000.0, 64.0]),
+                  start=[dict(target="several_a", restart=1)], reads=["several_a"],
+                  at=dict(world=0x3C, interior=False, pos=[5000.0, 5000.0, 0.0]))],
     b=dict(holder=0x901,
            globals=dict(global_a=dict(id=0x911, edid="TestEpicA", record_value=10.0, constant=True, second_value=100),
                         global_b=dict(id=0x912, edid="TestEpicB", record_value=100.0, constant=True, second_value=0)),
@@ -127,8 +133,21 @@ class DesignTests(unittest.TestCase):
         steps, reads, cmds = commands("P")
         self.assertTrue(all(r["draws"] == al1_design.PILOT_DRAWS for r in reads if r["question"] == "draws"))
         self.assertEqual([r["target"] for r in reads if r["question"] == "start"], ["one_a"])
-        self.assertEqual(set(al1_design.describe(INPUTS)), {"P", "A", "B"})
+        self.assertEqual(set(al1_design.describe(INPUTS)), {"P", "A", "B", "C"})
         self.assertEqual(len(al1_design.design_digest()), 64)
+
+    def test_part_c(self):
+        steps, reads, cmds = commands("C")
+        moves = [c for c in cmds if c.startswith("player.")]
+        self.assertEqual(moves, ["player.moveto 00000402", "player.setpos x 1000.0", "player.setpos y 1000.0",
+                                 "player.setpos z 64.0", "player.setpos x 5000.0", "player.setpos y 5000.0",
+                                 "player.setpos z 64.0"])
+        self.assertEqual([(r["case"], r["restart"]) for r in reads if r["question"] == "start"],
+                         [("cluster_1", 1), ("cluster_2", 1)])
+        self.assertEqual(al1_design.startup_lines(INPUTS), ["coc TestStart"])
+        bad = json.loads(json.dumps(INPUTS)); bad["cluster"][0]["move"]["setpos"] = [1.0, 2.0]
+        with self.assertRaises(ValueError):
+            al1_design.steps("C", bad, LOG)
 
     def test_refusals(self):
         bad = json.loads(json.dumps(INPUTS)); bad["b"]["pairs"][0]["draws"] = 199
@@ -150,7 +169,10 @@ class DesignTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             al1_design.steps("B", bad, LOG)
         with self.assertRaises(ValueError):
-            al1_design.steps("C", INPUTS, LOG)
+            al1_design.steps("D", INPUTS, LOG)
+        bad = json.loads(json.dumps(INPUTS)); del bad["cluster"]
+        with self.assertRaisesRegex(ValueError, "cluster"):
+            al1_design.steps("C", bad, LOG)
         for bad_command in (f'cgf "osp_probe.AliasRef" "{LOG}" "k1" "Fallout4.esm" 1',
                             f'cgf "osp_probe.DrawsValue" "{LOG}" "k1" "Fallout4.esm" 1 "Fallout4.esm" 2',
                             f'cgf "osp_probe.StartQuest" "{LOG}" "k1" "Fallout4.esm" 1'):
@@ -275,7 +297,36 @@ def lines_for(part):
     return lines
 
 
+def cluster_lines():
+    steps, reads = al1_design.steps("C", INPUTS, LOG)
+    lines = []
+    for r in reads:
+        t = r["tag"]
+        if r["question"] == "where":
+            p = (1000.0, 1000.0) if r["phase"].endswith("cluster_1") else (5000.0, 5000.0)
+            lines.append(f"{t} player {p[0]} {p[1]} 0.0 0 0 0 1")
+        elif r["question"] == "start":
+            ref = 0x403 if r["case"] == "cluster_1" else 0x402
+            lines += [f"{t} start 1 1 1 1 10", f"{t} startref 3 {ref_text(ref)}"]
+        elif r["question"] == "alias":
+            lines.append(f"{t} aliasref 1 10 0")
+        elif r["question"] == "clock":
+            lines.append(f"{t} clock 1.0 0.5")
+    return lines
+
+
 class AnalysisTests(unittest.TestCase):
+    def test_part_c(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            write_run(tmp, "C", cluster_lines())
+            a = analyze_al1.analyse(tmp)
+            v = a["verdicts"]
+            self.assertEqual(set(v), {"several_a at cluster_1", "several_a at cluster_2"})
+            self.assertIn("closest to the player", v["several_a at cluster_1"]["labels"])
+            self.assertIn("closest to the player", v["several_a at cluster_2"]["labels"])
+            self.assertIn("engine first among the loaded", v["several_a at cluster_2"]["labels"])
+
     def test_part_a(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

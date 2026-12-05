@@ -1273,7 +1273,7 @@ def main(argv=None):
     parser.add_argument("--av1-part",choices=("A","B"),default="A",help="AV1: part A (XP curve, base values, XP given, value changes) or B (setlevel and relative levels); docs/av1.md")
     parser.add_argument("--it1-part",choices=("P","A","B"),default="P",help="IT1: part P (pilot), A (start inventories and draws) or B (natives, encumbrance, draws at higher levels); docs/it1.md")
     parser.add_argument("--c1-part",choices=("P","Q","A","B","C"),default="P",help="C1: part P (pilot), Q (second pilot: where the record actors are), A (condition functions), B (IT1's open cases) or C (LVLM with chances of nothing); docs/c1.md")
-    parser.add_argument("--al1-part",choices=("P","A","B"),default="P",help="AL1: part P (pilot), A (alias fills in a new game) or B (leveled lists with and without the epic-chance global); docs/al1.md")
+    parser.add_argument("--al1-part",choices=("P","A","B","C"),default="P",help="AL1: part P (pilot), A (alias fills in a new game), B (leveled lists with and without the epic-chance global) or C (the several-candidate alias at two positions in a cluster); docs/al1.md")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
     args=parser.parse_args(argv)
     try:

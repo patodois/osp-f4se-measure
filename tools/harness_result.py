@@ -637,6 +637,8 @@ def build_al1(runs, platform, harness_commit, date):
     verdicts = {}
     for role, v in (parts.get("A", {}).get("verdicts") or {}).items():
         verdicts[f"row_{v['row']}_{role}"] = v["verdict"]
+    for key, v in (parts.get("C", {}).get("verdicts") or {}).items():
+        verdicts[f"row_{v['row']}_" + key.replace(" ", "_")] = v["verdict"]
     for d in parts.get("B", {}).get("draws", []):
         if d["phase"] == "record value":
             verdicts[f"lvsg_{d['pair']}_global_{d['global_record_value']}"] = d["verdict"]
