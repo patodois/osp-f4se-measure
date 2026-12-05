@@ -570,7 +570,23 @@ def start(found, reads, inputs, globals_read, snapshots):
         row.update(read=True, actor=actor, weight=float(words[1]), value=float(words[2]),
                    items={k: dict(count=c, equipped=e) for k, (c, e) in sorted(got.items())},
                    unknown_forms=sum(1 for e in entries if e[0] not in roles))
-        if spec.get("templated"):
+        # Added after part B's run (reported, not judged): a container's weight and value against the sums its
+        # record's fixed entries give (count x record weight, count x record value), when every entry's are read;
+        # and a listing with no array while weight or value is not zero marks the listing as blind (the script
+        # extender's GetInventoryItems listed no form for the containers never opened).
+        if not actor and spec.get("cnto"):
+            fixed = [(inputs["items"][e["item"]], e["count"]) for e in spec["cnto"] if "item" in e]
+            if fixed and all(it.get("weight") is not None and it.get("value") is not None for it, _ in fixed):
+                w = sum(it["weight"] * n for it, n in fixed)
+                v = sum(it["value"] * n for it, n in fixed)
+                row["records_sum"] = dict(weight=w, value=v, weight_agrees=abs(w - row["weight"]) <= 0.01 * max(1, w),
+                                          value_agrees=abs(v - row["value"]) < 0.5,
+                                          only_fixed_entries=len(fixed) == len(spec["cnto"]))
+            if words[3] == "-1" and (row["weight"] or row["value"]):
+                row["listing_blind"] = True
+        if row.get("listing_blind"):
+            row.update(verdict="not listed", reason="no form listed while weight or value is not zero")
+        elif spec.get("templated"):
             own = compare_holder(inputs, spec, got, actor, globals_read)
             tpl = compare_holder(inputs, spec["template"], got, actor, globals_read) if spec.get("template") else None
             row.update(own_record=own, template=tpl,

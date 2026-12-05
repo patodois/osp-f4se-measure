@@ -248,6 +248,18 @@ number of its later read equals the expectation. Per native: *confirmed* when
 each of its steps agrees, *corrected* otherwise (the result lists the numbers).
 Reads where the right-away read differs from the later one are reported.
 
+## Added after the runs (reported, not judged)
+
+Added to the analysis after part B's run of 2026-12-05; they decide nothing:
+
+- For a container: its `GetInventoryWeight` and `GetInventoryValue` against
+  the sums of count × record weight and count × record value of its record's
+  fixed entries (`records_sum`).
+- A container whose listing has no array while its weight or value is not
+  zero is marked `not listed` instead of being compared: the script
+  extender's `GetInventoryItems` listed no form for the containers never
+  opened, so the listing cannot show what they hold.
+
 ## What it does not do
 
 - It does not save, and it starts from a level-1 save; every part leaves the

@@ -380,6 +380,28 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(a["start"]["holders"]["player"]["engine_weight"], 1.0)
         self.assertEqual(a["probe_log"]["answered"], a["probe_log"]["calls"])
 
+    def test_blind_listing_and_record_sums(self):
+        # Added after part B's run: a container listing no form while its weight or value is not zero is "not
+        # listed", and its weight and value are set against its record's fixed entries (reported, not judged).
+        _, reads = it1_design.steps("B", INPUTS, LOG)
+        lines = []
+        for r in reads:
+            if r["question"] == "start" and r.get("holder") in ("container_fixed_a", "container_fixed_b"):
+                h = INPUTS["start"]["holders"][r["holder"]]
+                lines.append(f"{r['tag']} found {h['id']} 1.0 2.0 3.0")
+                weight = "5.0 5" if r["holder"] == "container_fixed_a" else "2.0 1"  # b: one weight unit off
+                lines.append(f"{r['tag']} inventory 0 {weight} -1")
+        with tempfile.TemporaryDirectory() as tmp:
+            write_run(Path(tmp), "B", lines)
+            a = an.analyse(tmp)
+        h = a["start"]["holders"]
+        self.assertEqual(a["start"]["verdicts"]["container_fixed_a"], "not listed")
+        self.assertTrue(h["container_fixed_a"]["listing_blind"])
+        self.assertEqual(h["container_fixed_a"]["records_sum"],
+                         dict(weight=5.0, value=5, weight_agrees=True, value_agrees=True, only_fixed_entries=True))
+        self.assertFalse(h["container_fixed_b"]["records_sum"]["weight_agrees"])
+        self.assertTrue(h["container_fixed_b"]["records_sum"]["value_agrees"])
+
     def test_too_few_and_a_level_change(self):
         _, reads = it1_design.steps("P", INPUTS, LOG)
         it = INPUTS["items"]
