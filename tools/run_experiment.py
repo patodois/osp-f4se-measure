@@ -790,14 +790,14 @@ def execute(plan,args):
         # typed into a menu, where letters are shortcuts (delete, new game).
         by_menu=getattr(args,"load_by_startup_command",False) is not True
         # A jump from the menu: the startup console command loads the jump's
-        # cell from the main menu and no save is loaded. With no key pressed
-        # the startup command did not run (observed live, 2026-12-05), so the
-        # title key (Space, as for the startup-command load) passes the title;
-        # only the game's new-game capture counts, and a save's load capture
-        # (a key that confirmed CONTINUE) stops the run.
+        # cell from the main menu and no save is loaded, and no key is pressed
+        # before it. The game wrote no load or new-game capture in 300 s, with
+        # or without Space at the title (observed live, 2026-12-05), so the run
+        # waits --menu-load-seconds and goes on to the ready capture; a save's
+        # load capture stops it.
         from_menu=plan["name"]=="jump" and plan["experiment"].get("from_menu") is True
         if from_menu:
-            by_menu=False
+            by_menu=False;console.title_key=None
             for line in plan["experiment"]["startup_lines"]:validate_command(line)
         if by_menu:console.title_key=return_key()
         startup={("General","sStartingConsoleCommand"):"" if by_menu else plan["startup"]}
@@ -822,8 +822,11 @@ def execute(plan,args):
         if burst:
             commands=burst_commands(plan["experiment"]["design"],provenance["actor_values"])
             steps=[steps[0],dict(commands=commands,burst=True)]
-        batches=[(game_dir/(plan["batch"]+"_s"+str(i)+".txt"),("\r\n".join(s["commands"])+"\r\n").encode("ascii"))
-                 for i,s in enumerate(steps) if "commands" in s]
+        def batch_lines(s):
+            # A jump's console output file command is typed, not batched.
+            return [c for c in s["commands"] if not (plan["name"]=="jump" and c.startswith("scof "))]
+        batches=[(game_dir/(plan["batch"]+"_s"+str(i)+".txt"),("\r\n".join(batch_lines(s))+"\r\n").encode("ascii"))
+                 for i,s in enumerate(steps) if "commands" in s and batch_lines(s)]
         transaction.stage_many(batches)
         if plan["name"]=="jump":
             # Where the game may write the console output file: journaled as
@@ -847,7 +850,15 @@ def execute(plan,args):
                     refocused[0]=time.monotonic()
                     if console.focus(required=False) and console.title_key is not None:console.nudge()
                 return capture
-            loaded=bounded_poll(loaded_while_in_front,args.start_timeout,"no successful autoload snapshot")
+            if from_menu:
+                # No capture marks a cell loaded from the menu: wait a fixed time.
+                waited=time.monotonic()+getattr(args,"menu_load_seconds",150)
+                loaded=None
+                while loaded is None and time.monotonic()<waited:
+                    loaded=loaded_while_in_front();time.sleep(1)
+                log("menu_load",capture=None if loaded is None else loaded.value.get("event"))
+            else:
+                loaded=bounded_poll(loaded_while_in_front,args.start_timeout,"no successful autoload snapshot")
             console.focus()
             if WINDOWS:
                 # Scancodes are physical keys; the layout is recorded only. The
@@ -859,9 +870,19 @@ def execute(plan,args):
             if isinstance(settle,(int,float)) and settle>0:
                 # The load routine returns before the world accepts input.
                 time.sleep(settle);console.focus()
-            if loaded.value.get("schema_version",0)<4 or not loaded.value.get("capabilities",{}).get("light_capture"):
-                raise RuntimeError("install a plugin with light capture (snapshot schema 4) before running experiments")
-            log("loaded",snapshot=str(loaded.path),session=index.session)
+            def schema_check(value):
+                if value.get("schema_version",0)<4 or not value.get("capabilities",{}).get("light_capture"):
+                    raise RuntimeError("install a plugin with light capture (snapshot schema 4) before running experiments")
+            if loaded is not None:
+                schema_check(loaded.value)
+                log("loaded",snapshot=str(loaded.path),session=index.session)
+            # A jump's console output file is typed, not run from a batch file:
+            # through a batch file the game wrote no file (observed live, 2026-12-05).
+            typed={}
+            if plan["name"]=="jump":
+                for k,s in enumerate(steps):
+                    if s.get("commands") and s["commands"][0].startswith("scof "):
+                        typed[k]=s["commands"][0]
             for i,step in enumerate(steps):
                 if time.monotonic()>deadline:raise TimeoutError("overall experiment time limit exceeded")
                 if not game.alive():raise RuntimeError("owned game exited before experiment completed")
@@ -892,6 +913,9 @@ def execute(plan,args):
                     capture=bounded_poll(lambda:index.find_dump(kind,tag),args.snapshot_timeout,"node dump not confirmed: "+tag)
                     record_scene(capture,name,kind)
                     continue
+                if i in typed:
+                    console.execute(typed[i])
+                    if len(step["commands"])==1:continue
                 name="burst" if step.get("burst") else step.get("tag")
                 tag=plan["token"]+":"+name if name else None
                 if tag:transaction.rewrite(control,(tag+"\nmode="+("full" if name=="ready" else "light")+"\n").encode("ascii"))
@@ -939,6 +963,7 @@ def execute(plan,args):
                             console.execute("bat "+plan["batch"]+"_s"+str(i))
                     value=record(capture,point_name)
                     if point_name=="ready":
+                        if loaded is None:schema_check(value)
                         catalog={c.casefold() for c in value.get("console_commands",[])}
                         required={c.split()[0].casefold().rsplit(".",1)[-1] for s in steps for c in s.get("commands",[])}|{"qqq"}
                         # ospnodes is the documented alias of ospsnap's slot, which the
@@ -1024,6 +1049,7 @@ def main(argv=None):
     parser.add_argument("--situation",type=Path,help="JUMP: a situation file under build/ (tools/situation.py)")
     parser.add_argument("--load-order",type=Path,help="JUMP: JSON object of plugin file name to load-order index (Fallout4.esm is 0)")
     parser.add_argument("--jump-from-menu",action="store_true",help="JUMP: load the cell from the main menu (startup console command), no save loaded")
+    parser.add_argument("--menu-load-seconds",type=float,default=150,help="JUMP from the menu: seconds after the game starts before the ready capture")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
     args=parser.parse_args(argv)
     try:

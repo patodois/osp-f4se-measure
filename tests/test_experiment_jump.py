@@ -146,8 +146,10 @@ class SimulatedRunTests(Fake):
 
     def test_simulated_jump_from_the_menu_loads_by_the_startup_command(self):
         startup = self.simulated(from_menu=True)
-        self.assertEqual(startup[1:], ["coc RoomCell"])
-        self.assertRegex(startup[0], r"^scof osp_[0-9a-f]{32}_console\.txt$")
+        self.assertEqual(startup, ["coc RoomCell"])
+
+    def test_from_menu_goes_on_without_a_load_capture(self):
+        self.assertEqual(self.simulated(from_menu=True, menu_event=None), ["coc RoomCell"])
 
     def test_from_menu_stops_when_a_save_was_loaded_instead(self):
         with self.assertRaisesRegex(RuntimeError, "experiment failed"):
@@ -175,7 +177,7 @@ class SimulatedRunTests(Fake):
                              start_timeout=1, snapshot_timeout=1, run_timeout=100, saves_dir=None,
                              input_source=None, difficulty=None, settings_list=None, load_by_startup_command=False,
                              settle_seconds=0, console_keycode_scan=None, situation=root/"s.situation",
-                             load_order=root/"order.json", jump_from_menu=from_menu)
+                             load_order=root/"order.json", jump_from_menu=from_menu, menu_load_seconds=0.05)
             plan = harness.prepare_plan(args); plan["plugin_matches"] = True
             out = docs/"F4SE/osp-measure"; counters = dict(snap=1)
             state = dict(stage=0, x=0.0, console=None)
@@ -196,7 +198,7 @@ class SimulatedRunTests(Fake):
                                                  dict(name="Test.esm", kind="full", mod_index=1)]))
                 (out/f"synthetic-{sequence}.json").write_text(json.dumps(value))
 
-            seen = dict(startup=None)
+            seen = dict(startup=None); typed = []
 
             def run_lines(lines):
                 for line in filter(None, lines):
@@ -219,7 +221,10 @@ class SimulatedRunTests(Fake):
                     # The startup command runs from the menu: the game makes a new game.
                     lines = (game_dir/(command.split()[1]+".txt")).read_bytes().decode("ascii").split("\r\n")
                     seen["startup"] = list(filter(None, lines)); run_lines(lines)
-                    snapshot(1, "", "full", menu_event)
+                    if menu_event:
+                        snapshot(1, "", "full", menu_event)
+                    else:
+                        counters["snap"] = 0
                 else:
                     self.assertEqual(command, "")
                     snapshot(1, "", "full", "post_load_game")
@@ -231,10 +236,14 @@ class SimulatedRunTests(Fake):
                 if command in (None, "qqq"):
                     if command == "qqq": console.game.alive_now = False
                     return
+                if command.startswith("scof "):
+                    # Typed by the harness, never in a batch file.
+                    typed.append(command); run_lines([command]); return
                 batch = (game_dir/(command.split()[1]+".txt")).read_bytes().decode("ascii").split("\r\n")
                 control = (out/"control.tag").read_text().splitlines()
+                self.assertFalse(any(l.startswith("scof ") for l in batch))
                 if from_menu:
-                    self.assertFalse(any(l.startswith(("coc ", "scof ")) for l in batch))
+                    self.assertFalse(any(l.startswith("coc ") for l in batch))
                 run_lines(batch)
                 if "ospsnap" in batch:
                     counters["snap"] += 1
@@ -258,6 +267,7 @@ class SimulatedRunTests(Fake):
             self.assertEqual([r["value"] for r in analysis["readouts"]], [1.0, 1.0])
             text = json.dumps(analysis)
             self.assertNotIn("GetStage", text)  # numbers, not the console's text
+            self.assertEqual(len(typed), 1)
             # The INI the startup command went into is back byte for byte.
             self.assertEqual((docs/"Fallout4Custom.ini").read_bytes(), b"[General]\r\nSLocalSavePath=TestSaves\\\r\n")
             return seen["startup"]
