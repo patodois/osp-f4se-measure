@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "osp-measure/harness-result/1",
+  "title": "osp_measure harness experiment summary, format 1",
+  "description": "Public summary of one tools/run_experiment.py run. Numbers, method, versions and SHA-256 of private evidence only. tools/harness_result.py check is authoritative.",
+  "type": "object",
+  "required": ["result_format", "kind", "experiment", "question", "game", "platform", "date_utc", "harness",
+               "plugin_dll_sha256", "method", "models", "negative_controls_pass", "accepted_measurement",
+               "evidence_sha256"],
+  "properties": {
+    "result_format": {"const": 1},
+    "kind": {"const": "harness_experiment"},
+    "experiment": {"enum": ["E1", "E2"]},
+    "question": {"type": "string"},
+    "game": {"type": "object", "required": ["version", "f4se_version"]},
+    "platform": {"type": "string"},
+    "date_utc": {"type": "string"},
+    "harness": {"type": "object", "required": ["repository", "commit", "tool", "analysis"]},
+    "plugin_dll_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "method": {"type": "object"},
+    "models": {"type": "object", "additionalProperties": {"type": "object", "required": ["identified"]}},
+    "negative_controls_pass": {"type": ["boolean", "null"]},
+    "accepted_measurement": {"type": "boolean"},
+    "evidence_sha256": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
+    "notes": {"type": "string"}
+  }
+}

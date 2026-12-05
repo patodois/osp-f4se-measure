@@ -17,6 +17,19 @@ What it records from the running game: versions, loaded plugins, settings,
 player values, node transforms and the camera, and, for a packet, each step's
 pose, settle times and screenshot statistics.
 
+## Measured results
+
+Fallout 4 game formulas measured in the running game (1.10.163, F4SE 0.6.23)
+are indexed in [results/README.md](results/README.md): what was measured, the
+formula or numbers, game and F4SE versions, platform, date and the result
+file. Today: maximum health, action points and carry weight as functions of
+character level and the Endurance, Agility and Strength attributes (experiment
+E1, native Windows 10); health lost per hit against player damage resistance,
+the armour damage-reduction formula (experiment E2, conditional on one hit per
+smallest loss). Each file holds numbers, method and hashes only
+([format](docs/harness-results.md)). The experiment harness that produced them
+is not in this repository yet.
+
 It supports exactly **Fallout 4 1.10.163.0** (the Steam build before the 2024
 update) with **F4SE 0.6.23**, on Windows and on a Mac through Wine.
 

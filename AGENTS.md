@@ -118,3 +118,16 @@ when `make test` and the gate pass, and end the message with the trailer of
 the model that wrote the change (for example
 `Co-Authored-By: Claude <noreply@anthropic.com>`). Original code is
 MIT OR Apache-2.0; F4SE's terms stay separate.
+
+## Measured results
+
+Measured game formulas live in [results/README.md](results/README.md), one
+row per published run with the file name. Cite a result by its file and
+commit, with the game version, F4SE version and platform the row gives; one
+run is one observation, not a settled rule. A new result file must pass
+`python3 tools/harness_result.py check results/*.json` and get a row in the
+index ([docs/harness-results.md](docs/harness-results.md)). Only numbers,
+formulas, method and hashes go in; never images, saves, game text, record or
+cell identifiers, or local paths. The harness that builds these summaries is
+not in this repository yet.
+

@@ -1,0 +1,44 @@
+# Harness experiment summaries, format 1
+
+Status: the summaries and their checker (`tools/harness_result.py check`) are here; the harness itself
+(`tools/run_experiment.py`, `tools/analyze_e1.py`, `tools/analyze_e2.py`) is not in this repository yet, so the
+"Make one" commands below describe how the published files were made, not something this tree can run today.
+
+Original code is MIT OR Apache-2.0. The packet result format
+([result.md](result.md), schema 1) describes v9 sequencer runs: a packet, its
+crops, canaries and verdict. A harness experiment (`tools/run_experiment.py`:
+E1, E2, ...) has none of those, so its public record is this smaller summary,
+written by `tools/harness_result.py` from a finished run folder (E1 and E2). Structural
+schema: [`schemas/harness-result.schema.json`](../schemas/harness-result.schema.json);
+`python3 tools/harness_result.py check FILE` is authoritative.
+
+A summary carries numbers, the method, versions and SHA-256 of the private
+evidence files only. The run folder itself stays with the person who measured:
+its snapshots, plan and provenance hold game record identifiers, local paths
+and settings values. `check` refuses a summary containing a local path, an
+eight-digit hexadecimal word (a possible form id), a save, archive, plugin or
+image file name, or a record or cell keyword.
+
+| Field | Content |
+| --- | --- |
+| `result_format`, `kind` | 1; `harness_experiment`. |
+| `experiment`, `question` | Experiment name and the question in plain words. |
+| `game` | `version` and `f4se_version` as the plugin read them in the run's ready snapshot. |
+| `platform`, `date_utc` | Where and when it ran, as declared by the person who ran it. |
+| `harness` | Repository, commit of the harness that ran, tool and analysis names. |
+| `plugin_dll_sha256` | SHA-256 of the installed `osp_measure.dll`. |
+| `method` | Design, planned and accepted points, execution mode, burst proof, fit. |
+| `models` | E1, per outcome: the formula in level `L` and the attribute letter, the fitted terms (in `L-1`, `X-1`), the largest absolute residual. E2: the loss at each resistance, the prediction from the loss at resistance 0 with the run's own damage-factor and reduction-exponent settings, residuals, the power fit, and what it is conditional on. |
+| `negative_controls_pass`, `accepted_measurement`, `status` | From the analysis; a summary with `accepted_measurement: false` is not an accepted measurement (E2 is always false: hits are not observed, and `status` says so). |
+| `evidence_sha256` | SHA-256 of `plan.json`, `result.json`, `provenance.json`, `ready.json`, the analysis and (E1) every point capture of the run. |
+
+Make one:
+
+```sh
+python3 tools/analyze_e1.py RUN
+python3 tools/harness_result.py build RUN --platform "Windows 10 (native)" \
+    --harness-commit COMMIT --date 2026-12-05 --out results/e1-windows-2026-12-05.json
+python3 tools/harness_result.py check results/*.json
+```
+
+Then add a row to [results/README.md](../results/README.md).
