@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT OR Apache-2.0
-"""Publishable summary of one harness experiment run (E1, E2, M1; AV1 from its two parts).
+"""Publishable summary of one harness experiment run (E1, E2, M1; AV1 from its two parts; IT1 from its parts).
 
 The packet result format (docs/result.md, schema 1) describes v9 sequencer
 runs only: packets, crops, canaries. A harness experiment has none of those,
@@ -71,6 +71,8 @@ def build(run, platform, harness_commit, date, also=None):
         return build_m1(run, plan, analysis, ready, platform, harness_commit, date)
     if plan["name"] == "av1":
         return build_av1([run] + ([Path(also)] if also else []), platform, harness_commit, date)
+    if plan["name"] == "it1":
+        return build_it1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -343,6 +345,113 @@ def _av1_part(a):
     return out
 
 
+IT1_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-it1.json", "probe-log.json",
+                "probe.log", "scripts-before.json", "scripts-after.json")
+
+
+def _short(value):
+    """Floats rounded so that no run of 8 digits appears (the checker reads one as a possible form ID)."""
+    if isinstance(value, float):
+        return round(value, 4 if abs(value) >= 100 else 6)
+    if isinstance(value, dict):
+        return {k: _short(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_short(v) for v in value]
+    return value
+
+
+def build_it1(runs, platform, harness_commit, date):
+    """IT1: the pilot and parts A and B (docs/it1.md), each a run from the same level-1 save, in one summary.
+    Items, lists, cases and holders appear by the private input's roles; actor values of the snapshots by an
+    index (their names stay in the private evidence)."""
+    parts, evidence, plugin, game = {}, {}, None, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "it1":
+            raise ValueError("an IT1 summary takes IT1 runs only")
+        a = json.loads((run / "analysis-it1.json").read_text())
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        if a["part"] in parts:
+            raise ValueError("two runs of the same IT1 part")
+        names = list(IT1_EVIDENCE) + sorted(c["path"] for c in json.loads((run / "result.json").read_text())["captures"]
+                                          if c["tag"] != "ready")
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in names if (run / n).is_file()}
+        parts[a["part"]] = _it1_part(a)
+        parts[a["part"]].update(design_sha256=plan["experiment"]["design_sha256"],
+                                probe_sha256=plan["experiment"]["probe"]["pex_sha256"],
+                                inputs_sha256=plan["experiment"]["inputs_sha256"],
+                                probe_calls=a.get("probe_log", {}).get("calls"),
+                                probe_answered=a.get("probe_log", {}).get("answered"),
+                                reported_only=a.get("reported_only"))
+    verdicts = {}
+    for part in ("A", "B"):
+        for d in parts.get(part, {}).get("draws", []):
+            verdicts[f"draws_{d['question']}_{d['case']}_level_{d.get('level')}"] = d["verdict"]
+    for holder, v in parts.get("A", {}).get("start", {}).get("verdicts", {}).items():
+        verdicts["start_" + holder] = v
+    for native, v in parts.get("B", {}).get("natives", {}).get("verdicts", {}).items():
+        verdicts["native_" + native] = v
+    judged = [v for k, v in verdicts.items()]
+    accepted = set(parts) >= {"A", "B"} and bool(judged) and all(
+        v in ("confirmed", "agrees") for k, v in verdicts.items() if not k.startswith("start_actor_templated"))
+    return _short(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="IT1",
+        question="What the game gives when a leveled item list is given to a holder (each kind of list, the "
+                 "undocumented fields, the player's level); start inventories of the player, three placed actors and "
+                 "three placed containers; what changes at and above the carry weight; GetItemCount, GetContainer and "
+                 "IsEquipped around the item natives.",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_it1.py", decision_rules="docs/it1.md", design="tools/it1_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts), read_outs="the probe's user log (papyrus/osp_probe.psc), the plugin's player "
+                    "snapshots and, for movement, schema-1 node dumps as M1 reads them",
+                    draws="AddItem of the list to one placed empty container, read and emptied, 200 times per case "
+                          "and level in one session (container resets cannot be forced fast); spawn containers "
+                          "placed, read and deleted 200 times",
+                    start="a level-1 save, never saved; each part a fresh game process"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None, accepted_measurement=accepted,
+        status="every judged rule confirmed" if accepted else "see verdicts",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers)."))
+
+
+def _it1_part(a):
+    out = {}
+    if "globals" in a:
+        out["globals"] = dict(read=a["globals"]["read"], named=a["globals"]["named"],
+                              differ_from_record=len(a["globals"]["differ_from_record"]),
+                              values=[dict(lists=g["lists"], field=g["field"], value=g["value"])
+                                      for g in a.get("global_values", [])])
+    if "start" in a:
+        out["start"] = dict(verdicts=a["start"]["verdicts"],
+                            holders={h: {k: v for k, v in row.items() if k != "holder"}
+                                     for h, row in a["start"]["holders"].items()})
+    if "draws" in a:
+        out["draws"] = [{k: d.get(k) for k in ("question", "case", "phase", "level", "planned", "valid", "invalid",
+                                               "left_not_empty", "unknown_forms", "seconds_per_draw", "verdict",
+                                               "reason", "consistent", "variants", "distribution", "same_as_draws")}
+                        for d in a["draws"]]
+        out["fields"] = a.get("fields")
+    if "natives" in a:
+        out["natives"] = a["natives"]
+    if "encumbrance" in a:
+        e = a["encumbrance"]
+        out["encumbrance"] = dict(
+            states=[{k: s.get(k) for k in ("state", "offset", "read", "item_weight", "units", "before", "after", "later",
+                                            "weight_minus_carry", "speed", "slows")} for s in e["states"]],
+            verdict=e["verdict"],
+            snapshot_actor_values_changed=[dict(index=i, values=c["values"])
+                                           for i, c in enumerate(e["snapshot_actor_values_changed"])],
+            segments=[{k: r.get(k) for k in ("id", "gait", "heading_deg", "requested_s", "held_s", "distance", "dz",
+                                             "accepted", "reason")} for r in e.get("segments", [])])
+    return out
+
+
 FORBIDDEN = (
     (re.compile(r"[A-Za-z]:\\\\|[A-Za-z]:/|/Users/|/home/|\\\\Users\\\\", re.I), "local path"),
     (re.compile(r"\b[0-9A-Fa-f]{8}\b"), "possible form id"),
@@ -382,12 +491,17 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, help="AV1: the other part's run")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1: each other part's run")
     verify = sub.add_parser("check")
     verify.add_argument("files", nargs="+", type=Path)
     args = parser.parse_args(argv)
     if args.command == "build":
-        data = build(args.run, args.platform, args.harness_commit, args.date, args.also)
+        also = args.also
+        if also and json.loads((args.run / "plan.json").read_text())["name"] != "it1":
+            if len(also) > 1:
+                raise SystemExit("--also once for AV1")
+            also = also[0]
+        data = build(args.run, args.platform, args.harness_commit, args.date, also)
         errors = check(data)
         if errors:
             print("\n".join(errors), file=sys.stderr)

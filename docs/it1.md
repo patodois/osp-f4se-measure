@@ -54,8 +54,9 @@ repository (as for E1 and AV1). Cases, holders and items are roles (`single`,
 
 Three parts, each a separate run from the same level-1 save. The probe's calls
 run only after their console batch, while the world runs; every long call
-(Draws, Spawns, Natives, FillTo) is alone in its batch, followed by a mark and
-a wait (a Draws or Spawns call waits 250 ms per draw plus 5 s; Natives 120 s;
+(Draws, Spawns, the natives, FillTo) is alone in its batch, followed by a mark
+and a wait (a Draws or Spawns call waits 250 ms per draw plus 5 s; the natives
+120 s in all;
 FillTo 6 s).
 
 - **Part P, the pilot (reported only, decides nothing).** Start inventories,
@@ -75,7 +76,8 @@ FillTo 6 s).
   line, and 200 draws of every case whose list or a list it nests has an
   entry above level 1.
 
-The natives' protocol (one probe call; each step is followed by a read right
+The natives' protocol (one probe call in version 1, two in version 2; each
+step is followed by a read right
 away and one a second later, `Utility.Wait(1.0)`): a container C placed
 (enabled) at the player and emptied; C.AddItem(misc, 5); C.RemoveItem(misc,
 2); C.RemoveItem(misc, 2, player); C.AddItem(misc, 3); C.RemoveAllItems(player);
@@ -94,9 +96,33 @@ for none).
 and writes the item's weight, the units, and (weight, carry weight,
 `IsOverEncumbered`) before, right after and one second later.
 
+## Version 2 (after the pilot, before part A)
+
+The pilot (part P, 2026-12-05, reported only) showed four things the design
+and the analysis now follow; nothing else changed (counts, levels, waits and
+thresholds are version 1's):
+
+- `Game.GetFormFromFile` gave no reference for the six placed holders (they
+  are temporary references of the save's place; the player was in it). The
+  probe's `InventoryNear` finds each by its base and the position its record
+  gives (`Game.FindClosestReferenceOfType`, 100 units), writes the reference's
+  form ID and position, and the analysis reads a holder only when that form
+  ID is the record's own.
+- The natives' call with ten arguments never ran (no line and no script
+  error); calls of up to eight arguments did. The protocol is now two calls,
+  `NativesItems` (steps 0 to 11: the misc counts and `GetContainer` judged)
+  and `NativesEquip` (a start read, then steps 12 to 25: the armour and weapon
+  counts and `IsEquipped` judged), each with the same steps and reads.
+- `GetInventoryItems` gives no array for a holder that holds nothing: a draw
+  line with `-1` forms is the empty outcome, and `LEFT` −1 counts as empty.
+- With LVLM 3 over six use-all entries, the ten pilot draws all gave the first
+  three entries' items. A fourth LVLM variant is added: only the first LVLM
+  eligible entries, in the record's order, are given.
+
 ## Decision rules (tools/analyze_it1.py; fixed before the run, not tuned)
 
-The analysis code is committed before part A runs; the pilot decides nothing.
+The analysis code is committed before part A runs (with version 2); the
+pilot decides nothing.
 
 ### 1. Draws
 
@@ -129,7 +155,8 @@ that can matter for its lists; the others stay at H0):
 - count: by LVLF 0x02 (H0), always N rounds, or always one round times N;
 - LVLM (when not 0): ignored (H0), or only LVLM entries chosen uniformly among
   the eligible ones are given (with LVLF 0x04), or at most LVLM of the entries
-  that gave something are kept, chosen uniformly.
+  that gave something are kept, chosen uniformly, or (version 2) only the
+  first LVLM eligible entries in the record's order are given.
 
 For each variant the exact outcome distribution is computed. A variant is
 **consistent** with a case when no observed outcome has probability 0 under it

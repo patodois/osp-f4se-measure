@@ -18,3 +18,6 @@ int Function GetXPForLevel(int auiLevel) native global
 ; https://falloutck.uesp.net/wiki/RewardPlayerXP_-_Game (listed among the global functions on Game_Script, copy
 ; 2024-12-31): "optionally ignoring any XP gain modifiers"; no default is written here, the probe passes both
 Function RewardPlayerXP(int auiXPAmount, bool abDirect) native global
+; https://falloutck.uesp.net/wiki/FindClosestReferenceOfType_-_Game (listed on Game_Script, copy 2025-04-15): "Finds
+; the closest reference of a given base object within a given radius of a location"
+ObjectReference Function FindClosestReferenceOfType(Form arBaseObject, float afX, float afY, float afZ, float afRadius) native global

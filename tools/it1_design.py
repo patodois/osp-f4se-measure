@@ -27,7 +27,10 @@ from experiment_core import parse_sequence
 from m1_design import W
 from situation import probe_command, probe_wait
 
-VERSION = 1
+# Version 2 (docs/it1.md, "Version 2"), after the pilot of 2026-12-05: the placed holders are found by base and
+# position (GetFormFromFile gave none for them), and the natives' protocol is two calls (the ten-argument call
+# never ran). Waits and counts unchanged.
+VERSION = 2
 PARTS = ("P", "A", "B")
 PLAYER = "00000014"
 DRAWS = 200
@@ -110,6 +113,10 @@ def check_inputs(inputs):
         if role not in holders:
             raise ValueError(f"it1.json: start holder {role}")
         _ident(holders[role].get("id"), role)
+        _ident(holders[role].get("base"), role + " base")
+        pos = holders[role].get("pos")
+        if not isinstance(pos, list) or len(pos) != 3 or not all(type(v) in (int, float) and abs(v) < 1e7 for v in pos):
+            raise ValueError(f"it1.json: start holder {role} needs its record's position (three numbers)")
     natives = inputs.get("natives", {})
     _ident(natives.get("holder"), "natives holder")
     for role in NATIVE_ITEMS:
@@ -123,7 +130,7 @@ def check_inputs(inputs):
 
 def design_digest():
     """SHA-256 of the fixed design (constants only, no records)."""
-    text = json.dumps(dict(version=VERSION, parts=PARTS, draws=DRAWS, pilot_draws=PILOT_DRAWS, levels_b=LEVELS_B,
+    text = json.dumps(dict(version=VERSION, parts=PARTS, natives_calls=2, holders_found_by="base and position", draws=DRAWS, pilot_draws=PILOT_DRAWS, levels_b=LEVELS_B,
                            offsets=OFFSETS, axes=AXES, durations=DURATIONS, before_ms=BEFORE_MS, after_ms=AFTER_MS,
                            ms_per_draw=MS_PER_DRAW, draw_margin_ms=DRAW_MARGIN_MS,
                            waits=[WAIT_AFTER_OPEN, WAIT_AFTER_NATIVES, WAIT_AFTER_FILL, WAIT_AFTER_SETLEVEL,
@@ -237,7 +244,8 @@ class _Builder:
     def start_inventories(self):
         self.call("Inventory", ["player", 0], question="start", holder="player")
         for role in HOLDERS:
-            self.call("Inventory", [self.plugin, self.inputs["start"]["holders"][role]["id"]], question="start",
+            h = self.inputs["start"]["holders"][role]
+            self.call("InventoryNear", [self.plugin, h["base"]] + [int(round(v)) for v in h["pos"]], question="start",
                       holder=role)
         for ident in globals_named(self.inputs):
             self.call("GlobalValue", [self.plugin, ident], question="globals", id=ident)
@@ -246,8 +254,11 @@ class _Builder:
 
     def natives(self):
         n = self.inputs["natives"]
-        self.call("Natives", [self.plugin, n["holder"]] + [self.item(n[r]) for r in NATIVE_ITEMS], question="natives")
-        self.flush(WAIT_AFTER_NATIVES)
+        self.call("NativesItems", [self.plugin, n["holder"], self.item(n["misc"])], question="natives", call="items")
+        self.flush(WAIT_AFTER_NATIVES // 2)
+        self.call("NativesEquip", [self.plugin] + [self.item(n[r]) for r in NATIVE_ITEMS[1:]], question="natives",
+                  call="equip")
+        self.flush(WAIT_AFTER_NATIVES // 2)
         self.call("Inventory", ["player", 0], question="after_natives", holder="player")
         self.flush()
 

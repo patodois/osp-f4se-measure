@@ -48,17 +48,17 @@ INPUTS = dict(
     spawns=[dict(case="choice", container=0x601)],
     holder=0x602,
     start=dict(player=dict(cnto=[], outfit=[dict(item="i07")], templated=False),
-               holders=dict(actor_untemplated=dict(id=0x701, kind="actor", templated=False, cnto=[dict(item="i08", count=2)],
+               holders=dict(actor_untemplated=dict(id=0x701, base=0x801, pos=[100, -10, 0], kind="actor", templated=False, cnto=[dict(item="i08", count=2)],
                                                    outfit=[dict(item="i07")], template_flags=0, template=None),
-                            actor_templated_a=dict(id=0x702, kind="actor", templated=True, cnto=[], outfit=[dict(item="i07")],
+                            actor_templated_a=dict(id=0x702, base=0x802, pos=[200, -20, 0], kind="actor", templated=True, cnto=[], outfit=[dict(item="i07")],
                                                    template_flags=129, template=dict(cnto=[], outfit=[dict(item="i09")])),
-                            actor_templated_b=dict(id=0x703, kind="actor", templated=True, cnto=[], outfit=[dict(item="i07")],
+                            actor_templated_b=dict(id=0x703, base=0x803, pos=[300, -30, 0], kind="actor", templated=True, cnto=[], outfit=[dict(item="i07")],
                                                    template_flags=129, template=dict(cnto=[], outfit=[dict(item="i10")])),
-                            container_fixed_a=dict(id=0x704, kind="container", templated=False,
+                            container_fixed_a=dict(id=0x704, base=0x804, pos=[400, -40, 0], kind="container", templated=False,
                                                    cnto=[dict(item="i08", count=5)], outfit=[]),
-                            container_fixed_b=dict(id=0x705, kind="container", templated=False,
+                            container_fixed_b=dict(id=0x705, base=0x805, pos=[500, -50, 0], kind="container", templated=False,
                                                    cnto=[dict(item="i09", count=1)], outfit=[]),
-                            container_lists=dict(id=0x706, kind="container", templated=False,
+                            container_lists=dict(id=0x706, base=0x806, pos=[600, -60, 0], kind="container", templated=False,
                                                  cnto=[dict(list="l01", count=1), dict(item="i10", count=1)], outfit=[]))),
     natives=dict(holder=0x602, misc="i00", armour_a="i01", armour_b="i02", armour_unheld="i03", weapon_a="i04",
                  weapon_b="i05"),
@@ -86,7 +86,7 @@ class DesignTests(unittest.TestCase):
             # A call that changes the game is alone in its batch (with its mark).
             for s in steps:
                 changers = [c for c in s.get("commands", [])
-                            if re.search(r'"osp_probe\.(Draws|Spawns|Natives|FillTo)"', c)]
+                            if re.search(r'"osp_probe\.(Draws|Spawns|NativesItems|NativesEquip|FillTo)"', c)]
                 if changers:
                     self.assertEqual(len([c for c in s["commands"] if '"osp_probe.Mark"' not in c]), 1)
 
@@ -111,9 +111,14 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(len(holds), 36)
         self.assertEqual({h["seconds"] for h in holds}, set(it1_design.DURATIONS))
         self.assertEqual([r["offset"] for r in reads if r["question"] == "encumbrance"], [-1, 0, 1])
-        natives = next(c for s in steps for c in s.get("commands", []) if '"osp_probe.Natives"' in c)
-        self.assertEqual(natives, f'cgf "osp_probe.Natives" "{LOG}" "k0" "test.esm" {0x602} {0x300} {0x301} {0x302} '
-                                  f'{0x303} {0x304} {0x305}')
+        calls = [c for s in steps for c in s.get("commands", []) if '"osp_probe.Natives' in c]
+        self.assertEqual(calls, [f'cgf "osp_probe.NativesItems" "{LOG}" "k0" "test.esm" {0x602} {0x300}',
+                                 f'cgf "osp_probe.NativesEquip" "{LOG}" "k1" "test.esm" {0x301} {0x302} {0x303} '
+                                 f'{0x304} {0x305}'])
+        steps, reads = it1_design.steps("A", INPUTS, LOG)
+        near = [c for s in steps for c in s.get("commands", []) if '"osp_probe.InventoryNear"' in c]
+        self.assertEqual(near[0], f'cgf "osp_probe.InventoryNear" "{LOG}" "k1" "test.esm" {0x801} 100 -10 0')
+        steps, reads = it1_design.steps("B", INPUTS, LOG)
         # Every segment is before-dumped, held, and the state ends with a dump.
         names = [s.get("scene") or s.get("name") for s in steps if "scene" in s or "hold" in s]
         self.assertEqual(names[:3], ["e0s00_before", "e0s00", "e0s01_before"])
@@ -142,9 +147,11 @@ class DesignTests(unittest.TestCase):
         # The closed pattern takes the new functions and their argument counts only.
         core.validate_command(f'cgf "osp_probe.Draws" "{LOG}" "k1" "test.esm" 1 2 3 200')
         core.validate_command(f'cgf "osp_probe.FillTo" "{LOG}" "k1" "test.esm" 1 291 -1')
-        core.validate_command(f'cgf "osp_probe.Natives" "{LOG}" "k1" "test.esm" 1 2 3 4 5 6 7')
+        core.validate_command(f'cgf "osp_probe.NativesEquip" "{LOG}" "k1" "test.esm" 1 2 3 4 5')
+        core.validate_command(f'cgf "osp_probe.InventoryNear" "{LOG}" "k1" "test.esm" 1 -2 3 -4')
         for bad_call in (f'cgf "osp_probe.Draws" "{LOG}" "k1" "test.esm" 1 2 3',
-                         f'cgf "osp_probe.Natives" "{LOG}" "k1" "test.esm" 1 2 3 4 5 6 7 8',
+                         f'cgf "osp_probe.Natives" "{LOG}" "k1" "test.esm" 1 2 3 4 5 6 7',
+                         f'cgf "osp_probe.NativesItems" "{LOG}" "k1" "test.esm" 1 2 3',
                          f'cgf "osp_probe.Inventory" "{LOG}" "k1" "player"',
                          f'cgf "osp_probe.Drop" "{LOG}" "k1" "player" 0'):
             with self.assertRaises(ValueError):
@@ -186,6 +193,240 @@ class PlanTests(unittest.TestCase):
             harness.main(["AV1", "--it1-part", "B", "--dry-run"])
         with self.assertRaises(SystemExit):
             harness.main(["IT1", "--dry-run"])  # no --probe
+
+
+
+import analyze_it1 as an
+from collections import Counter
+from fractions import Fraction
+
+
+def give(case_list, times=1, at=1, **variant):
+    return an.Evaluator(INPUTS, variant, at).give(case_list, times)
+
+
+class EvaluatorTests(unittest.TestCase):
+    def test_rules(self):
+        self.assertEqual(give("l00"), {(("i00", 1),): 1})
+        d = give("l01")
+        self.assertEqual(d, {(("i01", 1),): Fraction(1, 3), (("i02", 1),): Fraction(1, 3), (("i03", 1),): Fraction(1, 3)})
+        # Count 3 without flag 2: one round times 3; with rounds: 10 outcomes.
+        self.assertEqual(len(give("l01", 3)), 3)
+        self.assertEqual(give("l01", 3)[(("i02", 3),)], Fraction(1, 3))
+        rounds = give("l01", 3, count="rounds")
+        self.assertEqual(len(rounds), 10)
+        self.assertEqual(rounds[(("i01", 1), ("i02", 1), ("i03", 1))], Fraction(6, 27))
+        # Levels: highest eligible level only (flag 0), the zone clamps at 5.
+        self.assertEqual(give("l02", at=1), {(("i01", 1),): 1})
+        self.assertEqual(give("l02", at=10), {(("i03", 1),): 1})
+        self.assertEqual(give("l02", at=10, level="zone"), {(("i02", 1),): 1})
+        # Use all with LVLD 20; byte 10 as a chance of nothing (60 %), LVLG replacing LVLD (record value 50).
+        d = give("l03")
+        self.assertEqual(d[()], Fraction(1, 5))
+        self.assertEqual(d[(("i04", 1), ("i05", 2))], Fraction(4, 5))
+        d = give("l03", b10="chance_none")
+        self.assertEqual(d[(("i05", 2),)], Fraction(4, 5) * Fraction(3, 5))
+        d = give("l03", lvlg="replaces")
+        self.assertEqual(d[()], Fraction(1, 2))
+        d = an.Evaluator(INPUTS, dict(lvlg="replaces"), 1, {0x501: 0.0}).give("l03", 1)
+        self.assertEqual(d, {(("i04", 1), ("i05", 2)): 1})
+        # LVLM 1 over two use-all entries.
+        self.assertEqual(len(give("l04")), 3)
+        d = give("l04", lvlm="pick_first")
+        self.assertEqual(d[(("i06", 1),)], Fraction(1, 2))
+        self.assertEqual(sum(d.values()), 1)
+        self.assertEqual(len(give("l04", lvlm="first")), 3)  # only the nested list (the first entry)
+        self.assertNotIn((("i06", 1),), give("l04", lvlm="first"))
+        self.assertEqual(an.inventory_words(["-1"], False), [])  # no array: holds nothing
+        self.assertIsNone(an.inventory_words(["2", "5", "1"], False))
+        d = give("l04", lvlm="cap_after")
+        self.assertEqual(sum(d.values()), 1)
+        self.assertTrue(all(len(o) == 1 for o in d))
+
+    def test_variants(self):
+        cases = {c["role"]: c for c in INPUTS["cases"]}
+        self.assertEqual(an.variants(INPUTS, cases["single"], 1), [{}])
+        self.assertEqual(len(an.variants(INPUTS, cases["choice"], 1)), 3)
+        self.assertEqual(an.variants(INPUTS, cases["levels"], 10), [dict(level="player"), dict(level="zone")])
+        self.assertEqual(len(an.variants(INPUTS, cases["chance"], 1)), 6)
+        self.assertEqual(an.variant_name(dict(level="player", b10="chance_none")), "b10=chance_none")
+
+    def test_statistics(self):
+        self.assertAlmostEqual(an.chi_square_p(3.841458820694124, 1), 0.05, places=6)
+        self.assertAlmostEqual(an.chi_square_p(18.307038053275146, 10), 0.05, places=6)
+        self.assertAlmostEqual(an.chi_square_p(0.5, 3), 0.9188914, places=6)
+        dist = give("l01")
+        ok, p, _ = an.goodness(Counter({(("i01", 1),): 70, (("i02", 1),): 65, (("i03", 1),): 65}), dist)
+        self.assertTrue(ok)
+        ok, p, _ = an.goodness(Counter({(("i01", 1),): 150, (("i02", 1),): 25, (("i03", 1),): 25}), dist)
+        self.assertFalse(ok)
+        ok, p, reason = an.goodness(Counter({(("i09", 1),): 1, (("i01", 1),): 199}), dist)
+        self.assertFalse(ok); self.assertIn("probability 0", reason)
+        self.assertTrue(an.goodness(Counter({(("i00", 1),): 200}), give("l00"))[0])
+        same, p = an.homogeneity(Counter(a=100, b=100), Counter(a=95, b=105))
+        self.assertTrue(same)
+        same, p = an.homogeneity(Counter(a=180, b=20), Counter(a=20, b=180))
+        self.assertFalse(same)
+
+
+def write_run(folder, part, lines, snapshots=None):
+    steps, reads = it1_design.steps(part, INPUTS, LOG)
+    plan = dict(name="it1", experiment=dict(name="it1", part=part, design_version=1,
+                                            design_sha256=it1_design.design_digest(), inputs=INPUTS, reads=reads,
+                                            probe=dict(log=LOG, pex_sha256="0" * 64),
+                                            movement=it1_design.movement_design() if part == "B" else None))
+    (folder/"plan.json").write_text(json.dumps(plan))
+    captures = []
+    for tag, value in (snapshots or {}).items():
+        (folder/f"{tag}.json").write_text(json.dumps(value)); captures.append(dict(tag=tag, path=f"{tag}.json"))
+    (folder/"result.json").write_text(json.dumps(dict(captures=captures)))
+    (folder/"provenance.json").write_text("{}")
+    (folder/"harness.jsonl").write_text("")
+    (folder/"probe.log").write_text("\n".join(f"[12/05/2026 - 03:00:00PM] osp {l}" for l in lines) + "\n")
+    return reads
+
+
+def inv(pairs, worn=False):
+    words = [str(len(pairs))]
+    for p in pairs:
+        words += [str(x) for x in p]
+    return " ".join(words)
+
+
+class AnalysisTests(unittest.TestCase):
+    def test_part_a_synthetic(self):
+        import random
+        rng = random.Random(7)
+        _, reads = it1_design.steps("A", INPUTS, LOG)
+        it = INPUTS["items"]
+        lines = []
+        for r in reads:
+            if r["question"] == "start":
+                if r.get("holder") not in (None, "player"):
+                    ident = INPUTS["start"]["holders"][r["holder"]]["id"] + (1 if r["holder"] == "container_fixed_b" else 0)
+                    lines.append(f"{r['tag']} found {ident} 1.0 2.0 3.0")
+                if r.get("holder") == "player":
+                    lines.append(f"{r['tag']} inventory 1 1.0 5 " + inv([(it["i07"]["id"], 1, 1)]))
+                elif r.get("holder") == "actor_untemplated":
+                    lines.append(f"{r['tag']} inventory 1 3.0 5 " + inv([(it["i08"]["id"], 2, 0), (it["i07"]["id"], 1, 1)]))
+                elif r.get("holder") == "actor_templated_a":  # the template's outfit
+                    lines.append(f"{r['tag']} inventory 1 1.0 5 " + inv([(it["i09"]["id"], 1, 1)]))
+                elif r.get("holder") == "actor_templated_b":  # its own
+                    lines.append(f"{r['tag']} inventory 1 1.0 5 " + inv([(it["i07"]["id"], 1, 1)]))
+                elif r.get("holder") == "container_fixed_a":  # one short
+                    lines.append(f"{r['tag']} inventory 0 4.0 5 " + inv([(it["i08"]["id"], 4)]))
+                elif r.get("holder") == "container_fixed_b":
+                    lines.append(f"{r['tag']} inventory 0 1.0 5 " + inv([(it["i09"]["id"], 1)]))
+                elif r.get("holder") == "container_lists":
+                    lines.append(f"{r['tag']} inventory 0 2.0 5 " + inv([(it["i02"]["id"], 1), (it["i10"]["id"], 1)]))
+                else:
+                    lines.append(f"{r['tag']} player 0 0 0 0 0 0 1")
+            elif r["question"] == "end":
+                lines.append(f"{r['tag']} player 0 0 0 0 0 0 1")
+            elif r["question"] == "globals":
+                lines.append(f"{r['tag']} global {50.0 if r['id'] == 0x501 else 10.0}")
+            elif r["question"] in ("draws", "spawns"):
+                lines.append(f"{r['tag']} drawstart 1 10.0 0")
+                for i in range(r["draws"]):
+                    if r["case"] == "single":
+                        out = [(it["i00"]["id"], 1)]
+                    elif r["case"] == "choice":  # one round times 3, uniform
+                        out = [(it[rng.choice(["i01", "i02", "i03"])]["id"], 3)]
+                        if r["question"] == "spawns":
+                            out = [(it[rng.choice(["i01", "i02", "i03"])]["id"], 3)]
+                    elif r["case"] == "levels":
+                        out = [(it["i01"]["id"], 1)]
+                    elif r["case"] == "chance":  # byte 10 as a chance of nothing: not H0
+                        out = [] if rng.random() < 0.2 else ([(it["i05"]["id"], 2)] if rng.random() < 0.6 else
+                                                            [(it["i04"]["id"], 1), (it["i05"]["id"], 2)])
+                    else:
+                        out = [(it[rng.choice(["i01", "i02", "i03"])]["id"], 1), (it["i06"]["id"], 1)]
+                    lines.append(f"{r['tag']} draw {i} {-1 if i % 2 else 0} 7 " + inv(out))
+                lines.append(f"{r['tag']} drawend {r['draws']} 1 60.0 0")
+        with tempfile.TemporaryDirectory() as tmp:
+            write_run(Path(tmp), "A", lines)
+            a = an.analyse(tmp)
+        v = {(d["question"], d["case"]): d for d in a["draws"]}
+        self.assertEqual(v["draws", "single"]["verdict"], "confirmed")
+        self.assertEqual(v["draws", "choice"]["verdict"], "confirmed")
+        self.assertEqual(v["draws", "levels"]["verdict"], "confirmed")
+        self.assertEqual(v["draws", "chance"]["verdict"], "corrected")
+        self.assertIn("b10=chance_none", v["draws", "chance"]["consistent"])
+        self.assertEqual(v["draws", "nested"]["verdict"], "confirmed")  # H0 gives these too
+        self.assertTrue(v["spawns", "choice"]["same_as_draws"]["same"])
+        self.assertAlmostEqual(v["draws", "single"]["seconds_per_draw"], 0.25)
+        self.assertEqual(a["fields"]["lvlo_byte10"]["effect"], "changes the draw")
+        s = a["start"]["verdicts"]
+        self.assertEqual(s["player"], "agrees")
+        self.assertEqual(s["actor_untemplated"], "agrees")
+        self.assertEqual(s["actor_templated_a"], "template")
+        self.assertEqual(s["actor_templated_b"], "own record")
+        self.assertEqual(s["container_fixed_a"], "differs")
+        self.assertEqual(s["container_fixed_b"], "not read")  # another reference was found
+        self.assertEqual(s["container_lists"], "agrees")
+        self.assertEqual(a["start"]["holders"]["player"]["engine_weight"], 1.0)
+        self.assertEqual(a["probe_log"]["answered"], a["probe_log"]["calls"])
+
+    def test_too_few_and_a_level_change(self):
+        _, reads = it1_design.steps("P", INPUTS, LOG)
+        it = INPUTS["items"]
+        lines = []
+        for r in reads:
+            if r["question"] == "draws" and r["case"] == "single":
+                lines.append(f"{r['tag']} drawstart 1 1.0 0")
+                lines += [f"{r['tag']} draw {i} 0 7 " + inv([(it["i00"]["id"], 1)]) for i in range(10)]
+                lines.append(f"{r['tag']} draw 10 1 7 " + inv([(it["i00"]["id"], 1)]))  # left not empty
+                lines.append(f"{r['tag']} draw 11 0 7 3 1")  # malformed
+                lines.append(f"{r['tag']} drawend 10 1 3.5 0")
+            if r["question"] == "draws" and r["case"] == "choice":
+                lines.append(f"{r['tag']} drawstart 1 1.0 0")
+                lines.append(f"{r['tag']} drawend 10 2 3.5 0")
+        with tempfile.TemporaryDirectory() as tmp:
+            write_run(Path(tmp), "P", lines)
+            a = an.analyse(tmp)
+        v = {(d["question"], d["case"]): d for d in a["draws"]}
+        self.assertEqual((v["draws", "single"]["verdict"], v["draws", "single"]["valid"]), ("inconclusive", 10))
+        self.assertEqual((v["draws", "single"]["left_not_empty"], v["draws", "single"]["invalid"]), (1, 1))
+        self.assertEqual(v["draws", "choice"]["verdict"], "not judged")
+        self.assertTrue(a["reported_only"])
+
+    def test_natives_and_encumbrance(self):
+        _, reads = it1_design.steps("B", INPUTS, LOG)
+        tags = {r["call"]: r["tag"] for r in reads if r["question"] == "natives"}
+        # The engine's expectations, step by step, with one disagreement at step 16 (B stays worn).
+        code = {"none": 0, "player": 20, "C": -16777000, "untracked": -2}
+        lines = []
+        def line(tag, step, sym):
+            values = [code[sym[k]] if k == "container" else sym[k] for k in an.FIELDS]
+            return f"{tag} native {step} " + " ".join(str(x) for x in values + values)
+        sym = dict.fromkeys(an.FIELDS, 0); sym["container"] = "untracked"
+        lines.append(line(tags["items"], 0, sym))
+        for step in sorted(an.STEPS):
+            if step == 12:
+                sym = dict(sym, player_misc=-1, holder_misc=-1, container="untracked")
+                lines.append(line(tags["equip"], 100, sym))
+            sym = an.STEPS[step][2](sym)
+            if step == 16:
+                sym["b_worn"] = 1
+            lines.append(line(tags["items"] if step <= 11 else tags["equip"], step, sym))
+        for r in reads:
+            if r["question"] == "encumbrance":
+                over = 1 if r["offset"] > 0 else 0
+                lines.append(f"{r['tag']} fill 1.0 {209 + r['offset']} 1.0 210.0 0 {210 + r['offset']}.0 210.0 {over} "
+                             f"{210 + r['offset']}.0 210.0 {over}")
+        with tempfile.TemporaryDirectory() as tmp:
+            write_run(Path(tmp), "B", lines)
+            a = an.analyse(tmp)
+        n = a["natives"]
+        self.assertEqual(n["verdicts"]["UnequipItem"], "corrected")
+        self.assertEqual(n["verdicts"]["AddItem"], "confirmed")
+        self.assertEqual(n["verdicts"]["Drop"], "confirmed")
+        self.assertEqual(n["verdicts"]["EquipItem"], "confirmed")
+        self.assertEqual(next(r for r in n["steps"] if r["step"] == 16)["differ"], {"b_worn": dict(expected=0, read=1)})
+        e = a["encumbrance"]
+        self.assertEqual([x["weight_minus_carry"] for x in e["states"]], [-1.0, 0.0, 1.0])
+        self.assertEqual(e["verdict"]["offset_1"]["over_encumbered"], (1, 1))
+        self.assertIsNone(e["verdict"]["offset_1"]["slows"])  # no dumps: speed not measured
 
 
 if __name__ == "__main__":
