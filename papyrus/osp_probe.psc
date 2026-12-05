@@ -19,11 +19,16 @@
 ; Quest.IsObjectiveCompleted, ObjectReference.GetPositionX/Y/Z, ObjectReference.GetAngleX/Y/Z,
 ; ObjectReference.GetValue, Actor.GetLevel, GlobalVariable.GetValue; for AV1 (docs/av1.md) also
 ; ObjectReference.GetBaseValue, GetValuePercentage, SetValue, ModValue, DamageValue, RestoreValue, PlaceAtMe,
-; Delete, Game.GetXPForLevel and Game.RewardPlayerXP.
+; Delete, Game.GetXPForLevel and Game.RewardPlayerXP; for IT1 (docs/it1.md) also ObjectReference.GetItemCount,
+; GetInventoryValue, GetContainer, AddItem, RemoveItem, RemoveAllItems, DropObject, Drop, Actor.IsEquipped,
+; EquipItem, UnequipItem, IsOverEncumbered, Form.GetFormID, Utility.GetCurrentRealTime and Utility.Wait, and three
+; functions the script extender adds to the game's scripts (ObjectReference.GetInventoryItems and
+; GetInventoryWeight, Form.GetWeight; listed as such on the public wiki).
 ;
 ; Reads and changes. The JUMP read-outs call only reads. AV1 also calls the four functions marked
 ; "changes the game" below: they change actor values, the player's XP or place a disabled actor, in a
-; session that is never saved.
+; session that is never saved. IT1 adds reads of inventories and the changes marked below (items added,
+; removed, dropped and equipped; containers placed and deleted), in a session that is never saved.
 ScriptName osp_probe
 
 Function Put(string asLog, string asText) global
@@ -237,4 +242,269 @@ Function Placed(string asLog, string asTag, string asBasePlugin, int aiBaseId, s
 	endif
 	a.Delete()
 	Put(asLog, text)
+EndFunction
+
+; ---------------------------------------------------------------------------------------------------------
+; IT1 (docs/it1.md): inventories, leveled-list draws, the item natives and encumbrance.
+
+; A holder's inventory as text: the number of entries GetInventoryItems gives (-1: no array), then for each
+; entry its form's ID (GetFormID, decimal, a load-order ID), GetItemCount of it on the holder and, when akWorn is
+; an actor, IsEquipped (0 or 1). An entry that is None is written as 0 0 (0 0 0).
+string Function InventoryText(ObjectReference r, Actor akWorn) global
+	Form[] forms = r.GetInventoryItems()
+	if forms == None
+		return "-1"
+	endif
+	string text = "" + forms.Length
+	int i = 0
+	while i < forms.Length
+		Form f = forms[i]
+		if f
+			text = text + " " + f.GetFormID() + " " + r.GetItemCount(f)
+			if akWorn
+				text = text + " " + (akWorn.IsEquipped(f) as int)
+			endif
+		else
+			text = text + " 0 0"
+			if akWorn
+				text = text + " 0"
+			endif
+		endif
+		i += 1
+	endwhile
+	return text
+EndFunction
+
+; Reads a holder (`player` or plugin + id): `inventory ACTOR WEIGHT VALUE N ID COUNT [EQUIPPED]...`, ACTOR 1 when
+; the holder is an actor (then each entry has IsEquipped), WEIGHT GetInventoryWeight, VALUE GetInventoryValue.
+Function Inventory(string asLog, string asTag, string asRefPlugin, int aiRefId) global
+	ObjectReference r = RefOf(asRefPlugin, aiRefId)
+	if !r
+		Put(asLog, asTag + " inventory none")
+		return
+	endif
+	Actor a = r as Actor
+	Put(asLog, asTag + " inventory " + ((a != None) as int) + " " + r.GetInventoryWeight() + " " + r.GetInventoryValue() + " " + InventoryText(r, a))
+EndFunction
+
+; Reads one item on a holder: `holds COUNT EQUIPPED`, EQUIPPED -1 when the holder is not an actor.
+Function Holds(string asLog, string asTag, string asRefPlugin, int aiRefId, string asItemPlugin, int aiItemId) global
+	ObjectReference r = RefOf(asRefPlugin, aiRefId)
+	Form f = Game.GetFormFromFile(aiItemId, asItemPlugin)
+	if !(r && f)
+		Put(asLog, asTag + " holds none")
+		return
+	endif
+	Actor a = r as Actor
+	int worn = -1
+	if a
+		worn = a.IsEquipped(f) as int
+	endif
+	Put(asLog, asTag + " holds " + r.GetItemCount(f) + " " + worn)
+EndFunction
+
+; Changes the game: aiDraws draws of a leveled list. One container of the base aiHolderId is placed, initially
+; disabled, at the player and emptied; each draw counts the forms left in the holder (LEFT, the length of
+; GetInventoryItems; 0 when the last emptying worked), adds the list (AddItem, aiCount), writes
+; `draw I LEFT VALUE INVENTORY` (VALUE GetInventoryValue, INVENTORY as InventoryText) and empties the holder again
+; (RemoveAllItems, nothing transferred). `drawstart LEVEL TIME INVENTORY` and `drawend N LEVEL TIME INVENTORY` give
+; the player's level and the real time before and after; the holder is deleted at the end.
+Function Draws(string asLog, string asTag, string asPlugin, int aiHolderId, int aiListId, int aiCount, int aiDraws) global
+	Form base = Game.GetFormFromFile(aiHolderId, asPlugin)
+	Form list = Game.GetFormFromFile(aiListId, asPlugin)
+	Actor p = Game.GetPlayer()
+	if !(base && list)
+		Put(asLog, asTag + " drawstart none")
+		return
+	endif
+	ObjectReference h = p.PlaceAtMe(base, 1, false, true, false)
+	if !h
+		Put(asLog, asTag + " drawstart none")
+		return
+	endif
+	h.RemoveAllItems(None, false)
+	Put(asLog, asTag + " drawstart " + p.GetLevel() + " " + Utility.GetCurrentRealTime() + " " + InventoryText(h, None))
+	int i = 0
+	while i < aiDraws
+		int left = -1
+		Form[] before = h.GetInventoryItems()
+		if before
+			left = before.Length
+		endif
+		h.AddItem(list, aiCount, true)
+		Put(asLog, asTag + " draw " + i + " " + left + " " + h.GetInventoryValue() + " " + InventoryText(h, None))
+		h.RemoveAllItems(None, false)
+		i += 1
+	endwhile
+	Put(asLog, asTag + " drawend " + aiDraws + " " + p.GetLevel() + " " + Utility.GetCurrentRealTime() + " " + InventoryText(h, None))
+	h.Delete()
+EndFunction
+
+; Changes the game: aiDraws containers of the base aiContainerId placed one at a time at the player, initially
+; disabled; each writes `draw I 0 VALUE INVENTORY` as Draws does and is deleted. The container's own records give
+; its contents (the path a container's start takes). `drawstart LEVEL TIME 0` and `drawend N LEVEL TIME 0`.
+Function Spawns(string asLog, string asTag, string asPlugin, int aiContainerId, int aiDraws) global
+	Form base = Game.GetFormFromFile(aiContainerId, asPlugin)
+	Actor p = Game.GetPlayer()
+	if !base
+		Put(asLog, asTag + " drawstart none")
+		return
+	endif
+	Put(asLog, asTag + " drawstart " + p.GetLevel() + " " + Utility.GetCurrentRealTime() + " 0")
+	int i = 0
+	while i < aiDraws
+		ObjectReference c = p.PlaceAtMe(base, 1, false, true, false)
+		if c
+			Put(asLog, asTag + " draw " + i + " 0 " + c.GetInventoryValue() + " " + InventoryText(c, None))
+			c.Delete()
+		else
+			Put(asLog, asTag + " draw " + i + " none")
+		endif
+		i += 1
+	endwhile
+	Put(asLog, asTag + " drawend " + aiDraws + " " + p.GetLevel() + " " + Utility.GetCurrentRealTime() + " 0")
+EndFunction
+
+; The natives protocol's read: counts on the player and the placed holder, IsEquipped on the player, and the
+; container of a tracked reference (its form ID; 0: none; -2: no reference tracked).
+string Function NativeRead(Actor p, ObjectReference c, Form misc, Form a, Form b, Form u, Form wa, Form wb, ObjectReference r) global
+	int where = -2
+	if r
+		ObjectReference k = r.GetContainer()
+		where = 0
+		if k
+			where = k.GetFormID()
+		endif
+	endif
+	return "" + p.GetItemCount(misc) + " " + c.GetItemCount(misc) + " " + p.GetItemCount(a) + " " + (p.IsEquipped(a) as int) + " " + p.GetItemCount(b) + " " + (p.IsEquipped(b) as int) + " " + p.GetItemCount(u) + " " + (p.IsEquipped(u) as int) + " " + p.GetItemCount(wa) + " " + (p.IsEquipped(wa) as int) + " " + p.GetItemCount(wb) + " " + (p.IsEquipped(wb) as int) + " " + where
+EndFunction
+
+Function NativeStep(string asLog, string asTag, int aiStep, Actor p, ObjectReference c, Form misc, Form a, Form b, Form u, Form wa, Form wb, ObjectReference r) global
+	string now = NativeRead(p, c, misc, a, b, u, wa, wb, r)
+	Utility.Wait(1.0)
+	Put(asLog, asTag + " native " + aiStep + " " + now + " " + NativeRead(p, c, misc, a, b, u, wa, wb, r))
+EndFunction
+
+; Changes the game: the item natives' protocol (docs/it1.md, IT1 natives), one line per step
+; `native STEP READ READ`, the read right after the step and one second later (NativeRead's 13 numbers each).
+; It places one container of aiHolderId at the player (enabled) and one persistent reference of the misc item,
+; and removes what it added at the end.
+Function Natives(string asLog, string asTag, string asPlugin, int aiHolderId, int aiMiscId, int aiArmourA, int aiArmourB, int aiArmourUnheld, int aiWeaponA, int aiWeaponB) global
+	Actor p = Game.GetPlayer()
+	Form base = Game.GetFormFromFile(aiHolderId, asPlugin)
+	Form misc = Game.GetFormFromFile(aiMiscId, asPlugin)
+	Form a = Game.GetFormFromFile(aiArmourA, asPlugin)
+	Form b = Game.GetFormFromFile(aiArmourB, asPlugin)
+	Form u = Game.GetFormFromFile(aiArmourUnheld, asPlugin)
+	Form wa = Game.GetFormFromFile(aiWeaponA, asPlugin)
+	Form wb = Game.GetFormFromFile(aiWeaponB, asPlugin)
+	if !(base && misc && a && b && u && wa && wb)
+		Put(asLog, asTag + " native none")
+		return
+	endif
+	ObjectReference c = p.PlaceAtMe(base, 1, false, false, false)
+	if !c
+		Put(asLog, asTag + " native none")
+		return
+	endif
+	c.RemoveAllItems(None, false)
+	ObjectReference r = None
+	NativeStep(asLog, asTag, 0, p, c, misc, a, b, u, wa, wb, r)
+	c.AddItem(misc, 5, true)
+	NativeStep(asLog, asTag, 1, p, c, misc, a, b, u, wa, wb, r)
+	c.RemoveItem(misc, 2, true, None)
+	NativeStep(asLog, asTag, 2, p, c, misc, a, b, u, wa, wb, r)
+	c.RemoveItem(misc, 2, true, p)
+	NativeStep(asLog, asTag, 3, p, c, misc, a, b, u, wa, wb, r)
+	c.AddItem(misc, 3, true)
+	NativeStep(asLog, asTag, 4, p, c, misc, a, b, u, wa, wb, r)
+	c.RemoveAllItems(p, false)
+	NativeStep(asLog, asTag, 5, p, c, misc, a, b, u, wa, wb, r)
+	p.RemoveItem(misc, 100, true, None)
+	NativeStep(asLog, asTag, 6, p, c, misc, a, b, u, wa, wb, r)
+	r = p.PlaceAtMe(misc, 1, true, false, false)
+	NativeStep(asLog, asTag, 7, p, c, misc, a, b, u, wa, wb, r)
+	c.AddItem(r, 1, true)
+	NativeStep(asLog, asTag, 8, p, c, misc, a, b, u, wa, wb, r)
+	r.Drop(true)
+	NativeStep(asLog, asTag, 9, p, c, misc, a, b, u, wa, wb, r)
+	p.AddItem(r, 1, true)
+	NativeStep(asLog, asTag, 10, p, c, misc, a, b, u, wa, wb, r)
+	p.DropObject(misc, 1)
+	NativeStep(asLog, asTag, 11, p, c, misc, a, b, u, wa, wb, r)
+	p.AddItem(a, 1, true)
+	NativeStep(asLog, asTag, 12, p, c, misc, a, b, u, wa, wb, r)
+	p.EquipItem(a, false, true)
+	NativeStep(asLog, asTag, 13, p, c, misc, a, b, u, wa, wb, r)
+	p.AddItem(b, 1, true)
+	NativeStep(asLog, asTag, 14, p, c, misc, a, b, u, wa, wb, r)
+	p.EquipItem(b, false, true)
+	NativeStep(asLog, asTag, 15, p, c, misc, a, b, u, wa, wb, r)
+	p.UnequipItem(b, false, true)
+	NativeStep(asLog, asTag, 16, p, c, misc, a, b, u, wa, wb, r)
+	p.EquipItem(u, false, true)
+	NativeStep(asLog, asTag, 17, p, c, misc, a, b, u, wa, wb, r)
+	p.AddItem(wa, 1, true)
+	NativeStep(asLog, asTag, 18, p, c, misc, a, b, u, wa, wb, r)
+	p.EquipItem(wa, false, true)
+	NativeStep(asLog, asTag, 19, p, c, misc, a, b, u, wa, wb, r)
+	p.AddItem(wb, 1, true)
+	NativeStep(asLog, asTag, 20, p, c, misc, a, b, u, wa, wb, r)
+	p.EquipItem(wb, false, true)
+	NativeStep(asLog, asTag, 21, p, c, misc, a, b, u, wa, wb, r)
+	p.DropObject(u, 1)
+	NativeStep(asLog, asTag, 22, p, c, misc, a, b, u, wa, wb, r)
+	p.RemoveItem(b, 1, true, None)
+	NativeStep(asLog, asTag, 23, p, c, misc, a, b, u, wa, wb, r)
+	p.RemoveItem(wb, 1, true, None)
+	NativeStep(asLog, asTag, 24, p, c, misc, a, b, u, wa, wb, r)
+	p.RemoveItem(misc, 100, true, None)
+	p.RemoveItem(a, 100, true, None)
+	p.RemoveItem(b, 100, true, None)
+	p.RemoveItem(u, 100, true, None)
+	p.RemoveItem(wa, 100, true, None)
+	p.RemoveItem(wb, 100, true, None)
+	NativeStep(asLog, asTag, 25, p, c, misc, a, b, u, wa, wb, r)
+	c.Delete()
+EndFunction
+
+; The player's encumbrance read: GetInventoryWeight, the carry weight actor value and IsOverEncumbered.
+string Function Burden(Actor p, ActorValue cw) global
+	return "" + p.GetInventoryWeight() + " " + p.GetValue(cw) + " " + (p.IsOverEncumbered() as int)
+EndFunction
+
+; Changes the game: adds (or removes) whole units of the item aiItemId so that the player's inventory weight comes
+; as close as it can to the carry weight actor value (aiCarryAvId) plus aiOffset, then writes
+; `fill WEIGHT UNITS BEFORE AFTER LATER` (the item's weight, units added (negative: removed), and Burden before, right
+; after and one second later).
+Function FillTo(string asLog, string asTag, string asPlugin, int aiItemId, int aiCarryAvId, int aiOffset) global
+	Actor p = Game.GetPlayer()
+	Form item = Game.GetFormFromFile(aiItemId, asPlugin)
+	ActorValue cw = AvOf(asPlugin, aiCarryAvId)
+	if !(item && cw)
+		Put(asLog, asTag + " fill none")
+		return
+	endif
+	float w = item.GetWeight()
+	if w <= 0.0
+		Put(asLog, asTag + " fill none")
+		return
+	endif
+	string before = Burden(p, cw)
+	float need = p.GetValue(cw) + (aiOffset as float) - p.GetInventoryWeight()
+	int units = 0
+	if need >= 0.0
+		units = ((need / w) + 0.5) as int
+		if units > 0
+			p.AddItem(item, units, true)
+		endif
+	else
+		units = -(((-need / w) + 0.5) as int)
+		if units < 0
+			p.RemoveItem(item, -units, true, None)
+		endif
+	endif
+	string after = Burden(p, cw)
+	Utility.Wait(1.0)
+	Put(asLog, asTag + " fill " + w + " " + units + " " + before + " " + after + " " + Burden(p, cw))
 EndFunction

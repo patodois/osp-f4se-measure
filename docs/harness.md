@@ -15,6 +15,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `M1` | Player ground speed, standing jump, camera at rest ([m1.md](m1.md)). | none | Windows only |
 | `JUMP` | A situation file as console commands (a test aid): the place and the forced stages, then read-outs ([below](#jump-a-situation-file-as-a-console-batch)). | `--situation FILE` and `--load-order FILE` under `build/` | Windows, macOS/Wine |
 | `AV1` | Level, XP and actor values through the probe and the snapshots, in two parts ([av1.md](av1.md)). | `build/experiments/av1.json`, `--probe` | Windows |
+| `IT1` | Leveled-list draws, start inventories, the item natives and encumbrance through the probe, the snapshots and node dumps, in a pilot and two parts ([it1.md](it1.md)). | `build/experiments/it1.json`, `--probe` | Windows |
 
 ## What a run needs
 
@@ -52,6 +53,7 @@ python3 tools/run_experiment.py M1                   # Windows only; --m1-design
 python3 tools/run_experiment.py JUMP --situation build/jump/S.situation --load-order build/jump/order.json --probe build/probe/osp_probe.pex
 python3 tools/run_experiment.py JUMP ... --jump-from-menu   # no save: the cell from the main menu
 python3 tools/run_experiment.py AV1 --av1-part A --probe build/probe/osp_probe.pex   # then --av1-part B
+python3 tools/run_experiment.py IT1 --it1-part P --probe build/probe/osp_probe.pex   # then A, then B
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
@@ -183,7 +185,10 @@ functions that each write one line to a user log of the game's script engine.
 No plugin file, quest or property is involved, and nothing a jump's read-outs
 call changes the game's state. AV1 ([av1.md](av1.md)) also calls the probe's
 four functions that do (set, damage, restore and modify an actor value,
-reward XP, place a disabled actor and delete it), in a session never saved. What exists on 1.10.163, and how we know:
+reward XP, place a disabled actor and delete it), in a session never saved.
+IT1 ([it1.md](it1.md)) calls the probe's item functions, which add, remove,
+drop and equip items and place and delete containers, in a session never
+saved. What exists on 1.10.163, and how we know:
 
 | Piece | Exact name | Source |
 | --- | --- | --- |

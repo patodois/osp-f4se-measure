@@ -305,16 +305,19 @@ JUMP_PATTERNS = {
     "scof": r'scof (?:osp_[0-9a-f]{32}_console\.txt|"osp_[0-9a-f]{32}_console\.txt")',
     # the probe (papyrus/osp_probe.psc): only its own functions, the run's own
     # log name, then quoted plain names and decimal whole numbers (AV1's
-    # change, rewardxp and placed change the game; docs/av1.md)
+    # change, rewardxp and placed change the game; docs/av1.md; IT1's draws,
+    # spawns, natives and fillto too; docs/it1.md)
     "cgf": r'cgf "osp_probe\.(?:open|mark|stage|stagedone|running|completed|objectivedisplayed|'
-           r'objectivecompleted|player|globalvalue|valueof|values|xpforlevel|level|change|rewardxp|placed)"'
-           r' "osp_[0-9a-f]{32}"(?: "[a-z0-9_ .-]{1,128}"| -?[0-9]{1,10}){0,7}',
+           r'objectivecompleted|player|globalvalue|valueof|values|xpforlevel|level|change|rewardxp|placed|'
+           r'inventory|holds|draws|spawns|natives|fillto)"'
+           r' "osp_[0-9a-f]{32}"(?: "[a-z0-9_ .-]{1,128}"| -?[0-9]{1,10}){0,9}',
 }
 # Arguments after the log name (the tag counts) of each probe function, as
 # papyrus/osp_probe.psc declares them; a call with another count is refused.
 PROBE_ARITY = {"open": 0, "mark": 1, "stage": 3, "stagedone": 4, "running": 3, "completed": 3,
                "objectivedisplayed": 4, "objectivecompleted": 4, "player": 1, "globalvalue": 3, "valueof": 5,
-               "values": 5, "xpforlevel": 2, "level": 3, "change": 7, "rewardxp": 5, "placed": 5}
+               "values": 5, "xpforlevel": 2, "level": 3, "change": 7, "rewardxp": 5, "placed": 5,
+               "inventory": 3, "holds": 5, "draws": 6, "spawns": 4, "natives": 9, "fillto": 5}
 # Verbs the game's command table does not list (checked against the ready
 # snapshot's catalogue otherwise).
 NOT_IN_TABLE = {"set"}

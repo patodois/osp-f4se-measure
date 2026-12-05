@@ -7,3 +7,10 @@
 ; of this name; this file is never installed.
 ; https://falloutck.uesp.net/wiki/Form_Script (copy 2025-08-31)
 ScriptName Form extends ScriptObject Native
+
+; For IT1 (docs/it1.md), listed on Form_Script (copy 2025-08-31):
+; GetFormID, a member function: "Returns this form's form ID"
+int Function GetFormID() native
+; GetWeight, among the "F4SE Member Functions" (the script extender's addition; its script files are not opened):
+; "Returns this form's weight as a float"
+float Function GetWeight() native

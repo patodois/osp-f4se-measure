@@ -41,3 +41,28 @@ ObjectReference Function PlaceAtMe(Form akFormToPlace, int aiCount, bool abForce
 ; https://falloutck.uesp.net/wiki/Delete_-_ObjectReference (page copy 2024-12-14): "native"; only references created
 ; in game can actually be deleted
 Function Delete() native
+; For IT1 (docs/it1.md). Listed on ObjectReference_Script (copy 2024-12-28), one line each there:
+; GetItemCount: "Returns how many of the specified item is in this object's inventory"
+int Function GetItemCount(Form akItem) native
+; GetInventoryValue: "Gets the value of all items in this object's inventory"
+int Function GetInventoryValue() native
+; GetContainer: "Obtains the container this reference is in, if any"
+ObjectReference Function GetContainer() native
+; RemoveAllItems: "Removes all items from this container, optionall[y] transferring them to another one"
+Function RemoveAllItems(ObjectReference akTransferTo, bool abKeepOwnership) native
+; DropObject: "Drops the specified object from this object's inventory"; the listing gives no return value
+Function DropObject(Form akObject, int aiCount) native
+; Drop: "Drops this object from the container that it is in"
+Function Drop(bool abSilent) native
+; https://falloutck.uesp.net/wiki/AddItem_-_ObjectReference (page copy 2024-12-29): a base object adds a newly
+; created item; a reference is moved from its place or container (aiCount must then be 1); no defaults written here
+Function AddItem(Form akItemToAdd, int aiCount, bool abSilent) native
+; https://falloutck.uesp.net/wiki/RemoveItem_-_ObjectReference (page copy 2024-10-01): "removes no more than aiCount"
+; of a base object; akOtherContainer receives what is removed; no defaults written here
+Function RemoveItem(Form akItemToRemove, int aiCount, bool abSilent, ObjectReference akOtherContainer) native
+; Listed among the "F4SE Member Functions" on ObjectReference_Script (copy 2024-12-28): the script extender's own
+; additions to this script, which the probe's runs load (docs/harness.md); the extender's script files are not opened.
+; GetInventoryItems: "Returns all the inventory items for this reference"
+Form[] Function GetInventoryItems() native
+; GetInventoryWeight: "Returns inventory weight for this reference"
+float Function GetInventoryWeight() native
