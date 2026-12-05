@@ -414,6 +414,7 @@ class AnalysisTests(unittest.TestCase):
             self.assertTrue(m["lvlm_under_it1_rules"]["cap_after"]["consistent"])
             self.assertFalse(m["lvlm_under_it1_rules"]["pick_first"]["consistent"])
             self.assertEqual(sum(m["items_per_draw"].values()), 200)
+            self.assertTrue(m["added_after_the_run"]["consistent"])  # the first M givers in record order
 
     def test_part_b(self):
         with tempfile.TemporaryDirectory() as tmp:

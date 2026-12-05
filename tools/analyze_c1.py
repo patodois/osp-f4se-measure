@@ -16,7 +16,10 @@ import math
 from pathlib import Path
 import sys
 
-from analyze_it1 import INTEGER, NUMBER, draw_series, homogeneity, inventory_words, judge_case, probe_lines
+from fractions import Fraction
+
+from analyze_it1 import (INTEGER, NUMBER, Evaluator, _add, draw_series, goodness, homogeneity, inventory_words,
+                         judge_case, probe_lines)
 from experiment_core import write_json
 import c1_design
 
@@ -286,6 +289,24 @@ def ammo_rows(found, reads, b):
         same, p = homogeneity(firsts[0]["_counts"], firsts[1]["_counts"])
         comparisons.append(dict(what=f"{firsts[0]['case']} against {firsts[1]['case']} at level "
                                      f"{c1_design.LEVELS_B[0]} (ammo counts)", same=same, p=p))
+    # Added after part B (reported, not judged): a listed weapon's ammunition against the sum of two independent
+    # draws, each uniform over the range and step its direct gift showed.
+    for x in rows:
+        if "item" in x["_read"] or not x["with_ammo"]:
+            continue
+        direct = next((d for d in rows if "item" in d["_read"] and d["_read"]["item"] == next(
+            (e["item"] for e in b["lists"][x["_read"]["list"]]["entries"] if "item" in e), None) and d["with_ammo"]), None)
+        if not direct or not direct["ammo_step"]:
+            continue
+        values = range(direct["ammo_min"], direct["ammo_max"] + 1, direct["ammo_step"])
+        two = {}
+        for u in values:
+            for v in values:
+                two[u + v] = two.get(u + v, 0) + Fraction(1, len(values) ** 2)
+        ok, p, reason = goodness(Counter({k: n for k, n in x["_counts"].items() if k}), two)
+        x["added_after_the_run"] = dict(model=f"two draws, each uniform from {direct['ammo_min']} to "
+                                        f"{direct['ammo_max']} by {direct['ammo_step']} (the direct gift's range)",
+                                        consistent=ok, p=p, reason=reason)
     for x in rows:
         del x["_counts"], x["_read"]
     return rows, comparisons
@@ -349,9 +370,42 @@ def judge_draws(found, r, b, globals_read):
                 distribution=judged["distribution"] if len(judged["distribution"]) <= 60 else None)
 
 
+def first_givers(b, role, globals_read):
+    """Added after part C (reported, not judged): each entry's chance of nothing rolled (IT1's rules), then the
+    first M entries that gave something kept, in record order; at the top list only."""
+    inputs = dict(items=b["items"], lists=b["lists"], cases=[])
+    ev = Evaluator(inputs, dict(b10="chance_none_to_100", lvlg="replaces"), 1, globals_read)
+    lst = b["lists"][role]
+    states = {((), 0): Fraction(1)}
+    for e in lst["entries"]:
+        q = ev.entry_none(e)
+        sub = ev.give(e["list"], e["count"]) if "list" in e else {((e["item"], e["count"]),): Fraction(1)}
+        new = {}
+        for (o, k), p in states.items():
+            if k >= lst["lvlm"]:
+                new[(o, k)] = new.get((o, k), 0) + p
+                continue
+            new[(o, k)] = new.get((o, k), 0) + p * q
+            for so, sp in sub.items():
+                key = (_add(o, so), k + 1) if so else (o, k)
+                new[key] = new.get(key, 0) + p * (1 - q) * sp
+        states = new
+    out = {}
+    for (o, _), p in states.items():
+        out[o] = out.get(o, 0) + p
+    return out
+
+
 def lvlm_rows(found, reads, b):
     record = {l["lvlg"]["id"]: l["lvlg"]["record_value"] for l in b["lists"].values() if l.get("lvlg")}
-    return [judge_draws(found, r, b, record) for r in reads if r["question"] == "lvlm_draws"]
+    rows = [judge_draws(found, r, b, record) for r in reads if r["question"] == "lvlm_draws"]
+    roles = {it["id"]: role for role, it in b["items"].items()}
+    for row, r in zip(rows, [r for r in reads if r["question"] == "lvlm_draws"]):
+        observed = Counter(draw_series(found.get(r["tag"], []), roles)["draws"])
+        ok, p, reason = goodness(observed, first_givers(b, r["list"], record))
+        row["added_after_the_run"] = dict(model="each entry's chance rolled, then the first M entries that gave "
+                                          "something kept in record order", consistent=ok, p=p, reason=reason)
+    return rows
 
 
 def global_rows(found, reads, b):
