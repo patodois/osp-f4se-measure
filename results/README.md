@@ -27,6 +27,14 @@ attribute and level contributions) observed after `setlevel` and `setav`.
 | M1 v1, v2 | First-person camera height over the third-person root, at rest | 120.49 units in all four dumps of two runs; horizontal offset 0 | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | 9efbaca, fb5c351 | 2026-12-05 | [v1](m1-windows-2026-12-05-v1.json), [v2](m1-windows-2026-12-05-v2.json) |
 | M1 v1, v2 | Game camera frustum near and far words, first person at rest | near 15, far 12000 in all four dumps | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | 9efbaca, fb5c351 | 2026-12-05 | [v1](m1-windows-2026-12-05-v1.json), [v2](m1-windows-2026-12-05-v2.json) |
 | M1 v1, v2 (inconclusive) | Standing jump: gravity and apex | Not settled. v1: fit gravity 1123 units/s^2 (standard error about 207), apex 79.5, rms 4.96 (passes the 5-unit rule by 0.04); v2: rms 17.6, fails. Highest sample in each run 82.2 and 82.4 units above the ground | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | 9efbaca, fb5c351 | 2026-12-05 | [v1](m1-windows-2026-12-05-v1.json), [v2](m1-windows-2026-12-05-v2.json) |
+| AV1 | Total XP to obtain level L (the game's script function, through the probe) | 200(L-1) + 75(L-1)(L-2)/2, so the step from L to L+1 is 200 + 75(L-1); exact at all 101 levels 1 to 101 in both parts (level 0 reads 0). 200 and 75 are the running game's settings, read in the same run | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | b5eaa43 (runs), a2216c1 (analysis) | 2026-12-05 | [av1-windows-2026-12-05.json](av1-windows-2026-12-05.json) |
+| AV1 | XP given through the console, and the level it gives | The XP actor value is a running total of the XP given (10 of 10 steps from 0); the level rises exactly at the totals above: 199 gives level 1, 200 gives 2, 474 gives 2, 475 gives 3, 5476 gives 11 | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | b5eaa43 (runs), a2216c1 (analysis) | 2026-12-05 | [av1-windows-2026-12-05.json](av1-windows-2026-12-05.json) |
+| AV1 | XP from the script reward function | Direct: N. Not direct: N(1 + 0.03I) with I the Intelligence, kept as a fraction (17 at I = 1 gave 17.51, 2 at I = 10 gave 2.60, 3 at I = 1 gave 3.09, within the stored value's float precision); 8 of 8 rewards. No rounding of any kind agrees | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | b5eaa43 (runs), a2216c1 (analysis) | 2026-12-05 | [av1-windows-2026-12-05.json](av1-windows-2026-12-05.json) |
+| AV1 (reported) | XP after `setlevel L` | The level's total plus 1 at all 16 levels from 2 to 100; 0 at level 1. Reported, not judged | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | b5eaa43 (runs), a2216c1 (analysis) | 2026-12-05 | [av1-windows-2026-12-05.json](av1-windows-2026-12-05.json) |
+| AV1 | Maximum health, action points and carry weight after `setlevel`, through the probe and the snapshot | E1's three formulas: 45 of 45 judged values at 12 levels from 1 to 50 on both read-outs, and 6 of 6 at levels 75 and 100 (health 307 and 382 at E = 1) | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | b5eaa43 (runs), a2216c1 (analysis) | 2026-12-05 | [av1-windows-2026-12-05.json](av1-windows-2026-12-05.json) |
+| AV1 (corrected) | Base value of an actor value against the records' property lists, or the actor value's default when none lists it | Listed: 37 of 75 agree. The 38 others: every NPC's seven attributes read the listed sum plus 4 (35 rows, 5 actors, persistent and placed); one creature's heal-rate multiplier reads 200 where 100 is listed (2 rows); one player value reads 1 where 0.5 is listed. Not listed: 43 of 45 read the default; two player resistances read 5 and 10 where the default is 0. NPC health and action points are not the listed sum (2 of 18 derived rows agree; numbers in the file) | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | b5eaa43 (runs), a2216c1 (analysis) | 2026-12-05 | [av1-windows-2026-12-05.json](av1-windows-2026-12-05.json) |
+| AV1 (corrected) | Level of an actor whose record sets "level relative to the player", at 17 player levels from 1 to 100 | The written rule (a lower bound of 0 read as 1) fails at player level 1 for a word of 750: the level read is 0. Seen after the run, not judged: floor(L x w / 1000), held to the record's own bounds (0 as the lower bound stays 0, 0 as the upper is none), agrees at all 170 points of the 10 relative actors; a word of 1500 at level 11 gives 16, 750 at level 10 gives 7. At L = 7 and 20: w = 750 gives 5 and 15; w = 1100 with bounds 20 to 35 gives 20 and 22 | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | b5eaa43 (runs), a2216c1 (analysis) | 2026-12-05 | [av1-windows-2026-12-05.json](av1-windows-2026-12-05.json) |
+| AV1 | Set, damage, restore and modify of an actor value (script functions; 2 actors x 2 values x 8 steps) | Set: the base becomes the amount, the maximum moves with it, damage kept (8 of 8). Damage: the value drops by the amount, base and maximum kept. Restore: the value rises by the amount, at most to no damage. Modify: the maximum and the value move by the amount, the base does not. Whether modify is a permanent or a temporary modifier cannot be told by these reads | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | b5eaa43 (runs), a2216c1 (analysis) | 2026-12-05 | [av1-windows-2026-12-05.json](av1-windows-2026-12-05.json) |
 
 Method for E1: one level-1 save; 44 points, each setting the level and all
 seven attributes, one changed attribute at a time; Perception, Charisma,
@@ -64,3 +72,19 @@ game's key bindings were not read. The jump's times run from the jump key to
 the console key, and the frame at which the console actually pauses the
 world varies by more than the method allows: one sample in version 2 sits 60
 units below its neighbours at the same delay.
+
+Method for AV1 ([docs/av1.md](../docs/av1.md), design and decision rules
+committed before the runs): two runs, parts A and B, each from the same
+level-1 save in a fresh game process, never saved. Reads come from our script
+probe's log (`papyrus/osp_probe.psc`, matched by tag; 317 of 317 and 391 of 391
+calls answered) and from the plugin's player snapshots. Part A reads the XP
+curve, base values on the player, three persistent NPCs and two initially
+disabled NPCs placed and deleted by the probe, XP given through the console
+and as rewards, then the value changes; part B reads the curve again and steps
+`setlevel` through 17 levels, reading the player's derived values and the
+levels of three persistent and nine placed actors. The relative-level verdict
+and the two reported-only reads were wired after the runs, from the runs'
+own logs, with the written rule unchanged. On the two placed (disabled)
+actors, GetValue of action points, carry weight and the heal-rate multiplier
+read the listed raw value while the base read the same as on the persistent
+actors; only the base is judged there.
