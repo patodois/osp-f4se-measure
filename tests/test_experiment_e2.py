@@ -25,6 +25,7 @@ class KeyboardTests(unittest.TestCase):
         expected=dict(zip("abcdefghijklmnopqrstuvwxyz",(0,11,8,2,14,3,5,4,34,38,40,37,46,45,31,35,12,15,1,17,32,9,13,7,16,6)))
         expected.update(zip("0123456789",(29,18,19,20,21,23,22,26,28,25)))
         expected[" "]=49
+        expected["."]=47  # a jump's console output file name (ANSI period)
         self.assertEqual({c:v[0] for c,v in h.KEY_CODES.items() if c!="_"},expected)
         self.assertEqual(h.KEY_CODES["_"],(27,True))
         self.assertTrue(all(not h.KEY_CODES[c][1] for c in expected))

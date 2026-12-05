@@ -201,8 +201,9 @@ class Console:
         if toggle:
             presses.append((self.keycode, False))
         if command:
-            # Only generated ASCII batch names or qqq reach this code.
-            if not re.fullmatch(r"(?:bat osp_[a-z0-9_]+|qqq)", command):
+            # Only generated ASCII batch names, qqq or a jump's own console
+            # output file reach this code.
+            if not re.fullmatch(r"(?:bat osp_[a-z0-9_]+|qqq|scof osp_[0-9a-f]{32}_console\.txt)", command):
                 raise ValueError("unexpected UI command")
             presses += [key_codes()[character] for character in command] + [(return_key(), False)]
         self.bring_to_front()
@@ -306,7 +307,7 @@ KEY_CODES={character:(code,False) for character,code in zip(
     "asdfhgzxcvbqweryt123465", (0,1,2,3,4,5,6,7,8,9,11,12,13,14,15,16,17,18,19,20,21,22,23))}
 KEY_CODES.update({character:(code,False) for character,code in
     (("9",25),("7",26),("8",28),("0",29),("o",31),("u",32),("i",34),("p",35),("l",37),("j",38),
-     ("k",40),("n",45),("m",46),(" ",49))})
+     ("k",40),("n",45),("m",46),(" ",49),(".",47))})
 KEY_CODES["_"]=(27,True)
 def text_hold():
     """Held long enough for a slow machine sampling input once per ~17 ms frame."""

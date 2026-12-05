@@ -140,6 +140,25 @@ class WatchTests(unittest.TestCase):
                 core.FileTransaction(root/"journal3").watch(target)
 
 
+class TypedCommandTests(unittest.TestCase):
+    def test_the_console_output_file_command_is_the_only_new_typed_text(self):
+        game = mock.Mock(pid=7); game.alive.return_value = True
+        for windows_keys in (True, False):
+            pressed = []
+            console = harness.Console(game, 41, lambda *a, **k: None)
+            with mock.patch.object(harness, "WINDOWS", windows_keys), \
+                 mock.patch.object(harness.Console, "bring_to_front"), \
+                 mock.patch.object(harness, "front_pid", return_value=7), \
+                 mock.patch.object(harness, "press_key", side_effect=lambda c, s, h: pressed.append(c)), \
+                 mock.patch.object(harness.time, "sleep"):
+                name = "scof osp_" + "0123456789abcdef" * 2 + "_console.txt"
+                console.action(name)
+                self.assertEqual(len(pressed), len(name) + 1)
+                for bad in ("scof other.txt", "scof osp_" + "0" * 32 + "_console.txt x", "setstage Q 1"):
+                    with self.assertRaises(ValueError):
+                        console.action(bad)
+
+
 class SimulatedRunTests(Fake):
     def test_simulated_run_copies_the_console_file_reads_it_and_removes_it(self):
         self.simulated(from_menu=False)
