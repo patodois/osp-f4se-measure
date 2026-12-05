@@ -603,18 +603,24 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         from_menu=getattr(args,"jump_from_menu",False) is True
         sequence=situation_format.sequence_text(batch,console_file,from_menu)
         steps=parse_sequence(sequence)
+        # The player's position the existing way (a schema-1 node dump of the
+        # player, as M1 reads it), right after the jumped snapshot: the console
+        # output file gave no read-outs on the Windows machine (2026-12-05).
+        at=next(k for k,s in enumerate(steps) if s.get("tag")=="jumped")
+        steps.insert(at+1,dict(scene="jumped_player",kind="nodes",form_id="00000014",commands=["ospnodes"]))
         effective={"fallout4.esm":0};effective.update({str(k).casefold():int(v) for k,v in (order or {}).items()})
         experiment=dict(name=name,situation_sha256=digest,console_file=console_file,load_order=effective,
                         reads=batch["reads"],applied=batch["applied"],not_applied=batch["not_applied"],
                         from_menu=from_menu,startup_lines=situation_format.startup_lines(batch,console_file) if from_menu else [],
-                        snapshot_count=1+sum("tag" in step for step in steps))
+                        snapshot_count=1+sum("tag" in step for step in steps),scene_count=1)
     else:
         experiment=json.loads((args.prepared/(name+".json")).read_text())
         sequence=(args.prepared/experiment["sequence"]).read_text()
         steps=parse_sequence(sequence)
         if not any("tag" in step for step in steps):raise ValueError("experiment has no snapshots")
         experiment["snapshot_count"]=1+sum("tag" in step for step in steps)
-    if any(("hold" in s or "scene" in s) for s in steps) and name!="m1":raise ValueError("key holds and scene dumps are M1-only")
+    if any("hold" in s for s in steps) and name!="m1":raise ValueError("key holds are M1-only")
+    if any("scene" in s for s in steps) and name not in ("m1","jump"):raise ValueError("scene dumps are M1 and JUMP only")
     batch="osp_"+token
     if any(c in save.stem for c in '\r\n";'):
         raise ValueError("unsafe save filename for console load")

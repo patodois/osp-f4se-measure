@@ -271,6 +271,15 @@ class SimulatedRunTests(Fake):
                 if from_menu:
                     self.assertFalse(any(l.startswith("coc ") for l in batch))
                 run_lines(batch)
+                if "ospnodes" in batch:
+                    self.assertEqual(control[1], "nodes=00000014")
+                    counters["nodes"] = counters.get("nodes", 0) + 1
+                    world = dict(translation=[dict(decimal=state["x"]), dict(decimal=2.0), dict(decimal=3.0)])
+                    dump = dict(session_id="synthetic", dump_counter=counters["nodes"], node_dump_schema=1, tag=control[0],
+                                complete=True, requested_form_id="00000014",
+                                roots=[dict(view="third_person", tree=dict(nodes=[dict(index=0, parent_index=None,
+                                                                                     world=world)]))])
+                    (out/f"synthetic-nodes-{counters['nodes']}.json").write_text(json.dumps(dump))
                 if "ospsnap" in batch:
                     counters["snap"] += 1
                     snapshot(counters["snap"], control[0], "full" if control[0].endswith(":ready") else "light")
@@ -290,6 +299,7 @@ class SimulatedRunTests(Fake):
             self.assertEqual(json.loads((run/"console-file.json").read_text())["found_in"], "game folder")
             analysis = analyze_jump.analyse(run)
             self.assertEqual(analysis["alignment"], "echo")
+            self.assertEqual(analysis["player_position_after_jump"]["xyz"], [1.0, 2.0, 3.0])
             self.assertEqual([r["value"] for r in analysis["readouts"]], [1.0, 1.0])
             text = json.dumps(analysis)
             self.assertNotIn("GetStage", text)  # numbers, not the console's text

@@ -80,6 +80,14 @@ def analyse(run):
                                         lines=len(text.splitlines()),
                                         value_lines=sum(1 for l in text.splitlines() if VALUE.search(l))),
                       alignment=alignment, readouts=values)
+    # The player's position after the jump the existing way: the third-person
+    # root's world translation in the schema-1 node dump of the player.
+    dump = run / "jumped_player.nodes.json"
+    if dump.is_file():
+        from analyze_m1 import position
+        xyz = position(json.loads(dump.read_text()))
+        result["player_position_after_jump"] = dict(
+            xyz=xyz, method="third_person root world translation of the player (schema-1 node dump)")
     for tag in ("jumped", "read"):
         snapshot = run / (tag + ".json")
         if snapshot.is_file():
