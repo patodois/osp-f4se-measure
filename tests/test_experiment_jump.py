@@ -300,6 +300,8 @@ class SimulatedRunTests(Fake):
             analysis = analyze_jump.analyse(run)
             self.assertEqual(analysis["alignment"], "echo")
             self.assertEqual(analysis["player_position_after_jump"]["xyz"], [1.0, 2.0, 3.0])
+            # Before the changes the fake player still stands where the load put it.
+            self.assertEqual(analysis["player_position_before_changes"]["xyz"], [0.0, 2.0, 3.0])
             self.assertEqual([r["value"] for r in analysis["readouts"]], [1.0, 1.0])
             text = json.dumps(analysis)
             self.assertNotIn("GetStage", text)  # numbers, not the console's text

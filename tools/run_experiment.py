@@ -608,11 +608,16 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         # output file gave no read-outs on the Windows machine (2026-12-05).
         at=next(k for k,s in enumerate(steps) if s.get("tag")=="jumped")
         steps.insert(at+1,dict(scene="jumped_player",kind="nodes",form_id="00000014",commands=["ospnodes"]))
+        # And once before the changes (after the load and its wait), so a
+        # position that did not move can be told from one moved back.
+        if batch["changes"]:
+            first=next(k for k,s in enumerate(steps) if batch["changes"][0] in s.get("commands",[]))
+            steps.insert(first,dict(scene="loaded_player",kind="nodes",form_id="00000014",commands=["ospnodes"]))
         effective={"fallout4.esm":0};effective.update({str(k).casefold():int(v) for k,v in (order or {}).items()})
         experiment=dict(name=name,situation_sha256=digest,console_file=console_file,load_order=effective,
                         reads=batch["reads"],applied=batch["applied"],not_applied=batch["not_applied"],
                         from_menu=from_menu,startup_lines=situation_format.startup_lines(batch,console_file) if from_menu else [],
-                        snapshot_count=1+sum("tag" in step for step in steps),scene_count=1)
+                        snapshot_count=1+sum("tag" in step for step in steps),scene_count=sum("scene" in s for s in steps))
     else:
         experiment=json.loads((args.prepared/(name+".json")).read_text())
         sequence=(args.prepared/experiment["sequence"]).read_text()

@@ -131,8 +131,9 @@ sides. `tools/situation.py` turns the file into the harness sequence: the cell
 load alone (`coc CELL_EDITOR_ID`), a wait, the changes in the file's order
 (`player.setpos x/y/z`, `player.setangle z`, `setstage`, `additem`, `setav`,
 `setlevel`, `moveto` plus `setpos`, `set GLOBAL to V`, `addperk`,
-`addtofaction`, `lock`/`unlock`, `fw`, `set gamehour to H`), a wait, the
-`jumped` snapshot and a node dump of the player, the read-outs (`getstage`,
+`addtofaction`, `lock`/`unlock`, `fw`, `set gamehour to H`) after a node dump
+of the player, a wait, the `jumped` snapshot and a second node dump of the
+player, the read-outs (`getstage`,
 `getstagedone`, `getquestrunning`, `getobjectivedisplayed`,
 `getobjectivecompleted`, `getvmquestvariable`, `getglobalvalue`, `getav`,
 `player.getpos`, `player.getangle z`), the `read` snapshot and `qqq`. Records
@@ -160,8 +161,9 @@ a batch file, typed, or quoted through a batch file, none appeared in either
 folder (after the first, none anywhere on the system drive either), so no
 console read-out is available there; the analysis says so (`console_file: null`). The position after the
 jump is read the existing way instead: the third-person root's world
-translation in the player's schema-1 node dump (as M1 reads it),
-`player_position_after_jump` in the analysis. Quest stages, objectives and
+translation in the player's schema-1 node dumps (as M1 reads it),
+`player_position_before_changes` and `player_position_after_jump` in the
+analysis. Quest stages, objectives and
 variables have no reading the existing way yet.
 
 `--jump-from-menu` loads the cell by the startup console command
