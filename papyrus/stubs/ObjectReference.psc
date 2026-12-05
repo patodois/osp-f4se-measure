@@ -22,3 +22,22 @@ float Function GetAngleY() native
 float Function GetAngleZ() native
 ; https://falloutck.uesp.net/wiki/GetValue_-_ObjectReference (page copy 2024-10-06; also listed on ObjectReference_Script)
 float Function GetValue(ActorValue akAV) native
+; https://falloutck.uesp.net/wiki/GetValuePercentage_-_ObjectReference (page copy 2024-12-30): from 0 to 1
+float Function GetValuePercentage(ActorValue akAV) native
+; The following are listed on ObjectReference_Script (copy 2024-12-28), one line each there:
+; GetBaseValue: "Gets the base value of the specified actor value"
+float Function GetBaseValue(ActorValue akAV) native
+; SetValue: "Sets the specified actor value"
+Function SetValue(ActorValue akAV, float afValue) native
+; ModValue: "Modifies the specified actor value"
+Function ModValue(ActorValue akAV, float afAmount) native
+; DamageValue: "Damages the given actor value"
+Function DamageValue(ActorValue akAV, float afDamage) native
+; RestoreValue: "Restores damage done to the actor value (up to 0 damage)"
+Function RestoreValue(ActorValue akAV, float afAmount) native
+; PlaceAtMe: "Places x copies of the passed in form at this object's current position, returning the last one
+; created"; no defaults are written here, the probe passes every argument
+ObjectReference Function PlaceAtMe(Form akFormToPlace, int aiCount, bool abForcePersist, bool abInitiallyDisabled, bool abDeleteWhenAble) native
+; https://falloutck.uesp.net/wiki/Delete_-_ObjectReference (page copy 2024-12-14): "native"; only references created
+; in game can actually be deleted
+Function Delete() native

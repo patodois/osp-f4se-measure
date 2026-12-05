@@ -12,3 +12,9 @@ ScriptName Game Native
 Form Function GetFormFromFile(int aiFormID, string asFilename) native global
 ; https://falloutck.uesp.net/wiki/GetPlayer_-_Game (listed on Game_Script, copy 2025-04-15)
 Actor Function GetPlayer() native global
+; https://falloutck.uesp.net/wiki/GetXPForLevel_-_Game (page copy 2024-10-05): "native global"; the total XP needed to
+; obtain the level, not the XP between two levels
+int Function GetXPForLevel(int auiLevel) native global
+; https://falloutck.uesp.net/wiki/RewardPlayerXP_-_Game (listed among the global functions on Game_Script, copy
+; 2024-12-31): "optionally ignoring any XP gain modifiers"; no default is written here, the probe passes both
+Function RewardPlayerXP(int auiXPAmount, bool abDirect) native global

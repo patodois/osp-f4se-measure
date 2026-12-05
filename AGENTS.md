@@ -45,6 +45,7 @@ mock every native library, subprocess and signal they do not own.
 | `tools/check_public_tree.py`, `.public-tree.cfg` | The public-tree gate. |
 | `tools/run_experiment.py`, `experiment_core.py`, `windows_desktop.py`, `snapshot_index.py` | The experiment harness ([docs/harness.md](docs/harness.md)): launch, console batches, captures, exact file restoration; the Win32 boundary. |
 | `tools/e1_design.py`, `burst_validation.py`, `m1_design.py`, `analyze_e1.py`, `analyze_e2.py`, `analyze_m1.py`, `analysis_common.py`, `combat_*.py` | Experiment designs, the E1 burst proof and the analyses. |
+| `tools/av1_design.py`, `analyze_av1.py` | AV1: level, XP and actor values through the probe and the snapshots ([docs/av1.md](docs/av1.md)). |
 | `tools/situation.py`, `analyze_jump.py` | JUMP: a situation file (the engine's format) as a console batch, and its read-outs ([docs/harness.md](docs/harness.md#jump-a-situation-file-as-a-console-batch)); a test aid, never game behaviour. |
 | `papyrus/osp_probe.psc`, `papyrus/stubs/` | The read-out probe, our own script, and our own signature stubs from the public wiki, one source per function ([docs/harness.md](docs/harness.md#jump-read-outs-through-the-probe)); compiled with Caprica into `build/`, never versioned compiled. |
 | `tools/harness_result.py`, `results/` | Publishable experiment summaries and their checker ([format](docs/harness-results.md)). |

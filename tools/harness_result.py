@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT OR Apache-2.0
-"""Publishable summary of one harness experiment run (E1 for now).
+"""Publishable summary of one harness experiment run (E1, E2, M1; AV1 from its two parts).
 
 The packet result format (docs/result.md, schema 1) describes v9 sequencer
 runs only: packets, crops, canaries. A harness experiment has none of those,
@@ -59,7 +59,7 @@ def _order(label):
         3 if "*" in label else 2)
 
 
-def build(run, platform, harness_commit, date):
+def build(run, platform, harness_commit, date, also=None):
     run = Path(run)
     plan = json.loads((run / "plan.json").read_text())
     result = json.loads((run / "result.json").read_text())
@@ -69,6 +69,8 @@ def build(run, platform, harness_commit, date):
         return build_e2(run, plan, result, analysis, ready, platform, harness_commit, date)
     if plan["name"] == "m1":
         return build_m1(run, plan, analysis, ready, platform, harness_commit, date)
+    if plan["name"] == "av1":
+        return build_av1([run] + ([Path(also)] if also else []), platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -232,6 +234,110 @@ def build_m1(run, plan, analysis, ready, platform, harness_commit, date):
         notes="Evidence files stay private with the person who measured (they hold record identifiers).")
 
 
+AV1_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-av1.json", "probe-log.json",
+                "scripts-before.json", "scripts-after.json")
+
+
+def build_av1(runs, platform, harness_commit, date):
+    """AV1: the two parts (docs/av1.md), each a run from the same level-1 save, in one summary.
+    Roles are the private input's labels; the summary keeps them as given, so they must be plain
+    words (check() refuses identifiers)."""
+    parts, evidence, plugin, game = {}, {}, None, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "av1":
+            raise ValueError("an AV1 summary takes AV1 runs only")
+        a = json.loads((run / "analysis-av1.json").read_text())
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        if a["part"] in parts:
+            raise ValueError("two runs of the same AV1 part")
+        names = list(AV1_EVIDENCE) + sorted(c["path"] for c in json.loads((run / "result.json").read_text())["captures"]
+                                          if c["tag"] != "ready")
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in names if (run / n).is_file()}
+        parts[a["part"]] = _av1_part(a)
+        parts[a["part"]].update(design_sha256=plan["experiment"]["design_sha256"],
+                                probe_sha256=plan["experiment"]["probe"]["pex_sha256"],
+                                probe_calls=a.get("probe_log", {}).get("calls"),
+                                probe_answered=a.get("probe_log", {}).get("answered"))
+    verdicts = {}
+    a, b = parts.get("A", {}), parts.get("B", {})
+    for key, source in (("xp_curve_part_a", a.get("xp_curve")), ("xp_curve_part_b", b.get("xp_curve")),
+                        ("xp_given_console", a.get("xp_console")), ("xp_rewards", a.get("xp_reward")),
+                        ("derived_values_to_level_50", b.get("derived")),
+                        ("base_values_listed", a.get("base_values", {}).get("listed")),
+                        ("base_values_not_listed", a.get("base_values", {}).get("not_listed"))):
+        if source is not None:
+            verdicts[key] = source.get("verdict")
+    accepted = bool(parts) and all(v == "confirmed" for v in verdicts.values()) and set(parts) == {"A", "B"}
+    return dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="AV1",
+        question="How much XP each level needs and how XP becomes levels; maximum health, action points and carry "
+                 "weight after setlevel through the probe; base actor values against the records; levels of actors "
+                 "relative to the player; which part of an actor value the set, damage, restore and modify script "
+                 "functions change.",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_av1.py", decision_rules="docs/av1.md", design="tools/av1_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts), read_outs="the probe's user log (papyrus/osp_probe.psc) and the plugin's "
+                    "player snapshots", start="a level-1 save, never saved; each part a fresh game process"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None, accepted_measurement=accepted,
+        status="every judged rule confirmed" if accepted else "see verdicts: " + ", ".join(
+            f"{k} {v}" for k, v in sorted(verdicts.items())),
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers).")
+
+
+def _av1_part(a):
+    out = {}
+    c = a.get("xp_curve")
+    if c:
+        out["xp_curve"] = dict(verdict=c["verdict"], settings=c["settings"], read=c["read"], checked=c["checked"],
+                               agree=c["agree"], total_xp_by_level={str(r["level"]): r["total_xp"] for r in c["totals"]},
+                               differ=[r for r in c["totals"] if r["same"] is False])
+    if "base_values" in a:
+        bv = a["base_values"]
+        out["base_values"] = dict(
+            listed=dict(bv["listed"], verdict=bv["verdict_records"]),
+            not_listed=dict(bv["not_listed"], verdict=bv["verdict_default"]), derived=bv["derived"],
+            rows=[{k: r.get(k) for k in ("actor", "av", "placed", "listed", "derived", "expected_base", "base", "value",
+                                         "maximum", "placed_level", "snapshot_base", "snapshot_maximum",
+                                         "base_as_expected", "reason")} for r in bv["rows"]])
+    if "xp_console" in a:
+        x = a["xp_console"]
+        out["xp_console"] = dict(verdict=x["verdict"], start_experience=x["start_experience"],
+                                 experience_is_running_total=x["experience_is_running_total"],
+                                 steps=[{k: s[k] for k in ("total_given", "experience", "level", "level_from_curve",
+                                                           "probe_level", "probe_experience")} for s in x["steps"]])
+    if "xp_reward" in a:
+        x = a["xp_reward"]
+        out["xp_reward"] = dict(verdict=x["verdict"], settings=x["settings"],
+                                variants_matching_every_step=x["variants_matching_every_step"],
+                                steps=[{k: s[k] for k in ("amount", "direct", "intelligence", "gain", "hypothesis",
+                                                          "matches", "probe_line")} for s in x["steps"]])
+    if "changes" in a:
+        ch = a["changes"]
+        out["changes"] = dict(per_function=ch["per_op"],
+                              steps=[{k: s.get(k) for k in ("actor", "av", "op", "amount", "before", "after", "delta",
+                                                            "snapshot", "reason")} for s in ch["steps"]],
+                              not_separable="a permanent and a temporary modifier move the maximum alike")
+    if "levels" in a:
+        out["derived"] = dict(a["derived"], verdict=a["derived"]["verdict_within"],
+                              points=[{k: p[k] for k in ("level", "snapshot_level", "probe_level", "attributes", "experience",
+                                                         "total_xp_for_level", "health", "action_points", "carry_weight")}
+                                      for p in a["levels"]])
+        out["experience_after_setlevel"] = a["experience_after_setlevel"]
+        out["relative"] = [dict(actor=e["actor"], placed=e["placed"], record=e["record"], read=e["read"],
+                                variants_matching_every_point=e["variants_matching_every_point"],
+                                points=[{k: p[k] for k in ("player_level", "level", "matches")} for p in e["points"]])
+                           for e in a["relative"]]
+    return out
+
+
 FORBIDDEN = (
     (re.compile(r"[A-Za-z]:\\\\|[A-Za-z]:/|/Users/|/home/|\\\\Users\\\\", re.I), "local path"),
     (re.compile(r"\b[0-9A-Fa-f]{8}\b"), "possible form id"),
@@ -271,11 +377,12 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
+    make.add_argument("--also", type=Path, help="AV1: the other part's run")
     verify = sub.add_parser("check")
     verify.add_argument("files", nargs="+", type=Path)
     args = parser.parse_args(argv)
     if args.command == "build":
-        data = build(args.run, args.platform, args.harness_commit, args.date)
+        data = build(args.run, args.platform, args.harness_commit, args.date, args.also)
         errors = check(data)
         if errors:
             print("\n".join(errors), file=sys.stderr)

@@ -14,6 +14,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `E2` | Health lost in short combat windows at four damage resistances. | `provenance.json`, `e2.json`, `e2.sequence.txt` | Windows, macOS/Wine |
 | `M1` | Player ground speed, standing jump, camera at rest ([m1.md](m1.md)). | none | Windows only |
 | `JUMP` | A situation file as console commands (a test aid): the place and the forced stages, then read-outs ([below](#jump-a-situation-file-as-a-console-batch)). | `--situation FILE` and `--load-order FILE` under `build/` | Windows, macOS/Wine |
+| `AV1` | Level, XP and actor values through the probe and the snapshots, in two parts ([av1.md](av1.md)). | `build/experiments/av1.json`, `--probe` | Windows |
 
 ## What a run needs
 
@@ -50,6 +51,7 @@ python3 tools/run_experiment.py E2
 python3 tools/run_experiment.py M1                   # Windows only; --m1-design 1 reruns version 1
 python3 tools/run_experiment.py JUMP --situation build/jump/S.situation --load-order build/jump/order.json --probe build/probe/osp_probe.pex
 python3 tools/run_experiment.py JUMP ... --jump-from-menu   # no save: the cell from the main menu
+python3 tools/run_experiment.py AV1 --av1-part A --probe build/probe/osp_probe.pex   # then --av1-part B
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
@@ -178,8 +180,10 @@ capture; a save's load capture stops it before any jump command.
 The console cannot hand its answers back on 1.10.163 (above), so a jump reads
 the game through a script of ours instead: `papyrus/osp_probe.psc`, global
 functions that each write one line to a user log of the game's script engine.
-No plugin file, quest or property is involved, and nothing the probe calls
-changes the game's state. What exists on 1.10.163, and how we know:
+No plugin file, quest or property is involved, and nothing a jump's read-outs
+call changes the game's state. AV1 ([av1.md](av1.md)) also calls the probe's
+four functions that do (set, damage, restore and modify an actor value,
+reward XP, place a disabled actor and delete it), in a session never saved. What exists on 1.10.163, and how we know:
 
 | Piece | Exact name | Source |
 | --- | --- | --- |
@@ -250,7 +254,7 @@ read-out and the counts.
 
 The closed pattern of `cgf` (`JUMP_PATTERNS`) takes only the probe's own
 functions, the run's log name, and then quoted plain names and decimal whole
-numbers.
+numbers, as many as the function declares (`PROBE_ARITY`).
 
 What the probe showed about the start's position (Windows machine,
 2026-12-05, two traced runs, the private comparison situation): the first

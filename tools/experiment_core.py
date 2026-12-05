@@ -304,11 +304,17 @@ JUMP_PATTERNS = {
     # the console output file: only the harness's own name in the game folder
     "scof": r'scof (?:osp_[0-9a-f]{32}_console\.txt|"osp_[0-9a-f]{32}_console\.txt")',
     # the probe (papyrus/osp_probe.psc): only its own functions, the run's own
-    # log name, then quoted plain names and decimal whole numbers
+    # log name, then quoted plain names and decimal whole numbers (AV1's
+    # change, rewardxp and placed change the game; docs/av1.md)
     "cgf": r'cgf "osp_probe\.(?:open|mark|stage|stagedone|running|completed|objectivedisplayed|'
-           r'objectivecompleted|player|globalvalue|valueof)" "osp_[0-9a-f]{32}"'
-           r'(?: "[a-z0-9_ .-]{1,128}"| -?[0-9]{1,10}){0,5}',
+           r'objectivecompleted|player|globalvalue|valueof|values|xpforlevel|level|change|rewardxp|placed)"'
+           r' "osp_[0-9a-f]{32}"(?: "[a-z0-9_ .-]{1,128}"| -?[0-9]{1,10}){0,7}',
 }
+# Arguments after the log name (the tag counts) of each probe function, as
+# papyrus/osp_probe.psc declares them; a call with another count is refused.
+PROBE_ARITY = {"open": 0, "mark": 1, "stage": 3, "stagedone": 4, "running": 3, "completed": 3,
+               "objectivedisplayed": 4, "objectivecompleted": 4, "player": 1, "globalvalue": 3, "valueof": 5,
+               "values": 5, "xpforlevel": 2, "level": 3, "change": 7, "rewardxp": 5, "placed": 5}
 # Verbs the game's command table does not list (checked against the ready
 # snapshot's catalogue otherwise).
 NOT_IN_TABLE = {"set"}
@@ -326,8 +332,13 @@ def validate_command(command):
     if verb in JUMP_PATTERNS:
         if not re.fullmatch(JUMP_PATTERNS[verb], command.casefold()):
             raise ValueError("command does not fit the closed pattern of " + verb)
+        if verb == "cgf":
+            function = command.casefold().split('"')[1].split(".")[1]
+            count = len(re.findall(r' "[^"]*"| -?[0-9]+', command.casefold().split('"osp_', 2)[2].split('"', 1)[1]))
+            if count != PROBE_ARITY[function]:
+                raise ValueError("a probe call with the wrong number of arguments: " + function)
         return command
-    allowed = {"setlevel", "setav", "forceav", "restoreav", "damageav", "coc", "placeatme", "picklastref",
+    allowed = {"setlevel", "setav", "modav", "forceav", "restoreav", "damageav", "coc", "placeatme", "picklastref",
                "removeallitems", "additem", "equipitem", "startcombat", "stopcombat", "ospsnap", "ospnodes", "qqq",
                "getisid", "getav", "getcombatstate", "getdistance", "getincell", "moveto", "getequipped",
                "getpos", "setpos", "getangle", "setangle"}
