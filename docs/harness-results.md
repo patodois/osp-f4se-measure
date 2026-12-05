@@ -9,7 +9,7 @@ Original code is MIT OR Apache-2.0. The packet result format
 ([result.md](result.md), schema 1) describes v9 sequencer runs: a packet, its
 crops, canaries and verdict. A harness experiment (`tools/run_experiment.py`:
 E1, E2, ...) has none of those, so its public record is this smaller summary,
-written by `tools/harness_result.py` from a finished run folder (E1 and E2). Structural
+written by `tools/harness_result.py` from a finished run folder (E1, E2 and M1). Structural
 schema: [`schemas/harness-result.schema.json`](../schemas/harness-result.schema.json);
 `python3 tools/harness_result.py check FILE` is authoritative.
 
@@ -29,9 +29,9 @@ image file name, or a record or cell keyword.
 | `harness` | Repository, commit of the harness that ran, tool and analysis names. |
 | `plugin_dll_sha256` | SHA-256 of the installed `osp_measure.dll`. |
 | `method` | Design, planned and accepted points, execution mode, burst proof, fit. |
-| `models` | E1, per outcome: the formula in level `L` and the attribute letter, the fitted terms (in `L-1`, `X-1`), the largest absolute residual. E2: the loss at each resistance, the prediction from the loss at resistance 0 with the run's own damage-factor and reduction-exponent settings, residuals, the power fit, and what it is conditional on. |
-| `negative_controls_pass`, `accepted_measurement`, `status` | From the analysis; a summary with `accepted_measurement: false` is not an accepted measurement (E2 is always false: hits are not observed, and `status` says so). |
-| `evidence_sha256` | SHA-256 of `plan.json`, `result.json`, `provenance.json`, `ready.json`, the analysis and (E1) every point capture of the run. |
+| `models` | E1, per outcome: the formula in level `L` and the attribute letter, the fitted terms (in `L-1`, `X-1`), the largest absolute residual. E2: the loss at each resistance, the prediction from the loss at resistance 0 with the run's own damage-factor and reduction-exponent settings, residuals, the power fit, and what it is conditional on. M1: `ground_speed.per_keys` per key set (speed, intercept, accepted segments, hold times), `jump` (gravity, apex, residuals, airborne samples), `camera_at_rest.dumps` (offset from the feet, frustum near and far, field-of-view words); `verdicts` gives each `osp-fo4` rule id with its assumed value, the measured value and `confirms` or `corrects` under [m1.md](m1.md). |
+| `negative_controls_pass`, `accepted_measurement`, `status` | From the analysis; a summary with `accepted_measurement: false` is not an accepted measurement (E2 is always false: hits are not observed, and `status` says so; M1 is true only when all five parts were measured, and `status` names any that were not). |
+| `evidence_sha256` | SHA-256 of `plan.json`, `result.json`, `provenance.json`, `ready.json`, the analysis and (E1) every point capture of the run; M1: `plan.json`, `result.json`, `ready.json`, `harness.jsonl`, the analysis and every node and scene dump. |
 
 Make one:
 

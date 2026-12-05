@@ -221,9 +221,15 @@ def analyse(run):
     rows = segments(design, events, dumps)
     gaits = {gait: speed(rows, gait) for gait in design["gaits"]}
     measured = sorted((g for g in gaits.values() if g["measured"]), key=lambda g: g["speed_units_per_s"])
-    labels = {}
+    labels, same_gait = {}, None
     if len(measured) == 2:
         labels = {"walk": measured[0], "run": measured[1]}
+        margin = design.get("same_gait_margin")  # version 2: two key sets this close are one gait
+        if margin is not None:
+            slow, fast = measured[0]["speed_units_per_s"], measured[1]["speed_units_per_s"]
+            same_gait = fast - slow <= margin * fast
+            if same_gait:
+                labels = {}
     verdicts = {k: verdict(k, g["speed_units_per_s"]) | dict(keys=g["gait"]) for k, g in labels.items()}
     arc = jumps(design, events, dumps)
     if arc.get("measured"):
@@ -241,7 +247,8 @@ def analyse(run):
         verdicts["near"] = dict(rule=near["rule"], assumed=5.0, measured=value,
                                 outcome="confirms" if abs(value - 5.0) <= NEAR_TOLERANCE else "corrects")
     analysis = dict(experiment="m1", design_sha256=design.get("sha256"), segments=rows, gaits=gaits,
-                    gait_labels={k: g["gait"] for k, g in labels.items()}, jump=arc, cameras=cameras,
+                    gait_labels={k: g["gait"] for k, g in labels.items()}, same_gait=same_gait,
+                    design_version=design.get("version"), jump=arc, cameras=cameras,
                     near_clip=near, verdicts=verdicts,
                     thresholds=dict(level_dz=LEVEL_DZ, pair_tolerance=PAIR_TOLERANCE,
                                     antiparallel_deg=ANTIPARALLEL_DEG, residual=RESIDUAL,

@@ -67,8 +67,10 @@ def build(run, platform, harness_commit, date):
     ready = json.loads((run / "ready.json").read_text())
     if plan["name"] == "e2":
         return build_e2(run, plan, result, analysis, ready, platform, harness_commit, date)
+    if plan["name"] == "m1":
+        return build_m1(run, plan, analysis, ready, platform, harness_commit, date)
     if plan["name"] != "e1":
-        raise ValueError("only E1 and E2 have a publishable summary so far")
+        raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
     models = {}
     for role, model in analysis["models"].items():
@@ -161,6 +163,73 @@ def build_e2(run, plan, result, analysis, ready, platform, harness_commit, date)
         status="conditional: consistent with the formula under the one-hit assumption; hits not observed",
         evidence_sha256={name: digest(run / name) for name in evidence},
         notes="Evidence files stay private with the person who measured (they hold game record data).")
+
+
+M1_KEYS = {"forward": "W", "forward_shift": "left Shift + W", "forward_after_caps_lock": "W after one Caps Lock tap"}
+M1_PARTS = ("walk", "run", "gravity", "eye", "near")
+
+
+def build_m1(run, plan, analysis, ready, platform, harness_commit, date):
+    """M1: ground speed per key set, standing jump, camera at rest. Each part
+    carries its own verdict under docs/m1.md; the run is an accepted
+    measurement only when every part was measured."""
+    game, f4se = ready.get("game", {}), ready.get("f4se", {})
+    design = plan["experiment"]["design"]
+    speeds = {}
+    for gait, g in analysis["gaits"].items():
+        speeds[gait] = dict(keys=M1_KEYS.get(gait, gait), measured=g["measured"],
+                            planned_segments=g["planned_segments"], accepted_segments=g["accepted_segments"],
+                            hold_times_s=g["durations"], reason=g.get("reason"),
+                            **{k: g[k] for k in ("speed_units_per_s", "intercept_units", "max_abs_residual") if k in g})
+    rejected = sorted({r.get("reason") for r in analysis["segments"] if not r.get("accepted")} - {None})
+    arc = analysis["jump"]
+    jump = dict(measured=arc.get("measured", False), planned_samples=len(design["jumps"]),
+                airborne_samples=arc.get("airborne"), reason=arc.get("reason"),
+                **{k: arc[k] for k in ("gravity_units_per_s2", "apex_height", "takeoff_tau_s", "rms_residual",
+                                       "max_abs_residual") if k in arc})
+    cameras = {name: {k: c.get(k) for k in ("offset", "horizontal_offset", "first_person_by_offset",
+                                             "frustum_near", "frustum_far", "world_fov", "first_person_fov",
+                                             "camera_complete")}
+               for name, c in analysis["cameras"].items()}
+    verdicts = {k: dict(v) for k, v in analysis["verdicts"].items()}
+    for key in ("walk", "run"):
+        if key in verdicts:
+            verdicts[key]["keys"] = M1_KEYS.get(verdicts[key]["keys"], verdicts[key]["keys"])
+    missing = [k for k in M1_PARTS if k not in verdicts]
+    evidence = ["plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-m1.json"]
+    evidence += sorted(p.name for p in Path(run).iterdir() if p.name.endswith((".nodes.json", ".scene.json")))
+    return dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="M1",
+        question="How fast the player moves over level ground with W and with left Shift + W, how a standing "
+                 "jump rises and falls, where the camera sits over the feet at rest, and the game camera's "
+                 "frustum near distance.",
+        game=dict(version=game.get("runtime_version") or game.get("version"),
+                  f4se_version=f4se.get("version") if isinstance(f4se, dict) else None),
+        platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit,
+                     tool="tools/run_experiment.py", analysis="tools/analyze_m1.py",
+                     decision_rules="docs/m1.md"),
+        plugin_dll_sha256=plan["plugin_installed_sha256"],
+        method=dict(design_sha256=design.get("sha256"), planned_segments=len(design["segments"]),
+                    accepted_segments=sum(bool(r.get("accepted")) for r in analysis["segments"]),
+                    rejection_reasons=rejected, thresholds=analysis.get("thresholds"),
+                    positions="the player's third-person root world translation in node dumps taken with "
+                              "the console open (the world paused)",
+                    times="the harness's monotonic clock: key down to key up for a hold, Space down to "
+                          "console key down for a jump sample"),
+        models=dict(ground_speed=dict(identified=all(g["measured"] for g in speeds.values()), per_keys=speeds),
+                    jump=dict(jump, identified=jump["measured"]),
+                    camera_at_rest=dict(identified="eye" in verdicts and "near" in verdicts, dumps=cameras)),
+        verdicts=verdicts,
+        design_version=design.get("version"), same_gait=analysis.get("same_gait"),
+        verdict_basis="docs/m1.md: the slower measured key set is read as walking (version 2: only when the two "
+                      "speeds differ by more than 10 % of the faster); the game's key bindings and always-run "
+                      "state are not read",
+        negative_controls_pass=None,
+        accepted_measurement=not missing,
+        status="every part measured" if not missing else "not measured: " + ", ".join(missing),
+        evidence_sha256={name: digest(Path(run) / name) for name in evidence},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers).")
 
 
 FORBIDDEN = (

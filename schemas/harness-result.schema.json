@@ -10,7 +10,7 @@
   "properties": {
     "result_format": {"const": 1},
     "kind": {"const": "harness_experiment"},
-    "experiment": {"enum": ["E1", "E2"]},
+    "experiment": {"enum": ["E1", "E2", "M1"]},
     "question": {"type": "string"},
     "game": {"type": "object", "required": ["version", "f4se_version"]},
     "platform": {"type": "string"},

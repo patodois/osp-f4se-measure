@@ -26,6 +26,7 @@ SPACE = 0x39
 CONSOLE = 0x29
 LEFT_SHIFT = 0x2A
 LEFT_ALT = 0x38
+CAPS_LOCK = 0x3A
 STILL_ACTIVE = 259
 EPOCH_AS_FILETIME = 116444736000000000
 
@@ -138,6 +139,20 @@ def press_key(code, shift=False, hold=0.08, poll=None):
         if shift:
             native.scancode(LEFT_SHIFT, False)
             time.sleep(0.03)
+
+
+def caps_lock_on():
+    """Windows' Caps Lock toggle state (GetKeyState, VK_CAPITAL low bit)."""
+    return api().caps_lock_on()
+
+
+def tap_caps_lock():
+    """One Caps Lock press and release, sent to whatever has the keyboard: used
+    only after the game is gone, to put the lock back as the run found it."""
+    native = api()
+    native.scancode(CAPS_LOCK, True)
+    time.sleep(0.05)
+    native.scancode(CAPS_LOCK, False)
 
 
 def hold_keys(codes, seconds, poll=None, gap=0.03):
@@ -424,6 +439,9 @@ class _Native:
     def foreground_pid(self):
         window = self.u.GetForegroundWindow()
         return self.window_pid(window)[0] if window else None
+
+    def caps_lock_on(self):
+        return bool(self.u.GetKeyState(0x14) & 1)
 
     def scancode(self, code, down, extended=False):
         flags = 0x0008 | (0 if down else 0x0002) | (0x0001 if extended else 0)

@@ -46,7 +46,7 @@ python3 tools/run_experiment.py SMOKE
 python3 tools/run_experiment.py --validate-burst     # two fresh sessions; proof under build/experiments
 python3 tools/run_experiment.py E1                   # refused without a matching proof
 python3 tools/run_experiment.py E2
-python3 tools/run_experiment.py M1                   # Windows only
+python3 tools/run_experiment.py M1                   # Windows only; --m1-design 1 reruns version 1
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
 
@@ -108,7 +108,7 @@ Win32 calls only:
 | --- | --- |
 | `ps` command and start time | Toolhelp process list, `QueryFullProcessImageNameW`, `GetProcessTimes` |
 | AppKit / System Events activation | `SetForegroundWindow` on a visible window of the owned PID, with thread attach and an Alt tap as fallbacks; `GetForegroundWindow` checked before every key |
-| held CGEvent key codes | held `SendInput` set-1 scancodes (`KEYEVENTF_SCANCODE`); console key 0x29 (left of 1), Return 0x1C; M1 holds W (0x11), left Shift (0x2A) and Space (0x39) |
+| held CGEvent key codes | held `SendInput` set-1 scancodes (`KEYEVENTF_SCANCODE`); console key 0x29 (left of 1), Return 0x1C; M1 holds W (0x11), left Shift (0x2A, version 1), Space (0x39) and taps Caps Lock (0x3A, version 2; its Windows state, `GetKeyState`, is put back after the run) |
 | `ioreg` HIDIdleTime | `GetLastInputInfo` |
 | Problem Reporter | a visible `WerFault.exe` window blocks the launch |
 | Accessibility permission | an interactive desktop (session other than 0 and `OpenInputDesktop`) |

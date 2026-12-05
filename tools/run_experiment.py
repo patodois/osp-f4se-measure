@@ -579,7 +579,7 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
     elif name=="m1":
         if not WINDOWS:raise ValueError("M1 holds movement keys through the native Windows boundary only")
         from m1_design import make_design as motion_design, steps as motion_steps
-        design=motion_design()
+        design=motion_design(int(args.m1_design))
         steps=motion_steps(design)
         experiment=dict(name=name,design=design,snapshot_count=1,scene_count=sum("scene" in s for s in steps))
         sequence=json.dumps(design,sort_keys=True)
@@ -714,7 +714,11 @@ def execute(plan,args):
         if save_metadata(saves)!=before_metadata:raise RuntimeError("save inventory changed; aborting without touching saves")
         return value
     previous_source=None
+    caps_before=None
     try:
+        if WINDOWS and plan["name"]=="m1" and plan["experiment"]["design"].get("toggle"):
+            # M1 v2 taps Caps Lock in the game twice; the lock is put back after the run.
+            caps_before=windows.caps_lock_on();log("caps_lock_before",on=caps_before)
         if isinstance(getattr(args,"input_source",None),str) and args.input_source:
             # The console key did not open under the Brazilian input source in any
             # of twelve symbol keys (observed live, 2026-11-09). Select an already
@@ -891,6 +895,12 @@ def execute(plan,args):
             except BaseException as error:cleanup_errors.append("process cleanup: "+repr(error))
             try:transaction.restore()
             except BaseException as error:cleanup_errors.append("file restoration: "+repr(error))
+            if caps_before is not None:
+                try:
+                    if windows.caps_lock_on()!=caps_before:
+                        windows.tap_caps_lock();log("caps_lock_restored")
+                    if windows.caps_lock_on()!=caps_before:cleanup_errors.append("Caps Lock state differs from the start")
+                except BaseException as error:cleanup_errors.append("Caps Lock restoration: "+repr(error))
             if previous_source:
                 try:input_source(previous_source)
                 except BaseException as error:cleanup_errors.append("keyboard input source restoration: "+repr(error))
@@ -916,6 +926,7 @@ def main(argv=None):
     parser.add_argument("--preflight",action="store_true")
     parser.add_argument("--validate-burst",action="store_true")
     parser.add_argument("--design",choices=("minimal","full"),default="minimal")
+    parser.add_argument("--m1-design",type=int,choices=(1,2),default=2,help="M1 design version (docs/m1.md)")
     parser.add_argument("--highball",type=Path,default=Path.home()/"Library/Application Support/Highball")
     parser.add_argument("--documents",type=Path,default=Path.home()/"Documents/My Games/Fallout4")
     parser.add_argument("--prepared",type=Path,default=ROOT/"build/experiments")
