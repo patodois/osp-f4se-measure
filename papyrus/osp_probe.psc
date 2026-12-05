@@ -733,6 +733,11 @@ string Function RefText(ObjectReference r) global
 	return "" + r.GetFormID() + " " + baseId + " " + cellId + " " + (r.IsDisabled() as int) + " " + (r.Is3DLoaded() as int) + " " + r.GetPositionX() + " " + r.GetPositionY() + " " + r.GetPositionZ()
 EndFunction
 
+; One reference by its form ID: `ref REF...` (RefText; `ref 0` when the form is not a reference).
+Function RefInfo(string asLog, string asTag, string asPlugin, int aiId) global
+	Put(asLog, asTag + " ref " + RefText(Game.GetFormFromFile(aiId, asPlugin) as ObjectReference))
+EndFunction
+
 ; The quest's IsRunning and GetStage as text.
 string Function QuestText(Quest q) global
 	return "" + (q.IsRunning() as int) + " " + q.GetStage()

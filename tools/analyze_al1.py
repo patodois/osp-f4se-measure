@@ -246,7 +246,7 @@ def player_at(lines):
 def aliases(found, reads, inputs):
     targets = {t["role"]: t for t in inputs.get("targets", [])}
     loaded = {c["role"]: c for c in inputs.get("loaded", [])}
-    phases, out, starts, clocks = {}, [], [], []
+    phases, out, starts, clocks, seen = {}, [], [], [], {}
     where = {}
     for r in reads:
         lines = found.get(r["tag"], [])
@@ -262,6 +262,19 @@ def aliases(found, reads, inputs):
                                line=None if w is None else ["none"] if w == ["none"] else
                                dict(zip(("running_before", "stopped", "started", "running_after", "stage"),
                                         [int(x) if INTEGER.fullmatch(x) else None for x in w]))))
+        elif r["question"] == "candidate":
+            w = lines[0][1] if lines and lines[0][0] == "ref" else None
+            ref = parse_ref(w) if w else "malformed"
+            t = targets[r["target"]]
+            if isinstance(ref, dict):
+                record = next((c["pos"] for c in t.get("candidates") or [] if c["ref"] == ref["id"]), None)
+                seen[(r["phase"], r["target"])] = dict(
+                    found=True, loaded=ref["loaded"], disabled=ref["disabled"],
+                    moved_from_record=None if record is None else round(math.dist(record, ref["pos"]), 1),
+                    player_distance=None)
+                seen[(r["phase"], r["target"])]["_pos"] = ref["pos"]
+            else:
+                seen[(r["phase"], r["target"])] = dict(found=False)
         elif r["question"] == "alias":
             t = targets[r["target"]]
             phases.setdefault(r["phase"], {})[r["target"]] = read_alias(lines, t["kind"])
@@ -278,6 +291,13 @@ def aliases(found, reads, inputs):
                     v["labels"] = labels_for(t, r.get("ref"), player, (case or {}).get("at"))
                     if r["state"] in ("filled", "empty"):
                         v["verdict"] = "empty" if v["labels"] == ["empty"] else "fits " + " and ".join(v["labels"])
+            c = seen.get((phase, role))
+            if c is not None:
+                c = dict(c)
+                pos = c.pop("_pos", None)
+                if pos and player:
+                    c["player_distance"] = round(math.dist(pos, player), 1)
+                v["candidate"] = c
             out.append(dict(phase=phase, target=role, row=t["row"], **v))
     return out, starts, clocks, {k: dict(position=v[0], level=v[1]) for k, v in where.items()}
 
@@ -287,7 +307,8 @@ def verdicts(rows, part):
     out = {}
     for row in rows:
         role, phase = row["target"], row["phase"]
-        judged = (phase == "after " + _case_of(role, row) if row["row"] in (3, 4) else phase == JUDGED_PHASE)
+        judged = (phase == "after " + _case_of(role, row) if row["row"] in (3, 4) and _case_of(role, row) else
+                  phase == JUDGED_PHASE)
         if part == "P":
             judged = phase in ("t0", "after " + _case_of(role, row))
         if judged:
@@ -364,7 +385,21 @@ def summary(draws):
                 distinct_items=len({d[5] for d in ok}), distinct_values=len(set(nv)))
 
 
-def draws_rows(found, reads, b):
+def instance_control(*sides):
+    """The value measure's control (docs/al1.md): the most distinct values without ammunition that one drawn set of
+    items took, over the sides; above 1, the value reads more than the base forms."""
+    most = 0
+    for side in sides:
+        if not side:
+            continue
+        seen = {}
+        for d in side["draws"]:
+            seen.setdefault(d[5], set()).add(d[0] - d[2])
+        most = max([most] + [len(v) for k, v in seen.items() if k])
+    return most
+
+
+def draws_rows(found, reads, b, greads=None):
     """Part 2 (docs/al1.md): per pair, with against without at the record value; after the set test, the repeat
     against the record-value draws of the same list."""
     got = {}
@@ -387,16 +422,24 @@ def draws_rows(found, reads, b):
                              global_record_value=b["globals"][pair["global_role"]].get("record_value"),
                              with_lvsg=summary(w["all"]) if w else None, without=summary(wo["all"]) if wo else None,
                              complete=bool(w and wo and w["complete"] and wo["complete"]),
-                             measures=measures, verdict=verdict if phase == "record value" else "reported"))
-        after = got.get((role, "with_lvsg", "after the set test"))
+                             measures=measures, verdict=verdict if phase == "record value" else "reported",
+                             value_sees_instances=instance_control(w, wo)))
+        after = got.get((role, "with_lvsg", "second value"))
         if after:
             before = got.get((role, "with_lvsg", "record value"))
             wo = got.get((role, "without", "record value"))
+            g = b["globals"][pair["global_role"]]
+            read_back = next((x["value"] for x in (greads or []) if x["global_role"] == pair["global_role"]
+                              and x["phase"] == "after console set"), None)
             v1, m1 = compare(before["draws"] if before else [], after["draws"])
             v2, m2 = compare(after["draws"], wo["draws"] if wo else [])
-            rows.append(dict(pair=role, phase="after the set test", kind=pair["kind"], global_role=pair["global_role"],
-                             after=summary(after["all"]), complete=after["complete"],
-                             against_before=dict(verdict=v1, measures=m1),
+            took = read_back is not None and read_back == g["second_value"]
+            rows.append(dict(pair=role, phase="second value", kind=pair["kind"], global_role=pair["global_role"],
+                             global_record_value=g.get("record_value"), global_second_value=g["second_value"],
+                             global_read_back=read_back, after=summary(after["all"]), complete=after["complete"],
+                             value_sees_instances=instance_control(after, before),
+                             against_record_value=dict(verdict=v1 if took else "open: the global did not take the "
+                                                       "value", measures=m1),
                              against_without=dict(verdict=v2, measures=m2)))
     return rows
 
@@ -418,21 +461,24 @@ def global_reads(found, reads):
 
 
 def set_test(greads, b):
-    """Whether either route changed the constant global (docs/al1.md)."""
-    st = b["set_test"]
-    role, asked = st["global_role"], st["value"]
-    record = b["globals"][role].get("record_value")
-    console = next((g for g in greads if g["global_role"] == role and g["phase"] == "after console set"), None)
-    native = next((g for g in greads if g["global_role"] == role and g["phase"] == "after setvalue"), None)
+    """Whether each route changed the constant globals (docs/al1.md): the native SetValue on one, the console's `set`
+    on every one; `changed` when the read-back value is the asked one."""
     def changed(g):
         if not g or g.get("value") is None:
             return None
-        return g["value"] == asked
-    return dict(global_role=role, record_value=record, asked=asked,
-                console_value=console and console.get("value"), console_changed=changed(console),
-                setvalue_value=native and native.get("value"), setvalue_changed=changed(native),
-                verdict=("changed" if changed(console) or changed(native) else
-                         "unchanged" if changed(console) is False and changed(native) is False else "open"))
+        return g["value"] == g["asked"]
+    st = b["set_test"]
+    native = next((g for g in greads if g["global_role"] == st["global_role"] and g["phase"] == "after setvalue"), None)
+    console = {g["global_role"]: g for g in greads if g["phase"] == "after console set"}
+    out = dict(setvalue=dict(global_role=st["global_role"], asked=st["native_value"],
+                             read_back=native and native.get("value"), changed=changed(native)),
+               console={role: dict(record_value=b["globals"][role].get("record_value"), asked=g["asked"],
+                                   read_back=g.get("value"), changed=changed(g)) for role, g in console.items()})
+    out["verdict"] = dict(setvalue={True: "changed", False: "unchanged"}.get(out["setvalue"]["changed"], "open"),
+                          console=("changed" if console and all(changed(g) for g in console.values()) else
+                                   "unchanged" if console and not any(changed(g) for g in console.values()) else
+                                   "mixed" if console else "open"))
+    return out
 
 
 def analyse(run):
@@ -472,7 +518,7 @@ def analyse(run):
         result["globals"] = g
         if any(x["phase"] in ("after console set", "after setvalue") for x in g):
             result["set_test"] = set_test(g, b)
-        result["draws"] = draws_rows(found, reads, b)
+        result["draws"] = draws_rows(found, reads, b, g)
         result["clocks"] = result.get("clocks") or [
             dict(phase=r["phase"], real=_num(found[r["tag"]][0][1][0]) if found.get(r["tag"]) else None)
             for r in reads if r["question"] == "clock"]
@@ -486,7 +532,7 @@ def main(argv):
     a = analyse(argv[0])
     p = a.get("probe_log") or {}
     v = {k: x["verdict"] for k, x in a.get("verdicts", {}).items()}
-    d = {f"{x['pair']} {x['phase']}": x.get("verdict") or x.get("against_before", {}).get("verdict")
+    d = {f"{x['pair']} {x['phase']}": x.get("verdict") or x.get("against_record_value", {}).get("verdict")
          for x in a.get("draws", [])}
     print(f"AL1 part {a['part']}: {p.get('answered')} of {p.get('calls')} probe calls answered; aliases {v}; "
           f"draws {d}; set test {a.get('set_test', {}).get('verdict')}")

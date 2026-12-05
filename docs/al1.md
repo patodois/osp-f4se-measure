@@ -81,17 +81,31 @@ Three runs, each a fresh game process, never saved
 - **B, epic-chance global.** From the level-1 save (the same start as IT1 and
   C1). The three epic-chance globals read; six pairs of twin lists drawn,
   `with_lvsg` then `without`, 200 or 400 draws per side; the set test; the
-  globals read again; one list (`repeat_after_set`) drawn again 200 or 400
-  times.
+  globals read again; then each pair's list with LVSG drawn again, as many
+  times, with its global at the second value.
 
-The epic-chance globals of the game are all constant (record flag 0x40), so
-the request's "a global that is not constant, at two values" cannot be met by
-setting a value. The design does what fits: three globals of record values
-10, 50 and 100 (each pair uses one), and the set test, which tries the
-console's `set GLOBAL to 100` and the native `SetValue(100)` on the 10-valued
-global and reads it back after each. If neither changes it, the repeat is a
-reproducibility check of the same list at the same value, and the global's
-value is varied only across lists.
+The epic-chance globals of the game are all constant (record flag 0x40).
+Version 1 used three of them at their record values (10, 50 and 100), and a
+set test of the console's `set GLOBAL to 100` and the native `SetValue(100)`.
+
+**Version 2 (after the pilot, before A and B).** In the pilot the console's
+`set` changed the 10-valued constant global: it read back 100 (the native
+`SetValue` came after it and cannot be told apart). So part B now gives each
+global a second value (100 becomes 0, 50 becomes 0, 10 becomes 100), set by
+the console after the record-value draws and read back, and draws each list
+with LVSG again at it. The set test runs the native `SetValue(50)` first, on
+the 10-valued global, and reads it back, then the console's `set` of every
+global. A constant flag that the console overrides is reported as such: the
+request's "a global that is not constant" is met only in that sense.
+In the pilot the room loaded by the console did not bring the first child
+candidate's quest to start (`Start` returned false, the alias stayed empty). The
+loaded cases now move the player to the engine's candidate reference itself
+(`player.moveto`; an actor moves with its AI), and before the start the probe
+reads that reference by its form ID (`RefInfo`: found, 3D loaded, disabled,
+distance from its record position and from the player). The add-on robot
+quest is no longer started: it has required aliases filled from a story event,
+which a plain `Start` cannot give; its alias is read at `t0` to `t300` only.
+The pilot of version 2 runs every row-4 case.
 
 ## Decision rules
 
@@ -133,9 +147,11 @@ the first alias it is not the first among the loaded either (for the second it
 is the only candidate within reach), so the labels can be told apart. One reading
 per alias decides nothing about a random choice; a fit is reported as a fit.
 
-**Row 4 (one candidate), at the `after` read:** `confirmed` when the
-reference is the engine's; `differs` for another; `open: empty, quest not
-running` when the quest did not start; `differs: empty` when it runs empty.
+**Row 4 (one candidate), at the `after` read (at `t300` for an alias without
+a case):** `confirmed` when the reference is the engine's; `differs` for
+another; `open: empty, quest not running` when the quest did not start;
+`differs: empty` when it runs empty. The candidate's own read (`RefInfo`)
+before the start is reported with it.
 
 **Row 5, at `t300`:**
 
@@ -155,9 +171,20 @@ measures, each by IT1's chi-square homogeneity test (pooled bins):
 - whether nothing but ammunition (or nothing) was drawn.
 
 The smallest p of the five decides: below 0.001 `differs` (the measures named),
-0.001 to 0.01 `suggestive`, otherwise `no difference seen`. After the set test,
-the repeated list is compared with its own record-value draws and with its twin
-by the same rule. The set test: `changed` when either route reads back the
-asked value, `unchanged` when both read the record value.
+0.001 to 0.01 `suggestive`, otherwise `no difference seen`.
+
+At the second value (version 2), each list with LVSG is compared with its own
+record-value draws (the global's value is the only change) and with its twin
+without LVSG, by the same rule; when the global did not read back the second
+value the first comparison is `open: the global did not take the value`. The
+set test: per route, `changed` when the read-back value is the asked one,
+`unchanged` when it is not (`mixed` when the console changed some globals
+only).
+
+Control of the value measure: for each pair, the most distinct values (without
+ammunition) that one same set of drawn items took. Above 1, the value reads
+more than the base forms (the instance's modifications); if it is 1 everywhere,
+a `no difference seen` on value may only mean the value does not see them,
+and is reported so.
 
 Models found after seeing the data are reported, not judged.

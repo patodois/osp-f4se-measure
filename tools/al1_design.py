@@ -5,14 +5,19 @@ names come from a private input under build/ (`al1.json`), never from this file.
 
 Parts, each a separate run, never saved:
 
-- P, the pilot (reported only): a new game from the main menu; one read of every alias, one loaded case, the
-  constant-global test and a few draws of one pair, so what answers is known before A and B.
+- P, the pilot (reported only): a new game from the main menu; one read of every alias, the loaded cases of row 4
+  (version 1: one case), the set test and a few draws of one pair, so what answers is known before A and B.
 - A: a new game from the main menu (the startup console command loads the start cell; no save is loaded). Every
   alias is read right after the start (phase t0), again 60 s later (t60) and 300 s after t0 (t300); then each loaded
   case: the player is moved (a cell load, or a move to a reference), the case's quests are started (one is stopped
   and started again), and its aliases are read.
-- B: from the level-1 save: the epic-chance globals read, pairs of twin lists drawn (with and without LVSG), the
-  constant-global test, and one list drawn again after it.
+- B: from the level-1 save: the epic-chance globals read, pairs of twin lists drawn (with and without LVSG) at the
+  globals' record values, the set test (the native SetValue on one global, then the console's `set` of every global to
+  its second value), and each pair's list with LVSG drawn again at the second value.
+
+Version 2 (after the pilot): the pilot saw the console's `set` change a constant global's read-back value, so part B
+draws every LVSG list at a second value; the loaded cases move the player to the candidate reference itself (an actor
+moves with its AI; the pilot's room load did not bring the candidate, and the quest did not start).
 
 `steps(part, inputs, log)` returns the harness steps (experiment_core format) and the list of reads: one dict per
 probe call, keyed by its tag (`k0`, ...).
@@ -25,7 +30,7 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 1
+VERSION = 2
 PARTS = ("P", "A", "B")
 FROM_MENU = ("P", "A")
 WAIT_AFTER_OPEN = 2000
@@ -97,8 +102,10 @@ def check_inputs(inputs):
                 raise ValueError("al1.json: a global has a role and an editor ID")
             _ident(g.get("id"), role)
         st = b.get("set_test", {})
-        if st.get("global_role") not in b.get("globals", {}) or type(st.get("value")) is not int:
-            raise ValueError("al1.json: the set test names a global role and a whole value")
+        if st.get("global_role") not in b.get("globals", {}) or type(st.get("native_value")) is not int:
+            raise ValueError("al1.json: the set test names a global role and a whole value for SetValue")
+        if not all(type(g.get("second_value")) is int for g in b["globals"].values()):
+            raise ValueError("al1.json: every global has a whole second value")
         names = set()
         for p in b.get("pairs", []):
             if not ROLE.fullmatch(p.get("role", "")) or p.get("global_role") not in b["globals"]:
@@ -110,8 +117,6 @@ def check_inputs(inputs):
                     raise ValueError("al1.json: a list names a plugin of the load order")
                 _ident(p[side].get("id"), p["role"] + " " + side)
             names.add(p["role"])
-        if b.get("repeat_after_set") not in names:
-            raise ValueError("al1.json: repeat_after_set names a pair")
     return inputs
 
 
@@ -121,7 +126,7 @@ def design_digest():
         WAIT_AFTER_OPEN, WAIT_AFTER_LOAD, WAIT_AFTER_START, WAIT_AFTER_CHANGE, WAIT_AT_END], ms_per_draw=MS_PER_DRAW,
         draw_margin_ms=DRAW_MARGIN_MS, pilot_draws=PILOT_DRAWS,
         reads=["AliasRef", "AliasCollection", "StartQuest", "Clock", "Player", "DrawsValue", "GlobalValue",
-               "SetGlobal", "console set GLOBAL to N"]), sort_keys=True)
+               "SetGlobal", "console set GLOBAL to N", "RefInfo"]), sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -161,6 +166,15 @@ class _Builder:
         fn = "AliasRef" if t["kind"] == "ref" else "AliasCollection"
         self.call(fn, [t["plugin"], t["quest"], t["alias"]], question="alias", target=role, row=t["row"], phase=phase)
 
+    def candidate(self, role, phase):
+        """The engine's one candidate of a reference alias, read by its form ID (where it is, loaded or not)."""
+        t = self.roles[role]
+        refs = t["engine"].get("refs", [])
+        if t["kind"] != "ref" or len(refs) != 1:
+            return
+        plugin = next(name for name, index in self.inputs["load_order"].items() if index == refs[0] >> 24)
+        self.call("RefInfo", [plugin, refs[0] & 0xFFFFFF], question="candidate", target=role, phase=phase)
+
     def clock(self, phase):
         self.call("Clock", [], question="clock", phase=phase)
         self.call("Player", [], question="where", phase=phase)
@@ -182,6 +196,7 @@ class _Builder:
         self.clock(phase)
         for r in c["reads"]:
             self.read(r, phase)
+            self.candidate(r, phase)
         self.flush()
         for s in c["start"]:
             t = self.roles[s["target"]]
@@ -207,20 +222,23 @@ class _Builder:
         self.flush()
 
     def set_test(self):
+        """The native SetValue on one global first, then the console's `set` of every global to its second value;
+        each read back."""
         b = self.inputs["b"]
         st = b["set_test"]
         g = b["globals"][st["global_role"]]
-        self.text.append(f"set {g['edid']} to {st['value']}")
-        self.wait(WAIT_AFTER_OPEN)
-        self.call("GlobalValue", ["Fallout4.esm", g["id"]], question="global", global_role=st["global_role"],
-                  phase="after console set", asked=st["value"])
-        self.flush()
-        self.call("SetGlobal", ["Fallout4.esm", g["id"], st["value"]], question="setglobal",
-                  global_role=st["global_role"], asked=st["value"])
+        self.call("SetGlobal", ["Fallout4.esm", g["id"], st["native_value"]], question="setglobal",
+                  global_role=st["global_role"], asked=st["native_value"])
         self.flush(WAIT_AFTER_CHANGE)
         self.call("GlobalValue", ["Fallout4.esm", g["id"]], question="global", global_role=st["global_role"],
-                  phase="after setvalue", asked=st["value"])
+                  phase="after setvalue", asked=st["native_value"])
         self.flush()
+        for role, g in b["globals"].items():
+            self.text.append(f"set {g['edid']} to {g['second_value']}")
+            self.wait(WAIT_AFTER_OPEN)
+            self.call("GlobalValue", ["Fallout4.esm", g["id"]], question="global", global_role=role,
+                      phase="after console set", asked=g["second_value"])
+            self.flush()
 
 
 def steps(part, inputs, log):
@@ -243,8 +261,9 @@ def steps(part, inputs, log):
             for c in inputs["loaded"]:
                 b.loaded_case(c)
         else:
-            pilot = next(c for c in inputs["loaded"] if "coc" in c["move"])
-            b.loaded_case(dict(pilot, reads=pilot["reads"][:1], start=pilot["start"][:1]))
+            for c in inputs["loaded"]:
+                if c["row"] == 4:
+                    b.loaded_case(c)
     if part in ("P", "B"):
         d = inputs["b"]
         b.clock("b start")
@@ -261,8 +280,8 @@ def steps(part, inputs, log):
             for side in ("with_lvsg", "without"):
                 b.draws(pairs[0], side, PILOT_DRAWS, "pilot")
         else:
-            p = next(x for x in d["pairs"] if x["role"] == d["repeat_after_set"])
-            b.draws(p, "with_lvsg", p["draws"], "after the set test")
+            for p in pairs:
+                b.draws(p, "with_lvsg", p["draws"], "second value")
     b.clock("end")
     b.flush(WAIT_AT_END)
     b.text.append("qqq")

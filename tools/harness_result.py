@@ -582,7 +582,7 @@ AL1_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "anal
 AL1_ROW_KEYS = ("phase", "target", "row", "state", "quest", "count", "engine_count", "members_read", "complete",
                 "end_count", "in_engine_list", "not_in_engine_list", "engine_missing", "same_members", "count_matches",
                 "order", "kendall_to", "value", "disabled", "loaded", "created_byte", "base_matches", "equals_source",
-                "equals_engine", "labels", "verdict")
+                "equals_engine", "labels", "candidate", "verdict")
 
 
 def _al1_part(a):
@@ -640,10 +640,12 @@ def build_al1(runs, platform, harness_commit, date):
     for d in parts.get("B", {}).get("draws", []):
         if d["phase"] == "record value":
             verdicts[f"lvsg_{d['pair']}_global_{d['global_record_value']}"] = d["verdict"]
-        elif d["phase"] == "after the set test":
-            verdicts[f"lvsg_{d['pair']}_after_set_against_before"] = d["against_before"]["verdict"]
+        elif d["phase"] == "second value":
+            verdicts[f"lvsg_{d['pair']}_global_{d['global_second_value']}_against_{d['global_record_value']}"] = \
+                d["against_record_value"]["verdict"]
     if "set_test" in parts.get("B", {}):
-        verdicts["constant_global_set"] = parts["B"]["set_test"]["verdict"]
+        verdicts["constant_global_setvalue"] = parts["B"]["set_test"]["verdict"]["setvalue"]
+        verdicts["constant_global_console_set"] = parts["B"]["set_test"]["verdict"]["console"]
     return _short(dict(
         result_format=FORMAT, kind="harness_experiment", experiment="AL1",
         question="What the game puts in quest aliases in a new game (a settlement parent's workshop collection, the "

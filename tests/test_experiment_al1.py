@@ -53,19 +53,18 @@ INPUTS = dict(
         target("external", 5, "ref", 0x108, 16, "one", [0x801], fill="external", source="external_source"),
         target("external_source", 5, "ref", 0x109, 0, "one", [0x801], fill="unique actor"),
     ],
-    loaded=[dict(role="room_a", row=4, move=dict(coc="TestRoom"), start=[dict(target="one_a", restart=0)],
-                 reads=["one_a"]),
+    loaded=[dict(role="at_one_a", row=4, move=dict(moveto=0x501), start=[dict(target="one_a", restart=0)],
+                 reads=["one_a"], at=dict(world=0, interior=True, pos=[0.0, 0.0, 0.0])),
             dict(role="outside_a", row=3, move=dict(moveto=0x403), start=[dict(target="several_a", restart=1)],
                  reads=["several_a"], at=dict(world=0x3C, interior=False, pos=[1000.0, 1000.0, 0.0]))],
     b=dict(holder=0x901,
-           globals=dict(global_a=dict(id=0x911, edid="TestEpicA", record_value=10.0, constant=True),
-                        global_b=dict(id=0x912, edid="TestEpicB", record_value=100.0, constant=True)),
-           set_test=dict(global_role="global_a", value=100),
+           globals=dict(global_a=dict(id=0x911, edid="TestEpicA", record_value=10.0, constant=True, second_value=100),
+                        global_b=dict(id=0x912, edid="TestEpicB", record_value=100.0, constant=True, second_value=0)),
+           set_test=dict(global_role="global_a", native_value=50),
            pairs=[dict(role="pair_1", kind="weapon", global_role="global_b", draws=200,
                        with_lvsg=dict(plugin="Fallout4.esm", id=0x921), without=dict(plugin="Fallout4.esm", id=0x922)),
                   dict(role="pair_2", kind="armour", global_role="global_a", draws=200,
-                       with_lvsg=dict(plugin="Fallout4.esm", id=0x923), without=dict(plugin="Test.esm", id=0x924))],
-           repeat_after_set="pair_2"))
+                       with_lvsg=dict(plugin="Fallout4.esm", id=0x923), without=dict(plugin="Test.esm", id=0x924))]))
 
 
 def commands(part):
@@ -97,8 +96,9 @@ class DesignTests(unittest.TestCase):
         phases = [r["phase"] for r in reads if r["question"] == "alias"]
         self.assertEqual(phases.count("t0"), len(INPUTS["targets"]))
         self.assertEqual(phases.count("t300"), len(INPUTS["targets"]))
-        self.assertIn("coc TestRoom", cmds)
+        self.assertIn("player.moveto 00000501", cmds)
         self.assertIn("player.moveto 00000403", cmds)
+        self.assertIn(f'cgf "osp_probe.RefInfo" "{LOG}" "k36" "Fallout4.esm" {0x501}', cmds)
         self.assertFalse([c for c in cmds if re.match(r"[0-9a-f]{8}\.", c)])  # no reference prefix
         starts = [(r["target"], r["restart"]) for r in reads if r["question"] == "start"]
         self.assertEqual(starts, [("one_a", 0), ("several_a", 1)])
@@ -114,8 +114,12 @@ class DesignTests(unittest.TestCase):
         d = [(r["pair"], r["side"], r["draws"], r["phase"]) for r in reads if r["question"] == "draws"]
         self.assertEqual(d, [("pair_1", "with_lvsg", 200, "record value"), ("pair_1", "without", 200, "record value"),
                              ("pair_2", "with_lvsg", 200, "record value"), ("pair_2", "without", 200, "record value"),
-                             ("pair_2", "with_lvsg", 200, "after the set test")])
+                             ("pair_1", "with_lvsg", 200, "second value"), ("pair_2", "with_lvsg", 200, "second value")])
         self.assertIn("set TestEpicA to 100", cmds)
+        self.assertIn("set TestEpicB to 0", cmds)
+        self.assertIn(f'cgf "osp_probe.SetGlobal" "{LOG}" "k8" "Fallout4.esm" {0x911} 50', cmds)
+        self.assertLess(cmds.index(f'cgf "osp_probe.SetGlobal" "{LOG}" "k8" "Fallout4.esm" {0x911} 50'),
+                        cmds.index("set TestEpicA to 100"))
         self.assertIn(f'cgf "osp_probe.DrawsValue" "{LOG}" "k7" "Fallout4.esm" {0x901} "Test.esm" {0x924} 200', cmds)
         self.assertFalse([r for r in reads if r["question"] == "alias"])
         steps, reads, cmds = commands("P")
@@ -132,6 +136,12 @@ class DesignTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             al1_design.steps("A", bad, LOG)
         bad = json.loads(json.dumps(INPUTS)); bad["loaded"][0]["move"] = dict(coc="bad name")
+        with self.assertRaises(ValueError):
+            al1_design.steps("A", bad, LOG)
+        bad = json.loads(json.dumps(INPUTS)); del bad["b"]["globals"]["global_b"]["second_value"]
+        with self.assertRaisesRegex(ValueError, "second value"):
+            al1_design.steps("B", bad, LOG)
+        bad = json.loads(json.dumps(INPUTS)); bad["loaded"][0]["move"] = dict(moveto=0)
         with self.assertRaises(ValueError):
             al1_design.steps("A", bad, LOG)
         bad = json.loads(json.dumps(INPUTS)); del bad["b"]
@@ -220,9 +230,9 @@ def alias_answer(r, t, phase_order):
 
 
 def draw_answer(r, k):
-    """pair_1: with LVSG worth more half the time; pair_2: the same both sides."""
+    """pair_1: with LVSG at its record value worth more half the time; pair_2: the same everywhere."""
     if r["kind"] == "weapon":
-        value = 100 + (50 if r["side"] == "with_lvsg" and k % 2 else 0)
+        value = 100 + (50 if r["side"] == "with_lvsg" and r["phase"] == "record value" and k % 2 else 0)
         return f"{r['tag']} vdraw {k} {value + 30} 5.5 30 60 1 {0x931} 2 {0x941} 1 {0x931} 60"
     item = 0x951 + k % 3
     return f"{r['tag']} vdraw {k} {20 + k % 3} 3.0 0 0 0 1 {item} 1"
@@ -244,9 +254,15 @@ def lines_for(part):
         elif q == "start":
             lines.append(f"{t} start {r['restart']} {1 if r['restart'] else -1} 1 1 0")
         elif q == "global":
-            lines.append(f"{t} global {10.0 if r['global_role'] == 'global_a' else 100.0}")
+            # SetValue leaves the constant global; the console's set changes it.
+            v = r["asked"] if r["phase"] == "after console set" else (
+                100.0 if r["phase"] == "after the set test" and r["global_role"] == "global_a" else
+                0.0 if r["phase"] == "after the set test" else 10.0 if r["global_role"] == "global_a" else 100.0)
+            lines.append(f"{t} global {v}")
         elif q == "setglobal":
             lines.append(f"{t} setglobal 10.0 10.0")
+        elif q == "candidate":
+            lines.append(f"{t} ref {ref_text(0x501)}")
         elif q == "draws":
             lines.append(f"{t} vdrawstart 1 5.0 0")
             lines += [draw_answer(r, k) for k in range(r["draws"])]
@@ -276,6 +292,9 @@ class AnalysisTests(unittest.TestCase):
             self.assertEqual(a["verdicts"]["several_a"]["labels"], ["closest to the player"])
             self.assertEqual(a["verdicts"]["several_a"]["verdict"], "fits closest to the player")
             self.assertEqual(a["verdicts"]["several_a"]["phase"], "after outside_a")
+            before = next(r for r in a["alias_rows"] if r["target"] == "one_a" and r["phase"] == "before at_one_a")
+            self.assertEqual(before["candidate"], dict(found=True, loaded=1, disabled=0, moved_from_record=3.7,
+                                                       player_distance=1412.1))
             t0 = next(r for r in a["alias_rows"] if r["target"] == "one_a" and r["phase"] == "t0")
             self.assertEqual(t0["verdict"], "open: empty, quest not running")
 
@@ -291,8 +310,11 @@ class AnalysisTests(unittest.TestCase):
             self.assertTrue(rows[("pair_1", "record value")]["measures"]["items"]["same"])
             self.assertEqual(rows[("pair_1", "record value")]["with_lvsg"]["mean_ammo_count"], 60)
             self.assertEqual(rows[("pair_2", "record value")]["verdict"], "no difference seen")
-            self.assertEqual(rows[("pair_2", "after the set test")]["against_before"]["verdict"], "no difference seen")
-            self.assertEqual(b["set_test"]["verdict"], "unchanged")
+            self.assertEqual(rows[("pair_2", "second value")]["against_record_value"]["verdict"], "no difference seen")
+            self.assertEqual(rows[("pair_1", "second value")]["against_record_value"]["verdict"], "differs")
+            self.assertEqual(rows[("pair_1", "second value")]["global_read_back"], 0.0)
+            self.assertEqual(rows[("pair_1", "record value")]["value_sees_instances"], 2)
+            self.assertEqual(b["set_test"]["verdict"], dict(setvalue="unchanged", console="changed"))
             a_run = tmp/"a"; a_run.mkdir()
             write_run(a_run, "A", lines_for("A"))
             analyze_al1.analyse(a_run)
@@ -300,7 +322,9 @@ class AnalysisTests(unittest.TestCase):
             self.assertEqual(harness_result.check(data), [])
             self.assertEqual(data["verdicts"]["row_1_parent_collection"], "confirmed, other order")
             self.assertEqual(data["verdicts"]["lvsg_pair_1_global_100.0"], "differs")
-            self.assertEqual(data["verdicts"]["constant_global_set"], "unchanged")
+            self.assertEqual(data["verdicts"]["constant_global_setvalue"], "unchanged")
+            self.assertEqual(data["verdicts"]["constant_global_console_set"], "changed")
+            self.assertEqual(data["verdicts"]["lvsg_pair_1_global_0_against_100.0"], "differs")
             text = json.dumps({k: v for k, v in data.items() if k not in ("evidence_sha256", "plugin_dll_sha256")})
             text = re.sub(r"[0-9a-f]{64}", "", text)
             for ident in (0x403, 0x301, 0xFF000123, 0x931):
