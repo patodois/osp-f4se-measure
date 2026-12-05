@@ -269,7 +269,8 @@ def build_av1(runs, platform, harness_commit, date):
                         ("xp_given_console", a.get("xp_console")), ("xp_rewards", a.get("xp_reward")),
                         ("derived_values_to_level_50", b.get("derived")),
                         ("base_values_listed", a.get("base_values", {}).get("listed")),
-                        ("base_values_not_listed", a.get("base_values", {}).get("not_listed"))):
+                        ("base_values_not_listed", a.get("base_values", {}).get("not_listed")),
+                        ("relative_levels", b.get("relative_verdict"))):
         if source is not None:
             verdicts[key] = source.get("verdict")
     accepted = bool(parts) and all(v == "confirmed" for v in verdicts.values()) and set(parts) == {"A", "B"}
@@ -331,8 +332,12 @@ def _av1_part(a):
                                                          "total_xp_for_level", "health", "action_points", "carry_weight")}
                                       for p in a["levels"]])
         out["experience_after_setlevel"] = a["experience_after_setlevel"]
+        if "relative_verdict" in a:
+            out["relative_verdict"] = a["relative_verdict"]
         out["relative"] = [dict(actor=e["actor"], placed=e["placed"], record=e["record"], read=e["read"],
                                 variants_matching_every_point=e["variants_matching_every_point"],
+                                non_whole_points=e.get("non_whole_points"),
+                                floor_bounds_as_written_post_run=e.get("floor_bounds_as_written"),
                                 points=[{k: p[k] for k in ("player_level", "level", "matches")} for p in e["points"]])
                            for e in a["relative"]]
     return out

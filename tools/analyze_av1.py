@@ -333,9 +333,33 @@ def part_b(found, reads, snapshots, inputs, curve):
             common = set(p["matches"]) if common is None else common & set(p["matches"])
         entry["read"] = len(judged)
         entry["variants_matching_every_point"] = sorted(common or [])
+        entry["non_whole_points"] = sum(1 for p in judged if w.get("pc_level_mult") and
+                                        (p["player_level"] * w["word"]) % 1000)
+        # Not a decision rule (added after the first part-B run, see docs/av1.md): the floor held only to the
+        # record's own bounds, a lower bound of 0 kept as 0.
+        entry["floor_bounds_as_written"] = sum(1 for p in judged if close(p["level"], floor_as_written(
+            p["player_level"], w))) if w.get("pc_level_mult") else None
+    settling = [e for e in rel.values() if e["non_whole_points"]]
+    shared = set.intersection(*(set(e["variants_matching_every_point"]) for e in settling)) if settling else set()
+    relative_verdict = ("inconclusive" if not settling else
+                        "confirmed" if shared else "corrected")
+    xp_diff = [dict(level=p["level"], experience_minus_total=p["experience"] - p["total_xp_for_level"])
+               for p in points if p["experience"] is not None and p["total_xp_for_level"] is not None]
     return dict(levels=points, derived=derived,
-                experience_after_setlevel=dict(judged=len(xp_set), equals_total_for_level=sum(xp_set)),
-                relative=sorted(rel.values(), key=lambda e: (e["placed"], e["actor"])))
+                experience_after_setlevel=dict(judged=len(xp_set), equals_total_for_level=sum(xp_set),
+                                               differences=xp_diff),
+                relative=sorted(rel.values(), key=lambda e: (e["placed"], e["actor"])),
+                relative_verdict=dict(verdict=relative_verdict, settling_actors=len(settling),
+                                      variants_shared_by_settling_actors=sorted(shared)))
+
+
+def floor_as_written(player_level, record):
+    """Post-run observation only: player level x word / 1000 floored, held to [min, max] as the record writes
+    them (0 as the lower bound stays 0; 0 as the upper bound is none)."""
+    v = math.floor(player_level * record["word"] / 1000 + 1e-9)
+    v = max(record.get("min") or 0, v)
+    high = record.get("max") or None
+    return float(min(high, v) if high else v)
 
 
 def relative_candidates(player_level, record):

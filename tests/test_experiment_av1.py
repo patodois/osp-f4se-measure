@@ -102,6 +102,10 @@ class DesignTests(unittest.TestCase):
         c = analyze_av1.relative_candidates(30, dict(pc_level_mult=True, word=1500, min=15, max=30))
         self.assertEqual(set(c.values()), {30.0})
         self.assertEqual(analyze_av1.relative_candidates(9, dict(pc_level_mult=False, word=6)), dict(fixed=6.0))
+        # The post-run observation keeps a lower bound of 0 as 0.
+        self.assertEqual(analyze_av1.floor_as_written(1, dict(pc_level_mult=True, word=750, min=0, max=0)), 0.0)
+        self.assertEqual(analyze_av1.floor_as_written(11, dict(pc_level_mult=True, word=1500, min=15, max=30)), 16.0)
+        self.assertEqual(analyze_av1.floor_as_written(30, dict(pc_level_mult=True, word=1100, min=20, max=35)), 33.0)
 
 
 class FakeGame:
@@ -221,10 +225,16 @@ class Av1RunTests(Fake):
             rel = {(e["actor"], e["placed"]): e for e in b["relative"]}
             self.assertEqual(rel[("half_base", True)]["variants_matching_every_point"], ["floor"])
             self.assertEqual(rel[("fixed_base", True)]["variants_matching_every_point"], ["fixed"])
+            self.assertEqual(b["relative_verdict"], dict(verdict="confirmed", settling_actors=2,
+                                                         variants_shared_by_settling_actors=["floor"]))
+            # The synthetic game holds a lower bound of 0 at 1, so the as-written floor misses level 1 only.
+            self.assertEqual(rel[("half_base", True)]["floor_bounds_as_written"], rel[("half_base", True)]["read"] - 1)
+            self.assertEqual({d["experience_minus_total"] for d in b["experience_after_setlevel"]["differences"]}, {0.0})
             summary = harness_result.build(runs[0], "synthetic platform", "0000000", "2026-12-05", also=runs[1])
             self.assertEqual(harness_result.check(summary), [])
             self.assertEqual(summary["experiment"], "AV1"); self.assertEqual(summary["method"]["parts"], ["A", "B"])
             self.assertTrue(summary["accepted_measurement"], summary["verdicts"])
+            self.assertEqual(summary["verdicts"]["relative_levels"], "confirmed")
 
     def run_part(self, root, part):
         game_dir = root/("game" + part); (game_dir/"Data/Scripts").mkdir(parents=True)

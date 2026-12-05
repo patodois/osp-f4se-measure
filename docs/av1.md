@@ -122,6 +122,10 @@ Numbers agree when they differ by at most 0.001, unless said otherwise.
    point for each actor, persistent and placed apart. A rule is settled only
    for an actor whose points include a non-whole product; none agreeing means
    corrected.
+   (Wired as the summary's `relative_levels` verdict after the first part-B
+   run, with the rule unchanged: *confirmed* when every settling actor has a
+   way that agrees at every point and they share one, *corrected* otherwise,
+   inconclusive when no actor settles.)
 5. **Value changes.** From the before and after numbers of each step: the
    maximum is GetValue / GetValuePercentage and the damage is GetValue minus
    the maximum. Per function, each of these checks is reported with its count
@@ -133,6 +137,17 @@ Numbers agree when they differ by at most 0.001, unless said otherwise.
    every step is the finding; mixed checks leave the question open. A
    permanent and a temporary modifier both move the maximum alike, so these
    reads cannot tell them apart: that part stays open whatever the numbers.
+
+## Added after the first runs (reported, not judged)
+
+These were added to the analysis after the runs of 2026-12-05 and decide
+nothing; they are there so the next run can judge them as rules:
+
+- `experience_after_setlevel.differences`: the XP actor value minus the
+  measured total for the level, per level.
+- Per relative actor, `floor_bounds_as_written`: the count of points where the
+  floor of player level × w / 1000, held to [min, max] as the record writes
+  them (a lower bound of 0 stays 0), agrees.
 
 ## What it does not do
 
