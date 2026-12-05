@@ -100,7 +100,9 @@ def cond_reads(found, reads, inputs):
                     row.update(value=values[0], base_value=values[1])
                 elif what == "cell" and len(values) == 2:
                     row.update(value=values[0], parent_is_place=values[1] == inputs["place"]["id"],
-                               parent_known=values[1] in (inputs["place"]["id"], inputs["place"]["other_id"]))
+                               parent_role="place" if values[1] == inputs["place"]["id"] else
+                               "other place" if values[1] == inputs["place"]["other_id"] else
+                               "none" if values[1] == 0 else "another")
                 elif what == "location" and len(values) == 2:
                     locs = {v: k for k, v in inputs["locations"].items()}
                     row.update(value=values[0], current_location=locs.get(values[1], "none" if values[1] == 0
@@ -109,6 +111,20 @@ def cond_reads(found, reads, inputs):
                     row.update(value=None, reason="malformed")
         out.append(row)
     return out
+
+
+def resolve_parent(c):
+    """The expectation of a record actor's 67 or 359 (own) case from the probe's read of the same actor in the
+    same batch: 67 is 1 when its parent is the case's place; 359 (own) is 1 when its current location is the own
+    location, 0 when it is a listed other one or none; otherwise (two reads differ, another location) none."""
+    if c["row"] == 67:
+        seen = {r.get("parent_role") for r in c["papyrus"] if r.get("parent_role")}
+        return int(seen.pop() == c["case"].replace(" at the end", "")) if len(seen) == 1 else None
+    seen = {r.get("current_location") for r in c["papyrus"] if r.get("current_location")}
+    if len(seen) != 1:
+        return None
+    where = seen.pop()
+    return 1 if where == "own" else 0 if where in ("parent", "grandparent", "unrelated", "none") else None
 
 
 def judge_rows(rows, inputs):
@@ -145,11 +161,16 @@ def judge_rows(rows, inputs):
         pv = [r.get("value") for r in c["papyrus"]]
         moved = any(r.get("what") == "cell" and r.get("parent_is_place") is False for r in c["papyrus"])
         wrong = any(r.get("subject_is_expected") is False for r in c["papyrus"])
+        resolved = c["expect"] == "parent"
+        if resolved:  # a record actor (docs/c1.md, version 3): where the probe's own read finds it
+            c["expect"] = resolve_parent(c)
         row = dict(row=c["row"], subject=c["subject"], case=c["case"], expect=c["expect"],
+                   expect_from="the probe's GetParentCell or GetCurrentLocation of the same actor" if resolved
+                   else "the record and the request",
                    listed_rank=c["listed_rank"], console=cv, papyrus=pv,
                    console_reasons=sorted({r["reason"] for r in c["console"] if r.get("reason")}),
                    papyrus_reasons=sorted({r["reason"] for r in c["papyrus"] if r.get("reason")}))
-        for extra in ("base_value", "current_location", "parent_is_place"):
+        for extra in ("base_value", "current_location", "parent_role"):
             vals = [r[extra] for r in c["papyrus"] if extra in r]
             if vals:
                 row["papyrus_" + extra] = vals
@@ -167,7 +188,7 @@ def judge_rows(rows, inputs):
             row["outcome"] = "no answer"
         elif c["expect"] is None:
             row["outcome"] = "noted"
-        elif moved and c["row"] in (67, 359):
+        elif moved and c["row"] in (67, 359) and not resolved:
             row["outcome"] = "not judged: the subject is not in the place"
         else:
             row["outcome"] = "agrees" if all(v == c["expect"] for v in primary) else "differs"

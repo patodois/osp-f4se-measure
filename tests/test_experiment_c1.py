@@ -111,7 +111,11 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(len(sets), 2 * sum(r.get("route") == "console" for r in reads))
         self.assertTrue(all(sets[i] == "set TestScratch to -7" for i in range(0, len(sets), 2)))
         self.assertIn("set TestScratch to player.getinfaction 00000201", commands)
-        self.assertIn("set TestScratch to 00000611.getincell 00000101", commands)
+        self.assertIn("prid 00000611", commands)
+        self.assertIn("set TestScratch to getincell 00000101", commands)
+        self.assertFalse([c for c in commands if re.match(r"set \S+ to [0-9a-f]{8}\.", c)])  # no prefix (v3)
+        self.assertLess(commands.index("set TestHour to 23"), commands.index("coc TestPlace"))
+        self.assertEqual(commands.count("prid 00000611"), 3)
         self.assertIn("set TestScratch to getissex female", commands)
         self.assertIn("set TestScratch to player.getincurrentlocation 00000112", commands)
         self.assertIn("player.placeatme 00000701 1", commands)
@@ -259,6 +263,8 @@ def answer(r, wrong=()):
     if r["question"] != "cond":
         return []
     want = r.get("expect")
+    if want == "parent":  # a record actor in the place, in its own location
+        want = int(r["case"].startswith(("place", "own")))
     if t in wrong:
         want = 1 - (want or 0)
     if r["route"] == "console":
@@ -338,7 +344,11 @@ class AnalysisTests(unittest.TestCase):
             self.assertEqual(v["448"], "corrected")
             for row in ("46", "67", "70", "71", "73", "74", "560", "359"):
                 self.assertEqual(v[row], "confirmed", row)
-            self.assertEqual(a["console_pick"], dict(placed_f=1, placed_g=1, placed_k=1))
+            self.assertEqual(a["console_pick"], dict(rec_m=1, rec_f=1, placed_f=1, placed_g=1, placed_k=1))
+            rec = [c for c in a["cases"] if c["subject"] == "rec_m" and c["row"] == 67]
+            self.assertEqual([(c["case"], c["expect"], c["outcome"]) for c in rec],
+                             [("other place", 0, "agrees"), ("other place at the end", 0, "agrees"),
+                              ("place", 1, "agrees"), ("place at the end", 1, "agrees")])
             noted = a["verdicts"]["359"]["noted"]
             self.assertTrue(any(n["case"] == "parent" for n in noted))
             self.assertTrue(any(n["case"] == "unlisted" and n["papyrus"] == [-1]
@@ -353,6 +363,7 @@ class AnalysisTests(unittest.TestCase):
             steps, reads = c1_design.steps("A", INPUTS, LOG)
             lines = []
             pick = next(r["tag"] for r in reads if r.get("row") == 0 and r.get("placed") == "placed_g")
+            checks = sum(r.get("row") == 0 for r in reads)
             for r in reads:
                 if r.get("route") == "console" and r["row"] != 0:
                     lines.append(f"{r['tag']} global -7.000000")  # the set never took
@@ -362,8 +373,8 @@ class AnalysisTests(unittest.TestCase):
                     lines += answer(r)
             write_run(tmp, "A", lines)
             a = analyze_c1.analyse(tmp)
-            self.assertEqual(a["console_route"]["answered"], 3)  # the three pick checks
-            self.assertEqual(a["console_route"]["sentinel_left"], a["console_route"]["reads"] - 3)
+            self.assertEqual(a["console_route"]["answered"], checks)  # the pick checks
+            self.assertEqual(a["console_route"]["sentinel_left"], a["console_route"]["reads"] - checks)
             # The Papyrus route judges every row alone.
             self.assertTrue(all(x["routes"] in ([], ["papyrus"]) for x in a["verdicts"].values()))
             self.assertEqual(a["verdicts"]["71"]["verdict"], "confirmed")

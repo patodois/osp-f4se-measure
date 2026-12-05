@@ -35,7 +35,7 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 2
+VERSION = 3
 PARTS = ("P", "Q", "A", "B")
 SCAN_RADIUS = 10000
 SENTINEL = -7
@@ -194,9 +194,11 @@ class _Builder:
     # ------------------------------------------------------------------ the two routes
     def cond(self, row, subject, function, parameter=None, **meaning):
         """The console route: the scratch global set to a sentinel, then to the condition function's value; the
-        probe reads the global. `subject` is player, a record role or `selected` (the console's picked reference)."""
-        prefix = "player." if subject == "player" else (
-            "" if subject == "selected" else form(self.inputs["records"][subject]["ref"]) + ".")
+        probe reads the global. `subject` is player or `selected` (the console's picked reference; version 3: the
+        pilots showed a reference ID prefix never runs in the console's set, and prid does)."""
+        if subject not in ("player", "selected"):
+            raise ValueError("a console read's subject is the player or the console's pick")
+        prefix = "player." if subject == "player" else ""
         g = self.scratch["edid"]
         expr = prefix + function + ("" if parameter is None else " " + (
             parameter if isinstance(parameter, str) else form(parameter)))
@@ -210,25 +212,40 @@ class _Builder:
         """The Papyrus route (probe Ask): `player`, a record role or a placed role (found near the player)."""
         if subject == "player":
             args = ["player", self.plugin, 0]
+        elif subject in self.inputs["records"]:  # version 3: by its reference (part Q found it so, wherever it was)
+            args = ["ref", self.plugin, self.inputs["records"][subject]["ref"]]
         else:
-            base = (self.inputs["records"].get(subject) or self.inputs["placed"][subject])["base"]
-            args = ["near", self.plugin, base]
+            args = ["near", self.plugin, self.inputs["placed"][subject]["base"]]
         self.call("Ask", args + [what, ident], question="cond", route="papyrus", row=row, subject=subject,
                   what=what, parameter=form(ident) if ident else None, **meaning)
 
     # ------------------------------------------------------------------ the rows
-    def place_rows(self, subjects):
+    def place_rows(self, subjects, suffix=""):
+        """67 and 359 for each subject. A record actor's place is set by the game's AI, not by its record (part
+        Q): its expectation is `parent`, resolved by the analysis from the probe's own read of the same actor
+        (GetParentCell for 67, GetCurrentLocation for 359's own location)."""
         i = self.inputs
         place, other = i["place"]["id"], i["place"]["other_id"]
         for s in subjects:
-            for p, expect in ((place, 1), (other, 0)):
-                self.cond(67, s, "getincell", p, case="place" if expect else "other place", expect=expect)
-                self.ask(67, s, "cell", p, case="place" if expect else "other place", expect=expect)
+            c = "player" if s == "player" else "selected"
+            if s != "player":
+                self.pick(s)
+            record = s in i["records"]
+            for p, expect, case in ((place, 1, "place"), (other, 0, "other place")):
+                e = "parent" if record else expect
+                self.cond(67, c, "getincell", p, case=case + suffix, expect=e)
+                self.ask(67, s, "cell", p, case=case + suffix, expect=e)
             for k in LOCATIONS:
-                self.cond(359, s, "getincurrentlocation", i["locations"][k], case=k,
-                          expect={"own": 1, "unrelated": 0}.get(k))
-                self.ask(359, s, "location", i["locations"][k], case=k, expect={"own": 1, "unrelated": 0}.get(k))
+                e = {"own": "parent" if record else 1, "unrelated": 0}.get(k)
+                self.cond(359, c, "getincurrentlocation", i["locations"][k], case=k + suffix, expect=e)
+                self.ask(359, s, "location", i["locations"][k], case=k + suffix, expect=e)
             self.flush()
+
+    def pick(self, role):
+        """The console's pick of a record actor (`prid`), checked by getisid of its base (row 0)."""
+        r = self.inputs["records"][role]
+        self.console(f"prid {form(r['ref'])}", wait=WAIT_AFTER_OPEN)
+        self.cond(0, "selected", "getisid", r["base"], case="selected is the record actor", expect=1, placed=role)
 
     def actor_rows(self, s, facts, listed_faction, perk_listed, selected=False):
         """Rows 70, 71, 73, 448, 560 and 46 for one subject; `facts` from the private input (the base record)."""
@@ -295,6 +312,8 @@ def steps(part, inputs, log):
     b.snapshot("start")
     b.call("Player", [], question="where", read="player", phase="start")
     b.flush()
+    if part == "A" and i.get("hour"):  # version 3: at this hour part Q found a record actor in the place
+        b.console(f"set {i['hour']['edid']} to {i['hour']['value']}", wait=WAIT_AFTER_OPEN)
     if part in ("P", "A"):
         b.console(f"coc {i['place']['edid']}", wait=WAIT_AFTER_LOAD)
         b.snapshot("placed")
@@ -307,7 +326,8 @@ def steps(part, inputs, log):
                cond_function="set", parameter="3", case="a number", expect=3)
         b.flush()
         b.cond(71, "player", "getinfaction", i["factions"]["player_listed"], case="player_listed", expect=1)
-        b.cond(70, "rec_f", "getissex", "female", case="female", expect=1)
+        b.pick("rec_f")
+        b.cond(70, "selected", "getissex", "female", case="female", expect=1)
         b.ask(71, "player", "faction", i["factions"]["player_listed"], case="player_listed", expect=1)
         b.ask(70, "rec_f", "sex", case="sex", expect=1)
         b.ask(67, "rec_m", "cell", i["place"]["id"], case="place", expect=1)
@@ -321,10 +341,11 @@ def steps(part, inputs, log):
         if i.get("b"):
             part_b(b, pilot=True)
     if part == "A":
-        b.place_rows(("player",) + RECORDS)
+        b.place_rows(("player",))
         b.actor_rows("player", i["player"], "player_listed", "player_listed")
         for role in RECORDS:
-            b.actor_rows(role, i["records"][role], "dc_listed", None)
+            b.place_rows((role,))  # picks it
+            b.actor_rows(role, i["records"][role], "dc_listed", None, selected=True)
         b.global_row()
         # The runtime change of a rank (73): the player, set from the console.
         b.console(f"player.setfactionrank {form(i['factions']['unlisted'])} 2", wait=WAIT_AFTER_CHANGE)
@@ -358,10 +379,13 @@ def steps(part, inputs, log):
         b.flush(WAIT_AFTER_CHANGE)
         b.cond(46, "selected", "getdead", None, case="killed", expect=1)
         b.ask(46, last, "dead", case="killed", expect=1)
-        for role in RECORDS:
-            b.cond(46, role, "getdead", None, case="alive after", expect=0)
         b.flush()
-        b.place_rows(RECORDS)  # the record actors once more, at the end: still where their record put them?
+        for role in RECORDS:
+            b.pick(role)
+            b.cond(46, "selected", "getdead", None, case="alive after", expect=0)
+            b.ask(46, role, "dead", case="alive after", expect=0)
+            b.flush()
+        b.place_rows(RECORDS, suffix=" at the end")  # the record actors once more, at the end
     if part == "Q":
         part_q(b)
     if part == "B":

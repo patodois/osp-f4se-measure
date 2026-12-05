@@ -499,7 +499,7 @@ def build_c1(runs, platform, harness_commit, date):
         if "cases" in a:
             part["cases"] = [{k: c.get(k) for k in ("row", "subject", "case", "expect", "listed_rank", "console",
                                                     "papyrus", "papyrus_base_value", "papyrus_current_location",
-                                                    "papyrus_parent_is_place", "routes_agree", "judged_by", "outcome",
+                                                    "papyrus_parent_role", "expect_from", "routes_agree", "judged_by", "outcome",
                                                     "console_reasons", "papyrus_reasons") if k in c}
                              for c in a["cases"]]
         if "changes" in a:
