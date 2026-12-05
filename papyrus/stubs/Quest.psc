@@ -20,3 +20,10 @@ bool Function IsCompleted() native
 bool Function IsObjectiveDisplayed(int aiObjective) native
 ; https://falloutck.uesp.net/wiki/IsObjectiveCompleted_-_Quest (listed on Quest_Script, copy 2025-02-10)
 bool Function IsObjectiveCompleted(int aiObjective) native
+; For AL1 (docs/al1.md), listed on https://falloutck.uesp.net/wiki/Quest_Script (copy 2024-12-18):
+; GetAlias, a member function: "Obtains the Alias attached to this quest associated with the specified ID"
+Alias Function GetAlias(int aiAliasID) native
+; Start, a member function: "Starts this quest" (changes the game)
+bool Function Start() native
+; Stop, a member function: "Stops the quest" (changes the game)
+Function Stop() native

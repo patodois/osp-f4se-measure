@@ -27,14 +27,17 @@
 ; GetInventoryWeight, Form.GetWeight; listed as such on the public wiki); for C1 (docs/c1.md) also
 ; Actor.IsInFaction, GetFactionRank, SetFactionRank, GetActorBase, HasPerk, IsDead, Kill, ActorBase.GetSex,
 ; ObjectReference.HasKeyword, GetParentCell, IsInLocation, GetCurrentLocation, Form.HasKeyword and
-; GlobalVariable.SetValue.
+; GlobalVariable.SetValue; for AL1 (docs/al1.md) also Quest.GetAlias, Start and Stop, ReferenceAlias.GetReference,
+; RefCollectionAlias.GetCount and GetAt, ObjectReference.Is3DLoaded, Form.GetGoldValue and
+; Utility.GetCurrentGameTime (and a cast to Ammo).
 ;
 ; Reads and changes. The JUMP read-outs call only reads. AV1 also calls the four functions marked
 ; "changes the game" below: they change actor values, the player's XP or place a disabled actor, in a
 ; session that is never saved. IT1 adds reads of inventories and the changes marked below (items added,
 ; removed, dropped and equipped; containers placed and deleted), in a session that is never saved. C1 adds the
 ; condition reads of Ask and the changes marked there (a faction rank set, an actor killed, a global set), in a
-; session that is never saved.
+; session that is never saved. AL1 adds reads of quest aliases and two changes (a quest started, or stopped and
+; started again; leveled-list draws into a placed container), in a session that is never saved.
 ScriptName osp_probe
 
 Function Put(string asLog, string asText) global
@@ -706,4 +709,152 @@ Function Scan(string asLog, string asTag, string asPlugin, int aiKeywordId, int 
 		i += 1
 	endwhile
 	Put(asLog, asTag + " scan " + n)
+EndFunction
+
+; ---------------------------------------------------------------------------------------------------------
+; AL1 (docs/al1.md): what the game puts in quest aliases, and leveled-list draws read with their value and weight.
+
+; A reference as text: its form ID, its base's form ID, its parent cell's form ID (0: none), IsDisabled, Is3DLoaded
+; and its position; `0` for none.
+string Function RefText(ObjectReference r) global
+	if !r
+		return "0"
+	endif
+	int cellId = 0
+	Cell c = r.GetParentCell()
+	if c
+		cellId = c.GetFormID()
+	endif
+	int baseId = 0
+	Form b = r.GetBaseObject()
+	if b
+		baseId = b.GetFormID()
+	endif
+	return "" + r.GetFormID() + " " + baseId + " " + cellId + " " + (r.IsDisabled() as int) + " " + (r.Is3DLoaded() as int) + " " + r.GetPositionX() + " " + r.GetPositionY() + " " + r.GetPositionZ()
+EndFunction
+
+; The quest's IsRunning and GetStage as text.
+string Function QuestText(Quest q) global
+	return "" + (q.IsRunning() as int) + " " + q.GetStage()
+EndFunction
+
+; One reference alias (aiAliasId of the quest aiQuestId of asPlugin): `aliasref RUNNING STAGE REF...` (RefText of
+; GetReference), `aliasref RUNNING STAGE -1` when the quest has no reference alias of that ID, `aliasref none` without
+; the quest.
+Function AliasRef(string asLog, string asTag, string asPlugin, int aiQuestId, int aiAliasId) global
+	Quest q = QuestOf(asPlugin, aiQuestId)
+	if !q
+		Put(asLog, asTag + " aliasref none")
+		return
+	endif
+	ReferenceAlias ra = q.GetAlias(aiAliasId) as ReferenceAlias
+	if !ra
+		Put(asLog, asTag + " aliasref " + QuestText(q) + " -1")
+		return
+	endif
+	Put(asLog, asTag + " aliasref " + QuestText(q) + " " + RefText(ra.GetReference()))
+EndFunction
+
+; One collection alias: `collection RUNNING STAGE COUNT` (GetCount; -1 when the quest has no collection alias of that
+; ID), then one line `member I REF...` per index from 0 (GetAt, RefText; at most 200), then `collectionend COUNT`.
+; `collection none` without the quest.
+Function AliasCollection(string asLog, string asTag, string asPlugin, int aiQuestId, int aiAliasId) global
+	Quest q = QuestOf(asPlugin, aiQuestId)
+	if !q
+		Put(asLog, asTag + " collection none")
+		return
+	endif
+	RefCollectionAlias ca = q.GetAlias(aiAliasId) as RefCollectionAlias
+	if !ca
+		Put(asLog, asTag + " collection " + QuestText(q) + " -1")
+		return
+	endif
+	int n = ca.GetCount()
+	Put(asLog, asTag + " collection " + QuestText(q) + " " + n)
+	int i = 0
+	while i < n && i < 200
+		Put(asLog, asTag + " member " + i + " " + RefText(ca.GetAt(i)))
+		i += 1
+	endwhile
+	Put(asLog, asTag + " collectionend " + ca.GetCount())
+EndFunction
+
+; Changes the game: starts the quest (Start); with aiRestart 1 a running quest is stopped first (Stop, then up to ten
+; seconds for it to stop). `start RUNNING_BEFORE STOPPED STARTED RUNNING_AFTER STAGE` (STOPPED -1: not asked or not
+; running; STARTED Start's return value), `start none` without the quest.
+Function StartQuest(string asLog, string asTag, string asPlugin, int aiQuestId, int aiRestart) global
+	Quest q = QuestOf(asPlugin, aiQuestId)
+	if !q
+		Put(asLog, asTag + " start none")
+		return
+	endif
+	int before = q.IsRunning() as int
+	int stopped = -1
+	if aiRestart != 0 && before == 1
+		q.Stop()
+		int k = 0
+		while q.IsRunning() && k < 20
+			Utility.Wait(0.5)
+			k += 1
+		endwhile
+		stopped = (!q.IsRunning()) as int
+	endif
+	int started = q.Start() as int
+	Put(asLog, asTag + " start " + before + " " + stopped + " " + started + " " + QuestText(q))
+EndFunction
+
+; The clocks: `clock REAL GAME` (seconds since the game launched; game days passed).
+Function Clock(string asLog, string asTag) global
+	Put(asLog, asTag + " clock " + Utility.GetCurrentRealTime() + " " + Utility.GetCurrentGameTime())
+EndFunction
+
+; Changes the game: aiDraws draws of the leveled list aiListId of asListPlugin into one container of the base
+; aiHolderId of asHolderPlugin, placed initially disabled at the player and emptied, as Draws does; each draw writes
+; `vdraw I VALUE WEIGHT AMMOVALUE AMMOCOUNT NA AMMOIDS... INVENTORY`: GetInventoryValue, GetInventoryWeight, the sum
+; of count x GetGoldValue and the sum of counts over the forms that are ammunition (a cast to Ammo), the number of
+; those forms and their form IDs, and InventoryText.
+; `vdrawstart LEVEL TIME LEFT` and `vdrawend N LEVEL TIME`; the holder is deleted at the end.
+Function DrawsValue(string asLog, string asTag, string asHolderPlugin, int aiHolderId, string asListPlugin, int aiListId, int aiDraws) global
+	Form base = Game.GetFormFromFile(aiHolderId, asHolderPlugin)
+	Form list = Game.GetFormFromFile(aiListId, asListPlugin)
+	Actor p = Game.GetPlayer()
+	if !(base && list)
+		Put(asLog, asTag + " vdrawstart none")
+		return
+	endif
+	ObjectReference h = p.PlaceAtMe(base, 1, false, true, false)
+	if !h
+		Put(asLog, asTag + " vdrawstart none")
+		return
+	endif
+	h.RemoveAllItems(None, false)
+	Put(asLog, asTag + " vdrawstart " + p.GetLevel() + " " + Utility.GetCurrentRealTime() + " " + InventoryText(h, None))
+	int i = 0
+	while i < aiDraws
+		h.AddItem(list, 1, true)
+		Form[] forms = h.GetInventoryItems()
+		int ammoValue = 0
+		int ammoCount = 0
+		int ammoForms = 0
+		string ammoIds = ""
+		if forms
+			int j = 0
+			while j < forms.Length
+				Form f = forms[j]
+				if f && (f as Ammo)
+					int c = h.GetItemCount(f)
+					ammoCount += c
+					ammoValue += c * f.GetGoldValue()
+					ammoForms += 1
+					ammoIds = ammoIds + " " + f.GetFormID()
+				endif
+				j += 1
+			endwhile
+		endif
+		Put(asLog, asTag + " vdraw " + i + " " + h.GetInventoryValue() + " " + h.GetInventoryWeight() + " " + ammoValue + " " + ammoCount + " " + ammoForms + ammoIds + " " + InventoryText(h, None))
+		h.RemoveAllItems(None, false)
+		i += 1
+	endwhile
+	Put(asLog, asTag + " vdrawend " + aiDraws + " " + p.GetLevel() + " " + Utility.GetCurrentRealTime())
+	h.Delete()
 EndFunction

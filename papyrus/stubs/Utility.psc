@@ -14,3 +14,6 @@ float Function GetCurrentRealTime() native global
 ; Wait, among the global functions on Utility_Script: "Pauses the script for at least the specified time (latent).
 ; Does not count time spent in a menu."
 Function Wait(float afSeconds) native global
+; For AL1 (docs/al1.md), GetCurrentGameTime, among the global functions on Utility_Script (copy 2024-10-01): "Obtains
+; the current game time in terms of game days passed"
+float Function GetCurrentGameTime() native global

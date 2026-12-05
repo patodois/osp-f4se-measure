@@ -75,6 +75,8 @@ def build(run, platform, harness_commit, date, also=None):
         return build_it1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "c1":
         return build_c1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "al1":
+        return build_al1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -575,6 +577,98 @@ def build_c1(runs, platform, harness_commit, date):
         notes="Evidence files stay private with the person who measured (they hold record identifiers)."))
 
 
+AL1_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-al1.json", "probe-log.json",
+                "probe.log", "scripts-before.json", "scripts-after.json")
+AL1_ROW_KEYS = ("phase", "target", "row", "state", "quest", "count", "engine_count", "members_read", "complete",
+                "end_count", "in_engine_list", "not_in_engine_list", "engine_missing", "same_members", "count_matches",
+                "order", "kendall_to", "value", "disabled", "loaded", "created_byte", "base_matches", "equals_source",
+                "equals_engine", "labels", "verdict")
+
+
+def _al1_part(a):
+    part = {}
+    if "alias_rows" in a:
+        rows = []
+        for r in a["alias_rows"]:
+            row = {k: r[k] for k in AL1_ROW_KEYS if k in r}
+            if "members" in r:  # each member by its place in the engine's list (None: not in it)
+                row["members_engine_index"] = [m["engine_index"] for m in r["members"]]
+                row["members_created"] = sum(1 for m in r["members"] if m["created"])
+                row["members_disabled"] = sum(1 for m in r["members"] if m["disabled"])
+                row["members_loaded"] = sum(1 for m in r["members"] if m["loaded"])
+            rows.append(row)
+        part.update(alias_rows=rows, starts=a.get("starts"), verdicts=a.get("verdicts"),
+                    changes_between_reads=a.get("changes_between_reads"),
+                    player_level={k: v.get("level") for k, v in (a.get("player") or {}).items()})
+    part["clocks"] = a.get("clocks")
+    for k in ("globals", "set_test", "draws"):
+        if k in a:
+            part[k] = a[k]
+    p = a.get("probe_log") or {}
+    part.update(probe_calls=p.get("calls"), probe_answered=p.get("answered"), reported_only=a.get("reported_only"))
+    return part
+
+
+def build_al1(runs, platform, harness_commit, date):
+    """AL1: the pilot and parts A and B (docs/al1.md) in one summary. Quests, aliases, references, lists and globals
+    appear by the private input's neutral roles; references by their place in the engine's list."""
+    parts, evidence, plugin, game = {}, {}, None, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "al1":
+            raise ValueError("an AL1 summary takes AL1 runs only")
+        a = json.loads((run / "analysis-al1.json").read_text())
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        if a["part"] in parts:
+            raise ValueError("two runs of the same AL1 part")
+        names = list(AL1_EVIDENCE) + sorted(c["path"] for c in json.loads((run / "result.json").read_text())["captures"]
+                                           if c["tag"] != "ready")
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in names if (run / n).is_file()}
+        part = _al1_part(a)
+        e = plan["experiment"]
+        part.update(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                    probe_sha256=e["probe"]["pex_sha256"], inputs_sha256=e["inputs_sha256"],
+                    from_menu=e.get("from_menu"))
+        parts[a["part"]] = part
+    verdicts = {}
+    for role, v in (parts.get("A", {}).get("verdicts") or {}).items():
+        verdicts[f"row_{v['row']}_{role}"] = v["verdict"]
+    for d in parts.get("B", {}).get("draws", []):
+        if d["phase"] == "record value":
+            verdicts[f"lvsg_{d['pair']}_global_{d['global_record_value']}"] = d["verdict"]
+        elif d["phase"] == "after the set test":
+            verdicts[f"lvsg_{d['pair']}_after_set_against_before"] = d["against_before"]["verdict"]
+    if "set_test" in parts.get("B", {}):
+        verdicts["constant_global_set"] = parts["B"]["set_test"]["verdict"]
+    return _short(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="AL1",
+        question="What the game puts in quest aliases in a new game (a settlement parent's workshop collection, the "
+                 "same collection of add-on parents, two reference aliases with several candidates, aliases with one "
+                 "candidate, a unique actor, a created and an external alias), right after the start and after a "
+                 "wait, against the engine's fills; and what the epic-chance global of a leveled item list changes, "
+                 "by twin lists drawn with and without it.",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_al1.py", decision_rules="docs/al1.md", design="tools/al1_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts), read_outs="the probe's user log (papyrus/osp_probe.psc)",
+                    aliases="Quest.GetAlias, then ReferenceAlias.GetReference or RefCollectionAlias.GetCount and "
+                            "GetAt, in a new game started from the main menu; quests that do not start with the "
+                            "game are started by the probe after the player is moved to their area",
+                    draws="AddItem of the list to one placed empty container, read (value, weight, ammunition apart) "
+                          "and emptied, per list in one session",
+                    start="parts P and A: a new game from the main menu; part B: a level-1 save; never saved"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement="A" in parts and bool(verdicts),
+        status="see verdicts",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers)."))
+
+
 FORBIDDEN = (
     (re.compile(r"[A-Za-z]:\\\\|[A-Za-z]:/|/Users/|/home/|\\\\Users\\\\", re.I), "local path"),
     (re.compile(r"\b[0-9A-Fa-f]{8}\b"), "possible form id"),
@@ -614,13 +708,13 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1 and C1: each other part's run")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1 and AL1: each other part's run")
     verify = sub.add_parser("check")
     verify.add_argument("files", nargs="+", type=Path)
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1"):
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]

@@ -82,3 +82,6 @@ ObjectReference[] Function FindAllReferencesWithKeyword(Form akKeywordOrList, fl
 Form Function GetBaseObject() native
 ; IsDisabled: "Is this object currently disabled?"
 bool Function IsDisabled() native
+; For AL1 (docs/al1.md), listed on ObjectReference_Script (copy 2024-12-28):
+; Is3DLoaded, a member function: "Checks to see if this reference's 3D data is currently loaded or not"
+bool Function Is3DLoaded() native

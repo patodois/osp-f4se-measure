@@ -48,6 +48,7 @@ mock every native library, subprocess and signal they do not own.
 | `tools/av1_design.py`, `analyze_av1.py` | AV1: level, XP and actor values through the probe and the snapshots ([docs/av1.md](docs/av1.md)). |
 | `tools/it1_design.py`, `analyze_it1.py` | IT1: leveled-list draws, start inventories, the item natives and encumbrance through the probe ([docs/it1.md](docs/it1.md)). |
 | `tools/c1_design.py`, `analyze_c1.py` | C1: condition functions read by the console and by the Papyrus natives, and three of IT1's open cases ([docs/c1.md](docs/c1.md)). |
+| `tools/al1_design.py`, `analyze_al1.py` | AL1: quest alias fills in a new game, and leveled lists with and without the epic-chance global ([docs/al1.md](docs/al1.md)). |
 | `tools/situation.py`, `analyze_jump.py` | JUMP: a situation file (the engine's format) as a console batch, and its read-outs ([docs/harness.md](docs/harness.md#jump-a-situation-file-as-a-console-batch)); a test aid, never game behaviour. |
 | `papyrus/osp_probe.psc`, `papyrus/stubs/` | The read-out probe, our own script, and our own signature stubs from the public wiki, one source per function ([docs/harness.md](docs/harness.md#jump-read-outs-through-the-probe)); compiled with Caprica into `build/`, never versioned compiled. |
 | `tools/harness_result.py`, `results/` | Publishable experiment summaries and their checker ([format](docs/harness-results.md)). |

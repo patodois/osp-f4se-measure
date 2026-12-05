@@ -17,3 +17,6 @@ float Function GetWeight() native
 ; For C1 (docs/c1.md), listed on Form_Script (copy 2025-08-31):
 ; HasKeyword, a member function: "Returns if this form has the specified Keyword attached"
 bool Function HasKeyword(Keyword akKeyword) native
+; For AL1 (docs/al1.md), listed on Form_Script (copy 2024-12-29):
+; GetGoldValue, a member function: "Returns this form's value in gold"
+int Function GetGoldValue() native
