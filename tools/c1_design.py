@@ -8,6 +8,11 @@ Three parts, each a separate run from the same level-1 save:
 
 - P, the pilot (reported only): one read of each kind, both routes, and a few
   draws, so what answers is known before A and B.
+- Q, the second pilot (version 2, reported only): the pilot found neither
+  record actor near the player in the place. Q sets the game hour, visits
+  candidate places and lists the actors there (the probe's Scan), finds each
+  candidate record actor by its reference and by its base, and tries the
+  console's two ways to address it (a reference ID prefix, and `prid`).
 - A: the condition functions. The player is taken to an interior place whose
   location has a parent; reads of the player, two actors the place's record
   holds and three actors placed there, each read two ways: the console
@@ -30,8 +35,9 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 1
-PARTS = ("P", "A", "B")
+VERSION = 2
+PARTS = ("P", "Q", "A", "B")
+SCAN_RADIUS = 10000
 SENTINEL = -7
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 30000
@@ -91,6 +97,21 @@ def check_inputs(inputs):
         g = inputs.get("globals", {}).get(k, {})
         _ident(g.get("id"), "global " + k)
         _edid(g.get("edid"), "global " + k)
+    if "hour" in inputs:
+        _edid(inputs["hour"].get("edid"), "hour global")
+        _ident(inputs["hour"].get("id"), "hour global")
+        if not isinstance(inputs["hour"].get("value"), int) or not 0 <= inputs["hour"]["value"] < 24:
+            raise ValueError("c1.json: the hour is a whole number from 0 to 23")
+    for c in inputs.get("candidates", []):
+        if not ROLE.fullmatch(c.get("role", "")):
+            raise ValueError("c1.json: a candidate place has a role")
+        _edid(c.get("edid"), "candidate place")
+        _ident(c.get("id"), "candidate place")
+        for r in c.get("refs", []):
+            if not ROLE.fullmatch(r.get("role", "")):
+                raise ValueError("c1.json: a candidate actor has a role")
+            _ident(r.get("ref"), "candidate actor")
+            _ident(r.get("base"), "candidate actor base")
     b = inputs.get("b")
     if b is not None:
         _ident(b.get("holder"), "b holder")
@@ -121,7 +142,7 @@ def design_digest():
     text = json.dumps(dict(version=VERSION, parts=PARTS, sentinel=SENTINEL, waits=[
         WAIT_AFTER_OPEN, WAIT_AFTER_LOAD, WAIT_AFTER_PLACE, WAIT_AFTER_CHANGE, WAIT_AFTER_SETLEVEL, WAIT_AT_END],
         draws=DRAWS, direct_draws=DIRECT_DRAWS, pilot_draws=PILOT_DRAWS, ms_per_draw=MS_PER_DRAW,
-        draw_margin_ms=DRAW_MARGIN_MS, levels_b=LEVELS_B, global_values_b=GLOBAL_VALUES_B,
+        draw_margin_ms=DRAW_MARGIN_MS, levels_b=LEVELS_B, global_values_b=GLOBAL_VALUES_B, scan_radius=SCAN_RADIUS,
         routes=["console set GLOBAL to [REF.]FUNCTION", "probe Ask"]), sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
@@ -262,10 +283,12 @@ class _Builder:
 def steps(part, inputs, log):
     """(steps, reads) of one part."""
     if part not in PARTS:
-        raise ValueError("C1 part is P, A or B")
+        raise ValueError("C1 part is P, Q, A or B")
     check_inputs(inputs)
     if part == "B" and not inputs.get("b"):
         raise ValueError("c1.json: part B needs the b section")
+    if part == "Q" and not (inputs.get("candidates") and inputs.get("hour")):
+        raise ValueError("c1.json: part Q needs the candidates and the hour")
     i = inputs
     b = _Builder(inputs, log)
     b.text += [probe_command("Open", log, "open"), f"wait {WAIT_AFTER_OPEN}"]
@@ -339,6 +362,8 @@ def steps(part, inputs, log):
             b.cond(46, role, "getdead", None, case="alive after", expect=0)
         b.flush()
         b.place_rows(RECORDS)  # the record actors once more, at the end: still where their record put them?
+    if part == "Q":
+        part_q(b)
     if part == "B":
         part_b(b, pilot=False)
     b.call("Player", [], question="where", read="player", phase="end")
@@ -346,6 +371,37 @@ def steps(part, inputs, log):
     b.text.append("qqq")
     b.end_text()
     return b.steps, b.reads
+
+
+def part_q(b):
+    """The second pilot (version 2): where the candidate record actors are, at a set game hour."""
+    i, h = b.inputs, b.inputs["hour"]
+    b.call("GlobalValue", [i["plugin"], h["id"]], question="hour", phase="the save's")
+    b.flush()
+    b.console(f"set {h['edid']} to {h['value']}", wait=WAIT_AFTER_OPEN)
+    b.call("GlobalValue", [i["plugin"], h["id"]], question="hour", phase="set")
+    b.flush()
+    g = b.scratch["edid"]
+    for c in i["candidates"]:
+        b.console(f"coc {c['edid']}", wait=WAIT_AFTER_LOAD)
+        b.call("Player", [], question="where", read="player", phase=c["role"])
+        b.call("Scan", [i["plugin"], i["keywords"]["race_only"], SCAN_RADIUS], question="scan", place=c["role"])
+        for r in c["refs"]:
+            b.call("Ask", ["ref", i["plugin"], r["ref"], "where", 0], question="find", place=c["role"],
+                   actor=r["role"], route="ref")
+            b.call("Ask", ["near", i["plugin"], r["base"], "where", 0], question="find", place=c["role"],
+                   actor=r["role"], route="near")
+        b.flush()
+        for r in c["refs"]:
+            b.text += [f"set {g} to {SENTINEL}", f"set {g} to {form(r['ref'])}.getisid {form(r['base'])}"]
+            b.call("GlobalValue", [i["plugin"], b.scratch["id"]], question="pick", place=c["role"], actor=r["role"],
+                   route="prefix")
+            b.flush()
+            b.console(f"prid {form(r['ref'])}", wait=WAIT_AFTER_OPEN)
+            b.text += [f"set {g} to {SENTINEL}", f"set {g} to getisid {form(r['base'])}"]
+            b.call("GlobalValue", [i["plugin"], b.scratch["id"]], question="pick", place=c["role"], actor=r["role"],
+                   route="prid")
+            b.flush()
 
 
 def part_b(b, pilot):
@@ -391,7 +447,7 @@ def describe(inputs):
     """Counts of the design for this input (no names)."""
     out = {}
     for p in PARTS:
-        if p == "B" and not inputs.get("b"):
+        if (p == "B" and not inputs.get("b")) or (p == "Q" and not inputs.get("candidates")):
             continue
         st, reads = steps(p, inputs, "osp_" + "0" * 32)
         out[p] = dict(reads=len(reads), console=sum(r.get("route") == "console" for r in reads),

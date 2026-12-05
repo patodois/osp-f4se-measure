@@ -332,6 +332,52 @@ def global_rows(found, reads, b):
     return out
 
 
+# ---------------------------------------------------------------------------- part Q: where the record actors are
+
+def part_q(found, reads, inputs):
+    """Reported only: the game hour, and per candidate place the actors the scan saw and each candidate actor as
+    found by its reference and by its base, with the console's two picks."""
+    cands = {c["role"]: c for c in inputs.get("candidates", [])}
+    out = dict(hour=[], places={})
+    for r in reads:
+        lines = found.get(r["tag"], [])
+        if r["question"] == "hour":
+            w = lines[0][1] if lines and lines[0][0] == "global" else None
+            out["hour"].append(dict(phase=r["phase"], value=_int_or_float(_num(w[0])) if w and _num(w[0]) is not None
+                                    else None))
+            continue
+        if r["question"] not in ("scan", "find", "pick"):
+            continue
+        c = cands[r["place"]]
+        place = out["places"].setdefault(r["place"], dict(actors={}))
+        if r["question"] == "scan":
+            seen = [w for k, w in lines if k == "seen" and len(w) >= 8]
+            total = next((w[0] for k, w in lines if k == "scan"), None)
+            in_place = [w for w in seen if INTEGER.fullmatch(w[2]) and int(w[2]) == c["id"]]
+            bases = {x["base"]: x["role"] for x in c["refs"]}
+            place.update(scan_count=int(total) if total and INTEGER.fullmatch(total) else total,
+                         seen_in_place=len(in_place), seen_alive_in_place=sum(w[3] == "0" for w in in_place),
+                         candidates_seen=sorted({bases[int(w[1])] for w in in_place
+                                                 if INTEGER.fullmatch(w[1]) and int(w[1]) in bases}))
+            continue
+        a = place["actors"].setdefault(r["actor"], {})
+        if r["question"] == "find":
+            if not lines or lines[0][0] != "ask" or lines[0][1] == ["none"] or len(lines[0][1]) < 7:
+                a[r["route"]] = dict(found=False)
+                continue
+            w = lines[0][1]
+            ref = next(x for x in c["refs"] if x["role"] == r["actor"])
+            pos = [float(v) for v in w[2:5]]
+            moved = math.dist(pos, ref["pos"]) if ref.get("pos") else None
+            a[r["route"]] = dict(found=True, is_the_record=int(w[0]) == ref["ref"], in_place=int(w[1]) == c["id"],
+                                 distance_from_record=round(moved, 1) if moved is not None else None,
+                                 dead=int(w[5]), disabled=int(w[6]))
+        else:
+            v, reason = console_value(lines)
+            a["console_" + r["route"]] = v if v is not None else reason
+    return out
+
+
 # ---------------------------------------------------------------------------- the run
 
 def analyse(run):
@@ -341,7 +387,7 @@ def analyse(run):
     reads, inputs = experiment["reads"], experiment["inputs"]
     result = dict(method="probe user log (papyrus/osp_probe.psc) by tag; decision rules in docs/c1.md",
                   part=experiment["part"], design_sha256=experiment["design_sha256"],
-                  design_version=experiment["design_version"], reported_only=experiment["part"] == "P")
+                  design_version=experiment["design_version"], reported_only=experiment["part"] in ("P", "Q"))
     log = run / "probe.log"
     if not log.is_file():
         result.update(probe_log=None, reason="no probe log in the run")
@@ -360,6 +406,9 @@ def analyse(run):
             where.append(dict(phase=r.get("phase") or f"level {r.get('level')}",
                               level=int(float(w[6])) if w and len(w) >= 7 and _num(w[6]) is not None else None))
     result["player"] = where
+    if experiment["part"] == "Q":
+        result["reported_only"] = True
+        result["q"] = part_q(found, reads, inputs)
     rows = cond_reads(found, reads, inputs)
     if rows:
         cases, verdicts, pick = judge_rows(rows, inputs)

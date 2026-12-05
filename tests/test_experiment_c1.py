@@ -70,6 +70,12 @@ INPUTS = dict(
                         both=[0x863])]))
 for c in INPUTS["b"]["global_cases"]:
     c.pop("global_")
+INPUTS.update(hour=dict(id=0x503, edid="TestHour", value=23),
+              candidates=[dict(role="q1", id=0x121, edid="TestPlaceOne",
+                               refs=[dict(role="q1_m", ref=0x631, base=0x621, pos=[10.0, 20.0, 30.0]),
+                                     dict(role="q1_f", ref=0x632, base=0x622, pos=[40.0, 50.0, 60.0])]),
+                          dict(role="q2", id=0x122, edid="TestPlaceTwo",
+                               refs=[dict(role="q2_f", ref=0x633, base=0x623)])])
 
 
 class DesignTests(unittest.TestCase):
@@ -143,7 +149,15 @@ class DesignTests(unittest.TestCase):
         self.assertTrue(all(r["draws"] == c1_design.PILOT_DRAWS for r in reads if r["question"] == "ammo"))
         self.assertIn("set TestScratch to 3", [c for s in steps for c in s.get("commands", [])])
         d = c1_design.describe(INPUTS)
-        self.assertEqual(set(d), {"P", "A", "B"})
+        self.assertEqual(set(d), {"P", "Q", "A", "B"})
+        steps, reads = c1_design.steps("Q", INPUTS, LOG)
+        commands = [c for s in steps for c in s.get("commands", [])]
+        self.assertIn("set TestHour to 23", commands)
+        self.assertEqual([c for c in commands if c.startswith(("coc ", "prid "))],
+                         ["coc TestPlaceOne", "prid 00000631", "prid 00000632", "coc TestPlaceTwo", "prid 00000633"])
+        self.assertIn("set TestScratch to 00000631.getisid 00000621", commands)
+        self.assertIn("set TestScratch to getisid 00000623", commands)
+        self.assertNotIn("coc TestPlace", commands)
         self.assertEqual(len(c1_design.design_digest()), 64)
 
     def test_refusals(self):
@@ -272,6 +286,45 @@ def answer(r, wrong=()):
 
 
 class AnalysisTests(unittest.TestCase):
+    def test_part_q(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            steps, reads = c1_design.steps("Q", INPUTS, LOG)
+            lines = []
+            for r in reads:
+                t = r["tag"]
+                if r["question"] == "hour":
+                    lines.append(f"{t} global {'11.5' if r['phase'] != 'set' else '23.0'}")
+                elif r["question"] == "scan":
+                    if r["place"] == "q1":
+                        lines += [f"{t} seen 1585 {0x621} {0x121} 0 0 10 20 30", f"{t} seen 20 7 {0x121} 0 0 1 1 1",
+                                  f"{t} scan 2"]
+                    else:
+                        lines.append(f"{t} scan 0")
+                elif r["question"] == "find":
+                    if r["actor"] == "q1_m":
+                        lines.append(f"{t} ask 1585 {0x121} 13.0 24.0 30.0 0 0")
+                    else:
+                        lines.append(f"{t} ask none")
+                elif r["question"] == "pick":
+                    ok = r["actor"] == "q1_m" and r["route"] == "prid"
+                    lines.append(f"{t} global {'1.0' if ok else '-7.0'}")
+                else:
+                    lines += answer(r)
+            write_run(tmp, "Q", lines)
+            a = analyze_c1.analyse(tmp)
+            q = a["q"]
+            self.assertEqual([h["value"] for h in q["hour"]], [11.5, 23])
+            self.assertEqual(q["places"]["q1"]["candidates_seen"], ["q1_m"])
+            self.assertEqual(q["places"]["q1"]["seen_in_place"], 2)
+            m = q["places"]["q1"]["actors"]["q1_m"]
+            self.assertEqual(m["ref"], dict(found=True, is_the_record=True, in_place=True, distance_from_record=5.0,
+                                            dead=0, disabled=0))
+            self.assertEqual(m["console_prid"], 1)
+            self.assertTrue(m["console_prefix"].startswith("the console's set left"))
+            self.assertEqual(q["places"]["q1"]["actors"]["q1_f"]["near"], dict(found=False))
+            self.assertTrue(a["reported_only"])
+
     def test_part_a_agrees(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

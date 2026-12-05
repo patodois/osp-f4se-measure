@@ -495,7 +495,7 @@ def build_c1(runs, platform, harness_commit, date):
                                           if c["tag"] != "ready")
         evidence["part_" + a["part"]] = {n: digest(run / n) for n in names if (run / n).is_file()}
         part = {k: a[k] for k in ("console_number_test", "console_route", "papyrus_route", "console_pick", "verdicts",
-                                  "ammo", "templated", "global_draws", "player") if k in a}
+                                  "ammo", "templated", "global_draws", "player", "q") if k in a}
         if "cases" in a:
             part["cases"] = [{k: c.get(k) for k in ("row", "subject", "case", "expect", "listed_rank", "console",
                                                     "papyrus", "papyrus_base_value", "papyrus_current_location",

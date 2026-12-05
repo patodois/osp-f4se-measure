@@ -578,12 +578,16 @@ EndFunction
 ; ---------------------------------------------------------------------------------------------------------
 ; C1 (docs/c1.md): the Papyrus natives with the meaning of the condition functions the engine models.
 
-; The subject of a C1 read: `player`, or (asSubject `near`) the reference closest to the player, within 4000 units,
-; whose base is aiId of asPlugin (Game.FindClosestReferenceOfType at the player's position).
+; The subject of a C1 read: `player`; (asSubject `ref`) the reference aiId of asPlugin itself (GetFormFromFile); or
+; (asSubject `near`) the reference closest to the player, within 4000 units, whose base is aiId of asPlugin
+; (Game.FindClosestReferenceOfType at the player's position).
 Actor Function Subject(string asSubject, string asPlugin, int aiId) global
 	Actor p = Game.GetPlayer()
 	if asSubject == "player"
 		return p
+	endif
+	if asSubject == "ref"
+		return Game.GetFormFromFile(aiId, asPlugin) as Actor
 	endif
 	Form base = Game.GetFormFromFile(aiId, asPlugin)
 	if !base
@@ -603,6 +607,7 @@ EndFunction
 ;   location  IsInLocation, then GetCurrentLocation()'s form ID (0: none)
 ;   dead      IsDead                                       (the form is not read)
 ;   kill      (changes the game) IsDead, Kill(None), one second, IsDead
+;   where     GetParentCell()'s form ID (0: none), X Y Z, IsDead, IsDisabled   (the form is not read)
 Function Ask(string asLog, string asTag, string asSubject, string asPlugin, int aiSubjectId, string asWhat, int aiFormId) global
 	Actor a = Subject(asSubject, asPlugin, aiSubjectId)
 	if !a
@@ -641,6 +646,13 @@ Function Ask(string asLog, string asTag, string asSubject, string asPlugin, int 
 		Put(asLog, head + " " + (a.IsInLocation(f as Location) as int) + " " + locId)
 	elseif asWhat == "dead"
 		Put(asLog, head + " " + (a.IsDead() as int))
+	elseif asWhat == "where"
+		Cell w = a.GetParentCell()
+		int whereId = 0
+		if w
+			whereId = w.GetFormID()
+		endif
+		Put(asLog, head + " " + whereId + " " + a.GetPositionX() + " " + a.GetPositionY() + " " + a.GetPositionZ() + " " + (a.IsDead() as int) + " " + (a.IsDisabled() as int))
 	elseif asWhat == "kill"
 		int deadBefore = a.IsDead() as int
 		a.Kill(None)
@@ -661,4 +673,37 @@ Function SetGlobal(string asLog, string asTag, string asPlugin, int aiId, int ai
 	float before = g.GetValue()
 	g.SetValue(aiValue as float)
 	Put(asLog, asTag + " setglobal " + before + " " + g.GetValue())
+EndFunction
+
+; Every reference with the keyword aiKeywordId of asPlugin within afRadius units of the player
+; (FindAllReferencesWithKeyword), one line each: `seen FORMID BASEID CELLID DEAD DISABLED X Y Z` (DEAD -1 when
+; the reference is not an actor), then `scan N` (`scan none` without the keyword).
+Function Scan(string asLog, string asTag, string asPlugin, int aiKeywordId, int aiRadius) global
+	Keyword k = Game.GetFormFromFile(aiKeywordId, asPlugin) as Keyword
+	if !k
+		Put(asLog, asTag + " scan none")
+		return
+	endif
+	ObjectReference[] found = Game.GetPlayer().FindAllReferencesWithKeyword(k, aiRadius as float)
+	int n = 0
+	if found
+		n = found.Length
+	endif
+	int i = 0
+	while i < n
+		ObjectReference r = found[i]
+		int cellId = 0
+		Cell c = r.GetParentCell()
+		if c
+			cellId = c.GetFormID()
+		endif
+		int dead = -1
+		Actor a = r as Actor
+		if a
+			dead = a.IsDead() as int
+		endif
+		Put(asLog, asTag + " seen " + r.GetFormID() + " " + r.GetBaseObject().GetFormID() + " " + cellId + " " + dead + " " + (r.IsDisabled() as int) + " " + r.GetPositionX() + " " + r.GetPositionY() + " " + r.GetPositionZ())
+		i += 1
+	endwhile
+	Put(asLog, asTag + " scan " + n)
 EndFunction

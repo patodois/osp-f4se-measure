@@ -75,3 +75,10 @@ Cell Function GetParentCell() native
 bool Function HasKeyword(Keyword akKeyword) native
 ; IsInLocation: "Returns true if the object is currently in that location or a child of that location"
 bool Function IsInLocation(Location akLocation) native
+; FindAllReferencesWithKeyword: "Finds all references with the given keyword or matching all keywords in the given
+; list in the loaded area within the given radius of the calling ref and returns an array of them"
+ObjectReference[] Function FindAllReferencesWithKeyword(Form akKeywordOrList, float afRadius) native
+; GetBaseObject: "Obtains this reference's base object."
+Form Function GetBaseObject() native
+; IsDisabled: "Is this object currently disabled?"
+bool Function IsDisabled() native
