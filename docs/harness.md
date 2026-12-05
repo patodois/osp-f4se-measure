@@ -252,6 +252,18 @@ The closed pattern of `cgf` (`JUMP_PATTERNS`) takes only the probe's own
 functions, the run's log name, and then quoted plain names and decimal whole
 numbers.
 
+What the probe showed about the start's position (Windows machine,
+2026-12-05, two traced runs, the private comparison situation): the first
+position command after the cell load landed where it said; after the second
+one the player stood at one fixed point with a fixed heading, the same to six
+decimals in both orders and after a move to a marker first, a short way off a
+piece of furniture the player is placed in at that start (its entry point, by
+our reading). With waits between the commands, the ones after that landed
+where they said; with all the commands in one batch (the default) the fixed
+point and heading are what stays. A fixed point and heading, not a push out
+of the geometry: the game's own behaviour, so the batch is unchanged. What
+triggers it (the time passed or the second command) is not separated.
+
 ## Tests
 
 `python3 tests/run_experiment_tests.py` (part of `make test`) runs every
