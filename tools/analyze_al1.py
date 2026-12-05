@@ -490,11 +490,15 @@ def set_test(greads, b):
     st = b["set_test"]
     native = next((g for g in greads if g["global_role"] == st["global_role"] and g["phase"] == "after setvalue"), None)
     console = {g["global_role"]: g for g in greads if g["phase"] == "after console set"}
-    out = dict(setvalue=dict(global_role=st["global_role"], asked=st["native_value"],
-                             read_back=native and native.get("value"), changed=changed(native)),
+    # Version 1 (the first pilot) set by the console first, then SetValue to the same value: SetValue's read cannot
+    # tell whether it changed anything.
+    v1 = "native_value" not in st
+    out = dict(setvalue=dict(global_role=st["global_role"], asked=st.get("native_value", st.get("value")),
+                             read_back=native and native.get("value"), changed=None if v1 else changed(native)),
                console={role: dict(record_value=b["globals"][role].get("record_value"), asked=g["asked"],
                                    read_back=g.get("value"), changed=changed(g)) for role, g in console.items()})
-    out["verdict"] = dict(setvalue={True: "changed", False: "unchanged"}.get(out["setvalue"]["changed"], "open"),
+    out["verdict"] = dict(setvalue="open: read after the console's set (version 1)" if v1 else
+                          {True: "changed", False: "unchanged"}.get(out["setvalue"]["changed"], "open"),
                           console=("changed" if console and all(changed(g) for g in console.values()) else
                                    "unchanged" if console and not any(changed(g) for g in console.values()) else
                                    "mixed" if console else "open"))
