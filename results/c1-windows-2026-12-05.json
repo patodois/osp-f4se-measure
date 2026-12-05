@@ -1,0 +1,5003 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "C1",
+  "question": "The value the game gives for the condition functions the engine models (in a place, in a location, sex, in a faction, faction rank, has a perk, has a keyword, dead, a global's value), read by the console's own evaluation and by the Papyrus native of the same meaning; and three of IT1's open cases: the ammunition that comes with a weapon from a leveled list, an actor whose base takes its inventory from a template, and a list whose global, chance of nothing and maximum count meet.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 Enterprise LTSC 2019 (build 17763), native, no Wine",
+  "date_utc": "2026-12-05",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "251a18a",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_c1.py",
+    "decision_rules": "docs/c1.md",
+    "design": "tools/c1_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A",
+      "B",
+      "C",
+      "P",
+      "Q"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc) and the plugin's player snapshots",
+    "routes": "console: a scratch global set to a sentinel, then to the condition function's value (set GLOBAL to [REF.]FUNCTION PARAMETER), read by the probe; Papyrus: the native of the same meaning, called by the probe",
+    "draws": "AddItem of the list to one placed empty container, read and emptied, per case and level in one session",
+    "start": "a level-1 save, never saved; each part a fresh game process"
+  },
+  "models": {
+    "A": {
+      "console_route": {
+        "reads": 126,
+        "answered": 126,
+        "sentinel_left": 0
+      },
+      "papyrus_route": {
+        "reads": 95,
+        "answered": 95
+      },
+      "console_pick": {
+        "rec_m": 1,
+        "rec_f": 1,
+        "placed_f": 1,
+        "placed_g": 1,
+        "placed_k": 1
+      },
+      "verdicts": {
+        "67": {
+          "verdict": "confirmed",
+          "judged": 13,
+          "agrees": 13,
+          "routes": [
+            "console"
+          ],
+          "routes_disagree": 0,
+          "noted": []
+        },
+        "359": {
+          "verdict": "confirmed",
+          "judged": 16,
+          "agrees": 16,
+          "routes": [
+            "console"
+          ],
+          "routes_disagree": 0,
+          "noted": [
+            {
+              "subject": "placed_f",
+              "case": "parent",
+              "console": [
+                1
+              ],
+              "papyrus": [
+                1
+              ]
+            },
+            {
+              "subject": "placed_g",
+              "case": "parent",
+              "console": [
+                1
+              ],
+              "papyrus": [
+                1
+              ]
+            },
+            {
+              "subject": "placed_k",
+              "case": "parent",
+              "console": [
+                1
+              ],
+              "papyrus": [
+                1
+              ]
+            },
+            {
+              "subject": "player",
+              "case": "grandparent",
+              "console": [
+                1
+              ],
+              "papyrus": [
+                1
+              ]
+            },
+            {
+              "subject": "player",
+              "case": "parent",
+              "console": [
+                1
+              ],
+              "papyrus": [
+                1
+              ]
+            },
+            {
+              "subject": "rec_f",
+              "case": "grandparent",
+              "console": [
+                1
+              ],
+              "papyrus": [
+                1
+              ]
+            },
+            {
+              "subject": "rec_f",
+              "case": "grandparent at the end",
+              "console": [
+                1
+              ],
+              "papyrus": [
+                1
+              ]
+            },
+            {
+              "subject": "rec_f",
+              "case": "parent",
+              "console": [
+                1
+              ],
+              "papyrus": [
+                1
+              ]
+            },
+            {
+              "subject": "rec_f",
+              "case": "parent at the end",
+              "console": [
+                1
+              ],
+              "papyrus": [
+                1
+              ]
+            },
+            {
+              "subject": "rec_m",
+              "case": "grandparent",
+              "console": [
+                1
+              ],
+              "papyrus": [
+                1
+              ]
+            },
+            {
+              "subject": "rec_m",
+              "case": "grandparent at the end",
+              "console": [
+                1
+              ],
+              "papyrus": [
+                1
+              ]
+            },
+            {
+              "subject": "rec_m",
+              "case": "parent",
+              "console": [
+                1
+              ],
+              "papyrus": [
+                1
+              ]
+            },
+            {
+              "subject": "rec_m",
+              "case": "parent at the end",
+              "console": [
+                1
+              ],
+              "papyrus": [
+                1
+              ]
+            }
+          ]
+        },
+        "70": {
+          "verdict": "confirmed",
+          "judged": 15,
+          "agrees": 15,
+          "routes": [
+            "console",
+            "papyrus"
+          ],
+          "routes_disagree": 0,
+          "noted": [
+            {
+              "subject": "player",
+              "case": "female",
+              "console": [
+                0
+              ],
+              "papyrus": []
+            },
+            {
+              "subject": "player",
+              "case": "male",
+              "console": [
+                1
+              ],
+              "papyrus": []
+            },
+            {
+              "subject": "player",
+              "case": "sex",
+              "console": [],
+              "papyrus": [
+                0
+              ]
+            }
+          ]
+        },
+        "71": {
+          "verdict": "confirmed",
+          "judged": 16,
+          "agrees": 16,
+          "routes": [
+            "console"
+          ],
+          "routes_disagree": 0,
+          "noted": []
+        },
+        "73": {
+          "verdict": "confirmed",
+          "judged": 8,
+          "agrees": 8,
+          "routes": [
+            "console"
+          ],
+          "routes_disagree": 0,
+          "noted": [
+            {
+              "subject": "placed_f",
+              "case": "neg",
+              "console": [
+                -1
+              ],
+              "papyrus": [
+                -1
+              ]
+            },
+            {
+              "subject": "placed_f",
+              "case": "unlisted",
+              "console": [
+                -2
+              ],
+              "papyrus": [
+                -2
+              ]
+            },
+            {
+              "subject": "placed_g",
+              "case": "unlisted",
+              "console": [
+                -2
+              ],
+              "papyrus": [
+                -2
+              ]
+            },
+            {
+              "subject": "placed_k",
+              "case": "neg",
+              "console": [
+                -1
+              ],
+              "papyrus": [
+                -1
+              ]
+            },
+            {
+              "subject": "placed_k",
+              "case": "unlisted",
+              "console": [
+                -2
+              ],
+              "papyrus": [
+                -2
+              ]
+            },
+            {
+              "subject": "player",
+              "case": "unlisted",
+              "console": [
+                -2
+              ],
+              "papyrus": [
+                -2
+              ]
+            },
+            {
+              "subject": "rec_f",
+              "case": "unlisted",
+              "console": [
+                -2
+              ],
+              "papyrus": [
+                -2
+              ]
+            },
+            {
+              "subject": "rec_m",
+              "case": "unlisted",
+              "console": [
+                -2
+              ],
+              "papyrus": [
+                -2
+              ]
+            }
+          ]
+        },
+        "448": {
+          "verdict": "confirmed",
+          "judged": 8,
+          "agrees": 8,
+          "routes": [
+            "console"
+          ],
+          "routes_disagree": 0,
+          "noted": []
+        },
+        "560": {
+          "verdict": "confirmed",
+          "judged": 12,
+          "agrees": 12,
+          "routes": [
+            "console"
+          ],
+          "routes_disagree": 0,
+          "noted": []
+        },
+        "46": {
+          "verdict": "confirmed",
+          "judged": 9,
+          "agrees": 9,
+          "routes": [
+            "console"
+          ],
+          "routes_disagree": 0,
+          "noted": []
+        },
+        "74": {
+          "verdict": "confirmed",
+          "judged": 2,
+          "agrees": 2,
+          "routes": [
+            "console",
+            "papyrus"
+          ],
+          "routes_disagree": 0,
+          "noted": [
+            {
+              "subject": null,
+              "case": "before",
+              "console": [],
+              "papyrus": [
+                0
+              ]
+            },
+            {
+              "subject": "player",
+              "case": "before",
+              "console": [
+                0
+              ],
+              "papyrus": []
+            }
+          ]
+        }
+      },
+      "player": [
+        {
+          "phase": "start",
+          "level": 1
+        },
+        {
+          "phase": "placed",
+          "level": 1
+        },
+        {
+          "phase": "end",
+          "level": 1
+        }
+      ],
+      "cases": [
+        {
+          "row": 46,
+          "subject": "placed_f",
+          "case": "alive",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 46,
+          "subject": "placed_g",
+          "case": "alive",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 46,
+          "subject": "placed_k",
+          "case": "alive",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 46,
+          "subject": "placed_k",
+          "case": "killed",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 46,
+          "subject": "player",
+          "case": "alive",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 46,
+          "subject": "rec_f",
+          "case": "alive",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 46,
+          "subject": "rec_f",
+          "case": "alive after",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 46,
+          "subject": "rec_m",
+          "case": "alive",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 46,
+          "subject": "rec_m",
+          "case": "alive after",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 67,
+          "subject": "placed_f",
+          "case": "place",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_parent_role": [
+            "place"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 67,
+          "subject": "placed_g",
+          "case": "place",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_parent_role": [
+            "place"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 67,
+          "subject": "placed_k",
+          "case": "place",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_parent_role": [
+            "place"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 67,
+          "subject": "player",
+          "case": "other place",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_parent_role": [
+            "place"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 67,
+          "subject": "player",
+          "case": "place",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_parent_role": [
+            "place"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 67,
+          "subject": "rec_f",
+          "case": "other place",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_parent_role": [
+            "none"
+          ],
+          "expect_from": "the probe's GetParentCell or GetCurrentLocation of the same actor",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 67,
+          "subject": "rec_f",
+          "case": "other place at the end",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_parent_role": [
+            "none"
+          ],
+          "expect_from": "the probe's GetParentCell or GetCurrentLocation of the same actor",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 67,
+          "subject": "rec_f",
+          "case": "place",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_parent_role": [
+            "none"
+          ],
+          "expect_from": "the probe's GetParentCell or GetCurrentLocation of the same actor",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 67,
+          "subject": "rec_f",
+          "case": "place at the end",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_parent_role": [
+            "none"
+          ],
+          "expect_from": "the probe's GetParentCell or GetCurrentLocation of the same actor",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 67,
+          "subject": "rec_m",
+          "case": "other place",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_parent_role": [
+            "place"
+          ],
+          "expect_from": "the probe's GetParentCell or GetCurrentLocation of the same actor",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 67,
+          "subject": "rec_m",
+          "case": "other place at the end",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_parent_role": [
+            "place"
+          ],
+          "expect_from": "the probe's GetParentCell or GetCurrentLocation of the same actor",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 67,
+          "subject": "rec_m",
+          "case": "place",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_parent_role": [
+            "place"
+          ],
+          "expect_from": "the probe's GetParentCell or GetCurrentLocation of the same actor",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 67,
+          "subject": "rec_m",
+          "case": "place at the end",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_parent_role": [
+            "place"
+          ],
+          "expect_from": "the probe's GetParentCell or GetCurrentLocation of the same actor",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "placed_f",
+          "case": "female",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "placed_f",
+          "case": "male",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "placed_f",
+          "case": "sex",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [],
+          "papyrus": [
+            1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "papyrus",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "placed_g",
+          "case": "female",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "placed_g",
+          "case": "male",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "placed_g",
+          "case": "sex",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "papyrus",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "placed_k",
+          "case": "female",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "placed_k",
+          "case": "male",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "placed_k",
+          "case": "sex",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "papyrus",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "player",
+          "case": "female",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "player",
+          "case": "male",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "player",
+          "case": "sex",
+          "expect": null,
+          "listed_rank": null,
+          "console": [],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "papyrus",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "rec_f",
+          "case": "female",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "rec_f",
+          "case": "male",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "rec_f",
+          "case": "sex",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [],
+          "papyrus": [
+            1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "papyrus",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "rec_m",
+          "case": "female",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "rec_m",
+          "case": "male",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "rec_m",
+          "case": "sex",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "papyrus",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "placed_f",
+          "case": "neg",
+          "expect": 0,
+          "listed_rank": -1,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "placed_f",
+          "case": "npc_listed",
+          "expect": 1,
+          "listed_rank": 0,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "placed_f",
+          "case": "unlisted",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "placed_g",
+          "case": "dc_listed",
+          "expect": 1,
+          "listed_rank": 0,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "placed_g",
+          "case": "unlisted",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "placed_k",
+          "case": "neg",
+          "expect": 0,
+          "listed_rank": -1,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "placed_k",
+          "case": "npc_listed",
+          "expect": 1,
+          "listed_rank": 0,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "placed_k",
+          "case": "set to 2",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "placed_k",
+          "case": "unlisted",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "player",
+          "case": "player_listed",
+          "expect": 1,
+          "listed_rank": 0,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "player",
+          "case": "set to 2",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "player",
+          "case": "unlisted",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "rec_f",
+          "case": "dc_listed",
+          "expect": 1,
+          "listed_rank": 0,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "rec_f",
+          "case": "unlisted",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "rec_m",
+          "case": "dc_listed",
+          "expect": 1,
+          "listed_rank": 0,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "rec_m",
+          "case": "unlisted",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "placed_f",
+          "case": "neg",
+          "expect": null,
+          "listed_rank": -1,
+          "console": [
+            -1
+          ],
+          "papyrus": [
+            -1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "placed_f",
+          "case": "npc_listed",
+          "expect": 0,
+          "listed_rank": 0,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "placed_f",
+          "case": "unlisted",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            -2
+          ],
+          "papyrus": [
+            -2
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "placed_g",
+          "case": "dc_listed",
+          "expect": 0,
+          "listed_rank": 0,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "placed_g",
+          "case": "unlisted",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            -2
+          ],
+          "papyrus": [
+            -2
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "placed_k",
+          "case": "neg",
+          "expect": null,
+          "listed_rank": -1,
+          "console": [
+            -1
+          ],
+          "papyrus": [
+            -1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "placed_k",
+          "case": "npc_listed",
+          "expect": 0,
+          "listed_rank": 0,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "placed_k",
+          "case": "set to 2",
+          "expect": 2,
+          "listed_rank": null,
+          "console": [
+            2
+          ],
+          "papyrus": [
+            2
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "placed_k",
+          "case": "unlisted",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            -2
+          ],
+          "papyrus": [
+            -2
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "player",
+          "case": "player_listed",
+          "expect": 0,
+          "listed_rank": 0,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "player",
+          "case": "set to 2",
+          "expect": 2,
+          "listed_rank": null,
+          "console": [
+            2
+          ],
+          "papyrus": [
+            2
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "player",
+          "case": "unlisted",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            -2
+          ],
+          "papyrus": [
+            -2
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "rec_f",
+          "case": "dc_listed",
+          "expect": 0,
+          "listed_rank": 0,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "rec_f",
+          "case": "unlisted",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            -2
+          ],
+          "papyrus": [
+            -2
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "rec_m",
+          "case": "dc_listed",
+          "expect": 0,
+          "listed_rank": 0,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "rec_m",
+          "case": "unlisted",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            -2
+          ],
+          "papyrus": [
+            -2
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 74,
+          "subject": null,
+          "case": "after setvalue 5",
+          "expect": 5,
+          "listed_rank": null,
+          "console": [],
+          "papyrus": [
+            5
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "papyrus",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 74,
+          "subject": null,
+          "case": "before",
+          "expect": null,
+          "listed_rank": null,
+          "console": [],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "papyrus",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 74,
+          "subject": "player",
+          "case": "after setvalue 5",
+          "expect": 5,
+          "listed_rank": null,
+          "console": [
+            5
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 74,
+          "subject": "player",
+          "case": "before",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "placed_f",
+          "case": "own",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "placed_f",
+          "case": "parent",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "placed_f",
+          "case": "unrelated",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "placed_g",
+          "case": "own",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "placed_g",
+          "case": "parent",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "placed_g",
+          "case": "unrelated",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "placed_k",
+          "case": "own",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "placed_k",
+          "case": "parent",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "placed_k",
+          "case": "unrelated",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "player",
+          "case": "grandparent",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "player",
+          "case": "own",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "player",
+          "case": "parent",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "player",
+          "case": "unrelated",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_f",
+          "case": "grandparent",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "parent"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_f",
+          "case": "grandparent at the end",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "parent"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_f",
+          "case": "own",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_current_location": [
+            "parent"
+          ],
+          "expect_from": "the probe's GetParentCell or GetCurrentLocation of the same actor",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_f",
+          "case": "own at the end",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_current_location": [
+            "parent"
+          ],
+          "expect_from": "the probe's GetParentCell or GetCurrentLocation of the same actor",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_f",
+          "case": "parent",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "parent"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_f",
+          "case": "parent at the end",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "parent"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_f",
+          "case": "unrelated",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_current_location": [
+            "parent"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_f",
+          "case": "unrelated at the end",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_current_location": [
+            "parent"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_m",
+          "case": "grandparent",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_m",
+          "case": "grandparent at the end",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_m",
+          "case": "own",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the probe's GetParentCell or GetCurrentLocation of the same actor",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_m",
+          "case": "own at the end",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the probe's GetParentCell or GetCurrentLocation of the same actor",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_m",
+          "case": "parent",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_m",
+          "case": "parent at the end",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_m",
+          "case": "unrelated",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "rec_m",
+          "case": "unrelated at the end",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 448,
+          "subject": "placed_f",
+          "case": "other",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 448,
+          "subject": "placed_g",
+          "case": "g_listed",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 448,
+          "subject": "placed_g",
+          "case": "other",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 448,
+          "subject": "placed_k",
+          "case": "other",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 448,
+          "subject": "player",
+          "case": "other",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 448,
+          "subject": "player",
+          "case": "player_listed",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 448,
+          "subject": "rec_f",
+          "case": "other",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 448,
+          "subject": "rec_m",
+          "case": "other",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 560,
+          "subject": "placed_f",
+          "case": "none",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_base_value": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 560,
+          "subject": "placed_f",
+          "case": "race_only",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_base_value": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 560,
+          "subject": "placed_g",
+          "case": "none",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_base_value": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 560,
+          "subject": "placed_g",
+          "case": "race_only",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_base_value": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 560,
+          "subject": "placed_k",
+          "case": "none",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_base_value": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 560,
+          "subject": "placed_k",
+          "case": "race_only",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_base_value": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 560,
+          "subject": "player",
+          "case": "none",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_base_value": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 560,
+          "subject": "player",
+          "case": "race_only",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_base_value": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 560,
+          "subject": "rec_f",
+          "case": "none",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_base_value": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 560,
+          "subject": "rec_f",
+          "case": "race_only",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_base_value": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 560,
+          "subject": "rec_m",
+          "case": "none",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "papyrus_base_value": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 560,
+          "subject": "rec_m",
+          "case": "race_only",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "papyrus_base_value": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        }
+      ],
+      "changes": [
+        {
+          "change": "setvalue 5",
+          "row": 74,
+          "subject": null,
+          "value": null,
+          "line": [
+            "setglobal",
+            "0.000000",
+            "5.000000"
+          ]
+        },
+        {
+          "change": "setfactionrank 2",
+          "row": 73,
+          "subject": "placed_k",
+          "value": null,
+          "line": [
+            "ask",
+            "1",
+            "2"
+          ]
+        },
+        {
+          "change": "kill",
+          "row": 46,
+          "subject": "placed_k",
+          "value": null,
+          "line": [
+            "ask",
+            "0",
+            "1"
+          ]
+        }
+      ],
+      "design_sha256": "9216878b135122103765f7c97a6d5b0e705922f4cf139348c3616d87132cdb1e",
+      "design_version": 3,
+      "probe_sha256": "1f2aedab64d86833c074c4807749b92af6bc3f6bce8f58401fd07f7fd483c2e4",
+      "inputs_sha256": "53f126dd68c70ae4d6547d25ffccf6681c36101fa0e91247339429e0f86d9c69",
+      "probe_calls": 227,
+      "probe_answered": 227,
+      "reported_only": false
+    },
+    "P": {
+      "console_number_test": {
+        "expect": 3,
+        "value": 3,
+        "reason": null
+      },
+      "console_route": {
+        "reads": 7,
+        "answered": 6,
+        "sentinel_left": 1
+      },
+      "papyrus_route": {
+        "reads": 7,
+        "answered": 5
+      },
+      "console_pick": {
+        "placed_f": 1
+      },
+      "verdicts": {
+        "67": {
+          "verdict": "open",
+          "judged": 0,
+          "agrees": 0,
+          "routes": [],
+          "routes_disagree": 0,
+          "noted": []
+        },
+        "359": {
+          "verdict": "noted only",
+          "judged": 0,
+          "agrees": 0,
+          "routes": [],
+          "routes_disagree": 0,
+          "noted": [
+            {
+              "subject": "player",
+              "case": "parent",
+              "console": [],
+              "papyrus": [
+                1
+              ]
+            }
+          ]
+        },
+        "70": {
+          "verdict": "open",
+          "judged": 0,
+          "agrees": 0,
+          "routes": [],
+          "routes_disagree": 0,
+          "noted": []
+        },
+        "71": {
+          "verdict": "confirmed",
+          "judged": 2,
+          "agrees": 2,
+          "routes": [
+            "console"
+          ],
+          "routes_disagree": 0,
+          "noted": []
+        },
+        "73": {
+          "verdict": "noted only",
+          "judged": 0,
+          "agrees": 0,
+          "routes": [],
+          "routes_disagree": 0,
+          "noted": [
+            {
+              "subject": "placed_f",
+              "case": "neg",
+              "console": [],
+              "papyrus": [
+                -1
+              ]
+            },
+            {
+              "subject": "player",
+              "case": "player_listed",
+              "console": [],
+              "papyrus": [
+                0
+              ]
+            }
+          ]
+        },
+        "448": {
+          "verdict": "open",
+          "judged": 0,
+          "agrees": 0,
+          "routes": [],
+          "routes_disagree": 0,
+          "noted": []
+        },
+        "560": {
+          "verdict": "open",
+          "judged": 0,
+          "agrees": 0,
+          "routes": [],
+          "routes_disagree": 0,
+          "noted": []
+        },
+        "46": {
+          "verdict": "open",
+          "judged": 0,
+          "agrees": 0,
+          "routes": [],
+          "routes_disagree": 0,
+          "noted": []
+        },
+        "74": {
+          "verdict": "confirmed",
+          "judged": 2,
+          "agrees": 2,
+          "routes": [
+            "console",
+            "papyrus"
+          ],
+          "routes_disagree": 0,
+          "noted": [
+            {
+              "subject": null,
+              "case": "before",
+              "console": [],
+              "papyrus": [
+                0
+              ]
+            },
+            {
+              "subject": "player",
+              "case": "before",
+              "console": [
+                0
+              ],
+              "papyrus": []
+            }
+          ]
+        }
+      },
+      "ammo": {
+        "rows": [
+          {
+            "tag": "k18",
+            "case": "weapon_list_1",
+            "level_planned": 1,
+            "level": 1,
+            "planned": 10,
+            "valid": 10,
+            "with_weapon": 10,
+            "weapon_has_ammo_record": true,
+            "with_ammo": 10,
+            "ammo_counts": {
+              "60": 1,
+              "70": 1,
+              "80": 2,
+              "90": 1,
+              "110": 1,
+              "120": 3,
+              "140": 1
+            },
+            "ammo_min": 60,
+            "ammo_max": 140,
+            "ammo_mean": 99.0,
+            "ammo_step": 10,
+            "draws_with_other_forms": 0,
+            "added_after_the_run": {
+              "model": "two draws, each uniform from 40 to 70 by 10 (the direct gift's range)",
+              "consistent": false,
+              "p": 0.0,
+              "reason": "2 draws have probability 0"
+            }
+          },
+          {
+            "tag": "k19",
+            "case": "weapon_direct_1",
+            "level_planned": 1,
+            "level": 1,
+            "planned": 10,
+            "valid": 10,
+            "with_weapon": 10,
+            "weapon_has_ammo_record": true,
+            "with_ammo": 10,
+            "ammo_counts": {
+              "40": 4,
+              "50": 4,
+              "70": 2
+            },
+            "ammo_min": 40,
+            "ammo_max": 70,
+            "ammo_mean": 50.0,
+            "ammo_step": 10,
+            "draws_with_other_forms": 0
+          }
+        ],
+        "comparisons": []
+      },
+      "templated": [
+        {
+          "actor": "templated_1",
+          "template_flags": 7999,
+          "own_only": 13,
+          "template_only": 27,
+          "both": 13,
+          "read_forms": 6,
+          "hits": {
+            "own_only": 2,
+            "template_only": 0,
+            "both": 1,
+            "neither": 3
+          },
+          "verdict": "from its own record"
+        }
+      ],
+      "player": [
+        {
+          "phase": "start",
+          "level": 1
+        },
+        {
+          "phase": "placed",
+          "level": 1
+        },
+        {
+          "phase": "end",
+          "level": 1
+        }
+      ],
+      "cases": [
+        {
+          "row": 67,
+          "subject": "rec_m",
+          "case": "place",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [],
+          "papyrus": [
+            null
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": null,
+          "outcome": "no answer",
+          "console_reasons": [],
+          "papyrus_reasons": [
+            "no subject or no form of the kind (ask none)"
+          ]
+        },
+        {
+          "row": 70,
+          "subject": "rec_f",
+          "case": "female",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            null
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": null,
+          "outcome": "no answer",
+          "console_reasons": [
+            "the console's set left the sentinel (the line did not run)"
+          ],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 70,
+          "subject": "rec_f",
+          "case": "sex",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [],
+          "papyrus": [
+            null
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": null,
+          "outcome": "no answer",
+          "console_reasons": [],
+          "papyrus_reasons": [
+            "no subject or no form of the kind (ask none)"
+          ]
+        },
+        {
+          "row": 71,
+          "subject": "placed_f",
+          "case": "neg",
+          "expect": 0,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 71,
+          "subject": "player",
+          "case": "player_listed",
+          "expect": 1,
+          "listed_rank": null,
+          "console": [
+            1
+          ],
+          "papyrus": [
+            1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": true,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "placed_f",
+          "case": "neg",
+          "expect": null,
+          "listed_rank": null,
+          "console": [],
+          "papyrus": [
+            -1
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "papyrus",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 73,
+          "subject": "player",
+          "case": "player_listed",
+          "expect": null,
+          "listed_rank": null,
+          "console": [],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "papyrus",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 74,
+          "subject": null,
+          "case": "after setvalue 5",
+          "expect": 5,
+          "listed_rank": null,
+          "console": [],
+          "papyrus": [
+            5
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "papyrus",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 74,
+          "subject": null,
+          "case": "before",
+          "expect": null,
+          "listed_rank": null,
+          "console": [],
+          "papyrus": [
+            0
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "papyrus",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 74,
+          "subject": "player",
+          "case": "after setvalue 5",
+          "expect": 5,
+          "listed_rank": null,
+          "console": [
+            5
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "agrees",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 74,
+          "subject": "player",
+          "case": "before",
+          "expect": null,
+          "listed_rank": null,
+          "console": [
+            0
+          ],
+          "papyrus": [],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "console",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        },
+        {
+          "row": 359,
+          "subject": "player",
+          "case": "parent",
+          "expect": null,
+          "listed_rank": null,
+          "console": [],
+          "papyrus": [
+            1
+          ],
+          "papyrus_current_location": [
+            "own"
+          ],
+          "expect_from": "the record and the request",
+          "routes_agree": null,
+          "judged_by": "papyrus",
+          "outcome": "noted",
+          "console_reasons": [],
+          "papyrus_reasons": []
+        }
+      ],
+      "changes": [
+        {
+          "change": "setvalue 5",
+          "row": 74,
+          "subject": null,
+          "value": null,
+          "line": [
+            "setglobal",
+            "0.000000",
+            "5.000000"
+          ]
+        }
+      ],
+      "design_sha256": "a69688827bbcb8c5215f38917a98fc1e033b739e38cc8903d53aa2d39f2cbd2b",
+      "design_version": 1,
+      "probe_sha256": "5ff1281505fd74f99115a5fa3850436c3618d9264cd3201c1953965dbc511dc9",
+      "inputs_sha256": "cd2025b8d95c8e1ae9c110ad16eea216e3330f9d7f355bd58394ed61a1783a2d",
+      "probe_calls": 21,
+      "probe_answered": 21,
+      "reported_only": true
+    },
+    "Q": {
+      "player": [
+        {
+          "phase": "start",
+          "level": 1
+        },
+        {
+          "phase": "q1",
+          "level": 1
+        },
+        {
+          "phase": "q2",
+          "level": 1
+        },
+        {
+          "phase": "q3",
+          "level": 1
+        },
+        {
+          "phase": "end",
+          "level": 1
+        }
+      ],
+      "q": {
+        "hour": [
+          {
+            "phase": "the save's",
+            "value": 11.828635
+          },
+          {
+            "phase": "set",
+            "value": 23.01498
+          }
+        ],
+        "places": {
+          "q1": {
+            "actors": {
+              "q1_1": {
+                "ref": {
+                  "found": true,
+                  "is_the_record": true,
+                  "in_place": true,
+                  "distance_from_record": 280.3,
+                  "dead": 0,
+                  "disabled": 0
+                },
+                "near": {
+                  "found": true,
+                  "is_the_record": true,
+                  "in_place": true,
+                  "distance_from_record": 280.3,
+                  "dead": 0,
+                  "disabled": 0
+                },
+                "console_prefix": "the console's set left the sentinel (the line did not run)",
+                "console_prid": 1
+              },
+              "q1_2": {
+                "ref": {
+                  "found": true,
+                  "is_the_record": true,
+                  "in_place": false,
+                  "distance_from_record": 2263.7,
+                  "dead": 0,
+                  "disabled": 0
+                },
+                "near": {
+                  "found": false
+                },
+                "console_prefix": "the console's set left the sentinel (the line did not run)",
+                "console_prid": 1
+              }
+            },
+            "scan_count": 2,
+            "seen_in_place": 2,
+            "seen_alive_in_place": 2,
+            "candidates_seen": [
+              "q1_1"
+            ]
+          },
+          "q2": {
+            "actors": {
+              "q2_1": {
+                "ref": {
+                  "found": true,
+                  "is_the_record": true,
+                  "in_place": false,
+                  "distance_from_record": 1998.0,
+                  "dead": 0,
+                  "disabled": 0
+                },
+                "near": {
+                  "found": false
+                },
+                "console_prefix": "the console's set left the sentinel (the line did not run)",
+                "console_prid": 1
+              }
+            },
+            "scan_count": 1,
+            "seen_in_place": 1,
+            "seen_alive_in_place": 1,
+            "candidates_seen": []
+          },
+          "q3": {
+            "actors": {
+              "q3_1": {
+                "ref": {
+                  "found": true,
+                  "is_the_record": true,
+                  "in_place": false,
+                  "distance_from_record": 1812.9,
+                  "dead": 0,
+                  "disabled": 0
+                },
+                "near": {
+                  "found": false
+                },
+                "console_prefix": "the console's set left the sentinel (the line did not run)",
+                "console_prid": 1
+              }
+            },
+            "scan_count": 1,
+            "seen_in_place": 1,
+            "seen_alive_in_place": 1,
+            "candidates_seen": []
+          }
+        }
+      },
+      "design_sha256": "11c76a35c07c7e8b756b905bcb94b9349e6d505707c25b545db2df545bb9bbac",
+      "design_version": 2,
+      "probe_sha256": "79dc297ef4014e6b262fc1fcf815ef63d27bf2807c234e73c71699e3ffa57648",
+      "inputs_sha256": "53f126dd68c70ae4d6547d25ffccf6681c36101fa0e91247339429e0f86d9c69",
+      "probe_calls": 26,
+      "probe_answered": 26,
+      "reported_only": true
+    },
+    "B": {
+      "ammo": {
+        "rows": [
+          {
+            "tag": "k3",
+            "case": "weapon_list_1",
+            "level_planned": 1,
+            "level": 1,
+            "planned": 200,
+            "valid": 200,
+            "with_weapon": 200,
+            "weapon_has_ammo_record": true,
+            "with_ammo": 200,
+            "ammo_counts": {
+              "60": 9,
+              "70": 23,
+              "80": 27,
+              "90": 38,
+              "100": 35,
+              "110": 30,
+              "120": 20,
+              "130": 15,
+              "140": 3
+            },
+            "ammo_min": 60,
+            "ammo_max": 140,
+            "ammo_mean": 96.5,
+            "ammo_step": 10,
+            "draws_with_other_forms": 0,
+            "added_after_the_run": {
+              "model": "two draws, each uniform from 30 to 70 by 10 (the direct gift's range)",
+              "consistent": true,
+              "p": 0.318292,
+              "reason": "chi-square 9.292 on 8 degrees of freedom"
+            }
+          },
+          {
+            "tag": "k4",
+            "case": "weapon_list_2",
+            "level_planned": 1,
+            "level": 1,
+            "planned": 200,
+            "valid": 200,
+            "with_weapon": 200,
+            "weapon_has_ammo_record": true,
+            "with_ammo": 200,
+            "ammo_counts": {
+              "2": 5,
+              "3": 21,
+              "4": 25,
+              "5": 34,
+              "6": 51,
+              "7": 24,
+              "8": 21,
+              "9": 12,
+              "10": 7
+            },
+            "ammo_min": 2,
+            "ammo_max": 10,
+            "ammo_mean": 5.815,
+            "ammo_step": 1,
+            "draws_with_other_forms": 0,
+            "added_after_the_run": {
+              "model": "two draws, each uniform from 1 to 5 by 1 (the direct gift's range)",
+              "consistent": true,
+              "p": 0.311326,
+              "reason": "chi-square 9.379 on 8 degrees of freedom"
+            }
+          },
+          {
+            "tag": "k5",
+            "case": "weapon_list_3",
+            "level_planned": 1,
+            "level": 1,
+            "planned": 200,
+            "valid": 200,
+            "with_weapon": 200,
+            "weapon_has_ammo_record": false,
+            "with_ammo": 0,
+            "ammo_counts": {
+              "0": 200
+            },
+            "ammo_min": null,
+            "ammo_max": null,
+            "ammo_mean": null,
+            "ammo_step": null,
+            "draws_with_other_forms": 0
+          },
+          {
+            "tag": "k6",
+            "case": "weapon_direct_1",
+            "level_planned": 1,
+            "level": 1,
+            "planned": 20,
+            "valid": 20,
+            "with_weapon": 20,
+            "weapon_has_ammo_record": true,
+            "with_ammo": 20,
+            "ammo_counts": {
+              "30": 2,
+              "40": 4,
+              "50": 5,
+              "60": 5,
+              "70": 4
+            },
+            "ammo_min": 30,
+            "ammo_max": 70,
+            "ammo_mean": 52.5,
+            "ammo_step": 10,
+            "draws_with_other_forms": 0
+          },
+          {
+            "tag": "k7",
+            "case": "weapon_direct_2",
+            "level_planned": 1,
+            "level": 1,
+            "planned": 20,
+            "valid": 20,
+            "with_weapon": 20,
+            "weapon_has_ammo_record": true,
+            "with_ammo": 20,
+            "ammo_counts": {
+              "1": 5,
+              "2": 3,
+              "3": 3,
+              "4": 6,
+              "5": 3
+            },
+            "ammo_min": 1,
+            "ammo_max": 5,
+            "ammo_mean": 2.95,
+            "ammo_step": 1,
+            "draws_with_other_forms": 0
+          },
+          {
+            "tag": "k9",
+            "case": "weapon_list_1",
+            "level_planned": 20,
+            "level": 20,
+            "planned": 200,
+            "valid": 200,
+            "with_weapon": 200,
+            "weapon_has_ammo_record": true,
+            "with_ammo": 200,
+            "ammo_counts": {
+              "60": 11,
+              "70": 19,
+              "80": 26,
+              "90": 26,
+              "100": 44,
+              "110": 29,
+              "120": 23,
+              "130": 12,
+              "140": 10
+            },
+            "ammo_min": 60,
+            "ammo_max": 140,
+            "ammo_mean": 98.6,
+            "ammo_step": 10,
+            "draws_with_other_forms": 0,
+            "added_after_the_run": {
+              "model": "two draws, each uniform from 30 to 70 by 10 (the direct gift's range)",
+              "consistent": true,
+              "p": 0.735775,
+              "reason": "chi-square 5.202 on 8 degrees of freedom"
+            }
+          },
+          {
+            "tag": "k10",
+            "case": "weapon_list_2",
+            "level_planned": 20,
+            "level": 20,
+            "planned": 200,
+            "valid": 200,
+            "with_weapon": 200,
+            "weapon_has_ammo_record": true,
+            "with_ammo": 200,
+            "ammo_counts": {
+              "2": 14,
+              "3": 19,
+              "4": 24,
+              "5": 37,
+              "6": 43,
+              "7": 24,
+              "8": 18,
+              "9": 11,
+              "10": 10
+            },
+            "ammo_min": 2,
+            "ammo_max": 10,
+            "ammo_mean": 5.675,
+            "ammo_step": 1,
+            "draws_with_other_forms": 0,
+            "added_after_the_run": {
+              "model": "two draws, each uniform from 1 to 5 by 1 (the direct gift's range)",
+              "consistent": true,
+              "p": 0.16843,
+              "reason": "chi-square 11.631 on 8 degrees of freedom"
+            }
+          },
+          {
+            "tag": "k11",
+            "case": "weapon_list_3",
+            "level_planned": 20,
+            "level": 20,
+            "planned": 200,
+            "valid": 200,
+            "with_weapon": 200,
+            "weapon_has_ammo_record": false,
+            "with_ammo": 0,
+            "ammo_counts": {
+              "0": 200
+            },
+            "ammo_min": null,
+            "ammo_max": null,
+            "ammo_mean": null,
+            "ammo_step": null,
+            "draws_with_other_forms": 0
+          }
+        ],
+        "comparisons": [
+          {
+            "what": "weapon_list_1: level 1 against 20",
+            "same": true,
+            "p": 0.413805
+          },
+          {
+            "what": "weapon_list_2: level 1 against 20",
+            "same": true,
+            "p": 0.64781
+          },
+          {
+            "what": "weapon_list_1 against weapon_list_2 at level 1 (ammo counts)",
+            "same": false,
+            "p": 0.0
+          }
+        ]
+      },
+      "templated": [
+        {
+          "actor": "templated_1",
+          "template_flags": 7999,
+          "own_only": 13,
+          "template_only": 27,
+          "both": 13,
+          "read_forms": 4,
+          "hits": {
+            "own_only": 1,
+            "template_only": 0,
+            "both": 1,
+            "neither": 2
+          },
+          "verdict": "from its own record"
+        },
+        {
+          "actor": "templated_2",
+          "template_flags": 8126,
+          "own_only": 108,
+          "template_only": 0,
+          "both": 40,
+          "read_forms": 7,
+          "hits": {
+            "own_only": 2,
+            "template_only": 0,
+            "both": 1,
+            "neither": 4
+          },
+          "verdict": "from its own record"
+        }
+      ],
+      "global_draws": [
+        {
+          "tag": "k13",
+          "case": "global_chance_80",
+          "global_value": 0,
+          "global_read_back": 95.0,
+          "global_changed": false,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "empty": 189,
+          "verdict": "corrected",
+          "consistent": [
+            "lvlm=pick_first",
+            "lvlg=replaces, lvlm=pick_first",
+            "lvlg=replaces, lvlm=cap_after",
+            "b10=chance_none_to_100, lvlm=pick_first",
+            "b10=chance_none_to_100, lvlg=replaces, lvlm=pick_first",
+            "b10=chance_none_to_100, lvlg=replaces, lvlm=cap_after"
+          ],
+          "lvlm_under_it1_rules": {
+            "ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "pick_first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "cap_after": {
+              "consistent": true,
+              "p": 0.745603
+            },
+            "first": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "distribution": null
+        },
+        {
+          "tag": "k15",
+          "case": "global_chance_80",
+          "global_value": 50,
+          "global_read_back": 95.0,
+          "global_changed": false,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "empty": 186,
+          "verdict": "corrected",
+          "consistent": [
+            "lvlm=pick_first",
+            "lvlg=replaces, lvlm=pick_first",
+            "lvlg=replaces, lvlm=cap_after",
+            "b10=chance_none_to_100, lvlm=pick_first",
+            "b10=chance_none_to_100, lvlg=replaces, lvlm=pick_first",
+            "b10=chance_none_to_100, lvlg=replaces, lvlm=cap_after"
+          ],
+          "lvlm_under_it1_rules": {
+            "ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "pick_first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "cap_after": {
+              "consistent": true,
+              "p": 0.194366
+            },
+            "first": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "distribution": null
+        }
+      ],
+      "player": [
+        {
+          "phase": "start",
+          "level": 1
+        },
+        {
+          "phase": "level 20",
+          "level": 20
+        },
+        {
+          "phase": "end",
+          "level": 20
+        }
+      ],
+      "changes": [
+        {
+          "change": "list global",
+          "row": null,
+          "subject": null,
+          "value": 0,
+          "line": [
+            "setglobal",
+            "95.000000",
+            "95.000000"
+          ]
+        },
+        {
+          "change": "list global",
+          "row": null,
+          "subject": null,
+          "value": 50,
+          "line": [
+            "setglobal",
+            "95.000000",
+            "95.000000"
+          ]
+        }
+      ],
+      "design_sha256": "9216878b135122103765f7c97a6d5b0e705922f4cf139348c3616d87132cdb1e",
+      "design_version": 3,
+      "probe_sha256": "1f2aedab64d86833c074c4807749b92af6bc3f6bce8f58401fd07f7fd483c2e4",
+      "inputs_sha256": "53f126dd68c70ae4d6547d25ffccf6681c36101fa0e91247339429e0f86d9c69",
+      "probe_calls": 17,
+      "probe_answered": 17,
+      "reported_only": false
+    },
+    "C": {
+      "lvlm_draws": [
+        {
+          "tag": "k1",
+          "case": "lvlm_case_1",
+          "level": 1,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "empty": 0,
+          "items_per_draw": {
+            "2": 200
+          },
+          "verdict": "unexplained",
+          "consistent": [],
+          "lvlm_under_it1_rules": {
+            "ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "first": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "distribution": [
+            {
+              "outcome": [
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 67,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 40,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  2
+                ]
+              ],
+              "observed": 39,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ]
+              ],
+              "observed": 29,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 25,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.2
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  2
+                ],
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.1
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  3
+                ],
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.033333
+            },
+            {
+              "outcome": [
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.2
+            },
+            {
+              "outcome": [
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  1
+                ],
+                [
+                  "n241",
+                  2
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.2
+            },
+            {
+              "outcome": [
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  2
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.1
+            },
+            {
+              "outcome": [
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  2
+                ],
+                [
+                  "n241",
+                  2
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.1
+            },
+            {
+              "outcome": [
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  3
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.033333
+            },
+            {
+              "outcome": [
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  3
+                ],
+                [
+                  "n241",
+                  2
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.033333
+            }
+          ],
+          "added_after_the_run": {
+            "model": "each entry's chance rolled, then the first M entries that gave something kept in record order",
+            "consistent": true,
+            "p": 0.480258,
+            "reason": "chi-square 3.484 on 4 degrees of freedom"
+          }
+        },
+        {
+          "tag": "k2",
+          "case": "lvlm_case_2",
+          "level": 1,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "empty": 55,
+          "items_per_draw": {
+            "0": 55,
+            "1": 57,
+            "2": 10,
+            "3": 3,
+            "4": 16,
+            "5": 20,
+            "6": 12,
+            "7": 18,
+            "8": 9
+          },
+          "verdict": "corrected",
+          "consistent": [
+            "b10=chance_none",
+            "b10=chance_none, lvlm=cap_after",
+            "b10=chance_none, lvlg=replaces",
+            "b10=chance_none, lvlg=replaces, lvlm=cap_after",
+            "b10=chance_none_to_100",
+            "b10=chance_none_to_100, lvlm=cap_after",
+            "b10=chance_none_to_100, lvlg=replaces",
+            "b10=chance_none_to_100, lvlg=replaces, lvlm=cap_after"
+          ],
+          "lvlm_under_it1_rules": {
+            "ignored": {
+              "consistent": true,
+              "p": 0.413059
+            },
+            "pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "cap_after": {
+              "consistent": true,
+              "p": 0.413059
+            },
+            "first": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "distribution": [
+            {
+              "outcome": [],
+              "observed": 55,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 33,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ]
+              ],
+              "observed": 13,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n242",
+                  1
+                ]
+              ],
+              "observed": 11,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n243",
+                  5
+                ]
+              ],
+              "observed": 10,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n243",
+                  7
+                ]
+              ],
+              "observed": 9,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ]
+              ],
+              "observed": 8,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  3
+                ]
+              ],
+              "observed": 6,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  6
+                ]
+              ],
+              "observed": 6,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n243",
+                  4
+                ]
+              ],
+              "observed": 6,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  4
+                ]
+              ],
+              "observed": 5,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  5
+                ]
+              ],
+              "observed": 4,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  5
+                ]
+              ],
+              "observed": 4,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  7
+                ]
+              ],
+              "observed": 4,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n243",
+                  4
+                ]
+              ],
+              "observed": 3,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  6
+                ]
+              ],
+              "observed": 3,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  7
+                ]
+              ],
+              "observed": 3,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n243",
+                  3
+                ]
+              ],
+              "observed": 3,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n243",
+                  6
+                ]
+              ],
+              "observed": 3,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n243",
+                  3
+                ]
+              ],
+              "observed": 2,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n243",
+                  7
+                ]
+              ],
+              "observed": 2,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  3
+                ]
+              ],
+              "observed": 2,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  4
+                ]
+              ],
+              "observed": 2,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 1,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n243",
+                  5
+                ]
+              ],
+              "observed": 1,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  2
+                ]
+              ],
+              "observed": 1,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  3
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  4
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  5
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  6
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  7
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  3
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  4
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  5
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  6
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  7
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  2
+                ],
+                [
+                  "n243",
+                  3
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  2
+                ],
+                [
+                  "n243",
+                  4
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  2
+                ],
+                [
+                  "n243",
+                  5
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  2
+                ],
+                [
+                  "n243",
+                  6
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  2
+                ],
+                [
+                  "n243",
+                  7
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            }
+          ],
+          "added_after_the_run": {
+            "model": "each entry's chance rolled, then the first M entries that gave something kept in record order",
+            "consistent": true,
+            "p": 0.413059,
+            "reason": "chi-square 9.266 on 9 degrees of freedom"
+          }
+        }
+      ],
+      "player": [
+        {
+          "phase": "start",
+          "level": 1
+        },
+        {
+          "phase": "end",
+          "level": 1
+        }
+      ],
+      "design_sha256": "a5ae9596873eec7cddd61379e67967a631ae2ca707e4ec4c26db6aa5f698c170",
+      "design_version": 4,
+      "probe_sha256": "a541ae3807d9b4100725d9c714ae781a766ebfd3ec5cba21cb32858017e7a9ab",
+      "inputs_sha256": "b16b255ea40f698c490d5b2ec4b51599d29e6f27dbca9b58c97be38129ea5996",
+      "probe_calls": 4,
+      "probe_answered": 4,
+      "reported_only": false
+    }
+  },
+  "verdicts": {
+    "condition_67": "confirmed",
+    "condition_359": "confirmed",
+    "condition_70": "confirmed",
+    "condition_71": "confirmed",
+    "condition_73": "confirmed",
+    "condition_448": "confirmed",
+    "condition_560": "confirmed",
+    "condition_46": "confirmed",
+    "condition_74": "confirmed",
+    "template_inventory_templated_1": "from its own record",
+    "template_inventory_templated_2": "from its own record",
+    "global_list_asked_0_read_back_95.0": "corrected",
+    "global_list_asked_50_read_back_95.0": "corrected",
+    "lvlm_lvlm_case_1": "unexplained",
+    "lvlm_lvlm_case_2": "corrected"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "every condition row confirmed",
+  "evidence_sha256": {
+    "part_A/plan.json": "bcd38d192647e482365c11ad1d891b3dc6e2904b689776e6a8efc252f52989eb",
+    "part_A/result.json": "c5429bb14e79da7c7bf22b978c5271f288d66b422e5146dfc62f0d36045e8e56",
+    "part_A/ready.json": "f5dd63d5a250aaf705a69694cd930ea347a41a1b49740605d250b5e790b3ef8d",
+    "part_A/harness.jsonl": "043419e9b345030fb26988483722de93c0fdf509f4c0115c9b291fb3cfe4017a",
+    "part_A/analysis-c1.json": "f810b30736d5770a5bfd97e7eda6dc5379d3a0d82ac87767c5c35cd4b0e11a2d",
+    "part_A/probe-log.json": "e35a6ec02cca68a2790274c97a1776b67697ce059eb403ec59c4eb7535a98e8f",
+    "part_A/probe.log": "2062bdde639ea9b8ada1601b1e963571190b632a6dc7cb76cf403eccac7325bd",
+    "part_A/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_A/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_A/placed.json": "c2921ed7dbc430bb355b9780abb2d629c6bd2a927e163d33c066b6d678e2d61d",
+    "part_A/start.json": "b009cf9ac19c9062aa02c9aceded957f4098c1e8391133d8e57619ba08175872",
+    "part_P/plan.json": "54c26217cc4c584feff14a9d9370b297752f7ea7da510a80d8adbeb2636c73d0",
+    "part_P/result.json": "1b873d17d63c4fff4ab420fcf0cfc3a6d841c2f9e89fcb834281ab7ea34e4d07",
+    "part_P/ready.json": "dbb14bc2da62162b2e81fdbe4ebf41320cff1dfcb3f194b6b121ea3f5fdf80dd",
+    "part_P/harness.jsonl": "a6865119ebe9920605647fe8aacdb2e466dde217becf3a66bbf957a0936b6ed4",
+    "part_P/analysis-c1.json": "ee93529bbdcd0d380a1b9055001e8e32e61e5bf846f78e39ab29efb41173d268",
+    "part_P/probe-log.json": "a8e3c00cf0a5e8809d7099859ffe89ed6c8ea4e6fcb4edd42fd682be9fa546ed",
+    "part_P/probe.log": "2dbfcee097ebe2c5a5fa2e1f9a49f68da80c9e31bf2ba4d114ed98b600e97182",
+    "part_P/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_P/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_P/placed.json": "79d30eca0ff6af5d42754dc6420c9bb71ef0674c1be9bd5316e8b2fbdbafaf1e",
+    "part_P/start.json": "fa41348ff31ee0b3ce92ab9316220a6ef17644ab10f1506feae39adebed64eac",
+    "part_Q/plan.json": "8443b3f29f5cfa1d16c624c2507c120ecf8f987c2e49dd26c016f7f51048a4f3",
+    "part_Q/result.json": "6c9286f96bef8a209a0acd605e24385293a0397ed07f33e177a0f7bba8e6862f",
+    "part_Q/ready.json": "cf14045e5a4d3a9d4e3106f9be4f40e1752e4c7e07c6ec108c5e05dc4f9f5cea",
+    "part_Q/harness.jsonl": "605ad75b7695a1b43c9112e53740da119cc9dc7b20b07cb3085c75a22a3826e3",
+    "part_Q/analysis-c1.json": "eda133e8f32dfae7aff4876ac145d06e0a6006cb98ab7a71f469cab673931870",
+    "part_Q/probe-log.json": "1de17634e3538872e60574e2a26b49c2e48f75014fd7e9f745be0c0c1dc320da",
+    "part_Q/probe.log": "9a44cb72a95b970291acc35de978b12b68777662b98df409af74faa4770be4b7",
+    "part_Q/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_Q/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_Q/start.json": "44f36561366a83656832205f175ffacd82de3c8a8ba14053a972d72b74a5356f",
+    "part_B/plan.json": "937d9616513d57f4b7f7692ffbaf6fb79b4673b9597c6ae25dc8c7b92e3ddc1e",
+    "part_B/result.json": "7592ee807f942f78edddf66d90194f8046b08a5f2ad70ca758b8546ae02198d4",
+    "part_B/ready.json": "aa1f336ce94af07dfde479028e4c52e0971b378ce73d92b36b66fd8daee0f4b6",
+    "part_B/harness.jsonl": "2d4739b43f79e9ad43fd5839e6d571dc16257aa6436916bc74dc3ed91cbb1ddb",
+    "part_B/analysis-c1.json": "bf74c201a55834b7c3f4eebfddbea7a61366a568a4d24076a00e163c7d72d20f",
+    "part_B/probe-log.json": "0c14ea7e4968ea14d9ff263f5f52aaf21720f80af0eb25aeecdde13499ee2101",
+    "part_B/probe.log": "4b7e0d58eb7c8a131226cb0db7bf1386886a13cb40449cee4daf9c8f8136f3be",
+    "part_B/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/start.json": "8e6b90ade650c2641aff444bd560adc0097187d2e4598f0ea600cdeb45bfc2cb",
+    "part_C/plan.json": "719ed216dac7f49cfec07eed819288a1eb51c33602257f7793a66b00fe83972d",
+    "part_C/result.json": "4c1da2ec15ef2bbd89e15313e04d1816732e3670b5ae89f95e8976891025e0fa",
+    "part_C/ready.json": "79047939d820cc35ae174386499821cd04106693c352b2374e1ad85ba14de713",
+    "part_C/harness.jsonl": "10ef4505bea34f802fed330a7de417da963b4174b4319526ad556cc142c0db1f",
+    "part_C/analysis-c1.json": "ae3b36be9e26d224acd10f0c5ffbe0dc01608f327abb9f8d30dc2c2d10dfd55a",
+    "part_C/probe-log.json": "3d19c3e1a9ad7064578d315f77d3c6ded2a78b0856b2b5ea887f2f62bdd24fac",
+    "part_C/probe.log": "0c12ce03571511db9d0898ff4bfc038d2f2aa744d101a2cadf59c0bf8110186b",
+    "part_C/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_C/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_C/start.json": "2c0f53044cf3890eabb0297850d79730288cc9e6ea6c7e9b2ca3ccd3fa47bf9a"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers)."
+}

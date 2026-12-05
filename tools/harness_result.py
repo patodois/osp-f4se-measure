@@ -471,6 +471,28 @@ def _it1_part(a):
     return out
 
 
+def _c1_neutral_roles(part, inputs):
+    """The private input's roles for part B's weapons and templated actors may name things of the game; the summary
+    numbers them instead (weapon_list_N, weapon_direct_N for the weapon of list N, templated_N)."""
+    b = inputs.get("b") or {}
+    names = {}
+    for n, c in enumerate(b.get("weapon_lists", []), 1):
+        names[c["role"]] = f"weapon_list_{n}"
+        weapon = next((e["item"] for e in b["lists"][c["list"]]["entries"] if "item" in e), None)
+        for d in b.get("direct", []):
+            if d["item"] == weapon:
+                names[d["role"]] = f"weapon_direct_{n}"
+    for n, t in enumerate(b.get("templated", []), 1):
+        names[t["role"]] = f"templated_{n}"
+    for row in (part.get("ammo") or {}).get("rows", []):
+        row["case"] = names.get(row["case"], row["case"])
+    for c in (part.get("ammo") or {}).get("comparisons", []):
+        for old, new in sorted(names.items(), key=lambda x: -len(x[0])):
+            c["what"] = c["what"].replace(old, new)
+    for t in part.get("templated", []):
+        t["actor"] = names.get(t["actor"], t["actor"])
+
+
 C1_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-c1.json", "probe-log.json",
                "probe.log", "scripts-before.json", "scripts-after.json")
 
@@ -515,6 +537,7 @@ def build_c1(runs, platform, harness_commit, date):
                     probe_calls=a.get("probe_log", {}).get("calls"),
                     probe_answered=a.get("probe_log", {}).get("answered"),
                     reported_only=a.get("reported_only"))
+        _c1_neutral_roles(part, plan["experiment"]["inputs"])
         parts[a["part"]] = part
     verdicts = {}
     for number, v in parts.get("A", {}).get("verdicts", {}).items():
@@ -522,7 +545,7 @@ def build_c1(runs, platform, harness_commit, date):
     for t in parts.get("B", {}).get("templated", []):
         verdicts["template_inventory_" + t["actor"]] = t["verdict"]
     for g in parts.get("B", {}).get("global_draws", []):
-        verdicts[f"global_list_value_{g['global_value']}"] = g["verdict"]
+        verdicts[f"global_list_asked_{g['global_value']}_read_back_{g.get('global_read_back')}"] = g["verdict"]
     for g in parts.get("C", {}).get("lvlm_draws", []):
         verdicts["lvlm_" + g["case"]] = g["verdict"]
     accepted = "A" in parts and bool(verdicts) and all(

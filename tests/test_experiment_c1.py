@@ -470,7 +470,9 @@ class AnalysisTests(unittest.TestCase):
             data = harness_result.build_c1([a_run, tmp], "windows", "0123abc", "2026-12-05")
             self.assertEqual(harness_result.check(data), [])
             self.assertEqual(data["verdicts"]["condition_71"], "confirmed")
-            self.assertEqual(data["verdicts"]["template_inventory_t1"], "from the template")
+            self.assertEqual(data["verdicts"]["template_inventory_templated_1"], "from the template")
+            self.assertEqual([r["case"] for r in data["models"]["B"]["ammo"]["rows"]][:5],
+                             ["weapon_list_1", "weapon_list_2", "weapon_list_3", "weapon_direct_1", "weapon_direct_2"])
             self.assertTrue(data["accepted_measurement"])
             self.assertNotIn(str(0xff000800), json.dumps(data))
 
