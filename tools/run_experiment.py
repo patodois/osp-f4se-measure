@@ -790,11 +790,14 @@ def execute(plan,args):
         # typed into a menu, where letters are shortcuts (delete, new game).
         by_menu=getattr(args,"load_by_startup_command",False) is not True
         # A jump from the menu: the startup console command loads the jump's
-        # cell from the main menu, no save is loaded and no key is pressed
-        # before the game's new-game (or load) capture.
+        # cell from the main menu and no save is loaded. With no key pressed
+        # the startup command did not run (observed live, 2026-12-05), so the
+        # title key (Space, as for the startup-command load) passes the title;
+        # only the game's new-game capture counts, and a save's load capture
+        # (a key that confirmed CONTINUE) stops the run.
         from_menu=plan["name"]=="jump" and plan["experiment"].get("from_menu") is True
         if from_menu:
-            by_menu=False;console.title_key=None
+            by_menu=False
             for line in plan["experiment"]["startup_lines"]:validate_command(line)
         if by_menu:console.title_key=return_key()
         startup={("General","sStartingConsoleCommand"):"" if by_menu else plan["startup"]}
@@ -838,6 +841,8 @@ def execute(plan,args):
             refocused=[0.0]
             def loaded_while_in_front():
                 capture=index.find(loaded=("post_load_game","new_game") if from_menu else True)
+                if capture is not None and from_menu and capture.value.get("event")!="new_game":
+                    raise RuntimeError("a save was loaded, not the jump's cell from the menu; no jump command sent")
                 if capture is None and time.monotonic()-refocused[0]>=3:
                     refocused[0]=time.monotonic()
                     if console.focus(required=False) and console.title_key is not None:console.nudge()

@@ -149,12 +149,16 @@ class SimulatedRunTests(Fake):
         self.assertEqual(startup[1:], ["coc RoomCell"])
         self.assertRegex(startup[0], r"^scof osp_[0-9a-f]{32}_console\.txt$")
 
+    def test_from_menu_stops_when_a_save_was_loaded_instead(self):
+        with self.assertRaisesRegex(RuntimeError, "experiment failed"):
+            self.simulated(from_menu=True, menu_event="post_load_game")
+
     def test_from_menu_needs_a_cell(self):
         batch = situation.compile_batch(situation.parse("osp-situation 1\nstage QuestOne 1\n", "s"), ORDER)
         with self.assertRaises(ValueError):
             situation.sequence_text(batch, "osp_" + "0"*32 + "_console.txt", from_menu=True)
 
-    def simulated(self, from_menu):
+    def simulated(self, from_menu, menu_event="new_game"):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             game_dir = root/"game"; game_dir.mkdir()
@@ -215,7 +219,7 @@ class SimulatedRunTests(Fake):
                     # The startup command runs from the menu: the game makes a new game.
                     lines = (game_dir/(command.split()[1]+".txt")).read_bytes().decode("ascii").split("\r\n")
                     seen["startup"] = list(filter(None, lines)); run_lines(lines)
-                    snapshot(1, "", "full", "new_game")
+                    snapshot(1, "", "full", menu_event)
                 else:
                     self.assertEqual(command, "")
                     snapshot(1, "", "full", "post_load_game")
