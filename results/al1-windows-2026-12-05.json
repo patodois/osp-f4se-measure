@@ -1,0 +1,4190 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "AL1",
+  "question": "What the game puts in quest aliases in a new game (a settlement parent's workshop collection, the same collection of add-on parents, two reference aliases with several candidates, aliases with one candidate, a unique actor, a created and an external alias), right after the start and after a wait, against the engine's fills; and what the epic-chance global of a leveled item list changes, by twin lists drawn with and without it.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-05",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "9568bc4",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_al1.py",
+    "decision_rules": "docs/al1.md",
+    "design": "tools/al1_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A",
+      "B",
+      "C",
+      "P"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc)",
+    "aliases": "Quest.GetAlias, then ReferenceAlias.GetReference or RefCollectionAlias.GetCount and GetAt, in a new game started from the main menu; quests that do not start with the game are started by the probe after the player is moved to their area",
+    "draws": "AddItem of the list to one placed empty container, read (value, weight, ammunition apart) and emptied, per list in one session",
+    "start": "parts P and A: a new game from the main menu; part B: a level-1 save; never saved"
+  },
+  "models": {
+    "A": {
+      "alias_rows": [
+        {
+          "phase": "t0",
+          "target": "parent_collection",
+          "row": 1,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 37,
+          "engine_count": 37,
+          "members_read": 37,
+          "complete": true,
+          "end_count": 37,
+          "in_engine_list": 37,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "another order"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.3934,
+            "placement order": 0.3844,
+            "form ID order": 0.4565
+          },
+          "verdict": "confirmed, other order",
+          "members_engine_index": [
+            23,
+            1,
+            2,
+            20,
+            35,
+            4,
+            11,
+            5,
+            18,
+            8,
+            12,
+            24,
+            21,
+            16,
+            7,
+            10,
+            32,
+            36,
+            25,
+            17,
+            29,
+            13,
+            9,
+            28,
+            27,
+            0,
+            3,
+            26,
+            31,
+            6,
+            19,
+            34,
+            14,
+            22,
+            33,
+            30,
+            15
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t0",
+          "target": "addon_a_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 1,
+          "engine_count": 1,
+          "members_read": 1,
+          "complete": true,
+          "end_count": 1,
+          "in_engine_list": 1,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "the engine's order",
+            "placement order",
+            "form ID order",
+            "the engine's order reversed",
+            "placement order reversed",
+            "form ID order reversed"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.0,
+            "placement order": 0.0,
+            "form ID order": 0.0
+          },
+          "verdict": "confirmed",
+          "members_engine_index": [
+            0
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t0",
+          "target": "addon_b_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 1,
+          "engine_count": 1,
+          "members_read": 1,
+          "complete": true,
+          "end_count": 1,
+          "in_engine_list": 1,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "the engine's order",
+            "placement order",
+            "form ID order",
+            "the engine's order reversed",
+            "placement order reversed",
+            "form ID order reversed"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.0,
+            "placement order": 0.0,
+            "form ID order": 0.0
+          },
+          "verdict": "confirmed",
+          "members_engine_index": [
+            0
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t0",
+          "target": "addon_c_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 4,
+          "engine_count": 4,
+          "members_read": 4,
+          "complete": true,
+          "end_count": 4,
+          "in_engine_list": 4,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "another order"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.6667,
+            "placement order": 0.5,
+            "form ID order": 0.5
+          },
+          "verdict": "confirmed, other order",
+          "members_engine_index": [
+            2,
+            3,
+            0,
+            1
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t0",
+          "target": "addon_open_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 2,
+          "engine_count": 2,
+          "members_read": 2,
+          "complete": true,
+          "end_count": 2,
+          "in_engine_list": 2,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "verdict": "reported",
+          "members_engine_index": [
+            1,
+            0
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t0",
+          "target": "several_a",
+          "row": 3,
+          "state": "empty",
+          "quest": {
+            "running": 1,
+            "stage": 10
+          },
+          "value": "none",
+          "labels": [
+            "empty"
+          ],
+          "verdict": "empty"
+        },
+        {
+          "phase": "t0",
+          "target": "several_b",
+          "row": 3,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "labels": [
+            "empty"
+          ],
+          "verdict": "empty"
+        },
+        {
+          "phase": "t0",
+          "target": "one_a",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_b",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_c",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_d",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_e",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_f",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_g",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_h",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "unique",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0",
+          "disabled": 0,
+          "loaded": 0,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t0",
+          "target": "created",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 5
+          },
+          "value": "created",
+          "disabled": 0,
+          "loaded": 0,
+          "created_byte": true,
+          "base_matches": true,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t0",
+          "target": "created_actor",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "created",
+          "disabled": 0,
+          "loaded": 0,
+          "created_byte": true,
+          "base_matches": true,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t0",
+          "target": "external",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0, engine reference of external_source",
+          "disabled": 0,
+          "loaded": 0,
+          "equals_source": true,
+          "equals_engine": true,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t0",
+          "target": "external_source",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0, engine reference of external",
+          "disabled": 0,
+          "loaded": 0,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t60",
+          "target": "parent_collection",
+          "row": 1,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 37,
+          "engine_count": 37,
+          "members_read": 37,
+          "complete": true,
+          "end_count": 37,
+          "in_engine_list": 37,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "another order"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.3934,
+            "placement order": 0.3844,
+            "form ID order": 0.4565
+          },
+          "verdict": "confirmed, other order",
+          "members_engine_index": [
+            23,
+            1,
+            2,
+            20,
+            35,
+            4,
+            11,
+            5,
+            18,
+            8,
+            12,
+            24,
+            21,
+            16,
+            7,
+            10,
+            32,
+            36,
+            25,
+            17,
+            29,
+            13,
+            9,
+            28,
+            27,
+            0,
+            3,
+            26,
+            31,
+            6,
+            19,
+            34,
+            14,
+            22,
+            33,
+            30,
+            15
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t60",
+          "target": "addon_a_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 1,
+          "engine_count": 1,
+          "members_read": 1,
+          "complete": true,
+          "end_count": 1,
+          "in_engine_list": 1,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "the engine's order",
+            "placement order",
+            "form ID order",
+            "the engine's order reversed",
+            "placement order reversed",
+            "form ID order reversed"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.0,
+            "placement order": 0.0,
+            "form ID order": 0.0
+          },
+          "verdict": "confirmed",
+          "members_engine_index": [
+            0
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t60",
+          "target": "addon_b_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 1,
+          "engine_count": 1,
+          "members_read": 1,
+          "complete": true,
+          "end_count": 1,
+          "in_engine_list": 1,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "the engine's order",
+            "placement order",
+            "form ID order",
+            "the engine's order reversed",
+            "placement order reversed",
+            "form ID order reversed"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.0,
+            "placement order": 0.0,
+            "form ID order": 0.0
+          },
+          "verdict": "confirmed",
+          "members_engine_index": [
+            0
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t60",
+          "target": "addon_c_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 4,
+          "engine_count": 4,
+          "members_read": 4,
+          "complete": true,
+          "end_count": 4,
+          "in_engine_list": 4,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "another order"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.6667,
+            "placement order": 0.5,
+            "form ID order": 0.5
+          },
+          "verdict": "confirmed, other order",
+          "members_engine_index": [
+            2,
+            3,
+            0,
+            1
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t60",
+          "target": "addon_open_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 2,
+          "engine_count": 2,
+          "members_read": 2,
+          "complete": true,
+          "end_count": 2,
+          "in_engine_list": 2,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "verdict": "reported",
+          "members_engine_index": [
+            1,
+            0
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t60",
+          "target": "several_a",
+          "row": 3,
+          "state": "empty",
+          "quest": {
+            "running": 1,
+            "stage": 10
+          },
+          "value": "none",
+          "labels": [
+            "empty"
+          ],
+          "verdict": "empty"
+        },
+        {
+          "phase": "t60",
+          "target": "several_b",
+          "row": 3,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "labels": [
+            "empty"
+          ],
+          "verdict": "empty"
+        },
+        {
+          "phase": "t60",
+          "target": "one_a",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t60",
+          "target": "one_b",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t60",
+          "target": "one_c",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t60",
+          "target": "one_d",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t60",
+          "target": "one_e",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t60",
+          "target": "one_f",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t60",
+          "target": "one_g",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t60",
+          "target": "one_h",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t60",
+          "target": "unique",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0",
+          "disabled": 0,
+          "loaded": 0,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t60",
+          "target": "created",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 5
+          },
+          "value": "created",
+          "disabled": 0,
+          "loaded": 0,
+          "created_byte": true,
+          "base_matches": true,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t60",
+          "target": "created_actor",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "created",
+          "disabled": 0,
+          "loaded": 0,
+          "created_byte": true,
+          "base_matches": true,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t60",
+          "target": "external",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0, engine reference of external_source",
+          "disabled": 0,
+          "loaded": 0,
+          "equals_source": true,
+          "equals_engine": true,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t60",
+          "target": "external_source",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0, engine reference of external",
+          "disabled": 0,
+          "loaded": 0,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t300",
+          "target": "parent_collection",
+          "row": 1,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 37,
+          "engine_count": 37,
+          "members_read": 37,
+          "complete": true,
+          "end_count": 37,
+          "in_engine_list": 37,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "another order"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.3934,
+            "placement order": 0.3844,
+            "form ID order": 0.4565
+          },
+          "verdict": "confirmed, other order",
+          "members_engine_index": [
+            23,
+            1,
+            2,
+            20,
+            35,
+            4,
+            11,
+            5,
+            18,
+            8,
+            12,
+            24,
+            21,
+            16,
+            7,
+            10,
+            32,
+            36,
+            25,
+            17,
+            29,
+            13,
+            9,
+            28,
+            27,
+            0,
+            3,
+            26,
+            31,
+            6,
+            19,
+            34,
+            14,
+            22,
+            33,
+            30,
+            15
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t300",
+          "target": "addon_a_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 1,
+          "engine_count": 1,
+          "members_read": 1,
+          "complete": true,
+          "end_count": 1,
+          "in_engine_list": 1,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "the engine's order",
+            "placement order",
+            "form ID order",
+            "the engine's order reversed",
+            "placement order reversed",
+            "form ID order reversed"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.0,
+            "placement order": 0.0,
+            "form ID order": 0.0
+          },
+          "verdict": "confirmed",
+          "members_engine_index": [
+            0
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t300",
+          "target": "addon_b_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 1,
+          "engine_count": 1,
+          "members_read": 1,
+          "complete": true,
+          "end_count": 1,
+          "in_engine_list": 1,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "the engine's order",
+            "placement order",
+            "form ID order",
+            "the engine's order reversed",
+            "placement order reversed",
+            "form ID order reversed"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.0,
+            "placement order": 0.0,
+            "form ID order": 0.0
+          },
+          "verdict": "confirmed",
+          "members_engine_index": [
+            0
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t300",
+          "target": "addon_c_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 4,
+          "engine_count": 4,
+          "members_read": 4,
+          "complete": true,
+          "end_count": 4,
+          "in_engine_list": 4,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "another order"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.6667,
+            "placement order": 0.5,
+            "form ID order": 0.5
+          },
+          "verdict": "confirmed, other order",
+          "members_engine_index": [
+            2,
+            3,
+            0,
+            1
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t300",
+          "target": "addon_open_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 2,
+          "engine_count": 2,
+          "members_read": 2,
+          "complete": true,
+          "end_count": 2,
+          "in_engine_list": 2,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "verdict": "reported",
+          "members_engine_index": [
+            1,
+            0
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t300",
+          "target": "several_a",
+          "row": 3,
+          "state": "empty",
+          "quest": {
+            "running": 1,
+            "stage": 10
+          },
+          "value": "none",
+          "labels": [
+            "empty"
+          ],
+          "verdict": "empty"
+        },
+        {
+          "phase": "t300",
+          "target": "several_b",
+          "row": 3,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "labels": [
+            "empty"
+          ],
+          "verdict": "empty"
+        },
+        {
+          "phase": "t300",
+          "target": "one_a",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t300",
+          "target": "one_b",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t300",
+          "target": "one_c",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t300",
+          "target": "one_d",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t300",
+          "target": "one_e",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t300",
+          "target": "one_f",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t300",
+          "target": "one_g",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t300",
+          "target": "one_h",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t300",
+          "target": "unique",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0",
+          "disabled": 0,
+          "loaded": 0,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t300",
+          "target": "created",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 5
+          },
+          "value": "created",
+          "disabled": 0,
+          "loaded": 0,
+          "created_byte": true,
+          "base_matches": true,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t300",
+          "target": "created_actor",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "created",
+          "disabled": 0,
+          "loaded": 0,
+          "created_byte": true,
+          "base_matches": true,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t300",
+          "target": "external",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0, engine reference of external_source",
+          "disabled": 0,
+          "loaded": 0,
+          "equals_source": true,
+          "equals_engine": true,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t300",
+          "target": "external_source",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0, engine reference of external",
+          "disabled": 0,
+          "loaded": 0,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "before outside_b",
+          "target": "several_b",
+          "row": 3,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "labels": [
+            "empty"
+          ],
+          "verdict": "empty"
+        },
+        {
+          "phase": "start outside_b",
+          "target": "several_b",
+          "row": 3,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "labels": [
+            "empty"
+          ],
+          "verdict": "empty"
+        },
+        {
+          "phase": "after outside_b",
+          "target": "several_b",
+          "row": 3,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "labels": [
+            "empty"
+          ],
+          "verdict": "empty"
+        },
+        {
+          "phase": "before outside_a",
+          "target": "several_a",
+          "row": 3,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 10
+          },
+          "value": "engine #7",
+          "disabled": 0,
+          "loaded": 1,
+          "labels": [
+            "engine first among the loaded",
+            "placement first among the loaded",
+            "closest to the player"
+          ],
+          "verdict": "fits engine first among the loaded and placement first among the loaded and closest to the player"
+        },
+        {
+          "phase": "start outside_a",
+          "target": "several_a",
+          "row": 3,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 10
+          },
+          "value": "engine #7",
+          "disabled": 0,
+          "loaded": 1,
+          "labels": [
+            "engine first among the loaded",
+            "placement first among the loaded",
+            "closest to the player"
+          ],
+          "verdict": "fits engine first among the loaded and placement first among the loaded and closest to the player"
+        },
+        {
+          "phase": "after outside_a",
+          "target": "several_a",
+          "row": 3,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 10
+          },
+          "value": "engine #7",
+          "disabled": 0,
+          "loaded": 1,
+          "labels": [
+            "engine first among the loaded",
+            "placement first among the loaded",
+            "closest to the player"
+          ],
+          "verdict": "fits engine first among the loaded and placement first among the loaded and closest to the player"
+        },
+        {
+          "phase": "before at_one_f",
+          "target": "one_f",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "candidate": {
+            "found": true,
+            "loaded": 1,
+            "disabled": 0,
+            "moved_from_record": 0.0,
+            "player_distance": 59.0
+          },
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "before at_one_f",
+          "target": "one_g",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "candidate": {
+            "found": true,
+            "loaded": 1,
+            "disabled": 0,
+            "moved_from_record": 0.0,
+            "player_distance": 20471.6
+          },
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "before at_one_f",
+          "target": "one_h",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "candidate": {
+            "found": true,
+            "loaded": 1,
+            "disabled": 0,
+            "moved_from_record": 0.1,
+            "player_distance": 16453.9
+          },
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "start at_one_f",
+          "target": "one_f",
+          "row": 4,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0",
+          "disabled": 0,
+          "loaded": 1,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "start at_one_f",
+          "target": "one_g",
+          "row": 4,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0",
+          "disabled": 0,
+          "loaded": 1,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "start at_one_f",
+          "target": "one_h",
+          "row": 4,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0",
+          "disabled": 0,
+          "loaded": 1,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "after at_one_f",
+          "target": "one_f",
+          "row": 4,
+          "state": "no answer",
+          "quest": null,
+          "verdict": "open: no answer"
+        },
+        {
+          "phase": "after at_one_f",
+          "target": "one_g",
+          "row": 4,
+          "state": "no answer",
+          "quest": null,
+          "verdict": "open: no answer"
+        },
+        {
+          "phase": "after at_one_f",
+          "target": "one_h",
+          "row": 4,
+          "state": "no answer",
+          "quest": null,
+          "verdict": "open: no answer"
+        }
+      ],
+      "starts": [
+        {
+          "case": "outside_b",
+          "target": "several_b",
+          "restart": 0,
+          "line": {
+            "running_before": 0,
+            "stopped": -1,
+            "started": 0,
+            "running_after": 0,
+            "stage": 0
+          }
+        },
+        {
+          "case": "outside_a",
+          "target": "several_a",
+          "restart": 1,
+          "line": {
+            "running_before": 1,
+            "stopped": 1,
+            "started": 1,
+            "running_after": 1,
+            "stage": 10
+          }
+        },
+        {
+          "case": "at_one_f",
+          "target": "one_f",
+          "restart": 0,
+          "line": {
+            "running_before": 0,
+            "stopped": -1,
+            "started": 1,
+            "running_after": 1,
+            "stage": 0
+          }
+        }
+      ],
+      "verdicts": {
+        "parent_collection": {
+          "row": 1,
+          "phase": "t300",
+          "verdict": "confirmed, other order"
+        },
+        "addon_a_collection": {
+          "row": 2,
+          "phase": "t300",
+          "verdict": "confirmed"
+        },
+        "addon_b_collection": {
+          "row": 2,
+          "phase": "t300",
+          "verdict": "confirmed"
+        },
+        "addon_c_collection": {
+          "row": 2,
+          "phase": "t300",
+          "verdict": "confirmed, other order"
+        },
+        "addon_open_collection": {
+          "row": 2,
+          "phase": "t300",
+          "verdict": "reported"
+        },
+        "one_a": {
+          "row": 4,
+          "phase": "t300",
+          "verdict": "open: empty, quest not running"
+        },
+        "one_b": {
+          "row": 4,
+          "phase": "t300",
+          "verdict": "open: empty, quest not running"
+        },
+        "one_c": {
+          "row": 4,
+          "phase": "t300",
+          "verdict": "open: empty, quest not running"
+        },
+        "one_d": {
+          "row": 4,
+          "phase": "t300",
+          "verdict": "open: empty, quest not running"
+        },
+        "one_e": {
+          "row": 4,
+          "phase": "t300",
+          "verdict": "open: empty, quest not running"
+        },
+        "unique": {
+          "row": 5,
+          "phase": "t300",
+          "verdict": "confirmed"
+        },
+        "created": {
+          "row": 5,
+          "phase": "t300",
+          "verdict": "confirmed"
+        },
+        "created_actor": {
+          "row": 5,
+          "phase": "t300",
+          "verdict": "confirmed"
+        },
+        "external": {
+          "row": 5,
+          "phase": "t300",
+          "verdict": "confirmed"
+        },
+        "external_source": {
+          "row": 5,
+          "phase": "t300",
+          "verdict": "confirmed"
+        },
+        "several_b": {
+          "row": 3,
+          "phase": "start outside_b",
+          "verdict": "empty",
+          "labels": [
+            "empty"
+          ]
+        },
+        "several_a": {
+          "row": 3,
+          "phase": "start outside_a",
+          "verdict": "fits engine first among the loaded and placement first among the loaded and closest to the player",
+          "labels": [
+            "engine first among the loaded",
+            "placement first among the loaded",
+            "closest to the player"
+          ]
+        },
+        "one_f": {
+          "row": 4,
+          "phase": "start at_one_f",
+          "verdict": "confirmed"
+        },
+        "one_g": {
+          "row": 4,
+          "phase": "start at_one_f",
+          "verdict": "confirmed"
+        },
+        "one_h": {
+          "row": 4,
+          "phase": "start at_one_f",
+          "verdict": "confirmed"
+        }
+      },
+      "changes_between_reads": {
+        "several_a": [
+          [
+            "t0",
+            "none"
+          ],
+          [
+            "t60",
+            "none"
+          ],
+          [
+            "t300",
+            "none"
+          ],
+          [
+            "before outside_a",
+            "engine #7"
+          ],
+          [
+            "start outside_a",
+            "engine #7"
+          ],
+          [
+            "after outside_a",
+            "engine #7"
+          ]
+        ],
+        "one_f": [
+          [
+            "t0",
+            "none"
+          ],
+          [
+            "t60",
+            "none"
+          ],
+          [
+            "t300",
+            "none"
+          ],
+          [
+            "before at_one_f",
+            "none"
+          ],
+          [
+            "start at_one_f",
+            "engine #0"
+          ],
+          [
+            "after at_one_f",
+            null
+          ]
+        ],
+        "one_g": [
+          [
+            "t0",
+            "none"
+          ],
+          [
+            "t60",
+            "none"
+          ],
+          [
+            "t300",
+            "none"
+          ],
+          [
+            "before at_one_f",
+            "none"
+          ],
+          [
+            "start at_one_f",
+            "engine #0"
+          ],
+          [
+            "after at_one_f",
+            null
+          ]
+        ],
+        "one_h": [
+          [
+            "t0",
+            "none"
+          ],
+          [
+            "t60",
+            "none"
+          ],
+          [
+            "t300",
+            "none"
+          ],
+          [
+            "before at_one_f",
+            "none"
+          ],
+          [
+            "start at_one_f",
+            "engine #0"
+          ],
+          [
+            "after at_one_f",
+            null
+          ]
+        ]
+      },
+      "player_level": {
+        "t0": 1,
+        "t60": 1,
+        "t300": 1,
+        "before outside_b": 1,
+        "after outside_b": 1,
+        "before outside_a": 1,
+        "after outside_a": 1,
+        "before at_one_f": 1,
+        "after at_one_f": null,
+        "end": null
+      },
+      "clocks": [
+        {
+          "phase": "t0",
+          "real": 182.322,
+          "game_days": 0.491711
+        },
+        {
+          "phase": "t60",
+          "real": 254.785,
+          "game_days": 0.507007
+        },
+        {
+          "phase": "t300",
+          "real": 507.514,
+          "game_days": 0.563944
+        },
+        {
+          "phase": "before outside_b",
+          "real": 557.252,
+          "game_days": 0.568505
+        },
+        {
+          "phase": "after outside_b",
+          "real": 587.001,
+          "game_days": 0.572317
+        },
+        {
+          "phase": "before outside_a",
+          "real": 636.356,
+          "game_days": 0.580758
+        },
+        {
+          "phase": "after outside_a",
+          "real": 665.76,
+          "game_days": 0.584567
+        },
+        {
+          "phase": "before at_one_f",
+          "real": 715.126,
+          "game_days": 0.589961
+        },
+        {
+          "phase": "after at_one_f",
+          "real": null,
+          "game_days": null
+        },
+        {
+          "phase": "end",
+          "real": null,
+          "game_days": null
+        }
+      ],
+      "probe_calls": 96,
+      "probe_answered": 89,
+      "reported_only": false,
+      "design_sha256": "f0861745bb1e05009d95e99501fd42acbf2e83effa9382b2bdccd4a05cf88306",
+      "design_version": 3,
+      "probe_sha256": "c5622a86e98fc782a4cf261dedd9bb9d23bf64d367f7aaa5c3a9ad78798a437d",
+      "inputs_sha256": "2cece1589c2154adf9b9f3233bf5a4a8e2c1cbb3111e045e133b77545d7f6dfd",
+      "from_menu": true
+    },
+    "P": {
+      "alias_rows": [
+        {
+          "phase": "t0",
+          "target": "parent_collection",
+          "row": 1,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 37,
+          "engine_count": 37,
+          "members_read": 37,
+          "complete": true,
+          "end_count": 37,
+          "in_engine_list": 37,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "another order"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.3964,
+            "placement order": 0.4264,
+            "form ID order": 0.4414
+          },
+          "verdict": "confirmed, other order",
+          "members_engine_index": [
+            7,
+            1,
+            5,
+            9,
+            13,
+            25,
+            18,
+            8,
+            36,
+            3,
+            21,
+            30,
+            22,
+            2,
+            26,
+            33,
+            11,
+            10,
+            28,
+            19,
+            14,
+            16,
+            20,
+            23,
+            24,
+            4,
+            32,
+            6,
+            27,
+            31,
+            35,
+            17,
+            29,
+            0,
+            34,
+            15,
+            12
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t0",
+          "target": "addon_a_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 1,
+          "engine_count": 1,
+          "members_read": 1,
+          "complete": true,
+          "end_count": 1,
+          "in_engine_list": 1,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "the engine's order",
+            "placement order",
+            "form ID order",
+            "the engine's order reversed",
+            "placement order reversed",
+            "form ID order reversed"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.0,
+            "placement order": 0.0,
+            "form ID order": 0.0
+          },
+          "verdict": "confirmed",
+          "members_engine_index": [
+            0
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t0",
+          "target": "addon_b_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 1,
+          "engine_count": 1,
+          "members_read": 1,
+          "complete": true,
+          "end_count": 1,
+          "in_engine_list": 1,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "the engine's order",
+            "placement order",
+            "form ID order",
+            "the engine's order reversed",
+            "placement order reversed",
+            "form ID order reversed"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.0,
+            "placement order": 0.0,
+            "form ID order": 0.0
+          },
+          "verdict": "confirmed",
+          "members_engine_index": [
+            0
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t0",
+          "target": "addon_c_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 4,
+          "engine_count": 4,
+          "members_read": 4,
+          "complete": true,
+          "end_count": 4,
+          "in_engine_list": 4,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "another order"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.6667,
+            "placement order": 0.5,
+            "form ID order": 0.5
+          },
+          "verdict": "confirmed, other order",
+          "members_engine_index": [
+            2,
+            3,
+            0,
+            1
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t0",
+          "target": "addon_open_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 2,
+          "engine_count": 2,
+          "members_read": 2,
+          "complete": true,
+          "end_count": 2,
+          "in_engine_list": 2,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "verdict": "reported",
+          "members_engine_index": [
+            0,
+            1
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t0",
+          "target": "several_a",
+          "row": 3,
+          "state": "empty",
+          "quest": {
+            "running": 1,
+            "stage": 10
+          },
+          "value": "none",
+          "labels": [
+            "empty"
+          ],
+          "verdict": "empty"
+        },
+        {
+          "phase": "t0",
+          "target": "several_b",
+          "row": 3,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "labels": [
+            "empty"
+          ],
+          "verdict": "empty"
+        },
+        {
+          "phase": "t0",
+          "target": "one_a",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_b",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_c",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_d",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_e",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_f",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_g",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_h",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "unique",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0",
+          "disabled": 0,
+          "loaded": 0,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t0",
+          "target": "created",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 5
+          },
+          "value": "created",
+          "disabled": 0,
+          "loaded": 0,
+          "created_byte": true,
+          "base_matches": true,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t0",
+          "target": "created_actor",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "created",
+          "disabled": 0,
+          "loaded": 0,
+          "created_byte": true,
+          "base_matches": true,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t0",
+          "target": "external",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0, engine reference of external_source",
+          "disabled": 0,
+          "loaded": 0,
+          "equals_source": true,
+          "equals_engine": true,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t0",
+          "target": "external_source",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0, engine reference of external",
+          "disabled": 0,
+          "loaded": 0,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "before room_a",
+          "target": "one_a",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "after room_a",
+          "target": "one_a",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        }
+      ],
+      "starts": [
+        {
+          "case": "room_a",
+          "target": "one_a",
+          "restart": 0,
+          "line": {
+            "running_before": 0,
+            "stopped": -1,
+            "started": 0,
+            "running_after": 0,
+            "stage": 0
+          }
+        }
+      ],
+      "verdicts": {
+        "parent_collection": {
+          "row": 1,
+          "phase": "t0",
+          "verdict": "confirmed, other order"
+        },
+        "addon_a_collection": {
+          "row": 2,
+          "phase": "t0",
+          "verdict": "confirmed"
+        },
+        "addon_b_collection": {
+          "row": 2,
+          "phase": "t0",
+          "verdict": "confirmed"
+        },
+        "addon_c_collection": {
+          "row": 2,
+          "phase": "t0",
+          "verdict": "confirmed, other order"
+        },
+        "addon_open_collection": {
+          "row": 2,
+          "phase": "t0",
+          "verdict": "reported"
+        },
+        "several_a": {
+          "row": 3,
+          "phase": "t0",
+          "verdict": "empty",
+          "labels": [
+            "empty"
+          ]
+        },
+        "several_b": {
+          "row": 3,
+          "phase": "t0",
+          "verdict": "empty",
+          "labels": [
+            "empty"
+          ]
+        },
+        "one_a": {
+          "row": 4,
+          "phase": "t0",
+          "verdict": "open: empty, quest not running"
+        },
+        "one_b": {
+          "row": 4,
+          "phase": "t0",
+          "verdict": "open: empty, quest not running"
+        },
+        "one_c": {
+          "row": 4,
+          "phase": "t0",
+          "verdict": "open: empty, quest not running"
+        },
+        "one_d": {
+          "row": 4,
+          "phase": "t0",
+          "verdict": "open: empty, quest not running"
+        },
+        "one_e": {
+          "row": 4,
+          "phase": "t0",
+          "verdict": "open: empty, quest not running"
+        },
+        "one_f": {
+          "row": 4,
+          "phase": "t0",
+          "verdict": "open: empty, quest not running"
+        },
+        "one_g": {
+          "row": 4,
+          "phase": "t0",
+          "verdict": "open: empty, quest not running"
+        },
+        "one_h": {
+          "row": 4,
+          "phase": "t0",
+          "verdict": "open: empty, quest not running"
+        },
+        "unique": {
+          "row": 5,
+          "phase": "t0",
+          "verdict": "confirmed"
+        },
+        "created": {
+          "row": 5,
+          "phase": "t0",
+          "verdict": "confirmed"
+        },
+        "created_actor": {
+          "row": 5,
+          "phase": "t0",
+          "verdict": "confirmed"
+        },
+        "external": {
+          "row": 5,
+          "phase": "t0",
+          "verdict": "confirmed"
+        },
+        "external_source": {
+          "row": 5,
+          "phase": "t0",
+          "verdict": "confirmed"
+        }
+      },
+      "changes_between_reads": {},
+      "player_level": {
+        "t0": 1,
+        "before room_a": 1,
+        "after room_a": 1,
+        "b start": 1,
+        "end": 1
+      },
+      "clocks": [
+        {
+          "phase": "t0",
+          "real": 182.914,
+          "game_days": 0.491845
+        },
+        {
+          "phase": "before room_a",
+          "real": 231.634,
+          "game_days": 0.499505
+        },
+        {
+          "phase": "after room_a",
+          "real": 260.883,
+          "game_days": 0.503305
+        },
+        {
+          "phase": "b start",
+          "real": 273.096,
+          "game_days": 0.504637
+        },
+        {
+          "phase": "end",
+          "real": 387.256,
+          "game_days": 0.517476
+        }
+      ],
+      "globals": [
+        {
+          "global_role": "global_a",
+          "phase": "record",
+          "asked": null,
+          "value": 10.0
+        },
+        {
+          "global_role": "global_b",
+          "phase": "record",
+          "asked": null,
+          "value": 100.0
+        },
+        {
+          "global_role": "global_c",
+          "phase": "record",
+          "asked": null,
+          "value": 50.0
+        },
+        {
+          "global_role": "global_a",
+          "phase": "after console set",
+          "asked": 100,
+          "value": 100.0
+        },
+        {
+          "global_role": "global_a",
+          "phase": "setvalue",
+          "asked": 100,
+          "before": 100.0,
+          "after": 100.0
+        },
+        {
+          "global_role": "global_a",
+          "phase": "after setvalue",
+          "asked": 100,
+          "value": 100.0
+        },
+        {
+          "global_role": "global_a",
+          "phase": "after the set test",
+          "asked": null,
+          "value": 100.0
+        },
+        {
+          "global_role": "global_b",
+          "phase": "after the set test",
+          "asked": null,
+          "value": 100.0
+        },
+        {
+          "global_role": "global_c",
+          "phase": "after the set test",
+          "asked": null,
+          "value": 50.0
+        }
+      ],
+      "set_test": {
+        "setvalue": {
+          "global_role": "global_a",
+          "asked": 100,
+          "read_back": 100.0,
+          "changed": null
+        },
+        "console": {
+          "global_a": {
+            "record_value": 10.0,
+            "asked": 100,
+            "read_back": 100.0,
+            "changed": true
+          }
+        },
+        "verdict": {
+          "setvalue": "open: read after the console's set (version 1)",
+          "console": "changed"
+        }
+      },
+      "draws": [
+        {
+          "pair": "pair_1",
+          "phase": "pilot",
+          "kind": "weapon",
+          "global_role": "global_b",
+          "global_record_value": 100.0,
+          "with_lvsg": {
+            "n": 10,
+            "malformed": 0,
+            "mean_value_without_ammo": 66.0,
+            "mean_weight": 3.975,
+            "mean_ammo_count": 7.7,
+            "with_ammo": 10,
+            "nothing": 0,
+            "distinct_items": 1,
+            "distinct_values": 1
+          },
+          "without": {
+            "n": 10,
+            "malformed": 0,
+            "mean_value_without_ammo": 66.0,
+            "mean_weight": 3.975,
+            "mean_ammo_count": 8.2,
+            "with_ammo": 10,
+            "nothing": 0,
+            "distinct_items": 1,
+            "distinct_values": 1
+          },
+          "complete": true,
+          "measures": {
+            "items": {
+              "p": 1.0,
+              "same": true
+            },
+            "value_without_ammo": {
+              "p": 1.0,
+              "same": true
+            },
+            "weight": {
+              "p": 1.0,
+              "same": true
+            },
+            "ammo_count": {
+              "p": 1.0,
+              "same": true
+            },
+            "nothing": {
+              "p": 1.0,
+              "same": true
+            }
+          },
+          "verdict": "reported",
+          "value_sees_instances": 1
+        }
+      ],
+      "probe_calls": 44,
+      "probe_answered": 44,
+      "reported_only": true,
+      "design_sha256": "074ad5b82723edf78326399711ea29810fa27e7a506749fe1100d990dbdae72b",
+      "design_version": 1,
+      "probe_sha256": "e824df36ffc2875d7b2edc71d14669d624e7576f8f02b6fcb3fa28ede442b818",
+      "inputs_sha256": "41842bec66750f321dea5025245a70d6391c96dbec26b0a4c2cbede3a0e1ba49",
+      "from_menu": true
+    },
+    "B": {
+      "clocks": [
+        {
+          "phase": "b start",
+          "real": 59.320004
+        },
+        {
+          "phase": "end",
+          "real": 1845.905
+        }
+      ],
+      "globals": [
+        {
+          "global_role": "global_a",
+          "phase": "record",
+          "asked": null,
+          "value": 10.0
+        },
+        {
+          "global_role": "global_b",
+          "phase": "record",
+          "asked": null,
+          "value": 100.0
+        },
+        {
+          "global_role": "global_c",
+          "phase": "record",
+          "asked": null,
+          "value": 50.0
+        },
+        {
+          "global_role": "global_a",
+          "phase": "setvalue",
+          "asked": 50,
+          "before": 10.0,
+          "after": 10.0
+        },
+        {
+          "global_role": "global_a",
+          "phase": "after setvalue",
+          "asked": 50,
+          "value": 10.0
+        },
+        {
+          "global_role": "global_a",
+          "phase": "after console set",
+          "asked": 100,
+          "value": 100.0
+        },
+        {
+          "global_role": "global_b",
+          "phase": "after console set",
+          "asked": 0,
+          "value": 0.0
+        },
+        {
+          "global_role": "global_c",
+          "phase": "after console set",
+          "asked": 0,
+          "value": 0.0
+        },
+        {
+          "global_role": "global_a",
+          "phase": "after the set test",
+          "asked": null,
+          "value": 100.0
+        },
+        {
+          "global_role": "global_b",
+          "phase": "after the set test",
+          "asked": null,
+          "value": 0.0
+        },
+        {
+          "global_role": "global_c",
+          "phase": "after the set test",
+          "asked": null,
+          "value": 0.0
+        }
+      ],
+      "set_test": {
+        "setvalue": {
+          "global_role": "global_a",
+          "asked": 50,
+          "read_back": 10.0,
+          "changed": false
+        },
+        "console": {
+          "global_a": {
+            "record_value": 10.0,
+            "asked": 100,
+            "read_back": 100.0,
+            "changed": true
+          },
+          "global_b": {
+            "record_value": 100.0,
+            "asked": 0,
+            "read_back": 0.0,
+            "changed": true
+          },
+          "global_c": {
+            "record_value": 50.0,
+            "asked": 0,
+            "read_back": 0.0,
+            "changed": true
+          }
+        },
+        "verdict": {
+          "setvalue": "unchanged",
+          "console": "changed"
+        }
+      },
+      "draws": [
+        {
+          "pair": "pair_1",
+          "phase": "record value",
+          "kind": "weapon",
+          "global_role": "global_b",
+          "global_record_value": 100.0,
+          "with_lvsg": {
+            "n": 200,
+            "malformed": 0,
+            "mean_value_without_ammo": 66.0,
+            "mean_weight": 3.975,
+            "mean_ammo_count": 8.265,
+            "with_ammo": 200,
+            "nothing": 0,
+            "distinct_items": 1,
+            "distinct_values": 1
+          },
+          "without": {
+            "n": 200,
+            "malformed": 0,
+            "mean_value_without_ammo": 66.0,
+            "mean_weight": 3.975,
+            "mean_ammo_count": 7.925,
+            "with_ammo": 200,
+            "nothing": 0,
+            "distinct_items": 1,
+            "distinct_values": 1
+          },
+          "complete": true,
+          "measures": {
+            "items": {
+              "p": 1.0,
+              "same": true
+            },
+            "value_without_ammo": {
+              "p": 1.0,
+              "same": true
+            },
+            "weight": {
+              "p": 1.0,
+              "same": true
+            },
+            "ammo_count": {
+              "p": 0.358629,
+              "same": true
+            },
+            "nothing": {
+              "p": 1.0,
+              "same": true
+            }
+          },
+          "verdict": "no difference seen",
+          "value_sees_instances": 1
+        },
+        {
+          "pair": "pair_1",
+          "phase": "second value",
+          "kind": "weapon",
+          "global_role": "global_b",
+          "global_record_value": 100.0,
+          "global_second_value": 0,
+          "global_read_back": 0.0,
+          "after": {
+            "n": 200,
+            "malformed": 0,
+            "mean_value_without_ammo": 66.0,
+            "mean_weight": 3.975,
+            "mean_ammo_count": 8.1,
+            "with_ammo": 200,
+            "nothing": 0,
+            "distinct_items": 1,
+            "distinct_values": 1
+          },
+          "complete": true,
+          "value_sees_instances": 1,
+          "against_record_value": {
+            "verdict": "no difference seen",
+            "measures": {
+              "items": {
+                "p": 1.0,
+                "same": true
+              },
+              "value_without_ammo": {
+                "p": 1.0,
+                "same": true
+              },
+              "weight": {
+                "p": 1.0,
+                "same": true
+              },
+              "ammo_count": {
+                "p": 0.86474,
+                "same": true
+              },
+              "nothing": {
+                "p": 1.0,
+                "same": true
+              }
+            }
+          },
+          "against_without": {
+            "verdict": "no difference seen",
+            "measures": {
+              "items": {
+                "p": 1.0,
+                "same": true
+              },
+              "value_without_ammo": {
+                "p": 1.0,
+                "same": true
+              },
+              "weight": {
+                "p": 1.0,
+                "same": true
+              },
+              "ammo_count": {
+                "p": 0.971296,
+                "same": true
+              },
+              "nothing": {
+                "p": 1.0,
+                "same": true
+              }
+            }
+          }
+        },
+        {
+          "pair": "pair_2",
+          "phase": "record value",
+          "kind": "weapon",
+          "global_role": "global_b",
+          "global_record_value": 100.0,
+          "with_lvsg": {
+            "n": 200,
+            "malformed": 0,
+            "mean_value_without_ammo": 50.0,
+            "mean_weight": 3.975,
+            "mean_ammo_count": 7.97,
+            "with_ammo": 200,
+            "nothing": 0,
+            "distinct_items": 1,
+            "distinct_values": 1
+          },
+          "without": {
+            "n": 200,
+            "malformed": 0,
+            "mean_value_without_ammo": 50.0,
+            "mean_weight": 3.975,
+            "mean_ammo_count": 8.245,
+            "with_ammo": 200,
+            "nothing": 0,
+            "distinct_items": 1,
+            "distinct_values": 1
+          },
+          "complete": true,
+          "measures": {
+            "items": {
+              "p": 1.0,
+              "same": true
+            },
+            "value_without_ammo": {
+              "p": 1.0,
+              "same": true
+            },
+            "weight": {
+              "p": 1.0,
+              "same": true
+            },
+            "ammo_count": {
+              "p": 0.347462,
+              "same": true
+            },
+            "nothing": {
+              "p": 1.0,
+              "same": true
+            }
+          },
+          "verdict": "no difference seen",
+          "value_sees_instances": 1
+        },
+        {
+          "pair": "pair_2",
+          "phase": "second value",
+          "kind": "weapon",
+          "global_role": "global_b",
+          "global_record_value": 100.0,
+          "global_second_value": 0,
+          "global_read_back": 0.0,
+          "after": {
+            "n": 200,
+            "malformed": 0,
+            "mean_value_without_ammo": 50.0,
+            "mean_weight": 3.975,
+            "mean_ammo_count": 8.1,
+            "with_ammo": 200,
+            "nothing": 0,
+            "distinct_items": 1,
+            "distinct_values": 1
+          },
+          "complete": true,
+          "value_sees_instances": 1,
+          "against_record_value": {
+            "verdict": "no difference seen",
+            "measures": {
+              "items": {
+                "p": 1.0,
+                "same": true
+              },
+              "value_without_ammo": {
+                "p": 1.0,
+                "same": true
+              },
+              "weight": {
+                "p": 1.0,
+                "same": true
+              },
+              "ammo_count": {
+                "p": 0.201285,
+                "same": true
+              },
+              "nothing": {
+                "p": 1.0,
+                "same": true
+              }
+            }
+          },
+          "against_without": {
+            "verdict": "no difference seen",
+            "measures": {
+              "items": {
+                "p": 1.0,
+                "same": true
+              },
+              "value_without_ammo": {
+                "p": 1.0,
+                "same": true
+              },
+              "weight": {
+                "p": 1.0,
+                "same": true
+              },
+              "ammo_count": {
+                "p": 0.410503,
+                "same": true
+              },
+              "nothing": {
+                "p": 1.0,
+                "same": true
+              }
+            }
+          }
+        },
+        {
+          "pair": "pair_3",
+          "phase": "record value",
+          "kind": "weapon",
+          "global_role": "global_b",
+          "global_record_value": 100.0,
+          "with_lvsg": {
+            "n": 200,
+            "malformed": 0,
+            "mean_value_without_ammo": 382.0,
+            "mean_weight": 27.45,
+            "mean_ammo_count": 101.35,
+            "with_ammo": 200,
+            "nothing": 0,
+            "distinct_items": 1,
+            "distinct_values": 1
+          },
+          "without": {
+            "n": 200,
+            "malformed": 0,
+            "mean_value_without_ammo": 382.0,
+            "mean_weight": 27.45,
+            "mean_ammo_count": 99.5,
+            "with_ammo": 200,
+            "nothing": 0,
+            "distinct_items": 1,
+            "distinct_values": 1
+          },
+          "complete": true,
+          "measures": {
+            "items": {
+              "p": 1.0,
+              "same": true
+            },
+            "value_without_ammo": {
+              "p": 1.0,
+              "same": true
+            },
+            "weight": {
+              "p": 1.0,
+              "same": true
+            },
+            "ammo_count": {
+              "p": 0.467684,
+              "same": true
+            },
+            "nothing": {
+              "p": 1.0,
+              "same": true
+            }
+          },
+          "verdict": "no difference seen",
+          "value_sees_instances": 1
+        },
+        {
+          "pair": "pair_3",
+          "phase": "second value",
+          "kind": "weapon",
+          "global_role": "global_b",
+          "global_record_value": 100.0,
+          "global_second_value": 0,
+          "global_read_back": 0.0,
+          "after": {
+            "n": 200,
+            "malformed": 0,
+            "mean_value_without_ammo": 382.0,
+            "mean_weight": 27.45,
+            "mean_ammo_count": 100.5,
+            "with_ammo": 200,
+            "nothing": 0,
+            "distinct_items": 1,
+            "distinct_values": 1
+          },
+          "complete": true,
+          "value_sees_instances": 1,
+          "against_record_value": {
+            "verdict": "no difference seen",
+            "measures": {
+              "items": {
+                "p": 1.0,
+                "same": true
+              },
+              "value_without_ammo": {
+                "p": 1.0,
+                "same": true
+              },
+              "weight": {
+                "p": 1.0,
+                "same": true
+              },
+              "ammo_count": {
+                "p": 0.712125,
+                "same": true
+              },
+              "nothing": {
+                "p": 1.0,
+                "same": true
+              }
+            }
+          },
+          "against_without": {
+            "verdict": "no difference seen",
+            "measures": {
+              "items": {
+                "p": 1.0,
+                "same": true
+              },
+              "value_without_ammo": {
+                "p": 1.0,
+                "same": true
+              },
+              "weight": {
+                "p": 1.0,
+                "same": true
+              },
+              "ammo_count": {
+                "p": 0.477064,
+                "same": true
+              },
+              "nothing": {
+                "p": 1.0,
+                "same": true
+              }
+            }
+          }
+        },
+        {
+          "pair": "pair_4",
+          "phase": "record value",
+          "kind": "armour",
+          "global_role": "global_c",
+          "global_record_value": 50.0,
+          "with_lvsg": {
+            "n": 200,
+            "malformed": 0,
+            "mean_value_without_ammo": 33.12,
+            "mean_weight": 5.039,
+            "mean_ammo_count": 0.0,
+            "with_ammo": 0,
+            "nothing": 0,
+            "distinct_items": 91,
+            "distinct_values": 38
+          },
+          "without": {
+            "n": 200,
+            "malformed": 0,
+            "mean_value_without_ammo": 31.4,
+            "mean_weight": 4.811,
+            "mean_ammo_count": 0.0,
+            "with_ammo": 0,
+            "nothing": 0,
+            "distinct_items": 88,
+            "distinct_values": 35
+          },
+          "complete": true,
+          "measures": {
+            "items": {
+              "p": 0.105217,
+              "same": true
+            },
+            "value_without_ammo": {
+              "p": 0.509497,
+              "same": true
+            },
+            "weight": {
+              "p": 0.118889,
+              "same": true
+            },
+            "ammo_count": {
+              "p": 1.0,
+              "same": true
+            },
+            "nothing": {
+              "p": 1.0,
+              "same": true
+            }
+          },
+          "verdict": "no difference seen",
+          "value_sees_instances": 1
+        },
+        {
+          "pair": "pair_4",
+          "phase": "second value",
+          "kind": "armour",
+          "global_role": "global_c",
+          "global_record_value": 50.0,
+          "global_second_value": 0,
+          "global_read_back": 0.0,
+          "after": {
+            "n": 200,
+            "malformed": 0,
+            "mean_value_without_ammo": 32.455,
+            "mean_weight": 5.099,
+            "mean_ammo_count": 0.0,
+            "with_ammo": 0,
+            "nothing": 0,
+            "distinct_items": 85,
+            "distinct_values": 39
+          },
+          "complete": true,
+          "value_sees_instances": 1,
+          "against_record_value": {
+            "verdict": "differs",
+            "measures": {
+              "items": {
+                "p": 0.022989,
+                "same": true
+              },
+              "value_without_ammo": {
+                "p": 0.060527,
+                "same": true
+              },
+              "weight": {
+                "p": 0.000181,
+                "same": false
+              },
+              "ammo_count": {
+                "p": 1.0,
+                "same": true
+              },
+              "nothing": {
+                "p": 1.0,
+                "same": true
+              }
+            }
+          },
+          "against_without": {
+            "verdict": "no difference seen",
+            "measures": {
+              "items": {
+                "p": 0.256307,
+                "same": true
+              },
+              "value_without_ammo": {
+                "p": 0.052806,
+                "same": true
+              },
+              "weight": {
+                "p": 0.139277,
+                "same": true
+              },
+              "ammo_count": {
+                "p": 1.0,
+                "same": true
+              },
+              "nothing": {
+                "p": 1.0,
+                "same": true
+              }
+            }
+          }
+        },
+        {
+          "pair": "pair_5",
+          "phase": "record value",
+          "kind": "armour",
+          "global_role": "global_a",
+          "global_record_value": 10.0,
+          "with_lvsg": {
+            "n": 400,
+            "malformed": 0,
+            "mean_value_without_ammo": 140.0,
+            "mean_weight": 11.75,
+            "mean_ammo_count": 0.0,
+            "with_ammo": 0,
+            "nothing": 0,
+            "distinct_items": 1,
+            "distinct_values": 1
+          },
+          "without": {
+            "n": 400,
+            "malformed": 0,
+            "mean_value_without_ammo": 140.0,
+            "mean_weight": 11.75,
+            "mean_ammo_count": 0.0,
+            "with_ammo": 0,
+            "nothing": 0,
+            "distinct_items": 1,
+            "distinct_values": 1
+          },
+          "complete": true,
+          "measures": {
+            "items": {
+              "p": 1.0,
+              "same": true
+            },
+            "value_without_ammo": {
+              "p": 1.0,
+              "same": true
+            },
+            "weight": {
+              "p": 1.0,
+              "same": true
+            },
+            "ammo_count": {
+              "p": 1.0,
+              "same": true
+            },
+            "nothing": {
+              "p": 1.0,
+              "same": true
+            }
+          },
+          "verdict": "no difference seen",
+          "value_sees_instances": 1
+        },
+        {
+          "pair": "pair_5",
+          "phase": "second value",
+          "kind": "armour",
+          "global_role": "global_a",
+          "global_record_value": 10.0,
+          "global_second_value": 100,
+          "global_read_back": 100.0,
+          "after": {
+            "n": 400,
+            "malformed": 0,
+            "mean_value_without_ammo": 140.0,
+            "mean_weight": 11.75,
+            "mean_ammo_count": 0.0,
+            "with_ammo": 0,
+            "nothing": 0,
+            "distinct_items": 1,
+            "distinct_values": 1
+          },
+          "complete": true,
+          "value_sees_instances": 1,
+          "against_record_value": {
+            "verdict": "no difference seen",
+            "measures": {
+              "items": {
+                "p": 1.0,
+                "same": true
+              },
+              "value_without_ammo": {
+                "p": 1.0,
+                "same": true
+              },
+              "weight": {
+                "p": 1.0,
+                "same": true
+              },
+              "ammo_count": {
+                "p": 1.0,
+                "same": true
+              },
+              "nothing": {
+                "p": 1.0,
+                "same": true
+              }
+            }
+          },
+          "against_without": {
+            "verdict": "no difference seen",
+            "measures": {
+              "items": {
+                "p": 1.0,
+                "same": true
+              },
+              "value_without_ammo": {
+                "p": 1.0,
+                "same": true
+              },
+              "weight": {
+                "p": 1.0,
+                "same": true
+              },
+              "ammo_count": {
+                "p": 1.0,
+                "same": true
+              },
+              "nothing": {
+                "p": 1.0,
+                "same": true
+              }
+            }
+          }
+        },
+        {
+          "pair": "pair_6",
+          "phase": "record value",
+          "kind": "weapon",
+          "global_role": "global_a",
+          "global_record_value": 10.0,
+          "with_lvsg": {
+            "n": 400,
+            "malformed": 0,
+            "mean_value_without_ammo": 14.6,
+            "mean_weight": 2.35,
+            "mean_ammo_count": 8.662,
+            "with_ammo": 292,
+            "nothing": 108,
+            "distinct_items": 2,
+            "distinct_values": 2
+          },
+          "without": {
+            "n": 400,
+            "malformed": 0,
+            "mean_value_without_ammo": 15.15,
+            "mean_weight": 2.338,
+            "mean_ammo_count": 9.102,
+            "with_ammo": 303,
+            "nothing": 97,
+            "distinct_items": 2,
+            "distinct_values": 2
+          },
+          "complete": true,
+          "measures": {
+            "items": {
+              "p": 0.373012,
+              "same": true
+            },
+            "value_without_ammo": {
+              "p": 0.373012,
+              "same": true
+            },
+            "weight": {
+              "p": 1.0,
+              "same": true
+            },
+            "ammo_count": {
+              "p": 0.416958,
+              "same": true
+            },
+            "nothing": {
+              "p": 0.373012,
+              "same": true
+            }
+          },
+          "verdict": "no difference seen",
+          "value_sees_instances": 1
+        },
+        {
+          "pair": "pair_6",
+          "phase": "second value",
+          "kind": "weapon",
+          "global_role": "global_a",
+          "global_record_value": 10.0,
+          "global_second_value": 100,
+          "global_read_back": 100.0,
+          "after": {
+            "n": 400,
+            "malformed": 0,
+            "mean_value_without_ammo": 15.05,
+            "mean_weight": 2.35,
+            "mean_ammo_count": 8.938,
+            "with_ammo": 301,
+            "nothing": 99,
+            "distinct_items": 2,
+            "distinct_values": 2
+          },
+          "complete": true,
+          "value_sees_instances": 1,
+          "against_record_value": {
+            "verdict": "no difference seen",
+            "measures": {
+              "items": {
+                "p": 0.467492,
+                "same": true
+              },
+              "value_without_ammo": {
+                "p": 0.467492,
+                "same": true
+              },
+              "weight": {
+                "p": 1.0,
+                "same": true
+              },
+              "ammo_count": {
+                "p": 0.955646,
+                "same": true
+              },
+              "nothing": {
+                "p": 0.467492,
+                "same": true
+              }
+            }
+          },
+          "against_without": {
+            "verdict": "no difference seen",
+            "measures": {
+              "items": {
+                "p": 0.869408,
+                "same": true
+              },
+              "value_without_ammo": {
+                "p": 0.869408,
+                "same": true
+              },
+              "weight": {
+                "p": 1.0,
+                "same": true
+              },
+              "ammo_count": {
+                "p": 0.512757,
+                "same": true
+              },
+              "nothing": {
+                "p": 0.869408,
+                "same": true
+              }
+            }
+          }
+        }
+      ],
+      "probe_calls": 33,
+      "probe_answered": 33,
+      "reported_only": false,
+      "design_sha256": "f0861745bb1e05009d95e99501fd42acbf2e83effa9382b2bdccd4a05cf88306",
+      "design_version": 3,
+      "probe_sha256": "c5622a86e98fc782a4cf261dedd9bb9d23bf64d367f7aaa5c3a9ad78798a437d",
+      "inputs_sha256": "2cece1589c2154adf9b9f3233bf5a4a8e2c1cbb3111e045e133b77545d7f6dfd",
+      "from_menu": false
+    },
+    "C": {
+      "alias_rows": [
+        {
+          "phase": "t0",
+          "target": "parent_collection",
+          "row": 1,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 37,
+          "engine_count": 37,
+          "members_read": 37,
+          "complete": true,
+          "end_count": 37,
+          "in_engine_list": 37,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "another order"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.461,
+            "placement order": 0.488,
+            "form ID order": 0.503
+          },
+          "verdict": "confirmed, other order",
+          "members_engine_index": [
+            0,
+            9,
+            18,
+            26,
+            3,
+            7,
+            4,
+            32,
+            33,
+            1,
+            23,
+            8,
+            30,
+            29,
+            13,
+            17,
+            27,
+            19,
+            12,
+            36,
+            16,
+            21,
+            20,
+            28,
+            34,
+            22,
+            14,
+            31,
+            25,
+            5,
+            24,
+            2,
+            11,
+            35,
+            10,
+            6,
+            15
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t0",
+          "target": "addon_a_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 1,
+          "engine_count": 1,
+          "members_read": 1,
+          "complete": true,
+          "end_count": 1,
+          "in_engine_list": 1,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "the engine's order",
+            "placement order",
+            "form ID order",
+            "the engine's order reversed",
+            "placement order reversed",
+            "form ID order reversed"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.0,
+            "placement order": 0.0,
+            "form ID order": 0.0
+          },
+          "verdict": "confirmed",
+          "members_engine_index": [
+            0
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t0",
+          "target": "addon_b_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 1,
+          "engine_count": 1,
+          "members_read": 1,
+          "complete": true,
+          "end_count": 1,
+          "in_engine_list": 1,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "the engine's order",
+            "placement order",
+            "form ID order",
+            "the engine's order reversed",
+            "placement order reversed",
+            "form ID order reversed"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.0,
+            "placement order": 0.0,
+            "form ID order": 0.0
+          },
+          "verdict": "confirmed",
+          "members_engine_index": [
+            0
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t0",
+          "target": "addon_c_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 4,
+          "engine_count": 4,
+          "members_read": 4,
+          "complete": true,
+          "end_count": 4,
+          "in_engine_list": 4,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "same_members": true,
+          "count_matches": true,
+          "order": [
+            "another order"
+          ],
+          "kendall_to": {
+            "the engine's order": 0.8333,
+            "placement order": 0.3333,
+            "form ID order": 0.6667
+          },
+          "verdict": "confirmed, other order",
+          "members_engine_index": [
+            2,
+            3,
+            1,
+            0
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t0",
+          "target": "addon_open_collection",
+          "row": 2,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 20
+          },
+          "count": 2,
+          "engine_count": 2,
+          "members_read": 2,
+          "complete": true,
+          "end_count": 2,
+          "in_engine_list": 2,
+          "not_in_engine_list": 0,
+          "engine_missing": 0,
+          "verdict": "reported",
+          "members_engine_index": [
+            0,
+            1
+          ],
+          "members_created": 0,
+          "members_disabled": 0,
+          "members_loaded": 0
+        },
+        {
+          "phase": "t0",
+          "target": "several_a",
+          "row": 3,
+          "state": "empty",
+          "quest": {
+            "running": 1,
+            "stage": 10
+          },
+          "value": "none",
+          "labels": [
+            "empty"
+          ],
+          "verdict": "empty"
+        },
+        {
+          "phase": "t0",
+          "target": "several_b",
+          "row": 3,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "labels": [
+            "empty"
+          ],
+          "verdict": "empty"
+        },
+        {
+          "phase": "t0",
+          "target": "one_a",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_b",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_c",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_d",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_e",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_f",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_g",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "one_h",
+          "row": 4,
+          "state": "empty",
+          "quest": {
+            "running": 0,
+            "stage": 0
+          },
+          "value": "none",
+          "verdict": "open: empty, quest not running"
+        },
+        {
+          "phase": "t0",
+          "target": "unique",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0",
+          "disabled": 0,
+          "loaded": 0,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t0",
+          "target": "created",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 5
+          },
+          "value": "created",
+          "disabled": 0,
+          "loaded": 0,
+          "created_byte": true,
+          "base_matches": true,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t0",
+          "target": "created_actor",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "created",
+          "disabled": 0,
+          "loaded": 0,
+          "created_byte": true,
+          "base_matches": true,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t0",
+          "target": "external",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0, engine reference of external_source",
+          "disabled": 0,
+          "loaded": 0,
+          "equals_source": true,
+          "equals_engine": true,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "t0",
+          "target": "external_source",
+          "row": 5,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 0
+          },
+          "value": "engine #0, engine reference of external",
+          "disabled": 0,
+          "loaded": 0,
+          "verdict": "confirmed"
+        },
+        {
+          "phase": "before cluster_1",
+          "target": "several_a",
+          "row": 3,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 10
+          },
+          "value": "engine #14",
+          "disabled": 0,
+          "loaded": 1,
+          "labels": [
+            "closest to the player"
+          ],
+          "verdict": "fits closest to the player"
+        },
+        {
+          "phase": "start cluster_1",
+          "target": "several_a",
+          "row": 3,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 10
+          },
+          "value": "engine #14",
+          "disabled": 0,
+          "loaded": 1,
+          "labels": [
+            "closest to the player"
+          ],
+          "verdict": "fits closest to the player"
+        },
+        {
+          "phase": "after cluster_1",
+          "target": "several_a",
+          "row": 3,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 10
+          },
+          "value": "engine #14",
+          "disabled": 0,
+          "loaded": 1,
+          "labels": [
+            "closest to the player"
+          ],
+          "verdict": "fits closest to the player"
+        },
+        {
+          "phase": "before cluster_2",
+          "target": "several_a",
+          "row": 3,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 10
+          },
+          "value": "engine #14",
+          "disabled": 0,
+          "loaded": 1,
+          "labels": [
+            "other"
+          ],
+          "verdict": "fits other"
+        },
+        {
+          "phase": "start cluster_2",
+          "target": "several_a",
+          "row": 3,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 10
+          },
+          "value": "engine #16",
+          "disabled": 0,
+          "loaded": 1,
+          "labels": [
+            "closest to the player"
+          ],
+          "verdict": "fits closest to the player"
+        },
+        {
+          "phase": "after cluster_2",
+          "target": "several_a",
+          "row": 3,
+          "state": "filled",
+          "quest": {
+            "running": 1,
+            "stage": 10
+          },
+          "value": "engine #16",
+          "disabled": 0,
+          "loaded": 1,
+          "labels": [
+            "closest to the player"
+          ],
+          "verdict": "fits closest to the player"
+        }
+      ],
+      "starts": [
+        {
+          "case": "cluster_1",
+          "target": "several_a",
+          "restart": 1,
+          "line": {
+            "running_before": 1,
+            "stopped": 1,
+            "started": 1,
+            "running_after": 1,
+            "stage": 10
+          }
+        },
+        {
+          "case": "cluster_2",
+          "target": "several_a",
+          "restart": 1,
+          "line": {
+            "running_before": 1,
+            "stopped": 1,
+            "started": 1,
+            "running_after": 1,
+            "stage": 10
+          }
+        }
+      ],
+      "verdicts": {
+        "several_a at cluster_1": {
+          "row": 3,
+          "phase": "start cluster_1",
+          "verdict": "fits closest to the player",
+          "labels": [
+            "closest to the player"
+          ]
+        },
+        "several_a at cluster_2": {
+          "row": 3,
+          "phase": "start cluster_2",
+          "verdict": "fits closest to the player",
+          "labels": [
+            "closest to the player"
+          ]
+        }
+      },
+      "changes_between_reads": {
+        "several_a": [
+          [
+            "t0",
+            "none"
+          ],
+          [
+            "before cluster_1",
+            "engine #14"
+          ],
+          [
+            "start cluster_1",
+            "engine #14"
+          ],
+          [
+            "after cluster_1",
+            "engine #14"
+          ],
+          [
+            "before cluster_2",
+            "engine #14"
+          ],
+          [
+            "start cluster_2",
+            "engine #16"
+          ],
+          [
+            "after cluster_2",
+            "engine #16"
+          ]
+        ]
+      },
+      "player_level": {
+        "t0": 1,
+        "before cluster_1": 1,
+        "after cluster_1": 1,
+        "before cluster_2": 1,
+        "after cluster_2": 1,
+        "end": 1
+      },
+      "clocks": [
+        {
+          "phase": "t0",
+          "real": 183.218,
+          "game_days": 0.491826
+        },
+        {
+          "phase": "before cluster_1",
+          "real": 270.214,
+          "game_days": 0.50337
+        },
+        {
+          "phase": "after cluster_1",
+          "real": 299.63,
+          "game_days": 0.507181
+        },
+        {
+          "phase": "before cluster_2",
+          "real": 349.003,
+          "game_days": 0.515615
+        },
+        {
+          "phase": "after cluster_2",
+          "real": 378.637,
+          "game_days": 0.519477
+        },
+        {
+          "phase": "end",
+          "real": 390.864,
+          "game_days": 0.520812
+        }
+      ],
+      "probe_calls": 38,
+      "probe_answered": 38,
+      "reported_only": false,
+      "design_sha256": "56344af14c7b612372a41b5288e885146765e288fcc9e883f51adc940daa3572",
+      "design_version": 4,
+      "probe_sha256": "5748ff327965b22117fed0f0115e406a6840a4bc0e52cf79ae540227da1fda82",
+      "inputs_sha256": "740d322cde892265508f3b0431e9db1ab19376b14f65863cd580300ff047fdcd",
+      "from_menu": true
+    }
+  },
+  "verdicts": {
+    "row_1_parent_collection": "confirmed, other order",
+    "row_2_addon_a_collection": "confirmed",
+    "row_2_addon_b_collection": "confirmed",
+    "row_2_addon_c_collection": "confirmed, other order",
+    "row_2_addon_open_collection": "reported",
+    "row_4_one_a": "open: empty, quest not running",
+    "row_4_one_b": "open: empty, quest not running",
+    "row_4_one_c": "open: empty, quest not running",
+    "row_4_one_d": "open: empty, quest not running",
+    "row_4_one_e": "open: empty, quest not running",
+    "row_5_unique": "confirmed",
+    "row_5_created": "confirmed",
+    "row_5_created_actor": "confirmed",
+    "row_5_external": "confirmed",
+    "row_5_external_source": "confirmed",
+    "row_3_several_b": "empty",
+    "row_3_several_a": "fits engine first among the loaded and placement first among the loaded and closest to the player",
+    "row_4_one_f": "confirmed",
+    "row_4_one_g": "confirmed",
+    "row_4_one_h": "confirmed",
+    "row_3_several_a_at_cluster_1": "fits closest to the player",
+    "row_3_several_a_at_cluster_2": "fits closest to the player",
+    "lvsg_pair_1_global_100.0": "no difference seen",
+    "lvsg_pair_1_global_0_against_100.0": "no difference seen",
+    "lvsg_pair_2_global_100.0": "no difference seen",
+    "lvsg_pair_2_global_0_against_100.0": "no difference seen",
+    "lvsg_pair_3_global_100.0": "no difference seen",
+    "lvsg_pair_3_global_0_against_100.0": "no difference seen",
+    "lvsg_pair_4_global_50.0": "no difference seen",
+    "lvsg_pair_4_global_0_against_50.0": "differs",
+    "lvsg_pair_5_global_10.0": "no difference seen",
+    "lvsg_pair_5_global_100_against_10.0": "no difference seen",
+    "lvsg_pair_6_global_10.0": "no difference seen",
+    "lvsg_pair_6_global_100_against_10.0": "no difference seen",
+    "constant_global_setvalue": "unchanged",
+    "constant_global_console_set": "changed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts",
+  "evidence_sha256": {
+    "part_A/plan.json": "3895afcd773eb0fa6256b60cb035e4eb4209288c355a7df7a27491447b1d2177",
+    "part_A/result.json": "23e9b5a29bf04f9422d5dca7b58adfe6da1c4022908e48636bb62dc48797713b",
+    "part_A/ready.json": "95fd9463721caa24ee2c43d5795ce98e4cb20a630403738db5e204b486dea4ef",
+    "part_A/harness.jsonl": "7f6c4560fe41751e63b8929028e43e37c3aed0e6a28fa9a640e29e2e85e42010",
+    "part_A/analysis-al1.json": "20cb1e59e3d8770eccca5ebecc82964302084e877dac54d00ea850d77ed735eb",
+    "part_A/probe-log.json": "aa31476579a1bb79f17494bdf70030ea21c14301c0ab1224019b0744d9a6d6ac",
+    "part_A/probe.log": "520fe4d389d4c3234338429d74e5cadf205e207f2545da5a090dbc180d8c0a2f",
+    "part_A/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_A/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_P/plan.json": "8ea53d3b154e228eace54928d0e730c9004aef499a9ac463ecd4153293c504d8",
+    "part_P/result.json": "38c141cb1ed39a720250b89dff07bc066ceee16c710dbc76c913ed1faec62559",
+    "part_P/ready.json": "6b917cd1a0349ba892db9d500bb8a45dfad3124a050903f152aa3b01f51b473c",
+    "part_P/harness.jsonl": "c539507face259b14672f3a283cd0196d6626c04801eabb6a639c87e6c365668",
+    "part_P/analysis-al1.json": "ae8f1b05218218e357764563c4e96fbd63300ca53a76ea9f54f955ef6220f19c",
+    "part_P/probe-log.json": "ecdab22747d58afbeca46bdf5eb15e30d2030ff9d82cf71aa7e8529d4fc117b6",
+    "part_P/probe.log": "ffb06d9547ca804108938104581688d74f5d6283591b3b58189e9ff667cc5b76",
+    "part_P/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_P/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/plan.json": "c8a1bb82f1f3a312686390e2348ff905ccb7e28081950f99ceee0aa8ca50960a",
+    "part_B/result.json": "42efa350c191980d56751344265d4b4102e0ffb02871114f6cf8c69779695ec9",
+    "part_B/ready.json": "771cb7ae3abc338e9e1107463b26bde411456807190dbe6dee5d1dfe548e83cb",
+    "part_B/harness.jsonl": "0ed296757920fafdd246306e59f826426a31c17366be3c5b137d761e5209453f",
+    "part_B/analysis-al1.json": "05c58b06c0158c7bd2cce8c5fa96a5a20036a0b4300a63dd83595a3e1e6988e0",
+    "part_B/probe-log.json": "2cbfbeb3fdfb4b415ccb1aacc491eb1e6c3b418d03635d3759d467db65946939",
+    "part_B/probe.log": "5a0516985231e7cf34b4e88eaa0877d69f220e4c223e1ff25d4833fa1439f932",
+    "part_B/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_C/plan.json": "38ea37df55743d7436405e994dbf80b744746441a20a700eef24cebc01b7514e",
+    "part_C/result.json": "74e18f33efee483d77e4acf2d09cb6c7dc001095206f970cc816a1ecf8c3ca66",
+    "part_C/ready.json": "254bb486c9bea55a33a1797987d55cb3670edcf3faa62a2c5ad408a0ebecbecf",
+    "part_C/harness.jsonl": "cc0e07aad009f50d455e378cfa82ca5832d52f7412d3f65ebbf240a943d24a9d",
+    "part_C/analysis-al1.json": "59f79bed04910ab2ce007f8a0afd7efa7760dea1bd6d423ac0c17d67f2e7e9ef",
+    "part_C/probe-log.json": "07db96776f8b5fac70c5a567675a669cc567e43c94335fe37efe87221da44e4c",
+    "part_C/probe.log": "947bd73dad150932e2927dd24452fdb1907158bccbc76ac555af5d470270c52e",
+    "part_C/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_C/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers)."
+}
