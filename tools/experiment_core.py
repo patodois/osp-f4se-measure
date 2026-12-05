@@ -303,6 +303,11 @@ JUMP_PATTERNS = {
     "getiscurrentweather": r"getiscurrentweather " + _FORM,
     # the console output file: only the harness's own name in the game folder
     "scof": r'scof (?:osp_[0-9a-f]{32}_console\.txt|"osp_[0-9a-f]{32}_console\.txt")',
+    # the probe (papyrus/osp_probe.psc): only its own functions, the run's own
+    # log name, then quoted plain names and decimal whole numbers
+    "cgf": r'cgf "osp_probe\.(?:open|mark|stage|stagedone|running|completed|objectivedisplayed|'
+           r'objectivecompleted|player|globalvalue|valueof)" "osp_[0-9a-f]{32}"'
+           r'(?: "[a-z0-9_ .-]{1,128}"| -?[0-9]{1,10}){0,5}',
 }
 # Verbs the game's command table does not list (checked against the ready
 # snapshot's catalogue otherwise).

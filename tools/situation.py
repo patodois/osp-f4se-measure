@@ -8,10 +8,14 @@ engine expands into its run's switches is turned here into the console
 commands the harness types (docs/harness.md, JUMP), so both sides reach the
 situation from a fresh state by the same forced changes. What the console
 cannot express is reported as not applied, never dropped. `read` lines become
-the read-out commands whose answers the console output file gives back
-(analyze_jump.py).
+calls of our script probe (papyrus/osp_probe.psc), each writing one line to a
+user log of the game's script engine (docs/harness.md, "JUMP read-outs through
+the probe"; analyze_jump.py reads it), once before the changes and once after.
+The first way, console read-outs written to a console output file, is kept
+(`readout="console"`) but unused: on 1.10.163 the game wrote no such file
+(observed live on Windows, 2026-12-05).
 
-    python3 tools/situation.py batch FILE [--load-order FILE]   # prints the sequence
+    python3 tools/situation.py batch FILE [--load-order FILE] [--readout console]   # prints the sequence
 
 A record is `plugin:XXXXXXXX`, optionally `/EDITOR_ID`; the console gets the
 editor ID where it needs one (a cell to load, an actor value, a global) and
@@ -41,6 +45,18 @@ WAIT_AFTER_LOAD = 10000
 WAIT_AFTER_MENU_LOAD = 20000
 WAIT_AFTER_CHANGES = 5000
 WAIT_AFTER_READS = 1000
+# The probe's calls queue in the game's script engine and run while the world
+# runs (the console closed): a wait after each block of calls, by its size.
+PROBE = "osp_probe"
+PROBE_LOG = re.compile(r"osp_[0-9a-f]{32}")
+# After each change when the changes are traced (one read of the player).
+WAIT_AFTER_TRACED_CHANGE = 1500
+WAIT_AFTER_OPEN = 2000
+
+
+def probe_wait(calls):
+    """Milliseconds to wait after a block of probe calls (at most a minute)."""
+    return min(60000, 5000 + 20 * calls)
 
 
 class Record:
@@ -52,6 +68,7 @@ class Record:
         if editor and not EDITOR_ID.fullmatch(editor):
             raise ValueError(f"{token}: an editor ID of letters, digits and _")
         self.plugin = match.group(1).casefold()
+        self.plugin_file = match.group(1)  # as written: the probe passes the file name on
         self.object_id = int(match.group(2), 16) & 0x00FFFFFF
         self.editor_id = editor or None
 
@@ -227,14 +244,86 @@ def _read(words, load_order):
         need(0); return "player.getangle z"
     if what == "pos":
         raise ValueError("read pos is three reads: read x, read y, read z")
+    if what in ("completed", "level"):
+        raise ValueError(f"read {what} has no console read-out in the harness's list")
     raise ValueError(f"unknown read `{what}`")
 
 
-def compile_batch(directives, load_order=None):
+# What the probe's Player line holds, in order (papyrus/osp_probe.psc).
+PLAYER_FIELDS = {"x": 0, "y": 1, "z": 2, "angle": 5, "level": 6}
+
+
+def _probe_form(text, what):
+    if ":" not in text:
+        raise ValueError(f"the probe takes {what} as plugin:XXXXXXXX (the game's script functions find "
+                         "no form by editor ID)")
+    r = Record(text)
+    return [r.plugin_file, r.object_id]
+
+
+def probe_read(words):
+    """The probe call of a `read` directive: dict(function, arguments, field),
+    or a ValueError saying why the probe cannot read it. Forms go to the probe
+    as plugin file name and the ID within it, never as a load-order ID."""
+    what, rest = words[0], words[1:]
+    def need(k):
+        if len(rest) != k: raise ValueError(f"read {what} takes {k} argument(s)")
+    def call(function, arguments, field=0):
+        return dict(function=function, arguments=arguments, field=field)
+    quests = {"stage": "Stage", "running": "Running", "completed": "Completed"}
+    numbered = {"stagedone": "StageDone", "objective": "ObjectiveDisplayed", "objectivedone": "ObjectiveCompleted"}
+    if what in quests:
+        need(1); return call(quests[what], _probe_form(rest[0], "a quest"))
+    if what in numbered:
+        need(2)
+        if not re.fullmatch(r"[0-9]{1,9}", rest[1]): raise ValueError(f"{rest[1]}: a stage or objective number")
+        return call(numbered[what], _probe_form(rest[0], "a quest") + [int(rest[1])])
+    if what == "var":
+        raise ValueError("the probe reads no quest variable: no script function of the game reads one by name")
+    if what == "global":
+        need(1); return call("GlobalValue", _probe_form(rest[0], "a global"))
+    if what == "av":
+        need(2)
+        holder = ["player", 0] if rest[0] == "player" else _probe_form(rest[0], "a reference")
+        return call("ValueOf", holder + _probe_form(rest[1], "an actor value"))
+    if what in PLAYER_FIELDS:
+        need(0); return call("Player", [], PLAYER_FIELDS[what])
+    if what == "pos":
+        raise ValueError("read pos is three reads: read x, read y, read z")
+    raise ValueError(f"unknown read `{what}`")
+
+
+def probe_command(function, log, tag, arguments=()):
+    """The console line that calls one probe function: strings quoted, numbers decimal."""
+    if not PROBE_LOG.fullmatch(log) or not re.fullmatch(r"[a-z][a-z0-9]{0,15}", tag):
+        raise ValueError("the probe's log is the harness's own name and a tag is a short word")
+    words = [f'"{PROBE}.{function}"', f'"{log}"']
+    if function != "Open":
+        words.append(f'"{tag}"')
+    for a in arguments:
+        if isinstance(a, int):
+            words.append(str(a))
+        elif re.fullmatch(r"[A-Za-z0-9_ .-]{1,128}", a):
+            words.append(f'"{a}"')
+        else:
+            raise ValueError(f"{a}: not a plain name")
+    return "cgf " + " ".join(words)
+
+
+POSITION_ORDER = "xyza"
+
+
+def compile_batch(directives, load_order=None, readout="probe", position_order=POSITION_ORDER):
     """The console commands of a situation: `load` (a cell to load, typed alone
     before a wait), `changes` (in the file's order), `reads` (each with its
-    directive) and `not_applied` (each directive the console cannot express,
-    with why)."""
+    directive: the probe's call, or the console's command when readout is
+    "console") and `not_applied` (each directive that cannot be expressed,
+    with why). position_order is the order of the start's three position
+    commands and its angle (a for the angle), a test aid of its own."""
+    if readout not in ("probe", "console"):
+        raise ValueError("readout is probe or console")
+    if sorted(position_order) != sorted(POSITION_ORDER):
+        raise ValueError("position order is a permutation of x, y, z and a")
     order = {"fallout4.esm": 0}
     order.update({str(k).casefold(): int(v) for k, v in (load_order or {}).items()})
     load, changes, reads, not_applied, applied = [], [], [], [], []
@@ -250,8 +339,9 @@ def compile_batch(directives, load_order=None):
                 if not target:
                     raise ValueError("the console loads a cell by its editor ID: give cell CELL/EDITOR_ID")
                 load.append(f"coc {_editor_id(target)}")
-                changes += [f"player.setpos {axis} {_fmt(v)}" for axis, v in zip("xyz", pos)]
-                changes.append(f"player.setangle z {_fmt(console_angle(heading))}")
+                one = {axis: f"player.setpos {axis} {_fmt(v)}" for axis, v in zip("xyz", pos)}
+                one["a"] = f"player.setangle z {_fmt(console_angle(heading))}"
+                changes += [one[k] for k in position_order]
             elif kind == "stage":
                 changes.append(f"setstage {d[1]} {d[2]}")
             elif kind == "item":
@@ -283,26 +373,71 @@ def compile_batch(directives, load_order=None):
             elif kind == "seek":
                 raise ValueError("a recorded input of our window has no counterpart in the real game")
             elif kind == "read":
-                reads.append(dict(read=line, command=_read(d[1], order)))
+                if readout == "console":
+                    reads.append(dict(read=line, command=_read(d[1], order)))
+                else:
+                    reads.append(dict(read=line, probe=probe_read(d[1])))
                 continue
             applied.append(line)
         except ValueError as error:
             not_applied.append(dict(directive=line, why=str(error)))
-    return dict(load=load, changes=changes, reads=reads, not_applied=not_applied, applied=applied)
+    return dict(load=load, changes=changes, reads=reads, not_applied=not_applied, applied=applied, readout=readout)
 
 
-def startup_lines(batch, console_file):
+def startup_lines(batch, console_file=None):
     """The lines a from-menu jump runs from the main menu (the game's startup
     console command): the cell load."""
-    if not re.fullmatch(r"osp_[0-9a-f]{32}_console\.txt", console_file):
+    if console_file is not None and not re.fullmatch(r"osp_[0-9a-f]{32}_console\.txt", console_file):
         raise ValueError("the console output file is the harness's own name")
     if not batch["load"]:
         raise ValueError("a jump from the menu needs a cell to load (start or cell)")
     return list(batch["load"])
 
 
-def sequence_text(batch, console_file, from_menu=False):
-    """The harness sequence (experiment_core.parse_sequence): the console output
+def sequence_text(batch, name, from_menu=False, trace_changes=False):
+    """The harness sequence (experiment_core.parse_sequence). With the probe
+    (the default), `name` is the run's user log: the cell load alone, the
+    probe opened and every read made once (tags b0, b1, ...), the changes
+    (with trace_changes, a read of the player after each, tags c0, c1, ...),
+    the jumped snapshot, every read again (a0, a1, ...), the read snapshot.
+    With the console read-out, `name` is the console output file."""
+    if batch.get("readout", "console") == "console":
+        if trace_changes:
+            raise ValueError("tracing the changes needs the probe")
+        return console_sequence_text(batch, name, from_menu)
+    if not PROBE_LOG.fullmatch(name):
+        raise ValueError("the probe's log is the harness's own name")
+    if from_menu:
+        startup_lines(batch)
+        lines = [f"wait {WAIT_AFTER_MENU_LOAD}"]
+    else:
+        lines = list(batch["load"])
+        if batch["load"]:
+            lines.append(f"wait {WAIT_AFTER_LOAD}")
+    def reads(phase):
+        calls = [probe_command(r["probe"]["function"], name, f"{phase}{i}", r["probe"]["arguments"])
+                 for i, r in enumerate(batch["reads"])]
+        calls.append(probe_command("Mark", name, phase + "done"))
+        return calls + [f"wait {probe_wait(len(calls))}"]
+    # The log is opened before any line goes to it: the calls run apart.
+    lines += [probe_command("Open", name, "open"), f"wait {WAIT_AFTER_OPEN}"]
+    lines += reads("b")
+    for k, change in enumerate(batch["changes"]):
+        lines.append(change)
+        if trace_changes:
+            # The call runs only after its batch, so it gets a batch of its
+            # own and a wait before the next change (observed live: a read in
+            # the next change's batch saw that change too, 2026-12-05).
+            lines += [f"wait {WAIT_AFTER_TRACED_CHANGE}", probe_command("Player", name, f"c{k}"),
+                      f"wait {WAIT_AFTER_TRACED_CHANGE}"]
+    lines += [f"wait {WAIT_AFTER_CHANGES}", "snapshot jumped"]
+    lines += reads("a")
+    lines += ["snapshot read", "qqq"]
+    return "\n".join(lines) + "\n"
+
+
+def console_sequence_text(batch, console_file, from_menu=False):
+    """The console read-out's sequence (unused on 1.10.163): the console output
     file first, the cell load alone, the changes, the read-outs between two
     snapshots. From the menu, the load is the startup line instead, and the
     output file is followed by the wait after the load. The file name is
@@ -337,15 +472,19 @@ def main(argv=None):
     b = sub.add_parser("batch", help="print the harness sequence of a situation file")
     b.add_argument("file", type=Path)
     b.add_argument("--load-order", type=Path)
+    b.add_argument("--readout", choices=("probe", "console"), default="probe")
+    b.add_argument("--trace-changes", action="store_true")
+    b.add_argument("--position-order", default=POSITION_ORDER)
     args = parser.parse_args(argv)
     try:
         directives, digest = read_file(args.file)
         order = json.loads(args.load_order.read_text()) if args.load_order else None
-        batch = compile_batch(directives, order)
+        batch = compile_batch(directives, order, args.readout, args.position_order)
         print(f"# situation sha256 {digest}")
         for row in batch["not_applied"]:
             print(f"# not applied: {row['directive']} ({row['why']})")
-        sys.stdout.write(sequence_text(batch, "osp_" + "0" * 32 + "_console.txt"))
+        name = "osp_" + "0" * 32 + ("_console.txt" if args.readout == "console" else "")
+        sys.stdout.write(sequence_text(batch, name, trace_changes=args.trace_changes))
     except (OSError, ValueError) as error:
         parser.exit(2, str(error) + "\n")
     return 0

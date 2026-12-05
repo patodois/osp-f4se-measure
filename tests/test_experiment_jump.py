@@ -48,7 +48,7 @@ ORDER = {"test.esm": 1}
 
 class FormatTests(unittest.TestCase):
     def test_every_directive_becomes_a_command_or_a_reason(self):
-        batch = situation.compile_batch(situation.parse(SITUATION), ORDER)
+        batch = situation.compile_batch(situation.parse(SITUATION), ORDER, "console")
         self.assertEqual(batch["load"], ["coc RoomCell"])
         self.assertEqual(batch["changes"][:4], ["player.setpos x 10", "player.setpos y -20.5",
                                                "player.setpos z 3", "player.setangle z 270"])
@@ -75,7 +75,7 @@ class FormatTests(unittest.TestCase):
                 situation.parse(text)
         with self.assertRaises(ValueError):  # a plugin with no index
             situation.Record("other.esm:00000001").form_id({"fallout4.esm": 0})
-        batch = situation.compile_batch(situation.parse("osp-situation 1\nstart a.esm:1 0 0 0 0\n"))
+        batch = situation.compile_batch(situation.parse("osp-situation 1\nstart a.esm:1 0 0 0 0\n"), readout="console")
         self.assertEqual(batch["load"], [])
         self.assertIn("editor ID", batch["not_applied"][0]["why"])
         self.assertEqual(situation.console_angle(90), 0)
@@ -83,7 +83,7 @@ class FormatTests(unittest.TestCase):
         self.assertEqual(situation.console_angle(-90), 180)
 
     def test_sequence_loads_alone_then_changes_then_reads(self):
-        batch = situation.compile_batch(situation.parse(SITUATION), ORDER)
+        batch = situation.compile_batch(situation.parse(SITUATION), ORDER, "console")
         name = "osp_" + "a" * 32 + "_console.txt"
         steps = core.parse_sequence(situation.sequence_text(batch, name))
         self.assertEqual(steps[0]["commands"], ['scof "' + name + '"', "coc RoomCell"])
@@ -182,7 +182,7 @@ class SimulatedRunTests(Fake):
             self.simulated(from_menu=True, menu_event="post_load_game")
 
     def test_from_menu_needs_a_cell(self):
-        batch = situation.compile_batch(situation.parse("osp-situation 1\nstage QuestOne 1\n", "s"), ORDER)
+        batch = situation.compile_batch(situation.parse("osp-situation 1\nstage QuestOne 1\n", "s"), ORDER, "console")
         with self.assertRaises(ValueError):
             situation.sequence_text(batch, "osp_" + "0"*32 + "_console.txt", from_menu=True)
 
@@ -203,7 +203,9 @@ class SimulatedRunTests(Fake):
                              start_timeout=1, snapshot_timeout=1, run_timeout=100, saves_dir=None,
                              input_source=None, difficulty=None, settings_list=None, load_by_startup_command=False,
                              settle_seconds=0, console_keycode_scan=None, situation=root/"s.situation",
-                             load_order=root/"order.json", jump_from_menu=from_menu, menu_load_seconds=0.05)
+                             load_order=root/"order.json", jump_from_menu=from_menu, menu_load_seconds=0.05,
+                             readout="console", probe=None, trace_changes=False, position_order="xyza",
+                             extra_changes=None)
             plan = harness.prepare_plan(args); plan["plugin_matches"] = True
             out = docs/"F4SE/osp-measure"; counters = dict(snap=1)
             state = dict(stage=0, x=0.0, console=None)

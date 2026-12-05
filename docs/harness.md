@@ -48,7 +48,7 @@ python3 tools/run_experiment.py --validate-burst     # two fresh sessions; proof
 python3 tools/run_experiment.py E1                   # refused without a matching proof
 python3 tools/run_experiment.py E2
 python3 tools/run_experiment.py M1                   # Windows only; --m1-design 1 reruns version 1
-python3 tools/run_experiment.py JUMP --situation build/jump/S.situation --load-order build/jump/order.json
+python3 tools/run_experiment.py JUMP --situation build/jump/S.situation --load-order build/jump/order.json --probe build/probe/osp_probe.pex
 python3 tools/run_experiment.py JUMP ... --jump-from-menu   # no save: the cell from the main menu
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
@@ -163,8 +163,8 @@ console read-out is available there; the analysis says so (`console_file: null`)
 jump is read the existing way instead: the third-person root's world
 translation in the player's schema-1 node dumps (as M1 reads it),
 `player_position_before_changes` and `player_position_after_jump` in the
-analysis. Quest stages, objectives and
-variables have no reading the existing way yet.
+analysis. Quest stages and objectives are read through the probe (below);
+the console output file reader stays for a build that writes the file.
 
 `--jump-from-menu` loads the cell by the startup console command
 (`sStartingConsoleCommand`, journaled and restored like the other INI keys)
@@ -172,6 +172,85 @@ from the main menu, so no save is loaded. The game wrote no load or new-game
 capture for that load (300 s, with and without the title key), so the run
 presses no key, waits `--menu-load-seconds` (150) and goes on to the ready
 capture; a save's load capture stops it before any jump command.
+
+## JUMP read-outs through the probe
+
+The console cannot hand its answers back on 1.10.163 (above), so a jump reads
+the game through a script of ours instead: `papyrus/osp_probe.psc`, global
+functions that each write one line to a user log of the game's script engine.
+No plugin file, quest or property is involved, and nothing the probe calls
+changes the game's state. What exists on 1.10.163, and how we know:
+
+| Piece | Exact name | Source |
+| --- | --- | --- |
+| Console command that calls a global script function | `CallGlobalFunction`, short `cgf`: `cgf "Script.Function" ARG...` (up to ten; strings quoted, numbers plain; the return value is discarded) | the game's own command table (the ready snapshot's `console_commands` lists both names); syntax from the public Creation Kit wiki page `CallGlobalFunction` |
+| User log functions | `Debug.OpenUserLog(string)` and `Debug.TraceUser(string, string, int)` | public wiki, `Debug_Script`; live: the log appeared |
+| Script log switches | `[Papyrus] bEnableLogging` and `bEnableTrace` (both `0` in the game's own INI) | the game's `Fallout4.ini`; public wiki, `INI_Settings_(Papyrus)` and `Enable_Debug_Logging` |
+| Where the logs land | `Documents\My Games\Fallout4\Logs\Script\Papyrus.0.log`, and `...\Logs\Script\User\<name>.0.log` for a user log | public wiki, `Enable_Debug_Logging`; live: both files appeared there |
+| A loose script found by the game | only when the scripts folder is among `[Archive] sResourceDataDirsFinal`; the game's own INI lists only `STRINGS\` | live: with the default the script log said it could not open the probe's class, and the same for the script extender's own new classes; with `STRINGS\, SCRIPTS\` the probe ran |
+
+Signatures come from our own stubs in `papyrus/stubs/` (MIT, one public wiki
+page per function, nothing from a vendor or script-extender source). The
+compiler is Caprica 0.3.0 (MIT), outside this repository:
+
+```bat
+Caprica.exe -g fallout4 --ignorecwd -i "papyrus\stubs;papyrus" -o build\probe papyrus\osp_probe.psc
+```
+
+run from the repository root with `papyrus\` as the working folder, or with
+absolute import folders (the source must sit in one of them). The compiled
+`osp_probe.pex` is a build output under `build/`, never versioned.
+
+A run: `python3 tools/run_experiment.py JUMP --situation S --load-order O
+--probe build/probe/osp_probe.pex` (the probe is the default read-out;
+`--readout console` keeps the console output file way, unused on this build).
+The harness, for that run only and journaled like the other files:
+
+- installs the probe as `Data\Scripts\osp_probe.pex` (refused when a file of
+  that name is there), lists the scripts folder (name, size, SHA-256) before
+  the launch (`scripts-before.json`) and after the restoration
+  (`scripts-after.json`), and fails the run when the two differ;
+- sets `bEnableLogging=1`, `bEnableTrace=1` and
+  `sResourceDataDirsFinal=STRINGS\, SCRIPTS\` in `Fallout4Custom.ini`
+  (restored byte for byte). The last one also lets the game load the script
+  extender's loose scripts, which it skipped before: a condition of every
+  probe run, recorded here;
+- refuses to start when `Logs\Script` already holds a file (the game would
+  rotate it); after the run copies the probe's log (`probe.log`) and the main
+  script log (`papyrus.log`) into the run (raw, never published), removes each
+  file the game wrote there by its exact path and the folders it made, and
+  fails the run when `Logs\Script` is not back as found. `--recover` does the
+  same for a killed run.
+
+The sequence (`tools/situation.py`): the cell load and its wait; `Open` (the
+run's log, `osp_<token>`) and a wait; every read once (tags `b0`, `b1`, ...)
+and a `Mark`, then a wait while the world runs (5 s + 20 ms a call, at most a
+minute: the calls queue in the script engine and run only after their batch,
+while the console is closed); the changes; the `jumped` snapshot; every read
+again (`a0`, ...) and a `Mark`, a wait; the `read` snapshot. `--trace-changes`
+puts a read of the player, in a batch of its own between two waits, after
+each change (`c0`, ...); `--position-order` (a permutation of `xyza`) and
+`--extra-changes FILE` (closed-list commands put before the situation's
+changes) are test aids for the start's position.
+
+Each line is `osp TAG KIND VALUE...` or `osp TAG KIND none` (no form of that
+kind for the plugin and ID given). Forms go in as the plugin file name and the
+ID within it (decimal), so a quest named only by editor ID cannot be read
+(`plugin:XXXXXXXX/EDITOR_ID` can); quest variables cannot be read at all (no
+script function of the game reads one by name). Calls finish out of order and
+the game keeps one spelling per string whatever its case (a tag `b4` came back
+`B4`), so `tools/analyze_jump.py RUN` matches lines by tag without case and
+writes, per read-out, the value before and after the changes (or null with
+the reason), the traced positions, counts and the log's hash
+(`analysis-jump.json`). `tools/analyze_jump.py compare RUN TIMELINE [--tsv
+OUT]` sets the values after the changes beside the engine's at the end of its
+jumped run (its `--timeline`): running, current stage, stage done and
+objective displayed per quest, and the player's x, y and z; one row per
+read-out and the counts.
+
+The closed pattern of `cgf` (`JUMP_PATTERNS`) takes only the probe's own
+functions, the run's log name, and then quoted plain names and decimal whole
+numbers.
 
 ## Tests
 

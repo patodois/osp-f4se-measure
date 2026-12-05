@@ -598,11 +598,31 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         directives,digest=situation_format.read_file(source)
         order_file=getattr(args,"load_order",None)
         order=json.loads(order_file.read_text()) if isinstance(order_file,Path) else None
-        batch=situation_format.compile_batch(directives,order)
+        readout=getattr(args,"readout","probe")
+        readout=readout if readout in ("probe","console") else "probe"
+        position_order=getattr(args,"position_order",None)
+        position_order=position_order if isinstance(position_order,str) else situation_format.POSITION_ORDER
+        batch=situation_format.compile_batch(directives,order,readout,position_order)
+        extra_file=getattr(args,"extra_changes",None)
+        extra=[]
+        if isinstance(extra_file,Path):
+            # Commands of the closed list put before the situation's changes (a
+            # test aid of the operator's, e.g. a move to a marker), in order.
+            extra=[l.strip() for l in extra_file.read_text().splitlines() if l.strip() and not l.lstrip().startswith("#")]
+            for line in extra:validate_command(line)
+            batch["changes"]=extra+batch["changes"]
         console_file="osp_"+token+"_console.txt"
+        probe_log="osp_"+token
         from_menu=getattr(args,"jump_from_menu",False) is True
-        sequence=situation_format.sequence_text(batch,console_file,from_menu)
+        trace=getattr(args,"trace_changes",False) is True
+        sequence=situation_format.sequence_text(batch,probe_log if readout=="probe" else console_file,from_menu,trace)
         steps=parse_sequence(sequence)
+        probe=None
+        if readout=="probe":
+            pex=getattr(args,"probe",None)
+            if not isinstance(pex,Path) or not pex.is_file():raise ValueError("JUMP with the probe needs --probe FILE (the compiled osp_probe.pex)")
+            probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest(),
+                       trace_changes=trace,changes=batch["changes"])
         # The player's position the existing way (a schema-1 node dump of the
         # player, as M1 reads it), right after the jumped snapshot: the console
         # output file gave no read-outs on the Windows machine (2026-12-05).
@@ -614,7 +634,8 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
             first=next(k for k,s in enumerate(steps) if batch["changes"][0] in s.get("commands",[]))
             steps.insert(first,dict(scene="loaded_player",kind="nodes",form_id="00000014",commands=["ospnodes"]))
         effective={"fallout4.esm":0};effective.update({str(k).casefold():int(v) for k,v in (order or {}).items()})
-        experiment=dict(name=name,situation_sha256=digest,console_file=console_file,load_order=effective,
+        experiment=dict(name=name,situation_sha256=digest,console_file=console_file if readout=="console" else None,
+                        readout=readout,probe=probe,position_order=position_order,extra_changes=extra,load_order=effective,
                         reads=batch["reads"],applied=batch["applied"],not_applied=batch["not_applied"],
                         from_menu=from_menu,startup_lines=situation_format.startup_lines(batch,console_file) if from_menu else [],
                         snapshot_count=1+sum("tag" in step for step in steps),scene_count=sum("scene" in s for s in steps))
@@ -675,6 +696,74 @@ def console_places(plan):
     game folder (its working folder) and the documents folder."""
     name=plan["experiment"]["console_file"]
     return [("game folder",Path(plan["game_directory"])/name),("documents folder",Path(plan["documents"])/name)]
+
+
+def probe_places(plan):
+    """The probe's install place (the game's loose script folder) and the
+    game's script log folder under the documents folder."""
+    return (Path(plan["game_directory"])/"Data"/"Scripts"/(PROBE_SCRIPT+".pex"),
+            Path(plan["documents"])/"Logs"/"Script")
+
+
+PROBE_SCRIPT="osp_probe"
+# The game's own INI lists only the strings folder among the loose data
+# folders it reads; with it the game did not open the probe's loose script,
+# nor the script extender's own new classes (its script log said so, observed
+# live 2026-12-05). The probe's runs add the scripts folder, in the journaled
+# custom INI, for the run only.
+PROBE_DATA_DIRS="STRINGS\\, SCRIPTS\\"
+
+
+def folder_listing(folder):
+    """Every file under a folder: relative path -> size and SHA-256 (sorted);
+    {} when the folder does not exist. Directories are listed with None."""
+    folder=Path(folder);out={}
+    if not folder.is_dir():return out
+    for path in sorted(folder.rglob("*")):
+        key=path.relative_to(folder).as_posix()
+        if path.is_symlink():out[key]="symlink"
+        elif path.is_dir():out[key]=None
+        else:out[key]=dict(size=path.stat().st_size,sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    return out
+
+
+def script_log_state(logs):
+    """What the run may change in the script log folder: refused when it holds
+    any file already (the game would rotate it); else which of its folders exist."""
+    logs=Path(logs)
+    found=[k for k,v in folder_listing(logs).items() if v is not None]
+    if found:
+        raise RuntimeError("the game's script log folder already holds files ("+str(len(found))+
+                           "); the run would rotate them. Move them away first; nothing changed")
+    return dict(logs=str(logs),existed=[str(p) for p in (logs.parent,logs,logs/"User") if p.is_dir()])
+
+
+def clean_script_logs(state):
+    """Remove the files the game wrote under the script log folder during the
+    run (each by its exact path, never recursively) and the folders it made,
+    so the folder is as the run found it. Returns what was removed."""
+    logs=Path(state["logs"]);removed=dict(files=0,folders=0)
+    if not logs.is_dir():return removed
+    for path in sorted(logs.rglob("*"),key=lambda p:len(p.parts),reverse=True):
+        if path.is_symlink():raise RuntimeError("a link in the script log folder; left as is")
+        if path.is_file():path.unlink();removed["files"]+=1
+    for path in sorted([p for p in logs.rglob("*") if p.is_dir()]+[logs,logs.parent],key=lambda p:len(p.parts),reverse=True):
+        if path.is_dir() and str(path) not in state["existed"] and not any(path.iterdir()):
+            path.rmdir();removed["folders"]+=1
+    return removed
+
+
+def collect_probe(plan,run,log):
+    """Copies the probe's user log (probe.log) and the main script log
+    (papyrus.log) into the run, raw and never published."""
+    _,logs=probe_places(plan);name=plan["experiment"]["probe"]["log"]
+    found={}
+    for label,path in (("probe.log",logs/"User"/(name+".0.log")),("papyrus.log",logs/"Papyrus.0.log")):
+        if path.is_file() and not path.is_symlink():
+            data=path.read_bytes();atomic_bytes(run/label,data)
+            found[label]=dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
+    write_json(run/"probe-log.json",dict(found=found,listing=sorted(folder_listing(logs))))
+    log("probe_log",found=sorted(found))
 
 
 def collect_console(plan,run,log):
@@ -828,6 +917,23 @@ def execute(plan,args):
                 raise ValueError("temporary settings list is E2-only and must be under build/")
             transaction.stage(game_dir/"Data/F4SE/Plugins/osp_measure_settings.txt",settings_list.read_bytes())
             log("temporary_settings_list",source=str(settings_list),sha256=hashlib.sha256(settings_list.read_bytes()).hexdigest())
+        probe=plan["experiment"].get("probe") if plan["name"]=="jump" else None
+        if probe:
+            # The probe: our compiled script, loose in the game's script folder
+            # for this run only (journaled as absent, so the restoration removes
+            # it), and the script log switched on in the custom INI (restored).
+            installed,logs=probe_places(plan)
+            if installed.exists() or installed.is_symlink():
+                raise RuntimeError("a script of the probe's name is already in the game's script folder; nothing changed")
+            data=Path(probe["pex"]).read_bytes()
+            if hashlib.sha256(data).hexdigest()!=probe["pex_sha256"]:raise RuntimeError("the probe changed since the plan")
+            log_state=script_log_state(logs)
+            write_json(journal/"script-logs.json",log_state)
+            write_json(run/"scripts-before.json",folder_listing(installed.parent))
+            transaction.stage(installed,data)
+            transaction.rewrite(custom,patch_ini(custom.read_bytes(),{("Papyrus","bEnableLogging"):"1",("Papyrus","bEnableTrace"):"1",
+                                                                  ("Archive","sResourceDataDirsFinal"):PROBE_DATA_DIRS}))
+            log("probe_installed",sha256=probe["pex_sha256"])
         if from_menu:
             transaction.stage(game_dir/(plan["batch"]+"_start.txt"),("\r\n".join(plan["experiment"]["startup_lines"])+"\r\n").encode("ascii"))
         elif not by_menu:
@@ -843,7 +949,7 @@ def execute(plan,args):
         batches=[(game_dir/(plan["batch"]+"_s"+str(i)+".txt"),("\r\n".join(batch_lines(s))+"\r\n").encode("ascii"))
                  for i,s in enumerate(steps) if "commands" in s and batch_lines(s)]
         transaction.stage_many(batches)
-        if plan["name"]=="jump":
+        if plan["name"]=="jump" and plan["experiment"].get("readout")=="console":
             # Where the game may write the console output file: journaled as
             # absent, so the run's restoration removes it (console.txt keeps a copy).
             for place in console_places(plan):transaction.watch(place[1])
@@ -1006,11 +1112,24 @@ def execute(plan,args):
         try:
             try:game.stop()
             except BaseException as error:cleanup_errors.append("process cleanup: "+repr(error))
-            if plan["name"]=="jump":
+            probe=plan["experiment"].get("probe") if plan["name"]=="jump" else None
+            if plan["name"]=="jump" and not probe:
                 try:collect_console(plan,run,log)
                 except BaseException as error:cleanup_errors.append("console output file: "+repr(error))
+            if probe and (journal/"script-logs.json").is_file():
+                try:
+                    collect_probe(plan,run,log)
+                    removed=clean_script_logs(json.loads((journal/"script-logs.json").read_text()))
+                    log("script_logs_removed",**removed)
+                    if folder_listing(probe_places(plan)[1]):cleanup_errors.append("script log folder not back as found")
+                except BaseException as error:cleanup_errors.append("script logs: "+repr(error))
             try:transaction.restore()
             except BaseException as error:cleanup_errors.append("file restoration: "+repr(error))
+            if probe and (run/"scripts-before.json").is_file():
+                # The proof the probe left nothing: the script folder as it was.
+                after=folder_listing(probe_places(plan)[0].parent);write_json(run/"scripts-after.json",after)
+                if after!=json.loads((run/"scripts-before.json").read_text()):
+                    cleanup_errors.append("the game's script folder differs from before the run")
             if caps_before is not None:
                 try:
                     if windows.caps_lock_on()!=caps_before:
@@ -1066,6 +1185,11 @@ def main(argv=None):
     parser.add_argument("--load-order",type=Path,help="JUMP: JSON object of plugin file name to load-order index (Fallout4.esm is 0)")
     parser.add_argument("--jump-from-menu",action="store_true",help="JUMP: load the cell from the main menu (startup console command), no save loaded")
     parser.add_argument("--menu-load-seconds",type=float,default=150,help="JUMP from the menu: seconds after the game starts before the ready capture")
+    parser.add_argument("--readout",choices=("probe","console"),default="probe",help="JUMP: read through the probe (default) or the console output file (unused: 1.10.163 writes none)")
+    parser.add_argument("--probe",type=Path,help="JUMP with the probe: the compiled osp_probe.pex under build/")
+    parser.add_argument("--trace-changes",action="store_true",help="JUMP with the probe: read the player after each change")
+    parser.add_argument("--position-order",default="xyza",help="JUMP: order of the start's setpos x, y, z and angle (a), e.g. zxya")
+    parser.add_argument("--extra-changes",type=Path,help="JUMP: a file under build/ of closed-list commands put before the situation's changes")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
     args=parser.parse_args(argv)
     try:
@@ -1076,6 +1200,10 @@ def main(argv=None):
             else:
                 if any(is_game(pid,c) for pid,c in process_list().items()):raise RuntimeError("recovery requires game closed; no process terminated")
                 FileTransaction.recover(args.recover/"originals")
+                if (args.recover/"originals"/"script-logs.json").is_file():
+                    # Files the game wrote in its script log folder during the
+                    # killed run (the folder held none before it).
+                    print(json.dumps(clean_script_logs(json.loads((args.recover/"originals"/"script-logs.json").read_text()))))
                 lock=args.prepared/".run.lock"
                 if lock.exists() and process_identity(int(lock.read_text())) is None:lock.unlink()
             return 0
@@ -1088,8 +1216,14 @@ def main(argv=None):
                 raise ValueError("JUMP needs --situation FILE under build/ (a situation file names records)")
             if args.load_order is not None and not args.load_order.resolve().is_relative_to((ROOT/"build").resolve()):
                 raise ValueError("--load-order FILE stays under build/")
-        elif args.situation is not None or args.load_order is not None or args.jump_from_menu:
-            raise ValueError("--situation, --load-order and --jump-from-menu are JUMP-only")
+            for given in (args.probe,args.extra_changes):
+                if given is not None and not given.resolve().is_relative_to((ROOT/"build").resolve()):
+                    raise ValueError("--probe and --extra-changes files stay under build/")
+            if args.readout=="console" and (args.probe is not None or args.trace_changes):
+                raise ValueError("--probe and --trace-changes go with the probe's read-out")
+        elif (args.situation is not None or args.load_order is not None or args.jump_from_menu or args.probe is not None
+              or args.trace_changes or args.extra_changes is not None or args.position_order!="xyza" or args.readout!="probe"):
+            raise ValueError("--situation, --load-order, --jump-from-menu, --readout, --probe, --trace-changes, --position-order and --extra-changes are JUMP-only")
         if args.jump_from_menu and args.load_by_startup_command:
             raise ValueError("--jump-from-menu already loads by the startup command")
         if args.difficulty is not None and args.experiment!="E2":raise ValueError("temporary difficulty is E2-only")
