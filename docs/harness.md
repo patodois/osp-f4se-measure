@@ -13,6 +13,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `E1` | Maximum health, action points and carry weight against level and attributes ([format](harness-results.md)). | `build/experiments/provenance.json` | Windows, macOS/Wine |
 | `E2` | Health lost in short combat windows at four damage resistances. | `provenance.json`, `e2.json`, `e2.sequence.txt` | Windows, macOS/Wine |
 | `M1` | Player ground speed, standing jump, camera at rest ([m1.md](m1.md)). | none | Windows only |
+| `JUMP` | A situation file as console commands (a test aid): the place and the forced stages, then read-outs ([below](#jump-a-situation-file-as-a-console-batch)). | `--situation FILE` and `--load-order FILE` under `build/` | Windows, macOS/Wine |
 
 ## What a run needs
 
@@ -47,6 +48,9 @@ python3 tools/run_experiment.py --validate-burst     # two fresh sessions; proof
 python3 tools/run_experiment.py E1                   # refused without a matching proof
 python3 tools/run_experiment.py E2
 python3 tools/run_experiment.py M1                   # Windows only; --m1-design 1 reruns version 1
+python3 tools/run_experiment.py JUMP --situation build/jump/S.situation --load-order build/jump/order.json
+python3 tools/run_experiment.py JUMP ... --jump-from-menu   # no save: the cell from the main menu
+python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
 
@@ -117,6 +121,55 @@ Win32 calls only:
 
 Windows timeouts are longer (SMOKE: start 120 s, work 300 s; others: start
 300 s, snapshot 60 s). Text keys are held 0.08 s, the console key 0.15 s.
+
+## JUMP: a situation file as a console batch
+
+A situation file is the engine's format (osp-fo4, `spec/play.md`, Jumping to
+a situation): a start, forced quest stages, items, actor values and the like,
+and `read` lines. A jump is **a test aid, never game behaviour**, on both
+sides. `tools/situation.py` turns the file into the harness sequence: the cell
+load alone (`coc CELL_EDITOR_ID`), a wait, the changes in the file's order
+(`player.setpos x/y/z`, `player.setangle z`, `setstage`, `additem`, `setav`,
+`setlevel`, `moveto` plus `setpos`, `set GLOBAL to V`, `addperk`,
+`addtofaction`, `lock`/`unlock`, `fw`, `set gamehour to H`), a wait, the
+`jumped` snapshot and a node dump of the player, the read-outs (`getstage`,
+`getstagedone`, `getquestrunning`, `getobjectivedisplayed`,
+`getobjectivecompleted`, `getvmquestvariable`, `getglobalvalue`, `getav`,
+`player.getpos`, `player.getangle z`), the `read` snapshot and `qqq`. Records
+are written as load-order form IDs from `--load-order` (a JSON object of
+plugin file name to index; the run refuses to send any jump command when the
+ready snapshot's plugins stand elsewhere), or by editor ID where the console
+takes one. What the console cannot express (`seek`) is listed as not applied.
+The console's angle is taken as `(90 - HEADING) mod 360` from the engine's
+heading (0 along +X): an assumption, not measured.
+
+Each kind the jump adds to the closed list is a full-match pattern
+(`JUMP_PATTERNS` in `tools/experiment_core.py`): an editor ID or a form ID,
+numbers, a closed set of words; never free text. `set` is a scripting keyword
+the console takes outside the SDK command table, so the ready check does not
+ask for it there.
+
+The console output file (`scof`): the run names its own file
+(`osp_<token>_console.txt`), journals it as absent in the game folder and the
+documents folder, copies it into the run as `console.txt` (raw console text,
+never published) and removes it in the restoration;
+`tools/analyze_jump.py RUN` reads `>> NUMBER` value lines into
+`analysis-jump.json` (numbers, method, counts and hashes only). **On the
+Windows machine (2026-12-05) the game wrote no such file**: unquoted through
+a batch file, typed, or quoted through a batch file, none appeared in either
+folder (after the first, none anywhere on the system drive either), so no
+console read-out is available there; the analysis says so (`console_file: null`). The position after the
+jump is read the existing way instead: the third-person root's world
+translation in the player's schema-1 node dump (as M1 reads it),
+`player_position_after_jump` in the analysis. Quest stages, objectives and
+variables have no reading the existing way yet.
+
+`--jump-from-menu` loads the cell by the startup console command
+(`sStartingConsoleCommand`, journaled and restored like the other INI keys)
+from the main menu, so no save is loaded. The game wrote no load or new-game
+capture for that load (300 s, with and without the title key), so the run
+presses no key, waits `--menu-load-seconds` (150) and goes on to the ready
+capture; a save's load capture stops it before any jump command.
 
 ## Tests
 
