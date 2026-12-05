@@ -462,6 +462,23 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual([x["weight_minus_carry"] for x in e["states"]], [-1.0, 0.0, 1.0])
         self.assertEqual(e["verdict"]["offset_1"]["over_encumbered"], (1, 1))
         self.assertIsNone(e["verdict"]["offset_1"]["slows"])  # no dumps: speed not measured
+        # The summary takes part B's start inventories (design version 3) and names the encumbrance states.
+        import harness_result
+        with tempfile.TemporaryDirectory() as tmp:
+            write_run(Path(tmp), "B", lines + [
+                f"{r['tag']} inventory 1 1.0 5 " + inv([(INPUTS['items']['i07']['id'], 1, 1)])
+                for r in it1_design.steps("B", INPUTS, LOG)[1] if r["question"] == "start" and r.get("holder") == "player"])
+            an.analyse(tmp)
+            plan = json.loads((Path(tmp)/"plan.json").read_text())
+            plan.update(plugin_installed_sha256="1" * 64); plan["experiment"]["inputs_sha256"] = "2" * 64
+            (Path(tmp)/"plan.json").write_text(json.dumps(plan))
+            (Path(tmp)/"ready.json").write_text(json.dumps(dict(game=dict(version="1.10.163.0"), f4se=dict(version="0.6.23"))))
+            summary = harness_result.build_it1([Path(tmp)], "Windows 10", "abc1234", "2026-12-05")
+        self.assertEqual(harness_result.check(summary), [])
+        self.assertEqual(summary["verdicts"]["start_player"], "agrees")
+        self.assertEqual(summary["verdicts"]["encumbrance_offset_1"], "over-encumbered, speed not measured")
+        self.assertEqual(summary["verdicts"]["encumbrance_offset_0"], "not over-encumbered, speed not measured")
+        self.assertNotIn("encumbrance_offset_-1", summary["verdicts"])
 
 
 if __name__ == "__main__":

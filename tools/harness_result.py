@@ -391,13 +391,23 @@ def build_it1(runs, platform, harness_commit, date):
     for part in ("A", "B"):
         for d in parts.get(part, {}).get("draws", []):
             verdicts[f"draws_{d['question']}_{d['case']}_level_{d.get('level')}"] = d["verdict"]
-    for holder, v in parts.get("A", {}).get("start", {}).get("verdicts", {}).items():
+    # Design version 3 reads the start inventories at the head of part B; earlier versions in part A (whose reads,
+    # kept in the models, found no holder in the save's place).
+    start_part = "B" if parts.get("B", {}).get("start") else "A"
+    for holder, v in parts.get(start_part, {}).get("start", {}).get("verdicts", {}).items():
         verdicts["start_" + holder] = v
     for native, v in parts.get("B", {}).get("natives", {}).get("verdicts", {}).items():
         verdicts["native_" + native] = v
+    for state, v in (parts.get("B", {}).get("encumbrance", {}).get("verdict") or {}).items():
+        if state != "offset_-1":
+            reads = list(v["over_encumbered"])
+            over = "over-encumbered" if reads == [1, 1] else (
+                "not over-encumbered" if reads == [0, 0] else "over-encumbered on one read")
+            verdicts["encumbrance_" + state] = over + {True: ", slows", False: ", does not slow"}.get(
+                v["slows"], ", speed not measured")
     judged = [v for k, v in verdicts.items()]
     accepted = set(parts) >= {"A", "B"} and bool(judged) and all(
-        v in ("confirmed", "agrees") for k, v in verdicts.items() if not k.startswith("start_actor_templated"))
+        v in ("confirmed", "agrees") for k, v in verdicts.items() if not k.startswith(("start_actor_templated", "encumbrance_")))
     return _short(dict(
         result_format=FORMAT, kind="harness_experiment", experiment="IT1",
         question="What the game gives when a leveled item list is given to a holder (each kind of list, the "
@@ -436,6 +446,13 @@ def _it1_part(a):
                                                "left_not_empty", "unknown_forms", "seconds_per_draw", "verdict",
                                                "reason", "consistent", "variants", "distribution", "same_as_draws")}
                         for d in a["draws"]]
+        for d in out["draws"]:  # outcomes H0 allows but never drawn: one row when there are many (thousands for some)
+            table = d.get("distribution") or []
+            unseen = [r for r in table if not r["observed"]]
+            if len(table) > 50 and unseen:
+                d["distribution"] = [r for r in table if r["observed"]] + [dict(
+                    outcome="not drawn", outcomes=len(unseen), observed=0,
+                    h0_probability=sum(r["h0_probability"] for r in unseen))]
         out["fields"] = a.get("fields")
     if "natives" in a:
         out["natives"] = a["natives"]
