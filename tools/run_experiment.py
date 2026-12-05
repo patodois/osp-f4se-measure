@@ -1251,7 +1251,7 @@ def main(argv=None):
     parser.add_argument("--extra-changes",type=Path,help="JUMP: a file under build/ of closed-list commands put before the situation's changes")
     parser.add_argument("--av1-part",choices=("A","B"),default="A",help="AV1: part A (XP curve, base values, XP given, value changes) or B (setlevel and relative levels); docs/av1.md")
     parser.add_argument("--it1-part",choices=("P","A","B"),default="P",help="IT1: part P (pilot), A (start inventories and draws) or B (natives, encumbrance, draws at higher levels); docs/it1.md")
-    parser.add_argument("--c1-part",choices=("P","Q","A","B"),default="P",help="C1: part P (pilot), Q (second pilot: where the record actors are), A (condition functions) or B (IT1's open cases); docs/c1.md")
+    parser.add_argument("--c1-part",choices=("P","Q","A","B","C"),default="P",help="C1: part P (pilot), Q (second pilot: where the record actors are), A (condition functions), B (IT1's open cases) or C (LVLM with chances of nothing); docs/c1.md")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
     args=parser.parse_args(argv)
     try:

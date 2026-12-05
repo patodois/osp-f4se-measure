@@ -67,7 +67,9 @@ INPUTS = dict(
         direct=[dict(role="w1_direct", item="w1"), dict(role="w2_direct", item="w2")],
         global_cases=[dict(role="global_case", list="lg", global_=0, **{"global": 0x841})],
         templated=[dict(role="t1", base=0x851, template_flags=0x1ff, own_only=[0x861], template_only=[0x862],
-                        both=[0x863])]))
+                        both=[0x863])],
+        lvlm_cases=[dict(role="lvlm_case_1", list="lc")]))
+INPUTS["b"]["lists"]["lc"] = lst(6, [dict(level=1, count=1, b10=50, item=m) for m in ("m1", "m2", "m3")], lvlf=4, lvlm=2)
 for c in INPUTS["b"]["global_cases"]:
     c.pop("global_")
 INPUTS.update(hour=dict(id=0x503, edid="TestHour", value=23),
@@ -153,7 +155,13 @@ class DesignTests(unittest.TestCase):
         self.assertTrue(all(r["draws"] == c1_design.PILOT_DRAWS for r in reads if r["question"] == "ammo"))
         self.assertIn("set TestScratch to 3", [c for s in steps for c in s.get("commands", [])])
         d = c1_design.describe(INPUTS)
-        self.assertEqual(set(d), {"P", "Q", "A", "B"})
+        self.assertEqual(set(d), {"P", "Q", "A", "B", "C"})
+        steps, reads = c1_design.steps("C", INPUTS, LOG)
+        self.assertEqual([(r["question"], r["case"], r["draws"]) for r in reads if r["question"] == "lvlm_draws"],
+                         [("lvlm_draws", "lvlm_case_1", 200)])
+        bad = json.loads(json.dumps(INPUTS)); del bad["b"]["lvlm_cases"]
+        with self.assertRaisesRegex(ValueError, "part C"):
+            c1_design.steps("C", bad, LOG)
         steps, reads = c1_design.steps("Q", INPUTS, LOG)
         commands = [c for s in steps for c in s.get("commands", [])]
         self.assertIn("set TestHour to 23", commands)
@@ -181,7 +189,7 @@ class DesignTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "part B"):
             c1_design.steps("B", bad, LOG)
         with self.assertRaises(ValueError):
-            c1_design.steps("C", INPUTS, LOG)
+            c1_design.steps("D", INPUTS, LOG)
         # The closed patterns: set takes a number or one of the listed functions only.
         for good in ("set TestScratch to -7", "set TestScratch to player.getinfaction 00000201",
                      "set TestScratch to getdead", "set TestScratch to 00000611.haskeyword 00000902",
@@ -381,6 +389,31 @@ class AnalysisTests(unittest.TestCase):
             unpicked = [c for c in a["cases"] if c["subject"] == "unpicked"]
             self.assertTrue(unpicked)
             self.assertTrue(all(c["outcome"].startswith("not judged") for c in unpicked))
+
+    def test_part_c(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            steps, reads = c1_design.steps("C", INPUTS, LOG)
+            lines = []
+            for r in reads:
+                t = r["tag"]
+                if r["question"] == "lvlm_draws":
+                    # Cap after: each of three entries gives with 1/2, at most two kept, in record order.
+                    lines.append(f"{t} drawstart 1 1.0 -1")
+                    for k in range(r["draws"]):
+                        given = [0x831 + j for j in range(3) if (k >> j) & 1][:2]
+                        lines.append(f"{t} draw {k} -1 1 {len(given)} " + " ".join(f"{f} 1" for f in given))
+                    lines.append(f"{t} drawend {r['draws']} 1 50.0 -1")
+                else:
+                    lines += answer(r)
+            write_run(tmp, "C", lines)
+            a = analyze_c1.analyse(tmp)
+            m = a["lvlm_draws"][0]
+            self.assertEqual(m["valid"], 200)
+            self.assertEqual(set(m["lvlm_under_it1_rules"]), {"ignored", "pick_first", "cap_after", "first"})
+            self.assertTrue(m["lvlm_under_it1_rules"]["cap_after"]["consistent"])
+            self.assertFalse(m["lvlm_under_it1_rules"]["pick_first"]["consistent"])
+            self.assertEqual(sum(m["items_per_draw"].values()), 200)
 
     def test_part_b(self):
         with tempfile.TemporaryDirectory() as tmp:

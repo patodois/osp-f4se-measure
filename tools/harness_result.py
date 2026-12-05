@@ -495,7 +495,7 @@ def build_c1(runs, platform, harness_commit, date):
                                           if c["tag"] != "ready")
         evidence["part_" + a["part"]] = {n: digest(run / n) for n in names if (run / n).is_file()}
         part = {k: a[k] for k in ("console_number_test", "console_route", "papyrus_route", "console_pick", "verdicts",
-                                  "ammo", "templated", "global_draws", "player", "q") if k in a}
+                                  "ammo", "templated", "global_draws", "lvlm_draws", "player", "q") if k in a}
         if "cases" in a:
             part["cases"] = [{k: c.get(k) for k in ("row", "subject", "case", "expect", "listed_rank", "console",
                                                     "papyrus", "papyrus_base_value", "papyrus_current_location",
@@ -523,6 +523,8 @@ def build_c1(runs, platform, harness_commit, date):
         verdicts["template_inventory_" + t["actor"]] = t["verdict"]
     for g in parts.get("B", {}).get("global_draws", []):
         verdicts[f"global_list_value_{g['global_value']}"] = g["verdict"]
+    for g in parts.get("C", {}).get("lvlm_draws", []):
+        verdicts["lvlm_" + g["case"]] = g["verdict"]
     accepted = "A" in parts and bool(verdicts) and all(
         v == "confirmed" for k, v in verdicts.items() if k.startswith("condition_"))
     return _short(dict(

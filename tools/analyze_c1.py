@@ -324,6 +324,36 @@ def templated_rows(found, reads, b):
     return out
 
 
+def judge_draws(found, r, b, globals_read):
+    """IT1's evaluator and goodness test on one Draws call; the LVLM variants under IT1's corrected rules (byte 10
+    a chance of nothing; LVLG, where the tree has one, replacing LVLD)."""
+    inputs = dict(items=b["items"], lists=b["lists"], cases=[])
+    roles = {it["id"]: role for role, it in b["items"].items()}
+    s = draw_series(found.get(r["tag"], []), roles)
+    level = (s["start"] or {}).get("level") or 1
+    judged = judge_case(inputs, dict(role=r["case"], list=r["list"], count=1), level, Counter(s["draws"]),
+                        globals_read, len(s["draws"]))
+    names = [v["variant"] for v in judged["variants"]]
+    has = {k: any(k + "=" in n for n in names) for k in ("b10", "lvlg")}
+    want = dict(b10="chance_none_to_100" if has["b10"] else None, lvlg="replaces" if has["lvlg"] else None)
+    lvlm = {}
+    for v in judged["variants"]:
+        parts = dict(p.split("=") for p in v["variant"].split(", ") if "=" in p)
+        if all(parts.get(k) == x for k, x in want.items()) and set(parts) <= {"lvlg", "b10", "lvlm"}:
+            lvlm[parts.get("lvlm", "ignored")] = dict(consistent=v["consistent"], p=v["p"])
+    sizes = Counter(sum(c for _, c in d) for d in s["draws"])
+    return dict(tag=r["tag"], case=r["case"], level=level, valid=len(s["draws"]), invalid=s["invalid"],
+                unknown_forms=s["unknown_forms"], empty=sum(1 for d in s["draws"] if not d),
+                items_per_draw={str(k): n for k, n in sorted(sizes.items())}, verdict=judged["verdict"],
+                consistent=judged["consistent"], lvlm_under_it1_rules=lvlm,
+                distribution=judged["distribution"] if len(judged["distribution"]) <= 60 else None)
+
+
+def lvlm_rows(found, reads, b):
+    record = {l["lvlg"]["id"]: l["lvlg"]["record_value"] for l in b["lists"].values() if l.get("lvlg")}
+    return [judge_draws(found, r, b, record) for r in reads if r["question"] == "lvlm_draws"]
+
+
 def global_rows(found, reads, b):
     inputs = dict(items=b["items"], lists=b["lists"], cases=[])
     roles = {it["id"]: role for role, it in b["items"].items()}
@@ -335,17 +365,24 @@ def global_rows(found, reads, b):
         case = dict(role=r["case"], list=r["list"], count=1)
         gid = next(c["global"] for c in b["global_cases"] if c["list"] == r["list"])
         level = (s["start"] or {}).get("level") or 1
-        judged = judge_case(inputs, case, level, Counter(s["draws"]), {gid: float(r["global_value"])}, len(s["draws"]))
+        # The global's runtime value: what the SetGlobal just before read back (after the run: the list's global
+        # is a constant and stayed at its record value; docs/c1.md, version 4).
+        before = [x for x in reads[:reads.index(r)] if x["question"] == "change" and x.get("change") == "list global"]
+        line = found.get(before[-1]["tag"], []) if before else []
+        runtime = float(line[0][1][1]) if line and line[0][0] == "setglobal" and len(line[0][1]) == 2 and \
+            _num(line[0][1][1]) is not None else float(r["global_value"])
+        judged = judge_case(inputs, case, level, Counter(s["draws"]), {gid: runtime}, len(s["draws"]))
         # The lvlm candidates under IT1's corrected rules (b10 = chance of nothing, LVLG replaces LVLD).
         # (When the tree has no entry with byte 10 set, b10 has no variant and its rule is moot.)
         has_b10 = any("b10=" in v["variant"] for v in judged["variants"])
         lvlm = {}
         for v in judged["variants"]:
             parts = dict(p.split("=") for p in v["variant"].split(", ") if "=" in p)
-            if parts.get("lvlg") == "replaces" and parts.get("b10") == ("chance_none" if has_b10 else None) \
+            if parts.get("lvlg") == "replaces" and parts.get("b10") == ("chance_none_to_100" if has_b10 else None) \
                     and set(parts) <= {"lvlg", "b10", "lvlm"}:
                 lvlm[parts.get("lvlm", "ignored")] = dict(consistent=v["consistent"], p=v["p"])
-        out.append(dict(tag=r["tag"], case=r["case"], global_value=r["global_value"], valid=len(s["draws"]),
+        out.append(dict(tag=r["tag"], case=r["case"], global_value=r["global_value"], global_read_back=runtime,
+                        global_changed=runtime == float(r["global_value"]), valid=len(s["draws"]),
                         invalid=s["invalid"], unknown_forms=s["unknown_forms"], empty=sum(1 for d in s["draws"] if not d),
                         verdict=judged["verdict"], consistent=judged["consistent"],
                         lvlm_under_it1_rules=lvlm,
@@ -462,6 +499,9 @@ def analyse(run):
         g = global_rows(found, reads, b)
         if g:
             result["global_draws"] = g
+        m = lvlm_rows(found, reads, b)
+        if m:
+            result["lvlm_draws"] = m
     write_json(run / "analysis-c1.json", result)
     return result
 

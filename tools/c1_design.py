@@ -8,6 +8,10 @@ Three parts, each a separate run from the same level-1 save:
 
 - P, the pilot (reported only): one read of each kind, both routes, and a few
   draws, so what answers is known before A and B.
+- C (version 4, after B): the list global of IT1's case is a constant
+  (SetValue left it at 95), so B could not tell "pick first" from "cap
+  after"; C draws two use-all lists with a maximum count whose entries have
+  a chance of nothing, where the variants differ.
 - Q, the second pilot (version 2, reported only): the pilot found neither
   record actor near the player in the place. Q sets the game hour, visits
   candidate places and lists the actors there (the probe's Scan), finds each
@@ -35,8 +39,8 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 3
-PARTS = ("P", "Q", "A", "B")
+VERSION = 4
+PARTS = ("P", "Q", "A", "B", "C")
 SCAN_RADIUS = 10000
 SENTINEL = -7
 WAIT_AFTER_OPEN = 2000
@@ -126,6 +130,9 @@ def check_inputs(inputs):
             if c.get("list") not in lists:
                 raise ValueError("c1.json: a global case names a list role")
             _ident(c.get("global"), "b global")
+        for c in b.get("lvlm_cases", []):
+            if not ROLE.fullmatch(c.get("role", "")) or c.get("list") not in lists:
+                raise ValueError("c1.json: an LVLM case names a list role")
         for t in b.get("templated", []):
             if not ROLE.fullmatch(t.get("role", "")):
                 raise ValueError("c1.json: a templated actor has a role")
@@ -304,6 +311,8 @@ def steps(part, inputs, log):
     check_inputs(inputs)
     if part == "B" and not inputs.get("b"):
         raise ValueError("c1.json: part B needs the b section")
+    if part == "C" and not (inputs.get("b") or {}).get("lvlm_cases"):
+        raise ValueError("c1.json: part C needs b.lvlm_cases")
     if part == "Q" and not (inputs.get("candidates") and inputs.get("hour")):
         raise ValueError("c1.json: part Q needs the candidates and the hour")
     i = inputs
@@ -390,6 +399,11 @@ def steps(part, inputs, log):
         part_q(b)
     if part == "B":
         part_b(b, pilot=False)
+    if part == "C":
+        for c in i["b"]["lvlm_cases"]:
+            b.call("Draws", [i["plugin"], i["b"]["holder"], i["b"]["lists"][c["list"]]["id"], 1, DRAWS],
+                   question="lvlm_draws", case=c["role"], list=c["list"], draws=DRAWS)
+            b.flush(DRAWS * MS_PER_DRAW + DRAW_MARGIN_MS)
     b.call("Player", [], question="where", read="player", phase="end")
     b.flush(WAIT_AT_END)
     b.text.append("qqq")
@@ -471,7 +485,8 @@ def describe(inputs):
     """Counts of the design for this input (no names)."""
     out = {}
     for p in PARTS:
-        if (p == "B" and not inputs.get("b")) or (p == "Q" and not inputs.get("candidates")):
+        if (p in ("B", "C") and not (inputs.get("b") or {}).get("lvlm_cases" if p == "C" else "holder")) or (
+                p == "Q" and not inputs.get("candidates")):
             continue
         st, reads = steps(p, inputs, "osp_" + "0" * 32)
         out[p] = dict(reads=len(reads), console=sum(r.get("route") == "console" for r in reads),
