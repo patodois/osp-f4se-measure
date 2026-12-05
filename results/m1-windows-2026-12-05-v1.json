@@ -1,0 +1,206 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "M1",
+  "question": "How fast the player moves over level ground with W and with left Shift + W, how a standing jump rises and falls, where the camera sits over the feet at rest, and the game camera's frustum near distance.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native)",
+  "date_utc": "2026-12-05",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "9efbaca",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_m1.py",
+    "decision_rules": "docs/m1.md"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "design_sha256": "33953e64e5648885ba06118893e94036e260fca8f3e3bb60ffcddb83244f4d88",
+    "planned_segments": 32,
+    "accepted_segments": 20,
+    "rejection_reasons": [
+      "out and back distances disagree (blocked)"
+    ],
+    "thresholds": {
+      "level_dz": 16.0,
+      "pair_tolerance": [
+        0.05,
+        10.0
+      ],
+      "antiparallel_deg": 170.0,
+      "residual": [
+        0.03,
+        10.0
+      ],
+      "airborne": 2.0,
+      "air_rms": 5.0,
+      "first_person_horizontal": 30.0,
+      "near": 0.5
+    },
+    "positions": "the player's third-person root world translation in node dumps taken with the console open (the world paused)",
+    "times": "the harness's monotonic clock: key down to key up for a hold, Space down to console key down for a jump sample"
+  },
+  "models": {
+    "ground_speed": {
+      "identified": false,
+      "per_keys": {
+        "forward": {
+          "keys": "W",
+          "measured": false,
+          "planned_segments": 16,
+          "accepted_segments": 4,
+          "hold_times_s": [
+            0.75
+          ],
+          "reason": "too few accepted out/back pairs or durations"
+        },
+        "forward_shift": {
+          "keys": "left Shift + W",
+          "measured": false,
+          "planned_segments": 16,
+          "accepted_segments": 16,
+          "hold_times_s": [
+            0.75,
+            1.5,
+            2.25,
+            3.0
+          ],
+          "reason": "a residual exceeds max(3 % of distance, 10 units)",
+          "speed_units_per_s": 358.4261288163689,
+          "intercept_units": -22.6369318969098,
+          "max_abs_residual": 37.940265313656596
+        }
+      }
+    },
+    "jump": {
+      "measured": true,
+      "planned_samples": 12,
+      "airborne_samples": 8,
+      "reason": null,
+      "gravity_units_per_s2": 1122.6392116016973,
+      "apex_height": 79.46508035396589,
+      "takeoff_tau_s": -0.048748558647995294,
+      "rms_residual": 4.9640699845638725,
+      "max_abs_residual": 10.355066290129656,
+      "identified": true
+    },
+    "camera_at_rest": {
+      "identified": true,
+      "dumps": {
+        "rest_end": {
+          "offset": [
+            0.0,
+            0.0,
+            120.48594116851746
+          ],
+          "horizontal_offset": 0.0,
+          "first_person_by_offset": true,
+          "frustum_near": 15.0,
+          "frustum_far": 12000.0,
+          "world_fov": 80.0,
+          "first_person_fov": 80.0,
+          "camera_complete": true
+        },
+        "rest_start": {
+          "offset": [
+            0.0,
+            0.0,
+            120.48594142496586
+          ],
+          "horizontal_offset": 0.0,
+          "first_person_by_offset": true,
+          "frustum_near": 15.0,
+          "frustum_far": 12000.0,
+          "world_fov": 80.0,
+          "first_person_fov": 80.0,
+          "camera_complete": true
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "gravity": {
+      "rule": "walk_gravity_v1",
+      "assumed": 686.6141625,
+      "measured": 1122.6392116016973,
+      "outcome": "corrects"
+    },
+    "eye": {
+      "rule": "walk_eye_height_v1",
+      "assumed": 120.0,
+      "measured": 120.48594129674166,
+      "outcome": "confirms"
+    },
+    "near": {
+      "rule": "window_near_clip_assumed_v1",
+      "assumed": 5.0,
+      "measured": 15.0,
+      "outcome": "corrects"
+    }
+  },
+  "design_version": 1,
+  "same_gait": null,
+  "verdict_basis": "docs/m1.md: the slower measured key set is read as walking (version 2: only when the two speeds differ by more than 10 % of the faster); the game's key bindings and always-run state are not read",
+  "negative_controls_pass": null,
+  "accepted_measurement": false,
+  "status": "not measured: walk, run",
+  "evidence_sha256": {
+    "plan.json": "7f8bc736e9f3f1fbde049e87e3d67589108729c9f49f7384cdb5181214c7444e",
+    "result.json": "3aec44436c265cd0ad559a0462880d39bab5a8430a99a6ee8a187fb0b25125ee",
+    "ready.json": "673ebafd693d7c6464f13ff1aa9190e6c913aa3f7311a0eff05b51c3f1671c47",
+    "harness.jsonl": "669683dfc08fbc7eaba34fe3c3df1a2fa627ad4573416bc36c6cf9b33ef9f169",
+    "analysis-m1.json": "df4d5ee840523cddf810359708a4293c9ea21d6a920ebcfc9beba12e12e75c28",
+    "j032_air.nodes.json": "5da84dcc74bc6192d1254e26ae5460c49d608906fbedb37e0c56547a2c7c9ce7",
+    "j033_air.nodes.json": "232424f21b89933fdcffd5d80331f8e2b0c99707e0057f961850e15228eca5dc",
+    "j034_air.nodes.json": "d309d714626ba3c2fbb235ae6df3555c58255c04e4097d3882202ccebbd7ce94",
+    "j035_air.nodes.json": "7c792e3304f63cc03051116c9a3cdee2c9d9e4e768769dac29a3d6addf2700e8",
+    "j036_air.nodes.json": "3190cf252c2cff01b95db0add05b2d72f589245b0a4a32099cea519cf8a416a6",
+    "j037_air.nodes.json": "7e9626e8f2aaaa94428b91bcd4f071a54be3adc98a71fc60ee4dd6f5738f26e0",
+    "j038_air.nodes.json": "2302bb5ff2778bdf720abc1a153db551d22a28423c36518c53f9c545ea1d1f2b",
+    "j039_air.nodes.json": "074fc49c22c7aa78fc334363dd475c614c8497d1d63aae2e1ee2553f557efc5b",
+    "j040_air.nodes.json": "b7e687c9d53c7aae8b8d89d688b86a47b6ad0d68ef2f878dc9c4b824bd23886a",
+    "j041_air.nodes.json": "3c9fb3cd1972f52b6680b2927ee4876ebe1fae9b36b948188495de53ccbb54be",
+    "j042_air.nodes.json": "d600489b5e5353929341ab3edc8da396d331b53a65a635f218ff725e1edbc87f",
+    "j043_air.nodes.json": "1f9e9c1eef791421cc3ce6c311bd741be3cc113b5cf5a525aeed6c077f4b034c",
+    "rest_end.scene.json": "963d886ef27798671e0ac4745267d915c92af5b0338f959bef58650cc9c1f797",
+    "rest_start.scene.json": "df94fadf4df67fc05ab8dd49533d43c524955c09afcb19b7a462da2c9ba71bb9",
+    "s000_before.nodes.json": "43bf415ef335a213585a5d0476a95165b97935c225105fcd2c1111381feade3f",
+    "s001_before.nodes.json": "db82dec587d24690044be8f60cd9d71d70ae9d424496bde7d55e43d8cf2a6b80",
+    "s002_before.nodes.json": "b44fb40bd364046831d61295aa64c2c2d7ed622437713fe16613c3df33c4ccaa",
+    "s003_before.nodes.json": "d36204fbcf88499c9eee5f35ad8bbd4aea8821b7859f9d087bbfd29dbb437e6b",
+    "s004_before.nodes.json": "1f901eec27105520609ee09afb3ca5c9f90666726eca7172294a4ddad5b573f0",
+    "s005_before.nodes.json": "b4fae9440fcb585eef3450ed8120113b7351e8495a7fec5361318e7401880c9f",
+    "s006_before.nodes.json": "a20de1657446796e0f78ed7101925c9ca4d28e56068cd2c8f15d4a326ccb681b",
+    "s007_before.nodes.json": "4d5f0504bdfa4fd33bdb137cb65d111ecbe6a7db02c8094cf865dc142805a21d",
+    "s008_before.nodes.json": "a0d1b5e74a72494d7582bea24a64ca6aa21113909aedbfccffbcf898c9d4b900",
+    "s009_before.nodes.json": "b573374804197ced70953010b175e6a28e7b739410d387e0aca79d26ecdc27ed",
+    "s010_before.nodes.json": "19a5c2f8d429db720e14919f0cd4213495cf9256fabea83193c64a7fedc9ac08",
+    "s011_before.nodes.json": "56d5b5ccc4c9a3661138a6fe0c5944eaeef2e7ccdc4daa6447d3ba92725e7703",
+    "s012_before.nodes.json": "8e54f416fe897f45fb6b786a752e242d299458de4a6f9737ea62e36d62440f7a",
+    "s013_before.nodes.json": "413c9aaa65214a145f6bf49ce57638020cdba347756650e2e8604c778e68009d",
+    "s014_before.nodes.json": "72e555c9bc01d703738107c74f188ebabd6fcc824bbe77ca5a593a5579a30aee",
+    "s015_before.nodes.json": "749438e3f1baab269d9316794abebc6c1be75e4bc2dfd9ad25dc06051597fa8b",
+    "s016_before.nodes.json": "fa2279f71d9c200085a93548c051d246828714e6882ddd4e53ade47d926d86b1",
+    "s017_before.nodes.json": "589ebd5fb93f937f6acabb5d13db9261c8c453962a18e95ae5bff2fa6824e077",
+    "s018_before.nodes.json": "aa3c9ca81fb12c578f453d55b2406b9001d46780db4671ec02427b9c8e1867b5",
+    "s019_before.nodes.json": "13d20caccf7e93df8c41656d0df9eed5daf17dfea60ba4866c71ade8edf5f915",
+    "s020_before.nodes.json": "230f53a57370a665ab4d2a4c7484ef099297506e6079353c9d7b429288a683c1",
+    "s021_before.nodes.json": "60074777c65de6671394de91cdcb6f240be8d4d45c9bb6148293152b6deaeed8",
+    "s022_before.nodes.json": "7cb9fa645af578dee52727a91380f127f89609c8c2b19da8f90c3bcf2ac4acbd",
+    "s023_before.nodes.json": "57fdd7821fecfe733826b559678291167d0b8e199bea3326695619f5ae6fd886",
+    "s024_before.nodes.json": "04ab390fff1bf8ce9d7e2211ef039672bdb48c8e90be574984a49a37321ca5ae",
+    "s025_before.nodes.json": "f7f4a5182706f300dd9a22ce9589a824c5b3336541b61e7fd2d5c406947b1eb1",
+    "s026_before.nodes.json": "cb4e95436a98ab4295b6a24f41a1eda7aad4c206004062a352623dce4536d0ae",
+    "s027_before.nodes.json": "4c1c752dec5ed371e21f9df01a66da399e091f775a8b6e30b152a0c60e33e135",
+    "s028_before.nodes.json": "aa16493ed8bd0d37780a7a5ff11db8988dccef390d8b0914d8709d4ff2e16ef5",
+    "s029_before.nodes.json": "3bdad374210a953a9ef5cc4d2fb30bda307a06b8c1be7fde465bb325f172313a",
+    "s030_before.nodes.json": "17f86f0141b51b2e24c50dcf5dadb51767cb7d7ec27386af34e91c214b197483",
+    "s031_before.nodes.json": "df71300c2cd5091ad3f91a1619dfc98106006a1cc8a255cef18c445b1bc7ee68",
+    "segments_end.nodes.json": "2ff3abcda828d2412bf49c002e5ff02a0c7c7224b817bb9834f3642cd0adb38e"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers)."
+}
+

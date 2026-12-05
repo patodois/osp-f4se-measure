@@ -22,6 +22,11 @@ attribute and level contributions) observed after `setlevel` and `setav`.
 | E1 | Maximum action points vs level and Agility | 60 + 10A (no level term); largest residual 1e-13 | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | 88dd78a | 2026-12-05 | [e1-windows-2026-12-05.json](e1-windows-2026-12-05.json) |
 | E1 | Maximum carry weight vs level and Strength | 200 + 10S (no level term); largest residual 6e-14 | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | 88dd78a | 2026-12-05 | [e1-windows-2026-12-05.json](e1-windows-2026-12-05.json) |
 | E2 (conditional) | Health lost per hit from one NPC attacker vs player damage resistance R = 0, 10, 50, 100 | loss = D x (0.15 D / R)^0.365 with D = 6.6 (loss at R = 0): observed 2.8376, 1.5770, 1.2245 vs predicted 2.8376, 1.5770, 1.2245 (residuals under 5e-6); power fit exponent -0.365 over three resistances. Conditional: hits per window are not observed; the smallest repeated loss is taken as one hit | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | 88dd78a | 2026-12-05 | [e2-windows-2026-12-05.json](e2-windows-2026-12-05.json) |
+| M1 v2 | Player ground speed, forward key alone, level ground | 373.7 units/s (least-squares slope over 12 accepted segments of 1.5 to 3 s; intercept -38.3 units; largest residual 7.0 units) | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | fb5c351 | 2026-12-05 | [m1-windows-2026-12-05-v2.json](m1-windows-2026-12-05-v2.json) |
+| M1 v2 | Player ground speed, forward key after one Caps Lock tap | 92.6 units/s (16 accepted segments of 0.75 to 3 s; intercept -2.0 units; largest residual 1.3 units) | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | fb5c351 | 2026-12-05 | [m1-windows-2026-12-05-v2.json](m1-windows-2026-12-05-v2.json) |
+| M1 v1, v2 | First-person camera height over the third-person root, at rest | 120.49 units in all four dumps of two runs; horizontal offset 0 | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | 9efbaca, fb5c351 | 2026-12-05 | [v1](m1-windows-2026-12-05-v1.json), [v2](m1-windows-2026-12-05-v2.json) |
+| M1 v1, v2 | Game camera frustum near and far words, first person at rest | near 15, far 12000 in all four dumps | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | 9efbaca, fb5c351 | 2026-12-05 | [v1](m1-windows-2026-12-05-v1.json), [v2](m1-windows-2026-12-05-v2.json) |
+| M1 v1, v2 (inconclusive) | Standing jump: gravity and apex | Not settled. v1: fit gravity 1123 units/s^2 (standard error about 207), apex 79.5, rms 4.96 (passes the 5-unit rule by 0.04); v2: rms 17.6, fails. Highest sample in each run 82.2 and 82.4 units above the ground | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | 9efbaca, fb5c351 | 2026-12-05 | [v1](m1-windows-2026-12-05-v1.json), [v2](m1-windows-2026-12-05-v2.json) |
 
 Method for E1: one level-1 save; 44 points, each setting the level and all
 seven attributes, one changed attribute at a time; Perception, Charisma,
@@ -44,3 +49,18 @@ and 50 (R = 100 was not reached there), were measured in November 2026 on
 macOS under Wine (Highball) with an earlier plugin build; those runs have no
 result file in this repository, so they are not a second published
 observation.
+
+Method for M1 ([docs/m1.md](../docs/m1.md), decision rules fixed before each
+version's run): one save, level ground; timed key holds between node dumps
+taken with the console open (the world paused); positions are the player's
+third-person root. Speed is the slope of distance against hold time, so the
+start and stop show in the intercept, not in the speed. Version 1 met
+obstacles ahead of the save's spot at two headings (its out/back pairs there
+were rejected as blocked) and left Shift did not change the speed, so its
+speeds are not measured; version 2 goes away from those obstacles first and
+uses a Caps Lock tap for the second key set. The labels "walk" and "run" in
+the summaries are the rule's reading (the slower and the faster key set); the
+game's key bindings were not read. The jump's times run from the jump key to
+the console key, and the frame at which the console actually pauses the
+world varies by more than the method allows: one sample in version 2 sits 60
+units below its neighbours at the same delay.

@@ -1,0 +1,220 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "M1",
+  "question": "How fast the player moves over level ground with W and with left Shift + W, how a standing jump rises and falls, where the camera sits over the feet at rest, and the game camera's frustum near distance.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native)",
+  "date_utc": "2026-12-05",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "fb5c351",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_m1.py",
+    "decision_rules": "docs/m1.md"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "design_sha256": "93d1b50b78c925f1a6d0356455187a8f689a83fc22f98a1610e0a350db2847bc",
+    "planned_segments": 32,
+    "accepted_segments": 28,
+    "rejection_reasons": [
+      "out and back distances disagree (blocked)",
+      "out and back distances disagree (blocked); out and back not antiparallel"
+    ],
+    "thresholds": {
+      "level_dz": 16.0,
+      "pair_tolerance": [
+        0.05,
+        10.0
+      ],
+      "antiparallel_deg": 170.0,
+      "residual": [
+        0.03,
+        10.0
+      ],
+      "airborne": 2.0,
+      "air_rms": 5.0,
+      "first_person_horizontal": 30.0,
+      "near": 0.5
+    },
+    "positions": "the player's third-person root world translation in node dumps taken with the console open (the world paused)",
+    "times": "the harness's monotonic clock: key down to key up for a hold, Space down to console key down for a jump sample"
+  },
+  "models": {
+    "ground_speed": {
+      "identified": true,
+      "per_keys": {
+        "forward": {
+          "keys": "W",
+          "measured": true,
+          "planned_segments": 16,
+          "accepted_segments": 12,
+          "hold_times_s": [
+            1.5,
+            2.25,
+            3.0
+          ],
+          "reason": null,
+          "speed_units_per_s": 373.73986536303164,
+          "intercept_units": -38.31236121287259,
+          "max_abs_residual": 7.009568426903343
+        },
+        "forward_after_caps_lock": {
+          "keys": "W after one Caps Lock tap",
+          "measured": true,
+          "planned_segments": 16,
+          "accepted_segments": 16,
+          "hold_times_s": [
+            0.75,
+            1.5,
+            2.25,
+            3.0
+          ],
+          "reason": null,
+          "speed_units_per_s": 92.55525084968535,
+          "intercept_units": -2.0015142117268283,
+          "max_abs_residual": 1.3378831420419033
+        }
+      }
+    },
+    "jump": {
+      "measured": false,
+      "planned_samples": 12,
+      "airborne_samples": 8,
+      "reason": "rms residual over 5 units or no fall",
+      "gravity_units_per_s2": 460.40308954870983,
+      "apex_height": 78.61612485889836,
+      "takeoff_tau_s": -0.44654337457320287,
+      "rms_residual": 17.622448060676735,
+      "max_abs_residual": 42.406313137715756,
+      "identified": false
+    },
+    "camera_at_rest": {
+      "identified": true,
+      "dumps": {
+        "rest_end": {
+          "offset": [
+            0.0,
+            0.0,
+            120.48594032227993
+          ],
+          "horizontal_offset": 0.0,
+          "first_person_by_offset": true,
+          "frustum_near": 15.0,
+          "frustum_far": 12000.0,
+          "world_fov": 80.0,
+          "first_person_fov": 80.0,
+          "camera_complete": true
+        },
+        "rest_start": {
+          "offset": [
+            0.0,
+            0.0,
+            120.48593821376562
+          ],
+          "horizontal_offset": 0.0,
+          "first_person_by_offset": true,
+          "frustum_near": 15.0,
+          "frustum_far": 12000.0,
+          "world_fov": 80.0,
+          "first_person_fov": 80.0,
+          "camera_complete": true
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "walk": {
+      "rule": "walk_speed_walk_v1",
+      "assumed": 100.0,
+      "measured": 92.55525084968535,
+      "outcome": "corrects",
+      "keys": "W after one Caps Lock tap"
+    },
+    "run": {
+      "rule": "walk_speed_run_v1",
+      "assumed": 350.0,
+      "measured": 373.73986536303164,
+      "outcome": "corrects",
+      "keys": "W"
+    },
+    "eye": {
+      "rule": "walk_eye_height_v1",
+      "assumed": 120.0,
+      "measured": 120.48593926802278,
+      "outcome": "confirms"
+    },
+    "near": {
+      "rule": "window_near_clip_assumed_v1",
+      "assumed": 5.0,
+      "measured": 15.0,
+      "outcome": "corrects"
+    }
+  },
+  "design_version": 2,
+  "same_gait": false,
+  "verdict_basis": "docs/m1.md: the slower measured key set is read as walking (version 2: only when the two speeds differ by more than 10 % of the faster); the game's key bindings and always-run state are not read",
+  "negative_controls_pass": null,
+  "accepted_measurement": false,
+  "status": "not measured: gravity",
+  "evidence_sha256": {
+    "plan.json": "598de8920cddb5bdb5ef8954e1243c80d62cba24a8c3365aa8e2242616f8235a",
+    "result.json": "68fe3ff025b380f19a683b9a778701e090cc9c3897668a45459f4b0b1ec52a7f",
+    "ready.json": "563f7ce55a484512cbcaaedab6949ea779c927c8faa53d1ee450eb9d68ac95ef",
+    "harness.jsonl": "369b145cbd3c5b5e3639d709d350bc7c844d249f7b12c9bfb357516301941bd0",
+    "analysis-m1.json": "62d3722ca37bd6c8db306531882028d56e8f83f4c844dc8fd8eddcaa7277237d",
+    "j032_air.nodes.json": "9ad034d53e97d9bd2de9abd0d7dae27e3e97c9d1868a55868152499055b26930",
+    "j033_air.nodes.json": "c2e759969400244bceccf25b62159eb480c391d51d077ea0aae706d8a31389be",
+    "j034_air.nodes.json": "597bc3db6dba9074f9e6326c3ad45e0eef9ebd2a95a6bb4402edd5bed764f94f",
+    "j035_air.nodes.json": "0c6dc13ede8a8ed96a406fd32e1f4faa8dfb65dd76ecf69e7a0094465178cff3",
+    "j036_air.nodes.json": "404df1277a6537699c85f2e47e40fbe4482c3c48b67455a3118116e7c7792352",
+    "j037_air.nodes.json": "b45008495a2b53a421b0423c96200f3ddec4cb4b8cb44efdf2095b49f5ed296d",
+    "j038_air.nodes.json": "84fcc737e46f63752cd6584577479611e0372b35afa0ed4cebd33c9841ca3b7e",
+    "j039_air.nodes.json": "d5154f20ecc88a0c974e1c6fc9f6a438391738f88b8c74349a4b3e4972635111",
+    "j040_air.nodes.json": "6677a7a1922fbcef9d1d89f2621ddde5f51d72697e748a3e68fa79ecdf5815bc",
+    "j041_air.nodes.json": "a1602627e3447ecef43175ab622e18f5be74949c0d770edd327f1db993859489",
+    "j042_air.nodes.json": "93e33e10a1dc70ca2fff886718154686969d83bfc90bd7ad37127dd5d75b940b",
+    "j043_air.nodes.json": "1989e7385c61e3963aa01ea85e9304bc6fcea800c67617ee4fd07f4a4750f160",
+    "rest_end.scene.json": "1879c3386250bb94263bab0822e450fdc56a6a7f7139b8a7e95a5e6a9e175e0d",
+    "rest_start.scene.json": "9aeeb0e2a7361134ba596856f11579cca85fe3ff49161ba0fe5c1812b64b44d6",
+    "s000_before.nodes.json": "21db18f727c9e3d7826892d1b1918f4f1bab36fbf3922c74db4060213aaca7e4",
+    "s001_before.nodes.json": "6e6b0d1e8da36ebe2cb3a6425b0e817ac070416905be939e6feae57206949f67",
+    "s002_before.nodes.json": "92013d374abd198693d7cc9996a8f36e81f35c0b94f1fe92cc00e9c97bf75f91",
+    "s003_before.nodes.json": "e53db20845ed96b2395dfe9d1d72c64f507702739b3f28df1b8be16693631e56",
+    "s004_before.nodes.json": "5dd367ce8f213e1763ecb71192b418aeb14f27400753768347da0fccddd85ed8",
+    "s005_before.nodes.json": "05d35a0244c06d730f0f258a4bb4f4fa1b6c3c833669ddda64af6ffee9d07fdf",
+    "s006_before.nodes.json": "b3e31e68288581dd20d6ef262f91d647125b048c68bcdb9e04d75d24e2d1697b",
+    "s007_before.nodes.json": "1f24e6fc042fb850deff5b09b8b0a8d21a0f32cf7bc47981207b72a0a205f7cf",
+    "s008_before.nodes.json": "c8cb4f9654476d85159376b9ba4a0b005858f74e2c03738978e62bbeae78c11c",
+    "s009_before.nodes.json": "9fd1a18115e5d5cc3607e783ecb2cf014f54b5abb3afd549a8b3bf0d47cb1233",
+    "s010_before.nodes.json": "3e81fedf294a90034f22b7e9d7a796fb9daf3331dcd3cd9f4acb21b2ee292efc",
+    "s011_before.nodes.json": "81e6b150cc0cd59233ad66ee4142c0562183afd226369d378241cf01c315eb80",
+    "s012_before.nodes.json": "583f322afd9ff2aa86813051a1ad529c120dac5d8e730056962a5b76623b60da",
+    "s013_before.nodes.json": "aa04ce88d0398c643c8ab2ec77d79e0be0cda33e2c6aa887a2c8079b997ba72c",
+    "s014_before.nodes.json": "a066ee9d9f8159bcd6ad4c3f9f68be44e4cc86843c1207354592a38481dd031c",
+    "s015_before.nodes.json": "29116603cb84e4dbe8b722c8ee53e2525af715f70bbe410d9c8211ba391a4cb8",
+    "s016_before.nodes.json": "37eb6adc7401a73ac9815bee1d334570622fd2cc0b5085ce8642150a4f67ae0f",
+    "s017_before.nodes.json": "0b198a529517fc67655eedec1ab9bb3eef843667ed4598a18c4f44370bfd0467",
+    "s018_before.nodes.json": "63badb949785c7dafea934bf1daef66cac2e64dd266ea76f51b2def3ebebfd51",
+    "s019_before.nodes.json": "72f14cbb098386fbd6cfb07793e49b02dfc57eeeeebdda4c63da78c1fa2c3d0b",
+    "s020_before.nodes.json": "4cc83dd4db57950a0e25498a1168fcdb2de3f810ecb812f8cc554108b1589557",
+    "s021_before.nodes.json": "b821f1e3f2497400fd0038f765ebbddc3f802d8386b14a54fb2a5d62ff44294a",
+    "s022_before.nodes.json": "a7b28ae6b1a587b5f7e610b35a8dd24cbb9e97daaf203bf3f4f9b6e70e8642d1",
+    "s023_before.nodes.json": "a486690d1084915006185070004c366c9ef2ac49a1dac0df7a9b230cb6b53ab5",
+    "s024_before.nodes.json": "ba6c8101a944eeacadb84fada6067832ccbca20e927b24de4c8e87b03e01cfa7",
+    "s025_before.nodes.json": "2065c07d35d0b5b81c6388b036185621489c1ff98248b4d514d682ad1f0bcbc4",
+    "s026_before.nodes.json": "60e9895265f53a529f84571f571e26a675befba44a504620cb78b6289ab3d7f2",
+    "s027_before.nodes.json": "2ce38e74a78c295b1ac52a9495fbca7adfecd2a4a18b77a34871f5d70ce933ec",
+    "s028_before.nodes.json": "5a38a1b8ba1fec11a033afdc2f3502308cdf8d404ce844c22be5ae8d001dccfc",
+    "s029_before.nodes.json": "490345bdc31511adf01f1c5e552d69e45d5b2b5da745148dc98f629248f3b46d",
+    "s030_before.nodes.json": "61edcf6383bd5ba7a9db5701247ad3ab2d3538009da0db52bdca6cfc12b998be",
+    "s031_before.nodes.json": "1262288a655dcbacf22bb070e6989d253c7da88ed16e881d7adca170506bd576",
+    "segments_end.nodes.json": "e86ae4cf5b07dabb92809663c1b8ef5cd0bac77969cd8f0d28aaf43b4c8662c4"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers)."
+}
+
