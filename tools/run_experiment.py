@@ -37,6 +37,9 @@ HANDLED_SIGNALS = tuple(getattr(signal, name) for name in ("SIGINT", "SIGTERM", 
                         if hasattr(signal, name))
 
 
+UNQUOTED_SCOF = re.compile(r"scof osp_[0-9a-f]{32}_console\.txt")
+
+
 def return_key():
     return windows.RETURN if WINDOWS else 36
 
@@ -824,8 +827,8 @@ def execute(plan,args):
             commands=burst_commands(plan["experiment"]["design"],provenance["actor_values"])
             steps=[steps[0],dict(commands=commands,burst=True)]
         def batch_lines(s):
-            # A jump's console output file command is typed, not batched.
-            return [c for c in s["commands"] if not (plan["name"]=="jump" and c.startswith("scof "))]
+            # An unquoted console output file command is typed, not batched.
+            return [c for c in s["commands"] if not (plan["name"]=="jump" and UNQUOTED_SCOF.fullmatch(c))]
         batches=[(game_dir/(plan["batch"]+"_s"+str(i)+".txt"),("\r\n".join(batch_lines(s))+"\r\n").encode("ascii"))
                  for i,s in enumerate(steps) if "commands" in s and batch_lines(s)]
         transaction.stage_many(batches)
@@ -877,12 +880,13 @@ def execute(plan,args):
             if loaded is not None:
                 schema_check(loaded.value)
                 log("loaded",snapshot=str(loaded.path),session=index.session)
-            # A jump's console output file is typed, not run from a batch file:
-            # through a batch file the game wrote no file (observed live, 2026-12-05).
+            # An unquoted console output file command is typed, not batched (a
+            # first try: through a batch file the game wrote no file, observed
+            # live 2026-12-05; typed, neither). A quoted one goes in the batch.
             typed={}
             if plan["name"]=="jump":
                 for k,s in enumerate(steps):
-                    if s.get("commands") and s["commands"][0].startswith("scof "):
+                    if s.get("commands") and UNQUOTED_SCOF.fullmatch(s["commands"][0]):
                         typed[k]=s["commands"][0]
             for i,step in enumerate(steps):
                 if time.monotonic()>deadline:raise TimeoutError("overall experiment time limit exceeded")

@@ -86,7 +86,7 @@ class FormatTests(unittest.TestCase):
         batch = situation.compile_batch(situation.parse(SITUATION), ORDER)
         name = "osp_" + "a" * 32 + "_console.txt"
         steps = core.parse_sequence(situation.sequence_text(batch, name))
-        self.assertEqual(steps[0]["commands"], ["scof " + name, "coc RoomCell"])
+        self.assertEqual(steps[0]["commands"], ['scof "' + name + '"', "coc RoomCell"])
         self.assertEqual(steps[1], {"wait_ms": situation.WAIT_AFTER_LOAD})
         self.assertEqual(steps[2]["commands"][0], "player.setpos x 10")
         tags = [s.get("tag") for s in steps if "tag" in s]
@@ -94,6 +94,13 @@ class FormatTests(unittest.TestCase):
         self.assertTrue(steps[-1]["quit"])
         with self.assertRaises(ValueError):
             situation.sequence_text(batch, "C:\\elsewhere.txt")
+
+    def test_the_console_file_name_may_be_quoted(self):
+        name = "osp_" + "b" * 32 + "_console.txt"
+        core.validate_command('scof "' + name + '"'); core.validate_command("scof " + name)
+        for bad in ('scof "' + name, 'scof ' + name + '"', 'scof ""' + name + '"'):
+            with self.assertRaises(ValueError):
+                core.validate_command(bad)
 
     def test_closed_patterns_refuse_free_text(self):
         for bad in ("setstage QuestOne", "setstage QuestOne 1 2", "scof other.txt", "scof ..\\osp_" + "a" * 32 + "_console.txt",
@@ -217,12 +224,13 @@ class SimulatedRunTests(Fake):
                                                  dict(name="Test.esm", kind="full", mod_index=1)]))
                 (out/f"synthetic-{sequence}.json").write_text(json.dumps(value))
 
-            seen = dict(startup=None); typed = []
+            seen = dict(startup=None); typed = []; scofs = []
 
             def run_lines(lines):
                 for line in filter(None, lines):
                     if line.startswith("scof "):
-                        state["console"] = game_dir/line.split()[1]; state["console"].write_text("")
+                        state["console"] = game_dir/line.split()[1].strip('"'); state["console"].write_text("")
+                        scofs.append(line)
                         continue
                     if state["console"]:
                         with state["console"].open("a") as stream:
@@ -260,7 +268,6 @@ class SimulatedRunTests(Fake):
                     typed.append(command); run_lines([command]); return
                 batch = (game_dir/(command.split()[1]+".txt")).read_bytes().decode("ascii").split("\r\n")
                 control = (out/"control.tag").read_text().splitlines()
-                self.assertFalse(any(l.startswith("scof ") for l in batch))
                 if from_menu:
                     self.assertFalse(any(l.startswith("coc ") for l in batch))
                 run_lines(batch)
@@ -286,7 +293,9 @@ class SimulatedRunTests(Fake):
             self.assertEqual([r["value"] for r in analysis["readouts"]], [1.0, 1.0])
             text = json.dumps(analysis)
             self.assertNotIn("GetStage", text)  # numbers, not the console's text
-            self.assertEqual(len(typed), 1)
+            # The quoted output file command went through a batch file, once.
+            self.assertEqual((len(typed), len(scofs)), (0, 1))
+            self.assertTrue(scofs[0].endswith('_console.txt"'))
             # The INI the startup command went into is back byte for byte.
             self.assertEqual((docs/"Fallout4Custom.ini").read_bytes(), b"[General]\r\nSLocalSavePath=TestSaves\\\r\n")
             return seen["startup"]

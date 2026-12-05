@@ -302,7 +302,7 @@ JUMP_PATTERNS = {
     "fw": r"fw " + _FORM,
     "getiscurrentweather": r"getiscurrentweather " + _FORM,
     # the console output file: only the harness's own name in the game folder
-    "scof": r"scof osp_[0-9a-f]{32}_console\.txt",
+    "scof": r'scof (?:osp_[0-9a-f]{32}_console\.txt|"osp_[0-9a-f]{32}_console\.txt")',
 }
 # Verbs the game's command table does not list (checked against the ready
 # snapshot's catalogue otherwise).

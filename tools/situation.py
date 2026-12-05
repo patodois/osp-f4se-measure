@@ -305,15 +305,16 @@ def sequence_text(batch, console_file, from_menu=False):
     """The harness sequence (experiment_core.parse_sequence): the console output
     file first, the cell load alone, the changes, the read-outs between two
     snapshots. From the menu, the load is the startup line instead, and the
-    output file is followed by the wait after the load. The harness types the
-    output-file command itself, not through a batch file."""
+    output file is followed by the wait after the load. The file name is
+    quoted: unquoted, typed or batched, the game wrote no file (observed live
+    on Windows, 2026-12-05)."""
     if not re.fullmatch(r"osp_[0-9a-f]{32}_console\.txt", console_file):
         raise ValueError("the console output file is the harness's own name")
     if from_menu:
         startup_lines(batch, console_file)
-        lines = [f"scof {console_file}", f"wait {WAIT_AFTER_MENU_LOAD}"]
+        lines = [f'scof "{console_file}"', f"wait {WAIT_AFTER_MENU_LOAD}"]
     else:
-        lines = [f"scof {console_file}"] + batch["load"]
+        lines = [f'scof "{console_file}"'] + batch["load"]
         if batch["load"]:
             lines.append(f"wait {WAIT_AFTER_LOAD}")
     lines += batch["changes"]
