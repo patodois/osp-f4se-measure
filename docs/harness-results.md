@@ -1,8 +1,9 @@
 # Harness experiment summaries, format 1
 
-Status: the summaries and their checker (`tools/harness_result.py check`) are here; the harness itself
-(`tools/run_experiment.py`, `tools/analyze_e1.py`, `tools/analyze_e2.py`) is not in this repository yet, so the
-"Make one" commands below describe how the published files were made, not something this tree can run today.
+The harness that produces the runs (`tools/run_experiment.py`, `tools/analyze_e1.py`, `tools/analyze_e2.py`,
+`tools/analyze_m1.py`) is described in [harness.md](harness.md). The published E1 and E2 files name the private
+commit that ran them (`harness.commit`); this tree's harness is the same code with the private-input generator and
+the screenshot-reading experiment left out.
 
 Original code is MIT OR Apache-2.0. The packet result format
 ([result.md](result.md), schema 1) describes v9 sequencer runs: a packet, its

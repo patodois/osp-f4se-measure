@@ -43,6 +43,9 @@ mock every native library, subprocess and signal they do not own.
 | `tools/node_dump.py`, `scene_dump.py`, `scene3_dump.py`, `bone_proofs.py` | Offline readers of the dumps. |
 | `tools/verify_sdk.py`, `sdk-sha256.json` | The SDK pin. |
 | `tools/check_public_tree.py`, `.public-tree.cfg` | The public-tree gate. |
+| `tools/run_experiment.py`, `experiment_core.py`, `windows_desktop.py`, `snapshot_index.py` | The experiment harness ([docs/harness.md](docs/harness.md)): launch, console batches, captures, exact file restoration; the Win32 boundary. |
+| `tools/e1_design.py`, `burst_validation.py`, `m1_design.py`, `analyze_e1.py`, `analyze_e2.py`, `analyze_m1.py`, `analysis_common.py`, `combat_*.py` | Experiment designs, the E1 burst proof and the analyses. |
+| `tools/harness_result.py`, `results/` | Publishable experiment summaries and their checker ([format](docs/harness-results.md)). |
 | `tests/` | Native unit tests (`*.cpp`) and Python tests, all run by `make test`. |
 | `docs/` | Formats ([packet](docs/packet.md), [result](docs/result.md), [snapshot](docs/format.md), dumps), the [sequencer](docs/sequencer.md), [provenance](docs/provenance.md). |
 
@@ -128,6 +131,10 @@ run is one observation, not a settled rule. A new result file must pass
 `python3 tools/harness_result.py check results/*.json` and get a row in the
 index ([docs/harness-results.md](docs/harness-results.md)). Only numbers,
 formulas, method and hashes go in; never images, saves, game text, record or
-cell identifiers, or local paths. The harness that builds these summaries is
-not in this repository yet.
+cell identifiers, or local paths. The harness that runs the experiments is
+`tools/run_experiment.py` ([docs/harness.md](docs/harness.md)); its live runs,
+like the packets', happen only on explicit request from the maintainer, and its
+private inputs (record identifiers) stay under `build/`. A new experiment fixes
+its design and decision rules in a committed document before its first run, as
+[docs/m1.md](docs/m1.md) does.
 

@@ -1,7 +1,11 @@
 # Measured results: Fallout 4 game formulas
 
 Results measured in the running game with our measuring plugin and an
-experiment harness. The harness that ran them (`tools/run_experiment.py` and its analysis scripts) and the plugin build it drives are not in this repository yet; each file gives that plugin's SHA-256. Until they are published here, treat these as results you can cite but not yet rerun from this tree.
+experiment harness, `tools/run_experiment.py` with its analysis scripts ([docs/harness.md](../docs/harness.md)).
+Each file gives the SHA-256 of the plugin build that ran. The E1 and E2 runs used a v8 build from the
+project's private history (`30a15d92…`); this tree's v9 source has the same snapshot and node-dump code
+(v9 adds the packet sequencer, inactive without an installed packet), so the harness can drive a build of it; that combination has not been run yet.
+The `Harness commit` column names the commit that ran, which for E1 and E2 is in that private history.
 
  Game: Fallout 4 1.10.163.0. Script extender: F4SE 0.6.23. Each file
 holds numbers, the method, versions and SHA-256 of the private evidence only

@@ -27,8 +27,10 @@ character level and the Endurance, Agility and Strength attributes (experiment
 E1, native Windows 10); health lost per hit against player damage resistance,
 the armour damage-reduction formula (experiment E2, conditional on one hit per
 smallest loss). Each file holds numbers, method and hashes only
-([format](docs/harness-results.md)). The experiment harness that produced them
-is not in this repository yet.
+([format](docs/harness-results.md)). The experiment harness that produces them,
+`tools/run_experiment.py` with its analyses, is here: [docs/harness.md](docs/harness.md)
+says what it runs, what it needs (a few private inputs name game records and
+stay with the person who measures) and what it guarantees.
 
 It supports exactly **Fallout 4 1.10.163.0** (the Steam build before the 2024
 update) with **F4SE 0.6.23**, on Windows and on a Mac through Wine.
@@ -51,7 +53,8 @@ compiler and Python 3 with `numpy` and `Pillow` ([Build](#build)).
   takes over a console command slot that the SDK names as unused, to add the
   `ospsnap` and `ospnodes` commands.
 - It never types, clicks or runs console commands. The person types every
-  command; the plugin checks what happened and says what to type next.
+  command, or starts the separate harness (`tools/run_experiment.py`), which
+  types them; the plugin checks what happened and says what to type next.
 - A result never contains an image. Screenshots stay on the disk of the person
   who measured; the result keeps their names, sizes, SHA-256 and crop
   statistics.
@@ -300,8 +303,9 @@ endorsed by it or by the F4SE team.
 ## AI assistance
 
 This project was written with AI coding assistants under human direction:
-GPT-6.1 Sol (OpenAI) wrote plugin versions 1 to 8 and a private macOS test
-harness that is not part of this repository; Claude Opus 5.5 (Anthropic) wrote
-version 9, the measurement packets and the packet and result tools. The host
+GPT-6.1 Sol (OpenAI) wrote plugin versions 1 to 8 and the first, macOS-only
+experiment harness; Claude Opus 5.5 (Anthropic) wrote version 9, the
+measurement packets, the packet and result tools, the harness's native Windows
+port and M1, and brought the harness into this repository. The host
 tests and the measurements of the running game are the checks; they do not
 replace your own review.
