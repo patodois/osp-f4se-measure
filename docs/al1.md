@@ -42,7 +42,9 @@ stubs written from the public Creation Kit wiki (source per line in
 - `AliasCollection`: the same cast to a collection alias, `GetCount()`, then
   `GetAt(i)` for every index (up to 200), then the count again.
 - `StartQuest`: `Start()` on a quest; with restart, `Stop()` first and up to ten
-  seconds for it to stop. Changes the game.
+  seconds for it to stop. Changes the game. From version 3 it also reads, in
+  the same call right after `Start`, the case's reference aliases of that
+  quest (`startref`).
 - `Clock`: real seconds since launch and game days passed.
 - `DrawsValue`: like IT1's draws (AddItem of the list into one placed empty
   container, read, emptied), each draw read with `GetInventoryValue`,
@@ -107,6 +109,22 @@ quest is no longer started: it has required aliases filled from a story event,
 which a plain `Start` cannot give; its alias is read at `t0` to `t300` only.
 The pilot of version 2 runs every row-4 case.
 
+**Version 3 (after the second pilot, before A and B).** The second pilot found
+the candidates of the four actor aliases loaded, near the player and enabled,
+yet `Start` returned false for their quests; the game logged for one of them
+that an event-scoped quest cannot be started outside the story manager. Of the
+engine's one-candidate aliases, all but three belong to quests started by a
+story event (the private input's census: script events and a location
+change); the three left share one quest. That quest started, its scripts ran,
+and six seconds later the game reverted (the probe's log closed; every later
+read was lost). So: the cases of the event-scoped quests are dropped (their
+aliases are still read at `t0` to `t300`; row 4 for them is open, with the
+reason); the judged read of rows 3 and 4 is now the one `StartQuest` writes in
+the same call, right after `Start`; and the case that reverted runs last in
+part A. The native `SetValue` on the constant global was refused by the game
+("cannot set the value of a constant", its script log); the console's `set`
+had changed it in the first pilot.
+
 ## Decision rules
 
 Fixed before the first run. References are compared by load-order form ID;
@@ -127,7 +145,8 @@ the summary names them by their place in the engine's list.
 - the add-on whose search stays open: `reported` (count, members, and how many
   of the two named candidates are in it).
 
-**Row 3 (several candidates), judged at the `after` read of its loaded case.**
+**Row 3 (several candidates), judged at the read right after `Start` of its
+loaded case (version 3; the `after` read 10 s later is reported).**
 The labels below are tested; each one that holds is reported, the verdict is
 "fits" with all of them:
 
@@ -147,8 +166,8 @@ the first alias it is not the first among the loaded either (for the second it
 is the only candidate within reach), so the labels can be told apart. One reading
 per alias decides nothing about a random choice; a fit is reported as a fit.
 
-**Row 4 (one candidate), at the `after` read (at `t300` for an alias without
-a case):** `confirmed` when the reference is the engine's; `differs` for
+**Row 4 (one candidate), at the read right after `Start` (version 3; at
+`t300` for an alias without a case):** `confirmed` when the reference is the engine's; `differs` for
 another; `open: empty, quest not running` when the quest did not start;
 `differs: empty` when it runs empty. The candidate's own read (`RefInfo`)
 before the start is reported with it.

@@ -99,6 +99,8 @@ class DesignTests(unittest.TestCase):
         self.assertIn("player.moveto 00000501", cmds)
         self.assertIn("player.moveto 00000403", cmds)
         self.assertIn(f'cgf "osp_probe.RefInfo" "{LOG}" "k36" "Fallout4.esm" {0x501}', cmds)
+        self.assertIn(f'cgf "osp_probe.StartQuest" "{LOG}" "k44" "Fallout4.esm" {0x104} 1 3 1', cmds)
+        self.assertEqual([r["aliases"] for r in reads if r["question"] == "start"], [{"0": "one_a"}, {"3": "several_a"}])
         self.assertFalse([c for c in cmds if re.match(r"[0-9a-f]{8}\.", c)])  # no reference prefix
         starts = [(r["target"], r["restart"]) for r in reads if r["question"] == "start"]
         self.assertEqual(starts, [("one_a", 0), ("several_a", 1)])
@@ -253,6 +255,9 @@ def lines_for(part):
             lines.append(f"{t} player 1000.0 1000.0 0.0 0 0 0 1")
         elif q == "start":
             lines.append(f"{t} start {r['restart']} {1 if r['restart'] else -1} 1 1 0")
+            for alias, role in r["aliases"].items():
+                ref = 0x403 if role == "several_a" else targets[role]["engine"]["refs"][0]
+                lines.append(f"{t} startref {alias} {ref_text(ref)}")
         elif q == "global":
             # SetValue leaves the constant global; the console's set changes it.
             v = r["asked"] if r["phase"] == "after console set" else (
@@ -291,7 +296,8 @@ class AnalysisTests(unittest.TestCase):
             # 0x401 is far, 0x404 an interior: the game's 0x403 is only the closest.
             self.assertEqual(a["verdicts"]["several_a"]["labels"], ["closest to the player"])
             self.assertEqual(a["verdicts"]["several_a"]["verdict"], "fits closest to the player")
-            self.assertEqual(a["verdicts"]["several_a"]["phase"], "after outside_a")
+            self.assertEqual(a["verdicts"]["several_a"]["phase"], "start outside_a")
+            self.assertEqual(a["verdicts"]["one_a"], dict(row=4, phase="start at_one_a", verdict="confirmed"))
             before = next(r for r in a["alias_rows"] if r["target"] == "one_a" and r["phase"] == "before at_one_a")
             self.assertEqual(before["candidate"], dict(found=True, loaded=1, disabled=0, moved_from_record=3.7,
                                                        player_distance=1412.1))

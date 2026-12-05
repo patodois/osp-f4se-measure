@@ -19,6 +19,11 @@ Version 2 (after the pilot): the pilot saw the console's `set` change a constant
 draws every LVSG list at a second value; the loaded cases move the player to the candidate reference itself (an actor
 moves with its AI; the pilot's room load did not bring the candidate, and the quest did not start).
 
+Version 3 (after the second pilot): the quests of the chosen one-candidate aliases but one are event-scoped (the
+game refuses a plain Start outside the story manager); the one that starts reverted the game seconds later. So
+StartQuest reads the case's reference aliases in the same call, right after Start (the judged read of rows 3 and 4),
+the cases of the event-scoped quests are dropped, and the case that reverted runs last.
+
 `steps(part, inputs, log)` returns the harness steps (experiment_core format) and the list of reads: one dict per
 probe call, keyed by its tag (`k0`, ...).
 """
@@ -30,7 +35,7 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 2
+VERSION = 3
 PARTS = ("P", "A", "B")
 FROM_MENU = ("P", "A")
 WAIT_AFTER_OPEN = 2000
@@ -200,8 +205,16 @@ class _Builder:
         self.flush()
         for s in c["start"]:
             t = self.roles[s["target"]]
-            self.call("StartQuest", [t["plugin"], t["quest"], s["restart"]], question="start", case=c["role"],
-                      target=s["target"], restart=s["restart"])
+            # The case's reference aliases of this quest, read in the same probe call right after the start.
+            same = {self.roles[r]["alias"]: r for r in c["reads"] if self.roles[r]["kind"] == "ref" and
+                    (self.roles[r]["plugin"], self.roles[r]["quest"]) == (t["plugin"], t["quest"])}
+            first = min(same) if same else 0
+            count = max(same) - first + 1 if same else 0
+            if count > 10:
+                raise ValueError("al1.json: a start reads at most ten consecutive alias IDs")
+            self.call("StartQuest", [t["plugin"], t["quest"], s["restart"], first, count], question="start",
+                      case=c["role"], target=s["target"], restart=s["restart"],
+                      aliases={str(k): v for k, v in sorted(same.items())})
         self.flush(WAIT_AFTER_START)
         phase = "after " + c["role"]
         self.clock(phase)

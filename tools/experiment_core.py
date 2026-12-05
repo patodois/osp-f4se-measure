@@ -328,7 +328,7 @@ PROBE_ARITY = {"open": 0, "mark": 1, "stage": 3, "stagedone": 4, "running": 3, "
                "values": 5, "xpforlevel": 2, "level": 3, "change": 7, "rewardxp": 5, "placed": 5,
                "inventory": 3, "inventorynear": 6, "inventoryplaced": 3, "holds": 5, "draws": 6, "spawns": 4, "nativesitems": 4,
                "nativesequip": 7, "fillto": 5, "ask": 6, "setglobal": 4, "scan": 4, "aliasref": 4,
-               "aliascollection": 4, "startquest": 4, "clock": 1, "drawsvalue": 6, "refinfo": 3}
+               "aliascollection": 4, "startquest": 6, "clock": 1, "drawsvalue": 6, "refinfo": 3}
 # Verbs the game's command table does not list (checked against the ready
 # snapshot's catalogue otherwise).
 NOT_IN_TABLE = {"set"}

@@ -786,8 +786,10 @@ EndFunction
 
 ; Changes the game: starts the quest (Start); with aiRestart 1 a running quest is stopped first (Stop, then up to ten
 ; seconds for it to stop). `start RUNNING_BEFORE STOPPED STARTED RUNNING_AFTER STAGE` (STOPPED -1: not asked or not
-; running; STARTED Start's return value), `start none` without the quest.
-Function StartQuest(string asLog, string asTag, string asPlugin, int aiQuestId, int aiRestart) global
+; running; STARTED Start's return value), `start none` without the quest. Then, in the same call (before the quest's
+; own scripts can move anything), one line `startref ID REF...` per reference alias aiFirstAlias to
+; aiFirstAlias + aiAliases - 1 (RefText of GetReference; `startref ID -1` when it is not a reference alias).
+Function StartQuest(string asLog, string asTag, string asPlugin, int aiQuestId, int aiRestart, int aiFirstAlias, int aiAliases) global
 	Quest q = QuestOf(asPlugin, aiQuestId)
 	if !q
 		Put(asLog, asTag + " start none")
@@ -805,7 +807,24 @@ Function StartQuest(string asLog, string asTag, string asPlugin, int aiQuestId, 
 		stopped = (!q.IsRunning()) as int
 	endif
 	int started = q.Start() as int
-	Put(asLog, asTag + " start " + before + " " + stopped + " " + started + " " + QuestText(q))
+	string line = asTag + " start " + before + " " + stopped + " " + started + " " + QuestText(q)
+	string[] refs = new string[0]
+	int a = aiFirstAlias
+	while a < aiFirstAlias + aiAliases && a < aiFirstAlias + 10
+		ReferenceAlias ra = q.GetAlias(a) as ReferenceAlias
+		if ra
+			refs.Add(asTag + " startref " + a + " " + RefText(ra.GetReference()))
+		else
+			refs.Add(asTag + " startref " + a + " -1")
+		endif
+		a += 1
+	endwhile
+	Put(asLog, line)
+	int i = 0
+	while i < refs.Length
+		Put(asLog, refs[i])
+		i += 1
+	endwhile
 EndFunction
 
 ; The clocks: `clock REAL GAME` (seconds since the game launched; game days passed).

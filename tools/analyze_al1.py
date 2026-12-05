@@ -258,10 +258,23 @@ def aliases(found, reads, inputs):
             where[r["phase"]] = player_at(lines)
         elif r["question"] == "start":
             w = lines[0][1] if lines and lines[0][0] == "start" else None
-            starts.append(dict(case=r["case"], target=r["target"], restart=r["restart"],
-                               line=None if w is None else ["none"] if w == ["none"] else
-                               dict(zip(("running_before", "stopped", "started", "running_after", "stage"),
-                                        [int(x) if INTEGER.fullmatch(x) else None for x in w]))))
+            line = None if w is None else ["none"] if w == ["none"] else dict(zip(
+                ("running_before", "stopped", "started", "running_after", "stage"),
+                [int(x) if INTEGER.fullmatch(x) else None for x in w]))
+            starts.append(dict(case=r["case"], target=r["target"], restart=r["restart"], line=line))
+            # The case's reference aliases read in the same call, right after Start (version 3).
+            names = r.get("aliases") or {}
+            for k, ww in lines[1:]:
+                if k != "startref" or not ww or ww[0] not in names:
+                    continue
+                quest = dict(running=line["running_after"], stage=line["stage"]) if isinstance(line, dict) else None
+                if ww[1:] == ["-1"]:
+                    got = dict(state="not a reference alias", quest=quest)
+                else:
+                    ref = parse_ref(ww[1:])
+                    got = (dict(state="malformed", quest=quest) if ref == "malformed" else
+                           dict(state="empty" if ref is None else "filled", quest=quest, ref=ref))
+                phases.setdefault("start " + r["case"], {})[names[ww[0]]] = got
         elif r["question"] == "candidate":
             w = lines[0][1] if lines and lines[0][0] == "ref" else None
             ref = parse_ref(w) if w else "malformed"
@@ -280,7 +293,7 @@ def aliases(found, reads, inputs):
             phases.setdefault(r["phase"], {})[r["target"]] = read_alias(lines, t["kind"])
     for phase, got in phases.items():
         case = loaded.get(phase.split(" ", 1)[1]) if " " in phase else None
-        player = (where.get(phase) or (None, None))[0]
+        player = (where.get(phase) or where.get("before " + case["role"] if case else "") or (None, None))[0]
         for role, r in got.items():
             t = targets[role]
             if t["kind"] == "collection":
@@ -307,10 +320,10 @@ def verdicts(rows, part):
     out = {}
     for row in rows:
         role, phase = row["target"], row["phase"]
-        judged = (phase == "after " + _case_of(role, row) if row["row"] in (3, 4) and _case_of(role, row) else
+        judged = (phase == "start " + _case_of(role, row) if row["row"] in (3, 4) and _case_of(role, row) else
                   phase == JUDGED_PHASE)
         if part == "P":
-            judged = phase in ("t0", "after " + _case_of(role, row))
+            judged = phase in ("t0", "start " + _case_of(role, row))
         if judged:
             out[role] = dict(row=row["row"], phase=phase, verdict=row["verdict"],
                              **({"labels": row["labels"]} if "labels" in row else {}))
