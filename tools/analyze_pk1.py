@@ -184,6 +184,19 @@ def setv_back(lines):
     return _num(w[1]) if len(w) >= 3 else None
 
 
+def status_line(lines):
+    """`status none`, `status SLOT DEAD BLEEDING ESSENTIAL HEALTH...` or `removed 1|none` (design 2), or None."""
+    for kind, w in lines:
+        if kind == "removed" and w:
+            return dict(removed=w[0] == "1")
+        if kind == "status" and w == ["none"]:
+            return dict(present=False)
+        if kind == "status" and len(w) >= 4 and all(NUMBER.fullmatch(x) for x in w[:4]):
+            return dict(present=True, dead=w[1] == "1", bleeding=w[2] == "1",
+                        health=float(w[4]) if len(w) > 4 and NUMBER.fullmatch(w[4]) else None)
+    return None
+
+
 def global_value(lines):
     if lines and lines[0][0] == "global" and lines[0][1] and NUMBER.fullmatch(lines[0][1][-1]):
         return float(lines[0][1][-1])
@@ -204,7 +217,7 @@ class Run:
         self.log_bytes = log.read_bytes() if log.is_file() else None
         self.found = probe_lines(self.log_bytes.decode("latin-1")) if self.log_bytes is not None else {}
         self.evs, self.bad_events = events(self.found)
-        self.tracks, self.xp, self.shots, self.exposures, self.globals = {}, {}, {}, {}, {}
+        self.tracks, self.xp, self.shots, self.exposures, self.globals, self.status = {}, {}, {}, {}, {}, {}
         self.perk_state = {0: {}, 1: {}}   # role -> HasPerk as last read (by a perk action or a has read)
         self.state_at = {}                 # case -> a copy of perk_state before it
         self.av_last = {}                  # role -> last value read on the player
@@ -247,6 +260,9 @@ class Run:
                 self.exposures[case] = x
             elif q == "global":
                 self.globals.setdefault(case, {})[r["phase"]] = global_value(lines)
+            elif q in ("status", "remove"):
+                self.status[r["tag"]] = dict(case=case or f"remove_{r['slot']}", slot=r["slot"], question=q,
+                                             read=status_line(lines))
 
     def read_of(self, case):
         return next((r for r in self.reads if r.get("case") == case and r.get("question") in
@@ -340,6 +356,10 @@ def item_read(run, name):
         out["slope"] = slope(s, a + 0.2, b - 0.2)
     if abs(start - pk1_design.RADS_START) > 1:
         return out, "rads not read at the start value"
+    health = s_health[0][1] if (s_health := series(tr, "health")) else None
+    out["health_start"] = health
+    if health is None or health < 2 * pk1_design.RADS_START:
+        return out, "health not read at twice the rads before the item (design 2)"
     if b is None:
         return out, "rads never moved"
     if b > r["seconds"] - DONE_BEFORE_END:
@@ -863,7 +883,33 @@ def summary(run):
                                                     "single_hit_drops", "read_resist", "restores", "dead_at_end")}
                            for k, v in run.exposures.items()},
                 shots={k: dict(losses=[round(x, 4) for x in v["losses"]], back=v["back"]) for k, v in run.shots.items()},
-                player_died=any(e["kind"] in ("dying", "death") and e["slot"] == 0 for e in run.evs))
+                player_died=any(e["kind"] in ("dying", "death") and e["slot"] == 0 for e in run.evs),
+                status={t: x for t, x in run.status.items()},
+                last_answered=last_answered(run))
+
+
+def last_answered(run):
+    """The last read answered and the first one after it that was not (a run cut short: a death or a reload ends the
+    probe's log; docs/pk1.md, design 2)."""
+    last = None
+    for i, r in enumerate(run.reads):
+        if run.found.get(r["tag"]):
+            last = i
+    if last is None:
+        return None
+    nxt = run.reads[last + 1] if last + 1 < len(run.reads) else None
+    return dict(tag=run.reads[last]["tag"], case=run.reads[last].get("case"),
+                next_unanswered=None if nxt is None else dict(tag=nxt["tag"], case=nxt.get("case"),
+                                                              question=nxt.get("question")))
+
+
+def run_failed(run):
+    """The harness's result.json: None when absent, else whether the run failed and why."""
+    f = run.dir / "result.json"
+    if not f.is_file():
+        return None
+    r = json.loads(f.read_text())
+    return None if r.get("success", True) else dict(failure=r.get("failure"), cleanup_errors=r.get("cleanup_errors"))
 
 
 def analyse(dirs):
@@ -873,6 +919,10 @@ def analyse(dirs):
                          "rules in docs/pk1.md", part=first.part, parts=[r.part for r in runs],
                   design_sha256=first.design_sha256, design_version=first.design_version,
                   reported_only=all(r.part == "P" for r in runs))
+    failed = {r.part: run_failed(r) for r in runs if run_failed(r)}
+    if failed:
+        # A failed run (design 2: the harness stops at a death or reload) is analysed and reported, never judged.
+        result.update(failed_runs=failed, reported_only=True)
     if first.log_bytes is None:
         result.update(probe_log=None, reason="no probe log in the run")
         write_json(first.dir / "analysis-pk1.json", result)
@@ -916,8 +966,16 @@ def main(argv):
     p = a.get("probe_log") or {}
     verdicts = {k: v.get("verdict_if_judged", v.get("verdict")) for k, v in a.get("rules", {}).items()
                 if isinstance(v, dict) and ("verdict" in v or "verdict_if_judged" in v)}
+    runs = a.get("runs", {})
+    died = [k for k, x in runs.items() if x.get("player_died")]
+    note = ""
+    if a.get("failed_runs"):
+        stops = {k: (x.get("last_answered") or {}).get("next_unanswered") for k, x in runs.items()}
+        note = f"FAILED RUN, reported only; player died in {died or 'none'}; stopped before {stops}; "
+    elif a.get("reported_only"):
+        note = "pilot, reported only; "
     print(f"PK1 part {'+'.join(a.get('parts', [a['part']]))}: {p.get('answered')} of {p.get('calls')} probe calls "
-          f"answered; {'pilot, reported only; ' if a.get('reported_only') else ''}rules {verdicts}")
+          f"answered; {note}rules {verdicts}")
     return 0
 
 

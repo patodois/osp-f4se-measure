@@ -31,7 +31,7 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 1
+VERSION = 2
 PARTS = ("P", "A", "B", "C")
 WAIT_AFTER_LOAD = 15000
 WAIT_AFTER_OPEN = 2000
@@ -44,10 +44,16 @@ SHOT_MS = 1600               # FireAt: 0.5 s, the shot, 1 s, the line (DM1's)
 SHOTS = 3
 EXPOSURE_P = 20              # the pilot's (reported only)
 EXPOSURE_B = 40              # DM1: 24 to 48 single hits a minute at R 0 to 50; MIN_SINGLE is 10
-HEALTH_A = 5000              # parts P and A: above the rads the item cases raise
+HEALTH_A = 5000              # parts P and A at the start (the attributes change it: below)
+HEALTH_ITEMS = 10000         # set again in each item case's rads batch, before the rads (design 2)
 HEALTH_B = 1000              # damage: DM1's player health
 VICTIM_HEALTH = 12000        # the shots' target: three shots of the set case (2000 each) never kill it
 RADS_START = 2500            # each item case starts here: above any candidate's total
+# Design 2 (pilot 1: the player died four times when the item cases forced the rads). Setting an attribute
+# recomputes health's base from Endurance (5000 read 105 after the attributes were set to 5), and rads at or above
+# the maximum health kill. So the item cases set health to HEALTH_ITEMS in the same console batch as the rads, before
+# them, and read it back; the rads never reach half of it.
+assert RADS_START * 2 <= HEALTH_ITEMS
 ATTRIBUTE_LEVEL = 5          # EF1: an attribute at 1 does not fall; set before the abilities and the XP reward
 XP_REWARD = 20               # every reward: the total stays under the 200 of level 2 (AV1)
 FN14_AV = (0, 50)            # function 14's actor value, two values
@@ -182,12 +188,12 @@ def design_digest():
     """SHA-256 of the fixed design (constants only, no records)."""
     text = json.dumps(dict(version=VERSION, parts=PARTS, waits=[WAIT_AFTER_LOAD, WAIT_AFTER_OPEN, WAIT_AFTER_CHANGE,
         WAIT_AFTER_ATTACKER, WAIT_AT_END, TRACK_MARGIN_MS, WATCH_MARGIN_MS, SHOT_MS], shots=SHOTS,
-        exposures=[EXPOSURE_P, EXPOSURE_B], health=[HEALTH_A, HEALTH_B, VICTIM_HEALTH], rads=RADS_START,
+        exposures=[EXPOSURE_P, EXPOSURE_B], health=[HEALTH_A, HEALTH_ITEMS, HEALTH_B, VICTIM_HEALTH], rads=RADS_START,
         attributes=[ATTRIBUTE_ROLES, ATTRIBUTE_LEVEL], xp=XP_REWARD, dur_av=FN14_AV, taken_av=TAKEN_AV,
         sentinel=SENTINEL, av_index=AV_INDEX, perks=PERK_ROLES, first_master=FIRST_MASTER_ROLES,
         items=ITEM_CASES, pilot_items=PILOT_ITEM_CASES, cases=[c for p in PARTS for c in case_names(p)],
         reads=["aps", "HitsArm", "HitsAv", "EfTrack", "RewardXP", "Adopt", "Gear", "Fight", "Watch", "Spawn", "Setv",
-               "FireAt", "Remove", "GlobalValue", "console addperk/removeperk on the player and the picked reference",
+               "FireAt", "Remove", "Status", "GlobalValue", "console addperk/removeperk on the player and the picked reference",
                "console forceav", "console getvalue/getbasevalue into a global"]), sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
@@ -313,6 +319,7 @@ class _Builder:
         self.track("start", NONE, 1, list(AV_INDEX))
 
     def end(self):
+        self.status("alive_end", 0)
         self.track("end", NONE, 1, list(AV_INDEX))
         self.flush(WAIT_AT_END)
         self.text.append("qqq")
@@ -354,7 +361,9 @@ class _Builder:
         """The item consumed with the perks of `roles` given first (one call each) and taken after."""
         if dur_av is not None:
             self.console(f"player.forceav {self.av('fn14_av')} {dur_av}")
-        self.console(f"player.forceav {self.av('rads')} {RADS_START}", f"player.restoreav {self.av('health')} 1000000")
+        h = self.av("health")
+        self.console(f"player.setav {h} {HEALTH_ITEMS}", f"player.restoreav {h} 1000000",
+                     f"player.forceav {self.av('rads')} {RADS_START}", f"player.restoreav {h} 1000000")
         reads = ["rads", "health", "fn14_av"]
         for r in roles:
             self.give(f"{case}+{r}", r, reads)
@@ -364,10 +373,14 @@ class _Builder:
             self.take(f"{case}-{r}", r, reads)
 
     def items(self, names):
+        h = self.av("health")
+        self.console(f"player.setav {h} {HEALTH_ITEMS}", f"player.restoreav {h} 1000000")
+        self.track("items_health", NONE, 1, ["health", "rads", "endurance"])
         for case, roles, seconds, dur_av in ITEM_CASES:
             if case in names:
                 self.item(case, roles, seconds, dur_av)
         self.console(f"player.forceav {self.av('rads')} 0", f"player.restoreav {self.av('health')} 1000000")
+        self.status("alive_items", 0)
 
     def damage_setup(self, health):
         """DM1's start of the damage runs: the player's health, its outfit, E2's attacker in slot 1."""
@@ -417,7 +430,14 @@ class _Builder:
         self.flush(SHOTS * SHOT_MS + 5000)
 
     def remove(self, slot):
+        """The probe's Remove (disable and delete the slot's actor), then the slot read: `status none` after."""
         self.call("Remove", [slot], question="remove", slot=slot)
+        self.flush()
+        self.status(f"removed_{slot}", slot)
+
+    def status(self, case, slot):
+        """The probe's state of a slot's actor (slot 0: the player): dead, bleeding out, health; or `none`."""
+        self.call("Status", [slot], question="status", case=case, slot=slot)
         self.flush()
 
     def end_text(self):
@@ -491,6 +511,7 @@ def _part_b(b, pilot):
         b.exposure("placed_off_r50", 50, exposure)
         b.give("placed_probe+", "dealt_mul", slot=1)
         b.take("placed_probe-", "dealt_mul", slot=1)
+    b.status("alive_hits", 0)
     b.remove(1)
 
 

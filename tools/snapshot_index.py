@@ -87,6 +87,14 @@ class SnapshotIndex:
         counters[kind] = number + 1
         return capture
 
+    def unexpected(self):
+        """The next snapshot of this session when it is already there though none was asked (a save loaded again: the
+        player died and the game reloaded, or a load by hand); None otherwise. Reads only its existence."""
+        if self.session is None:
+            return None
+        path = self.directory / f"{self.session}-{self.next_sequence}.json"
+        return path if path.name not in self.pending and path.exists() else None
+
     def assert_no_extra(self):
         # One directory scan at completion; assigned files are never reopened.
         for path in self.directory.glob(self.session + "-*.json"):

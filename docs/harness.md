@@ -224,7 +224,11 @@ probe and by the console (`player.addperk`, `player.removeperk`, and `addperk`
 or `removeperk` on the console's picked reference after `picklastref`); it
 places, equips and engages actors and fires at a placed actor as DM1 does, and
 by the console sets actor values and a global (set to `getvalue` or
-`getbasevalue`), in a session never saved. What exists on 1.10.163, and how we know:
+`getbasevalue`), in a session never saved. A run that starts from a save and
+reads through the probe (all of the above but JUMP) stops at the first snapshot
+it did not ask for: a save loaded again (the player died and the game reloaded,
+as in PK1's first pilot) drops the probe's script instance and log, so nothing
+more is sent; the reason names the snapshot and the step. What exists on 1.10.163, and how we know:
 
 | Piece | Exact name | Source |
 | --- | --- | --- |

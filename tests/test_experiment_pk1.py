@@ -2,6 +2,8 @@
 """PK1 (docs/pk1.md): the design's commands and their closed patterns, the private input's checks, the plan, the
 predictions' arithmetic by hand, and the analysis of synthetic logs from simulated games (one that follows every
 engine rule, one that follows other named candidates, one that enforces requirements). Synthetic records only."""
+import contextlib
+import io
 import json
 from pathlib import Path
 import re
@@ -457,6 +459,8 @@ def lines_for(part, sw):
     lines, clock = [], 100.0
     for r in reads:
         t, q = r["tag"], r["question"]
+        if r.get("case") == "items_health":
+            g.av["health"] = [float(pk1_design.HEALTH_ITEMS)] * 2   # the console's setav before the item cases
         if q == "track":
             # the console's perk changes (a has read follows each)
             if r.get("route") == "console":
@@ -569,6 +573,79 @@ class AnalysisTests(unittest.TestCase):
             write_run(d, "A", lines_for("A", ENGINE))
             (d/"probe.log").unlink()
             self.assertIsNone(analyze_pk1.analyse([d])["probe_log"])
+
+
+class ReloadTests(unittest.TestCase):
+    """Design 2, after pilot 1 (the player died and the game reloaded its save four times): the harness stops at an
+    unasked snapshot, a failed PK1 run is still analysed (reported, never judged), and the item cases set health
+    before the rads."""
+
+    def test_an_unasked_snapshot_is_seen(self):
+        from snapshot_index import SnapshotIndex
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            index = SnapshotIndex(root, set())
+            def write(n, tag, event="console_snapshot"):
+                (root/f"s-{n}.json").write_text(json.dumps(dict(session_id="s", sequence=n, tag=tag, event=event)))
+            write(1, "", "post_load_game")
+            index.find(loaded=True)
+            self.assertIsNone(index.unexpected())
+            write(2, "ready")
+            self.assertIsNotNone(index.find(tag="ready"))
+            self.assertIsNone(index.unexpected())
+            write(3, "", "post_load_game")             # the death's reload
+            self.assertEqual(index.unexpected().name, "s-3.json")
+
+    def test_a_failed_run_is_analysed(self):
+        build = Path(harness.ROOT)/"build"
+        build.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=build) as tmp:
+            tmp = Path(tmp)
+            run = tmp/"pk1-run"; run.mkdir()
+            (run/"probe.log").write_text("")
+            plan = dict(name="pk1", experiment=dict(name="pk1"))
+            with mock.patch.object(harness, "require_accessibility"), \
+                 mock.patch.object(harness, "prepare_plan", return_value=plan), \
+                 mock.patch.object(harness, "execute", side_effect=harness.ExperimentFailed("experiment failed: x", run)), \
+                 mock.patch.object(harness.subprocess, "run") as sub, \
+                 contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as stop:
+                    harness.main(["PK1", "--probe", str(build/"probe/osp_probe.pex"), "--prepared", str(tmp),
+                                  "--output", str(tmp)])
+            self.assertEqual(stop.exception.code, 2)
+            self.assertEqual(sub.call_args.args[0][1:], [str(Path(harness.ROOT)/"tools"/"analyze_pk1.py"), str(run)])
+            self.assertFalse(sub.call_args.kwargs["check"])
+
+    def test_health_before_rads(self):
+        for part in ("P", "A"):
+            steps, reads = pk1_design.steps(part, INPUTS, LOG)
+            commands = [c for s in steps for c in s.get("commands", [])]
+            for i, c in enumerate(commands):
+                if c.startswith("player.forceav Avrads ") and not c.endswith(" 0"):
+                    self.assertEqual(commands[i - 2:i], [f"player.setav Avhealth {pk1_design.HEALTH_ITEMS}",
+                                                         "player.restoreav Avhealth 1000000"])
+            self.assertIn("items_health", [r.get("case") for r in reads])
+            self.assertIn("alive_end", [r.get("case") for r in reads])
+            if part == "P":
+                st = [r for r in reads if r.get("question") == "status"]
+                self.assertEqual([r["case"] for r in st], ["alive_items", "alive_hits", "removed_1", "removed_2",
+                                                           "alive_end"])
+
+    def test_a_cut_run_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            lines = lines_for("A", ENGINE)
+            cut = next(i for i, l in enumerate(lines) if l.startswith(next(
+                r["tag"] for r in pk1_design.steps("A", INPUTS, LOG)[1] if r.get("case") == "item_control") + " "))
+            lines = lines[:cut] + ["ev dying 1 398.2 0 -1 0 1", "ev death 2 407.9 0 -1 0 1"]
+            write_run(d, "A", lines)
+            (d/"result.json").write_text(json.dumps(dict(success=False, failure="the game loaded a save")))
+            a = analyze_pk1.analyse([d])
+            self.assertTrue(a["reported_only"])
+            self.assertIn("A", a["failed_runs"])
+            self.assertTrue(a["runs"]["A"]["player_died"])
+            self.assertEqual(a["runs"]["A"]["last_answered"]["next_unanswered"]["case"], "item_control")
+            self.assertEqual(a["rules"]["cond_fn_277_base_actor_value_v1"]["verdict_if_judged"], "confirmed")
 
 
 if __name__ == "__main__":

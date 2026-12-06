@@ -123,6 +123,12 @@ def is_game(pid, command):
     return re.split(r"[\\/]", process_comm(pid))[-1].casefold() == "fallout4.exe"
 
 
+class ExperimentFailed(RuntimeError):
+    """A run that ended without success; `run` is its folder (result.json written)."""
+    def __init__(self,message,run):
+        super().__init__(message);self.run=run
+
+
 class OwnedGame:
     def __init__(self, token, bottle, before, log):
         self.token, self.bottle, self.before, self.log = token, bottle, before, log
@@ -1187,6 +1193,11 @@ def execute(plan,args):
                     console.close()
                     screen_capture(run/(step["screenshot"]+".png"),game.pid)
                     log("screenshot",name=step["screenshot"]);continue
+                if plan["name"] in PROBE_EXPERIMENTS and plan["name"]!="jump" and not step.get("wait_ms"):
+                    # A save loaded again mid-run (the player died and the game reloaded it, as in PK1's first pilot):
+                    # the probe's script instance and log are gone, so every later read is lost. Stop at once and say so.
+                    extra=index.unexpected()
+                    if extra:raise RuntimeError("the game loaded a save during the run (the player died and the game reloaded, or a load): "+extra.name+"; stopped before step "+str(i)+", nothing more sent")
                 if "wait_ms" in step:
                     console.close();began=time.monotonic_ns();time.sleep(step["wait_ms"]/1000)
                     log("wait",step=i,requested_ms=step["wait_ms"],actual_ms=(time.monotonic_ns()-began)/1e6)
@@ -1326,7 +1337,7 @@ def execute(plan,args):
         finally:
             for sig,handler in incoming_handlers.items():signal.signal(sig,handler)
 
-    if failure or cleanup_errors:raise RuntimeError(f"experiment failed: {failure}; see {run/'result.json'}")
+    if failure or cleanup_errors:raise ExperimentFailed(f"experiment failed: {failure}; see {run/'result.json'}",run)
     return run
 
 
@@ -1480,7 +1491,14 @@ def main(argv=None):
             try:
                 if args.validate_burst:
                     write_json(args.prepared/"burst-validation.json",dict(passed=False,status="pending_or_failed",context=proof_inputs))
-                run=execute(plan,args);print(run)
+                try:
+                    run=execute(plan,args);print(run)
+                except ExperimentFailed as failed:
+                    # PK1 (design 2): a failed run's probe log is still analysed and reported (never judged), so a
+                    # death or reload is named with the last read answered; the run stays failed (exit 2).
+                    if plan["name"]=="pk1" and (failed.run/"probe.log").is_file():
+                        subprocess.run([sys.executable,str(ROOT/"tools"/"analyze_pk1.py"),str(failed.run)],check=False)
+                    raise
                 if args.validate_burst:
                     print("Waiting for 120 seconds HID inactivity before the fresh burst session",flush=True)
                     wait_for_idle()

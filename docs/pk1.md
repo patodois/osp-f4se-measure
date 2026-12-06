@@ -2,7 +2,8 @@
 
 Original code is MIT OR Apache-2.0. Status: design 1 and its decision rules
 were fixed before the first run (this file's first commit precedes every PK1
-run). The design's SHA-256, `pk1_design.design_digest()`, and its version are
+run); design 2 (below, "Design 2") was fixed after the first pilot, which
+failed, and before any other run; its decision rules are design 1's. The design's SHA-256, `pk1_design.design_digest()`, and its version are
 written in each run's plan.
 Runs on native Windows through the probe
 ([harness.md](harness.md#jump-read-outs-through-the-probe)) and DM1's second
@@ -63,12 +64,12 @@ followed by a wait longer than the call runs (one read, one batch). Every case
 starts from a restored, read state: health restored, rads forced to the
 item cases' start and read, resistances forced and read back.
 
-| Part | What | Reads | Expected minutes |
+| Part | What | Reads (design 2) | Expected minutes |
 | --- | --- | --- | --- |
-| P | the pilot, reported only: one case of each route (below) | 87 | 23 |
-| A | the player alone: requirements, attributes set to 5, abilities, function 277, XP, the item cases | 91 | 26 |
-| B | the attacker's hits on the player (40 s each), the placed attacker's perk | 68 | 25 |
-| C | the player's shots (3 per case) at a placed actor; ranks | 103 | 18 |
+| P | the pilot, reported only: one case of each route (below) | 93 | 24 |
+| A | the player alone: requirements, attributes set to 5, abilities, function 277, XP, the item cases | 94 | 27 |
+| B | the attacker's hits on the player (40 s each), the placed attacker's perk | 71 | 26 |
+| C | the player's shots (3 per case) at a placed actor; ranks | 105 | 19 |
 
 The pilot: a requirement, the attributes, the archetype 34 ability with
 function 277, an archetype 0 ability of a second master's perk, the XP reward
@@ -276,6 +277,46 @@ settles the sites at `pre` and `post` and judges the other damage cases there.
 - `perk_entry_order_priority_v1` between `ascending` and `multiply_first` on
   the item's points: every multiply there has priority 0. The set cases of
   parts B and C separate them.
+
+## Design 2 (after the first pilot, before any other run)
+
+The first pilot failed. The player died four times, each time when an item
+case forced the rads, and the game reloaded its save each time; the harness
+found the reload's snapshot only at the end. What we read from it:
+
+- Setting an attribute recomputes health's base from Endurance: health set to
+  5000 at the start read 105 after the attributes were set to 5 (and 115 while
+  an ability raised Endurance by 2). Rads at the maximum health or above kill
+  (EF1: the maximum is reduced by the rads). Design 1 set health before the
+  attributes and forced the rads afterwards, without reading health in
+  between: our fault.
+- A reload ends the probe's log and drops the script instance attached to the
+  player (`osp_hits`): every later probe call, the attacker's adoption and its
+  removal among them, did nothing. The attacker placed by the console stayed;
+  the second actor and the shots never came. These were consequences of the
+  death, not separate faults.
+
+Changes:
+
+- Each item case sets health to 10,000 and restores it in the same console
+  batch as the rads, before them; before the item cases, health is set again
+  and read back (`items_health`). An item case whose health at its start is
+  under twice the rads is left out.
+- The player's state is read by the probe (`Status` of slot 0) after the item
+  cases, after the hits and before the end; each probe `Remove` is followed by
+  a `Status` read of its slot (empty after).
+- The harness (`run_experiment.py`) stops a run from a save at the first
+  snapshot it did not ask for (a save loaded again: a death or a reload), with
+  the reason and the step, and sends nothing more. A failed PK1 run's probe
+  log is still analysed: reported only, never judged, with the player's death
+  events and the first read left unanswered.
+- What the first pilot read before the death (reported, not judged): HasPerk 1
+  after AddPerk of a perk above the player's level; the attributes read back
+  at 5; an archetype 34 ability raised two attributes by its magnitude with
+  the base fixed; function 277 read the base (5, the value 7); an archetype 0
+  ability of a second master's perk raised its actor value with the base fixed
+  and was gone after RemovePerk; the XP reward 23 (20 × 1.15) and 25.3 with
+  one XP perk.
 
 ## What PK1 does not do
 
