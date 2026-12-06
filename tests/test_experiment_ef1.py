@@ -4,6 +4,7 @@ the analysis of synthetic logs from simulated games (one that follows every engi
 Synthetic records only."""
 import json
 from pathlib import Path
+import random
 import re
 import sys
 import tempfile
@@ -40,6 +41,7 @@ FORMS = dict(
     addictive=dict(kind="item", plugin="Fallout4.esm", id=0x109, chance=0.1, addiction=0x204,
                  entries=[ent("intelligence", 2.0, 300, 0x902, 34), ent("addiction", 25.0, 0, 0x8004)]),
     fortify=dict(kind="item", plugin="Fallout4.esm", id=0x10A, entries=[ent("poison", 250.0, 300, 0x802)]),
+    cure=dict(kind="item", plugin="Fallout4.esm", id=0x10B, entries=[ent("addiction", 9999.0, 0)]),
     spell_short=dict(kind="spell", plugin="Fallout4.esm", id=0x201, spell_type=0, entries=[ent("speed", 1.0, 7, 0x802)]),
     ability_attr=dict(kind="spell", plugin="Fallout4.esm", id=0x202, spell_type=4,
                  entries=[ent("charisma", 1.0, 0, 0xa02, 34)]),
@@ -49,6 +51,7 @@ FORMS = dict(
                         entries=[ent("addictioncount", 1.0, 0, 0x8a02)]),
     effect_short=dict(kind="mgef", plugin="Fallout4.esm", id=0x301),
     effect_fortify=dict(kind="mgef", plugin="Fallout4.esm", id=0x302),
+    effect_addiction=dict(kind="mgef", plugin="Fallout4.esm", id=0x303),
     perk_cond=dict(kind="perk", plugin="Fallout4.esm", id=0x401),
     perk_rads_a=dict(kind="perk", plugin="Fallout4.esm", id=0x402),
     perk_rads_b=dict(kind="perk", plugin="Fallout4.esm", id=0x403))
@@ -81,7 +84,7 @@ class DesignTests(unittest.TestCase):
             # shares a batch with the change it measures.
             for s in steps:
                 cs = [c for c in s.get("commands", []) if '"osp_probe.Mark"' not in c]
-                changers = [c for c in cs if re.search(r'"osp_probe\.(EfTrack|EfSpells|EfAddict|Spawn|KillSlot)"', c)
+                changers = [c for c in cs if re.search(r'"osp_probe\.(EfTrack|EfSpells|EfAddict|EfDose|Spawn|KillSlot)"', c)
                             or c.startswith("set ")]
                 if changers:
                     self.assertEqual(len(cs), 1, s)
@@ -92,7 +95,10 @@ class DesignTests(unittest.TestCase):
                 for c in s.get("commands", []):
                     if '"osp_probe.EfTrack"' in c:
                         seconds = int(c.split()[-3])
-                        self.assertGreaterEqual(steps[i + 1]["wait_ms"], seconds * 1000 + 5000, c)
+                        waited, j = 0, i + 1
+                        while j < len(steps) and "wait_ms" in steps[j]:
+                            waited, j = waited + steps[j]["wait_ms"], j + 1
+                        self.assertGreaterEqual(waited, seconds * 1000 + 5000, c)
 
     def test_parts(self):
         names = {p: ef1_design.case_names(p) for p in ef1_design.PARTS}
@@ -101,7 +107,8 @@ class DesignTests(unittest.TestCase):
                      "cond_add", "cond_remove", "addspell_short", "ability_held", "fn214", "fn264",
                      "rads_500_full", "cell_other", "death_after"):
             self.assertIn(case, names["A"])
-        self.assertEqual(names["B"][-4:], ["addiction_start", "addict_fresh", "addict_repeated", "end"])
+        self.assertEqual(names["B"][-8:], ["addiction_start", "addict_control", "addict_walk", "addict_walk_reads",
+                                           "addict_cure", "addict_fresh", "addict_cycles", "end"])
         steps, reads = ef1_design.steps("A", INPUTS, LOG)
         commands = [c for s in steps for c in s.get("commands", [])]
         w = next(r for r in reads if r.get("case") == "heal_twice")
@@ -122,13 +129,24 @@ class DesignTests(unittest.TestCase):
         steps, reads = ef1_design.steps("B", INPUTS, LOG)
         commands = [c for s in steps for c in s.get("commands", [])]
         self.assertIn(f'cgf "osp_probe.EfSpells" "{LOG}" "k21" "Fallout4.esm" 0 {0x801} {0x802} {0x803} 0', commands)
-        a = [r for r in reads if r["question"] == "addict"]
-        self.assertEqual([(r["doses"], r["mode"]) for r in a], [(300, 1), (150, 2)])
+        a = [r for r in reads if r["question"] == "dose"]
+        self.assertEqual([(r["n"], r["mode"]) for r in a], [(12, 2), (300, 1), (25, 3)])
+        f = a[1]
+        self.assertIn(f'cgf "osp_probe.EfDose" "{LOG}" "{f["tag"]}" "Fallout4.esm" {0x109} {0x10B} {0x204} {0x303} '
+                      f'{1 + 3000 + 800000 + 90000000}', commands)
+        # design 2: the layer cases start restored (no damage on the actor value they judge)
+        steps, reads = ef1_design.steps("A", INPUTS, LOG)
+        flat = [c for s in steps for c in s.get("commands", [])]
+        for case, av in (("spell_cast", "speed"), ("instant", "rads"), ("cond_add", "rads"), ("fortify", "poison")):
+            tag = next(r["tag"] for r in reads if r.get("case") == case)
+            i = next(i for i, c in enumerate(flat) if f'"{tag}"' in c)
+            self.assertIn(f"player.restoreav Av{av} 1000000", flat[max(0, i - 8):i], case)
         self.assertEqual(ef1_design.how(3, 5, 30.0), 30053)
         self.assertEqual(ef1_design.mask(["speed"], 1), 4 + (1 << 20))
         d = ef1_design.describe(INPUTS)
         self.assertEqual(set(d), {"P", "A", "B"})
         self.assertLessEqual(d["P"]["minutes"], 8)
+        self.assertGreater(d["B"]["expected_minutes"], d["B"]["minutes"])
         self.assertEqual(len(ef1_design.design_digest()), 64)
 
     def test_refusals(self):
@@ -146,15 +164,19 @@ class DesignTests(unittest.TestCase):
         bad(lambda d: d["spell_cases"].pop())
         bad(lambda d: d["spell_cases"][1].update(listed=[1, 2, 3], controls=[4, 5]))
         bad(lambda d: d["spell_cases"][0].update(base=5))
+        bad(lambda d: d["forms"]["cure"].update(plugin="Other.esm"), "B")
+        bad(lambda d: d["forms"]["effect_addiction"].update(id=0x300000), "B")
         with self.assertRaises(ValueError):
             ef1_design.steps("C", INPUTS, LOG)
         for good in (f'cgf "osp_probe.EfTrack" "{LOG}" "k1" "Fallout4.esm" 5 1 3 0 1',
                      f'cgf "osp_probe.EfSpells" "{LOG}" "k1" "Fallout4.esm" 0 1 2 3 4',
                      f'cgf "osp_probe.EfAddict" "{LOG}" "k1" "Fallout4.esm" 5 8 6 300 1',
+                     f'cgf "osp_probe.EfDose" "{LOG}" "k1" "Fallout4.esm" 5 8 6 7 90803001',
                      "set g to player.hasmagiceffect 0000abcd", "set g to player.hasspell 0000abcd"):
             core.validate_command(good)
         for bad_command in (f'cgf "osp_probe.EfTrack" "{LOG}" "k1" "Fallout4.esm" 5 1 3 0',
                             f'cgf "osp_probe.EfAddict" "{LOG}" "k1" "Fallout4.esm" 5 8 6 300 1 2',
+                            f'cgf "osp_probe.EfDose" "{LOG}" "k1" "Fallout4.esm" 5 8 6 7',
                             "set g to player.hasmagiceffectkeyword 0000abcd", "player.addspell 0000abcd",
                             "player.cast 0000abcd"):
             with self.assertRaises(ValueError):
@@ -242,10 +264,15 @@ def values(case, r, t, game):
         h[0] += rate(2, 0, 10)
         out["rads"] = [7.0, 0.0, 7.0]
         out["perception"] = [4.0, 5.0, 4.0]
+    elif case == "heal_full" and game.get("heal_layer") == "modifier":
+        h[0] += rate(4, 0, 10)
+    elif case == "ap_full" and game.get("heal_layer") == "modifier":
+        h[0] += rate(4.5, 0, 10)
+        out["ap"][0] += 50
     elif case in ("spell_cast", "spell_twice", "spell_dispel", "addspell_short", "death_cast"):
         level = 0
         if case == "addspell_short":
-            level = 1 if t < t2 else 0
+            level = 1 if t < t2 and game.get("addspell") != "by_type" else 0
         elif case == "spell_dispel":
             level = 1 if t < t2 else 0
         elif case == "spell_twice":
@@ -291,7 +318,7 @@ def has(case, r, t, game):
     if case == "spell_dispel":
         return f"me {int(t < t2)} fs 0"
     if case == "addspell_short":
-        return f"me {int(t < t2)} fs {int(t < t2)}"
+        return f"me {int(t < t2 and game.get('addspell') != 'by_type')} fs {int(t < t2)}"
     if case == "death_after":
         return "me 0 fs 0"
     if case in ("fortify", "cell_other", "cell_back"):
@@ -312,10 +339,11 @@ def has(case, r, t, game):
 
 
 def avtext(vals, roles):
+    """The game's percentage (the pilot): the value over the base, 1 at a base of 0."""
     words = []
     for role in roles:
         v, b, m = vals[role]
-        p = v / m if m > 0 else 0.0
+        p = v / b if b != 0 else 1.0
         words.append(f"{ef1_design.AV_INDEX[role]}:{v:.6f}:{b:.6f}:{p:.6f}")
     return " ".join(words)
 
@@ -340,6 +368,7 @@ def lines_for(part, game):
     steps, reads = ef1_design.steps(part, INPUTS, LOG)
     lines, clock = [], 100.0
     scratch = None
+    rng = random.Random(7)
     perks = {"perk_cond": 0}
     for r in reads:
         t = r["tag"]
@@ -373,11 +402,43 @@ def lines_for(part, game):
                 k += held
                 lines.append(f"{t} dose {i} {held} 100.000000 75.000000 0 {clock + i:.3f}")
             lines.append(f"{t} doseend {r['doses']} {k} {clock + r['doses']:.3f}")
+        elif q == "dose":
+            lines += dose_lines(r, game, rng)
         elif q in ("arm", "av"):
             lines.append(f"{t} {'hitsarm 1' if q == 'arm' else 'hitsav 0 1'}")
         else:
             lines.append(f"{t} {q} 1")
     return lines
+
+
+def dose_lines(r, game, rng):
+    """EfDose: the engine's game draws the record's chance (0.1) per dose; the other game addicts when the odds
+    (-70, +25 a dose, back to -70 with the cure) reach 100."""
+    t, out, seen = r["tag"], [], 0
+    odds, held = -70.0, False
+
+    def one(c, i):
+        nonlocal odds, held, seen
+        b = odds
+        odds += 25
+        new = (rng.random() < 0.1) if game.get("addiction") != "threshold" else (odds >= 100)
+        held = held or new
+        out.append(f"{t} dose {c} {i} {int(held)} {int(held)} 0.000000 {float(held):.6f} {b:.6f} {odds:.6f} 1.0")
+        return held
+    for c in range(r["n"]):
+        if r["mode"] in (1, 3):
+            o0 = odds
+            odds, held = -70.0, False
+            out.append(f"{t} cure {c} {o0:.6f} -70.000000 -70.000000 0 0 0.000000 1.0")
+        if r["mode"] == 3:
+            for i in range(12):
+                if one(c, i):
+                    seen += 1
+                    break
+        else:
+            seen += one(c, 0)
+    out.append(f"{t} doseend {r['n']} {seen} 2.0")
+    return out
 
 
 def write_run(folder, part, lines):
@@ -391,7 +452,8 @@ def write_run(folder, part, lines):
 
 
 ENGINE = dict(rads_cut=True, duration="real", stack="add", conditions="at_start")
-OTHER = dict(rads_cut=False, duration="scaled", stack="refresh", conditions="continuous")
+OTHER = dict(rads_cut=False, duration="scaled", stack="refresh", conditions="continuous", heal_layer="modifier",
+             addspell="by_type", addiction="threshold")
 
 
 class AnalysisTests(unittest.TestCase):
@@ -423,14 +485,20 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(v["effect_stack_refresh_v1"], "confirmed")
         self.assertEqual(v["effect_conditions_at_start_v1"], "corrected")
         self.assertEqual(v["effect_duration_real_seconds_v1"], "corrected")
+        self.assertEqual(v["effect_change_damage_layer_v1"], "corrected")
+        self.assertEqual((v["effect_addspell_constant_v1"], a["rules"]["effect_addspell_constant_v1"]["model"]),
+                         ("corrected", "by_type"))
+        b = self.run_part("B", OTHER)["rules"]["effect_addiction_chance_v1"]
+        self.assertEqual((b["verdict"], b["model"], b["fresh"]["seen"], set(b["cycles"]["seen_at"])),
+                         ("corrected", "threshold", 0, {6}))
 
     def test_part_b_and_pilot(self):
         a = self.run_part("B", ENGINE)
         r = a["rules"]
         self.assertEqual(r["effect_start_spell_lists_v1"]["verdict"], "confirmed")
         add = r["effect_addiction_chance_v1"]
-        self.assertEqual((add["fresh"]["valid"], add["fresh"]["held"]), (300, 30))
-        self.assertEqual(add["verdict"], "confirmed")
+        self.assertEqual(add["fresh"]["valid"], 300)
+        self.assertEqual(add["verdict"], "confirmed", add)
         p = self.run_part("P", ENGINE)
         self.assertTrue(p["reported_only"])
         self.assertTrue(all(x["verdict"] in ("pilot (reported)", "not measured", "reported")

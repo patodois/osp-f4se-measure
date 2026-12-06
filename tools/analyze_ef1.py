@@ -7,6 +7,12 @@ fixed in docs/ef1.md before any run.
 
 Writes RUN/analysis-ef1.json. Items, spells and actor values appear by their roles in the private input; the
 magnitudes and durations the predictions use are the records' (from the input). Part P is reported, never judged.
+
+Design 2 (after the pilot): the percentage the probe reads is the value over the base and the permanent modifiers
+(the pilot: a spell's +1 on speed read 101 / 100 = 1.01; an actor value of base 0 always reads 1), not over the
+maximum; so the maximum is not read, and the layer of a change is told by the value and the base from a start with no
+damage (restored by the console before the case): a rise from no damage is a modifier (a rise on the damage layer
+only restores damage). The percentage's denominator (value / percentage, where the base is not 0) is reported.
 """
 import hashlib
 import json
@@ -38,10 +44,9 @@ def _avs(words):
         parts = w.split(":")
         if len(parts) == 4 and parts[0].isdigit() and all(NUMBER.fullmatch(p) for p in parts[1:]):
             v, b, p = (float(x) for x in parts[1:])
-            # the maximum is the value over its percentage; at a value of 0 with a percentage of 0 (rads at none)
-            # it is taken as the base (no modifier, no damage), an assumption the pilot's rads reads check
+            # den: the percentage's denominator (base and permanent modifiers; design 2), unknown at base 0
             out[INDEX_ROLE.get(int(parts[0]), parts[0])] = dict(
-                v=v, b=b, p=p, max=v / p if p > 0 else (b if v == 0 else None))
+                v=v, b=b, p=p, den=v / p if p != 0 and b != 0 else None)
     return out
 
 
@@ -144,8 +149,8 @@ def shape_rate(tr, role, m, d):
     end = last_change(s)
     out = dict(jump_0_5s=round(jump, 3), total=round(total, 3), slope=None if sl is None else round(sl, 4),
                end=end, base_change=round(series(tr, role, "b")[-1][1] - series(tr, role, "b")[0][1], 4))
-    mx = series(tr, role, "max")
-    out["max_change"] = round(mx[-1][1] - mx[0][1], 4) if len(mx) >= 2 else None
+    mx = series(tr, role, "den")
+    out["den_change"] = round(mx[-1][1] - mx[0][1], 4) if len(mx) >= 2 else None
     fits = []
     if (sl is not None and abs(sl - m) <= 0.1 * abs(m) and abs(total - m * d) <= max(TOL_HEALTH, 0.05 * abs(m * d))
             and abs(jump) < abs(m)):
@@ -177,22 +182,42 @@ def shape_instant(tr, role, m):
     if abs(total) <= tol and abs(jump) <= tol:
         fits.append("none")
     b = series(tr, role, "b")
-    mx = series(tr, role, "max")
+    mx = series(tr, role, "den")
     return dict(jump_0_5s=round(jump, 3), total=round(total, 3), fits=fits, model=fits[0] if len(fits) == 1 else None,
                 base_change=round(b[-1][1] - b[0][1], 4),
-                max_change=round(mx[-1][1] - mx[0][1], 4) if len(mx) >= 2 else None)
+                den_change=round(mx[-1][1] - mx[0][1], 4) if len(mx) >= 2 else None)
 
 
 def layers(tr, role):
-    """The change of value, base and maximum from the first read to the largest change of the value."""
-    s, b, mx = series(tr, role), series(tr, role, "b"), series(tr, role, "max")
+    """The change of value, base and the percentage's denominator (reported) from the first read to the largest change
+    of the value; `start_above_base`: the first value less the base (no damage at the start when the case restored
+    the value)."""
+    s, b, mx = series(tr, role), series(tr, role, "b"), series(tr, role, "den")
     if len(s) < 2:
         return None
     i = max(range(len(s)), key=lambda k: abs(s[k][1] - s[0][1]))
     t = s[i][0]
     return dict(value=round(s[i][1] - s[0][1], 4), base=round(at(b, t) - b[0][1], 4),
-                maximum=round(at(mx, t) - mx[0][1], 4) if mx else None, at=round(t, 2),
-                pct_first=tr["points"][0]["avs"].get(role, {}).get("p"))
+                den=round(at(mx, t) - mx[0][1], 4) if mx else None, at=round(t, 2),
+                start_above_base=round(s[0][1] - b[0][1], 4), pct_first=tr["points"][0]["avs"].get(role, {}).get("p"))
+
+
+def layer_of(lay, m):
+    """Design 2: the layer of a change of signed magnitude m from a start with no damage: `base` (the base moves by
+    m), `modifier` (the value rises by m, the base does not: a rise from no damage is not the damage layer's),
+    `damage_or_none` (the value does not move: a rise on the damage layer from no damage is nothing). A fall by m with
+    the base fixed is a modifier or damage: undecided."""
+    if lay is None:
+        return None
+    tol = TOL_LEVEL * max(1, abs(m))
+    fits = []
+    if abs(lay["base"] - m) <= tol and abs(lay["value"] - m) <= tol:
+        fits.append("base")
+    if abs(lay["value"] - m) <= tol and abs(lay["base"]) <= tol:
+        fits.append("modifier" if m > 0 else "modifier_or_damage")
+    if abs(lay["value"]) <= tol and abs(lay["base"]) <= tol:
+        fits.append("damage_or_none")
+    return fits
 
 
 def level_window(tr, role, a, b):
@@ -279,21 +304,16 @@ def judge(tracks, conds, spells, doses, inputs, part):
             lay = layers(tr, role)
             during = level_window(tr, role, 1.0, min(e["dur"], tr["end"]["t"] if tr["end"] else 3) - 1.0)
             after = level_window(tr, role, e["dur"] + 1.0, 1e9) if back else None
-            ok = (lay is not None and abs(lay["value"] - e["mag"]) <= TOL_LEVEL * max(1, abs(e["mag"]))
-                  and abs(lay["base"]) <= TOL_LEVEL and lay["maximum"] is not None
-                  and abs(lay["maximum"] - e["mag"]) <= TOL_LEVEL * max(1, abs(e["mag"]))
-                  and during is not None and abs(during[0] - e["mag"]) <= TOL_LEVEL * max(1, abs(e["mag"]))
-                  and (not back or (after is not None and abs(after[0]) <= TOL_LEVEL and abs(after[1]) <= TOL_LEVEL)))
-            other = None
-            if not ok and lay is not None:
-                other = ("base" if abs(lay["base"] - lay["value"]) <= TOL_LEVEL and abs(lay["value"]) > TOL_LEVEL
-                         else "damage" if lay["maximum"] is not None and abs(lay["maximum"]) <= TOL_LEVEL and abs(lay["value"]) > TOL_LEVEL
-                         else "none" if abs(lay["value"]) <= TOL_LEVEL else None)
-            rec[case] = dict(layers=lay, during=during, after=after, magnitude=e["mag"],
-                             fits=["modifier"] if ok else ([other] if other else []))
-            rec[case]["model"] = rec[case]["fits"][0] if rec[case]["fits"] else None
+            tol = TOL_LEVEL * max(1, abs(e["mag"]))
+            fits = layer_of(lay, e["mag"]) or []
+            held = during is not None and abs(during[0] - e["mag"]) <= tol and abs(during[1] - e["mag"]) <= tol
+            gone = not back or (after is not None and abs(after[0]) <= TOL_LEVEL and abs(after[1]) <= TOL_LEVEL)
+            if "modifier" in fits and not (held and gone):
+                fits.remove("modifier")
+            rec[case] = dict(layers=lay, during=during, after=after, magnitude=e["mag"], fits=fits,
+                             model=fits[0] if len(fits) == 1 else None)
     rows["effect_recover_modifier_layer_v1"] = dict(cases=rec, verdict=_verdict(
-        {k: _model(v) for k, v in rec.items()}, "modifier", ("base", "damage", "none")))
+        {k: _model(v) for k, v in rec.items()}, "modifier", ("base", "damage_or_none")))
     # instant once
     inst = {}
     if get("instant"):
@@ -305,26 +325,29 @@ def judge(tracks, conds, spells, doses, inputs, part):
         e = entry(inputs, "ap_instant", "ap")
         rows["effect_instant_once_v1"]["reported"] = dict(ap_hurt_ap=shape_instant(get("ap_hurt"), "ap",
                                                                                         e["mag"]))
-    # change layers: health and AP by the damage layer (heal from damage and at full, the ap_instant's AP at full)
+    # change layers: health and AP by the damage layer, judged at full (restored by the console just before): the
+    # damage layer cannot rise above the start, a modifier rises by the entry's total; a heal from damage fits both
+    # (design 2: reported only)
     dmg = {}
-    for case, role, form in (("heal_rate", "health", "heal"), ("heal_full", "health", "heal"),
-                             ("ap_full", "ap", "ap_instant")):
+    for case, role, form in (("heal_full", "health", "heal"), ("ap_full", "ap", "ap_instant")):
         if get(case):
             tr = get(case)
             e = entry(inputs, form, role)
             lay = layers(tr, role)
-            s, mx = series(tr, role), series(tr, role, "max")
-            full = case.endswith("full")
-            over = max(v for _, v in s) - (mx[0][1] if mx else s[0][1])
-            ok = lay is not None and abs(lay["base"]) <= TOL_LEVEL and lay["maximum"] is not None and \
-                abs(lay["maximum"]) <= TOL_LEVEL and (not full or over <= TOL_LEVEL)
-            raised = lay is not None and lay["maximum"] is not None and \
-                abs(lay["maximum"] - (e["mag"] * (e["dur"] or 1))) <= max(TOL_HEALTH, 0.05 * e["mag"] * (e["dur"] or 1))
-            dmg[case] = dict(layers=lay, above_first_maximum=round(over, 4),
-                             fits=["damage"] if ok else (["modifier"] if raised else []))
-            dmg[case]["model"] = dmg[case]["fits"][0] if dmg[case]["fits"] else None
+            s = series(tr, role)
+            over = max(v for _, v in s) - s[0][1]
+            total = e["mag"] * (e["dur"] or 1)
+            fits = []
+            if lay is not None and abs(lay["base"]) <= TOL_LEVEL and over <= TOL_LEVEL:
+                fits.append("damage")
+            if lay is not None and abs(lay["base"]) <= TOL_LEVEL and abs(over - total) <= max(TOL_HEALTH, 0.05 * total):
+                fits.append("modifier")
+            dmg[case] = dict(layers=lay, above_start=round(over, 4), total=total, fits=fits,
+                             model=fits[0] if len(fits) == 1 else None)
     rows["effect_change_damage_layer_v1"] = dict(cases=dmg, verdict=_verdict(
         {k: _model(v) for k, v in dmg.items()}, "damage", ("modifier",)))
+    if get("heal_rate"):
+        rows["effect_change_damage_layer_v1"]["reported"] = dict(heal_rate=layers(get("heal_rate"), "health"))
     # change layers: rads by the modifier layer (the rads entries of three items)
     mod = {}
     for case, form in (("instant", "instant"), ("harm_attr", "harm_attr"), ("cond_add", "cond_rate")):
@@ -335,18 +358,14 @@ def judge(tracks, conds, spells, doses, inputs, part):
             if lay is None:
                 continue
             m = abs(e["mag"])
-            moved = abs(abs(lay["value"]) - m) <= 0.5
-            fits = []
-            if moved and abs(lay["base"]) <= TOL_LEVEL and lay["maximum"] is not None and abs(lay["maximum"] - lay["value"]) <= 0.5:
-                fits.append("modifier")
-            if moved and abs(lay["base"] - lay["value"]) <= 0.5:
-                fits.append("base")
-            if moved and abs(lay["base"]) <= TOL_LEVEL and lay["maximum"] is not None and abs(lay["maximum"]) <= TOL_LEVEL:
-                fits.append("damage")
+            up = lay["value"] >= 0
+            fits = layer_of(lay, m if up else -m) or []
+            if lay["start_above_base"] < -TOL_LEVEL:
+                fits = []  # damage at the start: the rise could restore it (the case did not start restored)
             mod[case] = dict(layers=lay, magnitude=e["mag"], fits=fits, model=fits[0] if len(fits) == 1 else None,
-                             direction="up" if lay["value"] > 0 else "down")
+                             direction="up" if up else "down")
     rows["effect_change_modifier_layer_v1"] = dict(cases=mod, verdict=_verdict(
-        {k: _model(v) for k, v in mod.items()}, "modifier", ("base", "damage")))
+        {k: _model(v) for k, v in mod.items()}, "modifier", ("base", "damage_or_none")))
     # detrimental: negative on health and attributes
     det = {}
     if get("harm"):
@@ -480,8 +499,9 @@ def judge(tracks, conds, spells, doses, inputs, part):
                              speed_after=level_window(tr, "speed", t2 + 0.5, 1e9))
         nat["dispel"]["ok"] = nat["dispel"]["during"] == [1] and nat["dispel"]["after"] == [0] and \
             nat["dispel"]["speed_after"] is not None and abs(nat["dispel"]["speed_after"][1]) <= TOL_LEVEL
-    if get("addspell_short"):
-        tr = get("addspell_short")
+    addspell = "addspell_short" if get("addspell_short") else "addspell_pilot"
+    if get(addspell):
+        tr = get(addspell)
         t2 = act_time(tr, 2) or 30.0
         nat["add_remove_spell"] = dict(held=has_window(tr, "fs", 0.3, t2 - 0.1), removed=has_window(tr, "fs", t2 + 0.3, 1e9))
         nat["add_remove_spell"]["ok"] = nat["add_remove_spell"]["held"] == [1] and nat["add_remove_spell"]["removed"] == [0]
@@ -493,8 +513,8 @@ def judge(tracks, conds, spells, doses, inputs, part):
     rows["effect_natives_v1"] = dict(cases=nat, verdict=verdict)
     # AddSpell holds the spell's entries until RemoveSpell
     asc = {}
-    if get("addspell_short"):
-        tr = get("addspell_short")
+    if get(addspell):
+        tr = get(addspell)
         e = entry(inputs, "spell_short", "speed")
         t2 = act_time(tr, 2) or 30.0
         held = level_window(tr, "speed", 1.0, t2 - 0.2)
@@ -524,8 +544,13 @@ def judge(tracks, conds, spells, doses, inputs, part):
             fits.append("none")
         asc["ability_held"] = dict(held=held, after=after, layers=layers(tr, "addictioncount"), fits=fits,
                                         model=fits[0] if len(fits) == 1 else None)
-    rows["effect_addspell_constant_v1"] = dict(cases=asc, verdict=_verdict(
-        {k: _model(v) for k, v in asc.items()}, "constant", ("duration", "none")))
+    am = {k: _model(v) for k, v in asc.items()}
+    if am == {"addspell_short": "none", "ability_held": "constant"}:
+        # design 2: AddSpell holds the entries of an addiction (or ability) but applies none of a spell's (spell type
+        # 0), a candidate named after the pilot, before part A
+        rows["effect_addspell_constant_v1"] = dict(cases=asc, verdict="corrected", model="by_type")
+    else:
+        rows["effect_addspell_constant_v1"] = dict(cases=asc, verdict=_verdict(am, "constant", ("duration", "none")))
     rep = {}
     for case, role in (("ability_held", "strength"), ("ability_held", "endurance"),
                        ("ability_attr_held", "charisma"), ("addictive_one", "intelligence"), ("addictive_one", "perception")):
@@ -569,7 +594,9 @@ def judge(tracks, conds, spells, doses, inputs, part):
             ap[case]["model"] = ap[case]["fits"][0] if ap[case]["fits"] else None
     rows["effect_model_apply_records_v1"] = dict(cases=ap, verdict=_verdict({k: _model(v) for k, v in ap.items()},
                                                                            "records"))
-    rows["effect_addiction_chance_v1"] = _addiction(doses, inputs)
+    dose2 = doses.get("design 2") or {}
+    rows["effect_addiction_chance_v1"] = (_addiction2(dose2, tracks, inputs) if dose2 else
+                                          _addiction({k: v for k, v in doses.items() if k != "design 2"}, inputs))
     rows["effect_list_record_order_v1"] = dict(verdict="not measured",
                                                reason="no game record has two entries whose order changes a result")
     # reported: cell change and death
@@ -645,6 +672,29 @@ def doses_of(found, reads):
     return out
 
 
+def doses2_of(found, reads):
+    """EfDose's lines (design 2): `dose C I HS HM COUNT0 COUNT1 ODDS0 ODDS1 T`, `cure C O0 O1 OSET HS HM COUNT T`."""
+    out = {}
+    for r in reads:
+        if r.get("question") != "dose":
+            continue
+        rows, cures = [], []
+        for k, w in found.get(r["tag"], []):
+            if not all(NUMBER.fullmatch(x) for x in w):
+                continue
+            if k == "dose" and len(w) == 9:
+                c, i, hs, hm = (int(float(x)) for x in w[:4])
+                c0, c1, o0, o1, t = (float(x) for x in w[4:])
+                rows.append(dict(c=c, i=i, hs=hs, hm=hm, count_before=c0, count_after=c1, before=o0, after=o1, t=t,
+                                 seen=hs == 1 or hm == 1 or c1 > c0 + 0.5))
+            elif k == "cure" and len(w) == 8:
+                cures.append(dict(c=int(float(w[0])), odds_before=float(w[1]), odds_cured=float(w[2]),
+                                  odds_set=float(w[3]), hs=int(float(w[4])), hm=int(float(w[5])), count=float(w[6]),
+                                  t=float(w[7])))
+        out[r["case"]] = dict(mode=r["mode"], n=r["n"], rows=rows, cures=cures)
+    return out
+
+
 def _upper_tail(k, n, p):
     """P(X >= k) for X binomial(n, p), summed exactly."""
     return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(k, n + 1))
@@ -714,6 +764,83 @@ def _addiction(doses, inputs):
     return out
 
 
+def _addiction2(d2, tracks, inputs):
+    """Design 2 (part B, docs/ef1.md): a dose's addiction is read by HasSpell of the addiction spell, HasMagicEffect of
+    its script effect or a rise of the addiction count, one second after it. Inconclusive when no read in the whole
+    part ever sees an addiction. Fresh doses (the game's cure before each) count when the odds before the dose equal
+    the first fresh dose's. `threshold` (corrected): no fresh dose addicts and every cycle addicts at one same dose;
+    then the record's chance by the 99.9 % interval of the fresh rate (corrected outside it, inconclusive wider than
+    0.15); then the cycles' rate per dose at risk against the fresh rate (corrected when P < 0.001), confirmed
+    otherwise."""
+    chance = inputs["forms"]["addictive"]["chance"]
+    out = dict(record_chance=chance, design=2)
+    walk, fresh, cyc = (d2.get(c) for c in ("addict_walk", "addict_fresh", "addict_cycles"))
+
+    def reads(rows):
+        return dict(doses=len(rows), seen=sum(r["seen"] for r in rows), has_spell=sum(r["hs"] == 1 for r in rows),
+                    has_effect=sum(r["hm"] == 1 for r in rows),
+                    count_rise=sum(r["count_after"] > r["count_before"] + 0.5 for r in rows))
+    seen_tracks = {}
+    for case in ("addict_control", "addict_walk_reads", "addict_cure"):
+        tr = tracks.get(case)
+        if tr:
+            cnt = series(tr, "addictioncount")
+            seen_tracks[case] = dict(has=has_window(tr, "has", 0, 1e9), fs=has_window(tr, "fs", 0, 1e9),
+                                     count=sorted({v for _, v in cnt}),
+                                     first_seen=next((p["t"] for p in tr["points"] if p["has"] == 1 or p["fs"] == 1 or
+                                                      p["avs"].get("addictioncount", {}).get("v", 0) > 0.5), None))
+    out["tracks"] = seen_tracks
+    if walk:
+        out["walk"] = dict(reads=reads(walk["rows"]), rows=[[r["i"], int(r["seen"]), r["before"], r["after"]]
+                                                           for r in walk["rows"]])
+    seen_any = any(r["seen"] for d in (walk, fresh, cyc) if d for r in d["rows"]) or any(
+        v["first_seen"] is not None for k, v in seen_tracks.items() if k != "addict_control")
+    out["seen_any"] = seen_any
+    if fresh:
+        rows = fresh["rows"]
+        ref = rows[0]["before"] if rows else None
+        valid = [r for r in rows if abs(r["before"] - ref) <= TOL_LEVEL]
+        k = sum(r["seen"] for r in valid)
+        lo, hi = clopper_pearson(k, len(valid)) if valid else (None, None)
+        out["fresh"] = dict(reads=reads(rows), valid=len(valid), seen=k, rate=k / len(valid) if valid else None,
+                            interval=[lo, hi], odds_before=ref,
+                            set_back=sum(1 for c in fresh["cures"] if abs(c["odds_set"] - c["odds_cured"]) > TOL_LEVEL))
+    if cyc:
+        first = {}
+        for r in cyc["rows"]:
+            if r["seen"] and r["c"] not in first:
+                first[r["c"]] = r
+        cycles = sorted({r["c"] for r in cyc["rows"]})
+        at_risk = sum(first[c]["i"] + 1 if c in first else sum(1 for r in cyc["rows"] if r["c"] == c) for c in cycles)
+        idx = sorted({first[c]["i"] for c in first})
+        out["cycles"] = dict(reads=reads(cyc["rows"]), cycles=len(cycles), seen=len(first), at_risk=at_risk,
+                             rate=len(first) / at_risk if at_risk else None, seen_at=[first[c]["i"] for c in sorted(first)],
+                             odds_after_seen=sorted({first[c]["after"] for c in first}))
+    if not seen_any:
+        out.update(verdict="inconclusive", reason="no read saw an addiction")
+        return out
+    if not fresh or not out["fresh"]["valid"]:
+        out.update(verdict="inconclusive", reason="no fresh dose with the odds of the first")
+        return out
+    f = out["fresh"]
+    c = out.get("cycles")
+    if f["seen"] == 0 and c and c["seen"] >= 2 and c["seen"] == c["cycles"] and len(set(c["seen_at"])) == 1:
+        out.update(verdict="corrected", model="threshold")
+        return out
+    lo, hi = f["interval"]
+    if not lo <= chance <= hi:
+        out.update(verdict="corrected", model="other_chance")
+    elif hi - lo > CHANCE_WIDTH:
+        out["verdict"] = "inconclusive"
+    elif c and c["at_risk"]:
+        p = two_proportion_p(f["seen"], f["valid"], c["seen"], c["at_risk"])
+        out["independence_p"] = p
+        out.update(verdict="corrected", model="dose_dependent") if p < P_MIN else out.update(verdict="confirmed")
+    else:
+        out["verdict"] = "inconclusive"
+    return out
+
+
 def conditions_of(found, reads):
     out = {}
     for r in reads:
@@ -756,7 +883,11 @@ def analyse(run):
     if tracks.get("start"):
         result["start"] = tracks["start"]["points"][0]["avs"]
     tracks = {k: v for k, v in tracks.items() if v is not None}
-    result["rules"] = judge(tracks, result["globals"], spells_of(found, reads), doses_of(found, reads), inputs,
+    doses = doses_of(found, reads)
+    d2 = doses2_of(found, reads)
+    if d2:
+        doses["design 2"] = d2
+    result["rules"] = judge(tracks, result["globals"], spells_of(found, reads), doses, inputs,
                             experiment["part"])
     write_json(run / "analysis-ef1.json", result)
     return result

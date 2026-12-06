@@ -1,8 +1,10 @@
 # EF1: effects of the game's own items and spells
 
-Original code is MIT OR Apache-2.0. Status: design and decision rules, fixed
-before the first run (this file's first commit precedes every EF1 run; the
-design's SHA-256, `ef1_design.design_digest()`, is written in each run's plan).
+Original code is MIT OR Apache-2.0. Status: design 1 and its decision rules
+were fixed before the first run (this file's first commit precedes every EF1
+run); design 2 (below, "Design 2") was fixed after the pilot and before parts A
+and B. The design's SHA-256, `ef1_design.design_digest()`, and its version are
+written in each run's plan.
 Runs on native Windows through the probe
 ([harness.md](harness.md#jump-read-outs-through-the-probe)) and DM1's second
 script, `osp_hits`, which holds the actor values the probe reads. Records come
@@ -87,10 +89,13 @@ conditioned item, `perk_cond`).
   the percentage of rads reads at none), and whether consumption, Cast,
   AddSpell, the perk read-back and the condition functions work at all.
 - **A, the shapes.** Every case of the table above but part B's, plus the cell
-  change and the death. About 14 minutes.
+  change and the death. About 30 minutes (design 2: 14 minutes of waits and
+  about 8 s per console batch, the pilot's).
 - **B, start spells and addiction.** The spells of the player and of four
-  placed actors; 300 fresh doses and 150 repeated doses of an addictive item.
-  About 16 minutes.
+  placed actors; design 2: the addiction spell added and removed (a control of
+  the reads), 12 doses never cured and the reads for 330 s after them, the
+  game's cure, 300 fresh doses (the cure before each) and 25 cycles (the cure,
+  then doses until an addiction is read or 12). About 36 minutes.
 
 ## The probe's functions (new)
 
@@ -98,7 +103,8 @@ conditioned item, `perk_cond`).
 (consume, cast, AddSpell, RemoveSpell, AddPerk, RemovePerk, DispelSpell, Kill
 or none), a second action (on the same form or on the extra form) at a time
 given in tenths of a second; reads of the actor values the mask names (value,
-base and percentage; maximum = value / percentage) and of HasMagicEffect,
+base and percentage; design 1 took value / percentage as the maximum, which the
+pilot refuted: see "Design 2") and of HasMagicEffect,
 HasSpell or HasPerk of the extra form and HasSpell of the form, after every
 `Utility.Wait(0.05)`, written when they change and at least every half
 second, with the real time before and after the reads. The mask's bits above
@@ -114,7 +120,17 @@ later; the actor is deleted.
 1.5 s, the addiction spell read by HasSpell one second after each. Fresh (mode
 1): before each dose the spell is removed if held and the odds actor value
 restored by 10000. Repeated (mode 2): the spell is removed only after it is
-read; the odds are never reset.
+read; the odds are never reset. Design 1 only (the pilot).
+
+`EfDose(plugin, item, cure, spell, effect, plan)` (design 2, part B): doses of
+an item, each read one second later by HasSpell of the addiction spell,
+HasMagicEffect of its script effect and the addiction count; the game's own
+cure (an ingestible) consumed where the mode says. `plan` packs the mode, the
+number of doses or cycles and the instance's slots of the odds and the count
+(the probe takes at most 8 arguments). Mode 1 (fresh): the cure before each
+dose; if the odds after a cure differ from the first cure's, ModValue sets
+them back (written). Mode 2 (plain): nothing cured. Mode 3 (cycles): the cure,
+then doses until one is read or 12.
 
 ## Cases and decision rules
 
@@ -151,6 +167,10 @@ undecided, cases disagreeing, or data missing).
    the value and the maximum rise by M, the base does not, the level holds from
    1 s to D − 1 s, and (`spell_cast`) is back to the start after D + 1 s.
    Other candidates: `base`, `damage` (value moves, maximum does not), `none`.
+   Design 2: the actor value is restored just before the case (no damage), and
+   the maximum is not read: `modifier` when the value rises by M with the base
+   fixed (a rise on the damage layer from no damage is nothing), holds and
+   comes back as above; `base`; `damage_or_none` (no rise).
 4. **Instant.** `instant`: an item whose health entry heals 9 at once (and
    whose rads entry adds 12), health 100 under its maximum. Candidates:
    `instant` (M within half a second, nothing more), `spread`, `none`.
@@ -160,13 +180,19 @@ undecided, cases disagreeing, or data missing).
    health) and `ap_full` (an action-point entry of +50 at full): `damage` when
    base and maximum do not move and, at full, the value never rises above the
    first maximum. Corrected when the maximum rises by the entry's total
-   (`modifier`).
+   (`modifier`). Design 2: judged on `heal_full` and `ap_full` only (restored
+   just before): `damage` when the base does not move and the value never
+   rises above its start; `modifier` when it rises by the entry's total.
+   `heal_rate` (a heal from damage) fits both and is reported.
 6. **Modifier layer (rads).** The rads entries of `instant` (12),
    `harm_attr` (7) and `cond_add` (4), each flagged detrimental: `modifier`
    when the rads value moves by M, its base does not and its maximum moves with
    it; `base`; `damage`. The direction is reported. At a rads value of 0 the
    percentage may read 0; the maximum is then taken as the base (an
-   assumption the pilot's rads reads check).
+   assumption the pilot's rads reads check). Design 2: rads restored just
+   before each case; `modifier` when rads rise by M with the base fixed,
+   `base`, `damage_or_none` (no move); a fall by M is undecided (modifier or
+   damage); a case that starts with rads under their base is undecided.
 7. **Detrimental sign.** `harm` (an entry that removes 30 health at once) and
    `harm_attr` (an attribute entry of −1 for 120 s, flags 0x4 and 0x2), both
    flagged 0x4 with a positive magnitude: `negated` when the value falls by M,
@@ -212,7 +238,10 @@ undecided, cases disagreeing, or data missing).
     1 to a counter actor value, added and removed at 5 s: `constant` or `none`.
     Reported: the archetype 34 entries of that spell, of an ability
     (`ability_attr_held`, +1 to an attribute) and of an addictive item
-    (`addictive_one`).
+    (`addictive_one`). Design 2 adds the candidate `by_type` (corrected):
+    `addspell_short` is `none` and `ability_held` is `constant` (AddSpell
+    applies an addiction's entries, none of a plain spell's). The pilot showed
+    the first half; part A repeats it and adds the second.
 13. **Condition functions 214 and 264.** Each read is two console sets, each
     followed by a read of the global by the probe: first the sentinel −7, then
     the function's value. `fn214`: has magic effect (the resistance item's
@@ -235,6 +264,53 @@ undecided, cases disagreeing, or data missing).
     corrected when outside; inconclusive when wider than 0.15; then the
     repeated rate against the fresh by a two-proportion test: corrected when
     P < 0.001 (earlier doses change the chance), confirmed otherwise.
+    Design 2 (replaces this rule's reads; see "Design 2"): a dose's addiction
+    is read by HasSpell of the addiction spell, HasMagicEffect of its script
+    effect or a rise of the addiction count. Inconclusive when no read of the
+    part ever sees an addiction. Fresh doses (the game's cure before each)
+    count when the odds before the dose equal the first fresh dose's.
+    `threshold` (corrected): no fresh dose addicts and every cycle (at least
+    two) addicts at one same dose; then the record's chance by the 99.9 %
+    interval of the fresh rate as above (corrected outside: `other_chance`);
+    then the cycles' rate per dose at risk against the fresh rate (corrected
+    when P < 0.001: `dose_dependent`), confirmed otherwise.
+
+## Design 2 (after the pilot, before parts A and B)
+
+The pilot (part P, reported only) changed the
+design where its reads showed the design could not answer:
+
+- **The percentage is not over the maximum.** `GetValuePercentage` read the
+  value over the base and the permanent modifiers: a spell's +1 on speed read
+  101 / 100 = 1.01, health under 100 rads read 900 / 1000, an actor value of
+  base 0 always read 1, and only archetype 34 entries (+2 on two attributes)
+  moved the denominator. Design 1's maximum (value / percentage) was therefore
+  the base for every arch 0 change, and rules 3, 5 and 6 tested a quantity that
+  could not move: their pilot verdicts said nothing. Design 2 does not read the
+  maximum: each layer case starts restored by the console (`restoreav`, no
+  damage on the actor value it judges), a rise from there is a modifier, and
+  the damage layer is judged at full only. The denominator is reported.
+- **AddSpell of a plain spell applied nothing** (HasSpell 1, no change, no
+  magic effect, for 10 s): rule 12 gains the candidate `by_type`.
+- **The addiction was never read.** The game showed its addiction notice
+  during the pilot's doses, yet HasSpell of the item's addiction spell read 0
+  after every dose, and at the end neither the addiction count nor the
+  spell's attribute entry had moved. The odds actor value rose by the entry's
+  magnitude per dose (−70 by 25 to 305) and the fresh reset (RestoreValue)
+  cannot lower it. Part B is rebuilt: a control (the addiction spell added and
+  removed: what each read shows when it is held), twelve doses never cured
+  with reads for 330 s after them (past the item's 300 s entries, in case the
+  addiction applies when they end), the game's own cure (an ingestible whose
+  entries cure addictions and restore the odds) instead of the probe's
+  removal, and fresh doses and cycles read by three reads. The notice came
+  when the odds passed about 100 (the sixth or seventh dose), which a chance
+  of 0.1 gives at that dose with probability about 0.1; so `threshold` is
+  named as a candidate before part B, not judged on the pilot.
+- **Time.** The pilot took 14 minutes against 7 of waits: about 8 s per
+  console batch. Part estimates now include it.
+
+The pilot's reads analysed with design 2's analysis are reported beside its
+design 1 analysis; neither is a verdict.
 
 ## Power
 
@@ -247,6 +323,13 @@ fits nothing and the rule's verdict is `unexplained`, published with its
 numbers. The simulated games of `tests/test_experiment_ef1.py` (one following
 every engine rule, one with refresh, conditions read continuously, durations in
 game time and no rads cut) give the right verdict for every rule they vary.
+
+Addiction, design 2: a game that addicts at a threshold of the odds gives 0
+of 300 fresh doses (probability 0.9^300 under the record's chance) and the same
+dose in every cycle (25 cycles: a chance of 0.1 never gives this); a game with
+no readable addiction gives `inconclusive`, never a verdict. Design 1's numbers
+below hold for the fresh doses; the cycles' rate per dose at risk replaces the
+repeated doses.
 
 Addiction (exact binomial, 300 fresh doses): the chance 0.1 lies in the
 interval (and the interval is under 0.15 wide) with probability 0.999 when the

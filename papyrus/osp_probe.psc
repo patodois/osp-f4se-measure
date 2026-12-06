@@ -34,7 +34,8 @@
 ; script, papyrus/osp_hits.psc (which receives the hit and death events); AM1 (docs/am1.md) adds no new native (GiveRead and
 ; PlacedMany use PlaceAtMe, AddItem, RemoveItem, GetItemCount, GetInventoryItems, GetLevel and Delete, and the
 ; language's array Find); for EF1 (docs/ef1.md) also Actor.AddSpell, RemoveSpell, HasSpell, HasMagicEffect,
-; DispelSpell, AddPerk, RemovePerk, Spell.Cast and ObjectReference.GetValuePercentage on the same actors.
+; DispelSpell, AddPerk, RemovePerk, Spell.Cast and ObjectReference.GetValuePercentage on the same actors (EfDose also
+; ObjectReference.ModValue).
 ;
 ; Reads and changes. The JUMP read-outs call only reads. AV1 also calls the four functions marked
 ; "changes the game" below: they change actor values, the player's XP or place a disabled actor, in a
@@ -1774,4 +1775,97 @@ Function EfAddict(string asLog, string asTag, string asPlugin, int aiItemId, int
 		i += 1
 	endwhile
 	Put(asLog, asTag + " doseend " + aiDoses + " " + helds + " " + Utility.GetCurrentRealTime())
+EndFunction
+
+; EF1 design 2 (docs/ef1.md, part B). Changes the game: doses of the ingestible aiItemId of asPlugin consumed by the
+; player (AddItem 1 silent, EquipItem silent), each read one second later; the cure aiCureId (an ingestible of
+; asPlugin, 0: none) consumed the same way where the mode says. aiPlan = MODE + 10 * N + 100000 * ODDS +
+; 10000000 * COUNT, ODDS and COUNT the instance's actor value slots of the odds and of the addiction count.
+;   MODE 1 (fresh): N doses, the cure before each; if the odds after the cure differ from the first cure's, ModValue
+;     sets them back (written).
+;   MODE 2 (plain): N doses, nothing cured, nothing removed.
+;   MODE 3 (cycles): N cycles, each the cure, then doses until one is seen (below) or 12 doses.
+; A dose is seen when HasSpell of aiSpellId, HasMagicEffect of aiMgefId (a magic effect of asPlugin, 0: none) or the
+; count's rise reads it. Lines: `cure C ODDS_BEFORE ODDS_AFTER ODDS_SET HS HM COUNT T` after each cure (C the cycle
+; or the dose), `dose C I HS HM COUNT_BEFORE COUNT_AFTER ODDS_BEFORE ODDS_AFTER T` per dose (HS, HM 0 or 1, HM -1
+; without a magic effect), `doseend N SEEN T`.
+Function EfDose(string asLog, string asTag, string asPlugin, int aiItemId, int aiCureId, int aiSpellId, int aiMgefId, int aiPlan) global
+	osp_hits h = Hits()
+	Actor p = Game.GetPlayer()
+	Form item = Game.GetFormFromFile(aiItemId, asPlugin)
+	Form cure = None
+	if aiCureId > 0
+		cure = Game.GetFormFromFile(aiCureId, asPlugin)
+	endif
+	Spell s = Game.GetFormFromFile(aiSpellId, asPlugin) as Spell
+	MagicEffect m = None
+	if aiMgefId > 0
+		m = Game.GetFormFromFile(aiMgefId, asPlugin) as MagicEffect
+	endif
+	int mode = aiPlan % 10
+	int n = (aiPlan / 10) % 10000
+	ActorValue odds = None
+	ActorValue count = None
+	if h
+		odds = h.Av((aiPlan / 100000) % 100)
+		count = h.Av((aiPlan / 10000000) % 100)
+	endif
+	if !(item && s && odds && count) || (aiCureId > 0 && !cure) || (aiMgefId > 0 && !m) || mode < 1 || mode > 3
+		Put(asLog, asTag + " dose none")
+		return
+	endif
+	float first = 0.0
+	bool haveFirst = false
+	int seen = 0
+	int c = 0
+	while c < n
+		if (mode == 1 || mode == 3) && cure
+			float o0 = p.GetValue(odds)
+			p.AddItem(cure, 1, true)
+			p.EquipItem(cure, false, true)
+			Utility.Wait(0.5)
+			float o1 = p.GetValue(odds)
+			if !haveFirst
+				first = o1
+				haveFirst = true
+			elseif mode == 1 && (o1 - first > 0.001 || first - o1 > 0.001)
+				p.ModValue(odds, first - o1)
+			endif
+			int hm0 = -1
+			if m
+				hm0 = p.HasMagicEffect(m) as int
+			endif
+			Put(asLog, asTag + " cure " + c + " " + o0 + " " + o1 + " " + p.GetValue(odds) + " " + (p.HasSpell(s) as int) + " " + hm0 + " " + p.GetValue(count) + " " + Utility.GetCurrentRealTime())
+		endif
+		int i = 0
+		int last = 1
+		if mode == 3
+			last = 12
+		endif
+		bool stop = false
+		while i < last && !stop
+			float c0 = p.GetValue(count)
+			float b = p.GetValue(odds)
+			p.AddItem(item, 1, true)
+			p.EquipItem(item, false, true)
+			Utility.Wait(1.0)
+			int hs = p.HasSpell(s) as int
+			int hm = -1
+			if m
+				hm = p.HasMagicEffect(m) as int
+			endif
+			float c1 = p.GetValue(count)
+			Put(asLog, asTag + " dose " + c + " " + i + " " + hs + " " + hm + " " + c0 + " " + c1 + " " + b + " " + p.GetValue(odds) + " " + Utility.GetCurrentRealTime())
+			if hs == 1 || hm == 1 || c1 > c0 + 0.5
+				seen += 1
+				if mode == 3
+					stop = true
+				endif
+			endif
+			Utility.Wait(0.3)
+			i += 1
+		endwhile
+		c += 1
+	endwhile
+	Put(asLog, asTag + " doseend " + n + " " + seen + " " + Utility.GetCurrentRealTime())
 EndFunction

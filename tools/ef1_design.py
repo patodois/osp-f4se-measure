@@ -14,8 +14,12 @@ Parts, each a separate run from the level-1 save, never saved:
   effects, conditions at the start, AddSpell and RemoveSpell, DispelSpell, abilities, rads against health, the
   condition functions 214 and 264 by the console, a cell change and an actor's death.
 - B, start spells and addiction: HasSpell of the listed and of control spells on the player and on placed actors; an
-  ingestible with an addiction consumed many times, fresh (the addiction and its odds reset before each dose) and
-  repeated (never reset but the addiction removed when it shows).
+  ingestible with an addiction consumed many times. Design 2 (after the pilot): the addiction spell added and removed
+  as a control of the reads; twelve doses never cured, then the reads for 330 s; the game's own cure; fresh doses
+  (the cure before each) and cycles (the cure, then doses until an addiction is read or twelve).
+
+Design 2 also restores (console `restoreav`) every actor value whose layer a case judges before the case, so the
+case starts with no damage on it (docs/ef1.md, "Design 2").
 
 `steps(part, inputs, log)` returns the harness steps (experiment_core format) and the list of reads: one dict per
 probe call, keyed by its tag (`k0`, ...).
@@ -28,29 +32,37 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 1
+VERSION = 2
 PARTS = ("P", "A", "B")
 WAIT_AFTER_LOAD = 15000
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_CHANGE = 3000
 WAIT_AT_END = 10000
 TRACK_MARGIN_MS = 6000      # after an EfTrack call of S seconds: S * 1000 + this
-DOSE_MS = 1700              # EfAddict: 1.0 s to the read, 0.5 s after it, and the calls
+DOSE_MS = 1700              # EfAddict and EfDose mode 2: 1.0 s to the read, 0.5 or 0.3 s after it, and the calls
+FRESH_DOSE_MS = 2200        # EfDose mode 1: the cure and 0.5 s, the dose and 1.0 s, 0.3 s
+CYCLE_MS = 700 + 12 * 1500  # EfDose mode 3: the cure, then at most 12 doses
 DOSE_MARGIN_MS = 10000
 KILL_WAIT_MS = 8000         # KillSlot reads at 0, 1 and 3 s
 PLAYER_HEALTH = 1000        # the player's health base for every part (DM1's), so rads and damage never kill
 SENTINEL = -7               # the scratch global before each condition read (a value no condition gives)
 PILOT_DOSES = 15
 FRESH_DOSES = 300
-REPEATED_DOSES = 150
+WALK_DOSES = 12             # never cured: the odds pass every value the pilot read
+WALK_TRACK_S = 330          # then the reads past the end of the item's 300 s entries
+CYCLES = 25
+CYCLE_MAX = 12              # papyrus/osp_probe.psc EfDose
+BATCH_OVERHEAD_S = 8        # the pilot: 458 s more than its waits over 57 batches (console typing, opening, closing)
 AV_INDEX = dict(health=0, ap=1, speed=2, poison=3, perception=4, intelligence=5, charisma=6, strength=7, addiction=8,
                 addictioncount=9, endurance=10, carryweight=11, rads=16)
 # EfTrack's actions (papyrus/osp_probe.psc EfAct)
 CONSUME, CAST, ADDSPELL, NONE, REMOVESPELL, ADDPERK, REMOVEPERK, DISPEL, KILL = 1, 2, 3, 4, 5, 6, 7, 8, 9
 FORM_ROLES = dict(item=("heal", "heal_big", "instant", "rads_down", "harm", "harm_attr", "cond_rate", "ap_instant", "addictive",
-                        "fortify"),
+                        "fortify", "cure"),
                   spell=("spell_short", "ability_attr", "ability_count", "addiction_spell"),
-                  mgef=("effect_short", "effect_fortify"), perk=("perk_cond", "perk_rads_a", "perk_rads_b"))
+                  mgef=("effect_short", "effect_fortify", "effect_addiction"),
+                  perk=("perk_cond", "perk_rads_a", "perk_rads_b"))
+DOSE_FORMS = ("addictive", "cure", "addiction_spell", "effect_addiction")  # EfDose: of the first master
 SPELL_ROLES = ("player", "npc_a", "npc_b", "npc_c", "npc_d")
 ROLE = re.compile(r"[a-z][a-z0-9_]{0,31}")
 EDID = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,99}")
@@ -105,6 +117,9 @@ def check_inputs(inputs):
                     raise ValueError(f"ef1.json: an entry of {role} names an actor value role or none")
                 if not all(isinstance(e.get(k), (int, float)) for k in ("arch", "flags", "mag", "dur")):
                     raise ValueError(f"ef1.json: an entry of {role} has arch, flags, mag and dur")
+    for role in DOSE_FORMS:
+        if forms[role]["plugin"] != inputs["plugin"] or forms[role]["id"] > 2000000:
+            raise ValueError(f"ef1.json: {role} is in the first master, with an ID EfDose takes")
     for g in ("scratch", "timescale"):
         x = inputs.get("globals", {}).get(g, {})
         _ident(x.get("id"), g)
@@ -129,10 +144,12 @@ def design_digest():
     """SHA-256 of the fixed design (constants only, no records)."""
     text = json.dumps(dict(version=VERSION, parts=PARTS, waits=[WAIT_AFTER_LOAD, WAIT_AFTER_OPEN, WAIT_AFTER_CHANGE,
         WAIT_AT_END, TRACK_MARGIN_MS, DOSE_MS, DOSE_MARGIN_MS, KILL_WAIT_MS], health=PLAYER_HEALTH,
-        sentinel=SENTINEL, doses=[PILOT_DOSES, FRESH_DOSES, REPEATED_DOSES], av_index=AV_INDEX, forms=FORM_ROLES,
+        sentinel=SENTINEL, doses=[PILOT_DOSES, FRESH_DOSES, WALK_DOSES, WALK_TRACK_S, CYCLES, CYCLE_MAX, FRESH_DOSE_MS,
+        CYCLE_MS], av_index=AV_INDEX, forms=FORM_ROLES,
         spell_roles=SPELL_ROLES, cases=[c for p in PARTS for c in case_names(p)],
-        reads=["aps", "HitsArm", "HitsAv", "EfTrack", "EfSpells", "EfAddict", "GlobalValue", "Spawn", "KillSlot",
-               "Remove", "console set", "console hasperk/hasmagiceffect/hasspell"]), sort_keys=True)
+        reads=["aps", "HitsArm", "HitsAv", "EfTrack", "EfSpells", "EfAddict", "EfDose", "GlobalValue", "Spawn",
+               "KillSlot", "Remove", "console set", "console hasperk/hasmagiceffect/hasspell",
+               "console restoreav before a layer case"]), sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -173,9 +190,11 @@ class _Builder:
     def av(self, role):
         return self.inputs["avs"][role]["edid"]
 
-    def health(self, damage=0, ap_damage=0):
-        """The player's health restored to its maximum, then damaged by the console (each alone in its batch)."""
-        self.console(f"player.restoreav {self.av('health')} 1000000", f"player.restoreav {self.av('ap')} 1000000")
+    def health(self, damage=0, ap_damage=0, restore=()):
+        """The player's health restored to its maximum (and the actor values of `restore`: no damage on them), then
+        damaged by the console (each alone in its batch)."""
+        self.console(f"player.restoreav {self.av('health')} 1000000", f"player.restoreav {self.av('ap')} 1000000",
+                     *[f"player.restoreav {self.av(r)} 1000000" for r in restore])
         lines = []
         if damage:
             lines.append(f"player.damageav {self.av('health')} {damage}")
@@ -273,8 +292,10 @@ class _Builder:
         self.call("Remove", [1], question="remove", slot=1)
         self.flush()
 
-    def fn214(self):
+    def fn214(self, restore=False):
         self.condition("fn214", "hasmagiceffect", "effect_fortify", "before")
+        if restore:
+            self.health(restore=("poison",))
         self.track("fortify", "fortify", CONSUME, 3, ["poison"], extra="effect_fortify")
         self.condition("fn214", "hasmagiceffect", "effect_fortify", "during")
 
@@ -301,6 +322,16 @@ class _Builder:
                                mode], question="addict", case=case, doses=doses, mode=mode)
         self.cases.append(case)
         self.flush(doses * DOSE_MS + DOSE_MARGIN_MS)
+
+    def dose(self, case, mode, n):
+        """EfDose (design 2): MODE + 10 * N + the odds' and the count's slots."""
+        f = self.inputs["forms"]
+        plan = mode + 10 * n + 100000 * AV_INDEX["addiction"] + 10000000 * AV_INDEX["addictioncount"]
+        self.flush()
+        self.call("EfDose", [self.plugin, f["addictive"]["id"], f["cure"]["id"], f["addiction_spell"]["id"],
+                             f["effect_addiction"]["id"], plan], question="dose", case=case, mode=mode, n=n)
+        self.cases.append(case)
+        self.flush(n * {1: FRESH_DOSE_MS, 2: DOSE_MS, 3: CYCLE_MS}[mode] + DOSE_MARGIN_MS)
 
     def end_text(self):
         steps = parse_sequence("\n".join(self.text) + "\n")
@@ -335,13 +366,14 @@ def _part(b, part):
         b.track("ap_full", "ap_instant", CONSUME, 14, ["health", "ap"])
         b.health(100, ap_damage=60)
         b.track("ap_hurt", "ap_instant", CONSUME, 14, ["health", "ap"], damage=100, ap_damage=60)
-        b.health(100)
+        b.health(100, restore=("rads",))
         b.track("instant", "instant", CONSUME, 5, ["health", "rads"], damage=100)
         b.track("rads_down", "rads_down", CONSUME, 9, ["rads", "health"])
         b.health()
         b.track("harm", "harm", CONSUME, 4, ["health"])
-        b.health(100)
+        b.health(100, restore=("rads",))
         b.track("harm_attr", "harm_attr", CONSUME, 12, ["health", "rads", "perception"], damage=100)
+        b.health(restore=("speed",))
         b.track("spell_cast", "spell_short", CAST, 12, ["speed"], extra="effect_short")
         b.track("spell_twice", "spell_short", CAST, 14, ["speed"], second=CAST, at=3.0, extra="effect_short")
         b.track("spell_dispel", "spell_short", CAST, 6, ["speed"], second=DISPEL, at=2.0, extra="effect_short")
@@ -349,10 +381,10 @@ def _part(b, part):
         b.health(300)
         b.track("heal_two_items", "heal", CONSUME, 16, ["health"], second=CONSUME, at=2.0, extra="heal_big",
                 on_extra=True, damage=300)
-        b.health(200)
+        b.health(200, restore=("rads",))
         b.track("cond_add", "cond_rate", CONSUME, 14, ["health", "rads"], second=ADDPERK, at=3.0,
                 extra="perk_cond", damage=200)
-        b.health(200)
+        b.health(200, restore=("rads",))
         b.track("cond_remove", "cond_rate", CONSUME, 14, ["health", "rads"], second=REMOVEPERK, at=3.0,
                 extra="perk_cond", damage=200)
         b.track("addspell_short", "spell_short", ADDSPELL, 34, ["speed"], second=REMOVESPELL, at=30.0,
@@ -363,7 +395,7 @@ def _part(b, part):
         b.track("harm_attr_end", None, NONE, 3, ["perception"])
         b.track("addictive_one", "addictive", CONSUME, 4, ["intelligence", "perception", "addiction", "addictioncount"],
                 extra="addiction_spell")
-        b.fn214()
+        b.fn214(restore=True)
         b.console(f"coc {b.inputs['other_cell']}", wait=WAIT_AFTER_LOAD)
         b.track("cell_other", "fortify", NONE, 2, ["poison"], extra="effect_fortify")
         b.console(f"coc {b.inputs['start_cell']}", wait=WAIT_AFTER_LOAD)
@@ -372,9 +404,15 @@ def _part(b, part):
         b.death()
     else:
         b.spells(SPELL_ROLES)
-        b.track("addiction_start", None, NONE, 1, ["addiction", "addictioncount", "intelligence"])
-        b.addict("addict_fresh", FRESH_DOSES, 1)
-        b.addict("addict_repeated", REPEATED_DOSES, 2)
+        reads = ["addiction", "addictioncount", "charisma", "intelligence"]
+        b.track("addiction_start", None, NONE, 1, reads)
+        b.track("addict_control", "addiction_spell", ADDSPELL, 8, reads, second=REMOVESPELL, at=5.0,
+                extra="effect_addiction")
+        b.dose("addict_walk", 2, WALK_DOSES)
+        b.track("addict_walk_reads", "addiction_spell", NONE, WALK_TRACK_S, reads, extra="effect_addiction")
+        b.track("addict_cure", "cure", CONSUME, 5, reads, extra="addiction_spell")
+        b.dose("addict_fresh", 1, FRESH_DOSES)
+        b.dose("addict_cycles", 3, CYCLES)
 
 
 def steps(part, inputs, log):
@@ -422,9 +460,12 @@ def wait_seconds(step_list):
 
 
 def describe(inputs):
-    """Counts of the design for this input (no names)."""
+    """Counts of the design for this input (no names): reads, the waits' minutes, and the minutes expected with the
+    pilot's overhead per batch."""
     out = {}
     for p in PARTS:
         st, reads = steps(p, inputs, "osp_" + "0" * 32)
-        out[p] = dict(reads=len(reads), minutes=math.ceil(wait_seconds(st) / 60))
+        batches = sum(1 for s in st if "wait_ms" in s)
+        out[p] = dict(reads=len(reads), minutes=math.ceil(wait_seconds(st) / 60), batches=batches,
+                      expected_minutes=math.ceil((wait_seconds(st) + BATCH_OVERHEAD_S * batches) / 60))
     return out
