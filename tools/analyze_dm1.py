@@ -5,6 +5,10 @@ rules, fixed before the first run. Writes analysis-dm1.json into the run.
 
 Actors are named by their slot and case, weapons by role, never by form ID, in every field the summary takes.
 
+Version 3 (after the second pilot, before parts A and B): an exposure counts only the hits whose source is its weapon
+(the pilot's attacker kept its own weapon); rows 4 and 5 (energy) are judged on the player's shots, class by class
+(a shot's loss falls in one of a few classes, as head and body hits differ), at the resistances the probe read back.
+
 Version 2 (after the first pilot; reported, not judged): the hit event's rads and the guard's events, the attacker's
 distance in Watch and Fight, the weapon each Gear and Fight finds equipped, the per-hit losses and rads read from
 consecutive hit events (`event_losses`), and whether the player died."""
@@ -147,8 +151,9 @@ def match(drops, hits):
     return per
 
 
-def exposure(read, lines, evs):
-    """One exposure: its drops matched to the attacker's hits on the player."""
+def exposure(read, lines, evs, weapon_id=None):
+    """One exposure: its drops matched to the attacker's hits on the player with the exposure's weapon (version 3;
+    hits from another source are counted apart)."""
     w = watch_lines(lines)
     out = dict(case=read["case"], weapon=read["weapon"], seconds=read["seconds"], asked=read["resist"],
                armour=read.get("armour", []))
@@ -158,7 +163,8 @@ def exposure(read, lines, evs):
     t1 = (w["end"] or {}).get("t") or (w["drops"][-1]["t"] if w["drops"] else w["t0"])
     hits = [e for e in evs if e["kind"] == "hit" and e["target"] == 0 and w["t0"] - WINDOW_BEFORE <= e["t"] <= t1 +
             WINDOW_AFTER]
-    from_attacker = [h for h in hits if h["aggressor"] == ATTACKER]
+    by_attacker = [h for h in hits if h["aggressor"] == ATTACKER]
+    from_attacker = [h for h in by_attacker if weapon_id is None or h.get("source") == weapon_id]
     per = match(w["drops"], from_attacker)
     single = [(d, hs[0]) for d, hs in zip(w["drops"], per) if len(hs) == 1]
     plain = [d["loss"] for d, h in single if not h["power"]]
@@ -166,7 +172,8 @@ def exposure(read, lines, evs):
     gaps = [b["t"] - a["t"] for a, b in zip(from_attacker, from_attacker[1:])]
     out.update(state="answered", read_resist=w["resist"], health_start=w["health"], maximum=w["maximum"],
                polls=(w["end"] or {}).get("polls"), drops=len(w["drops"]), hits=len(hits),
-               hits_from_attacker=len(from_attacker), hits_from_others=len(hits) - len(from_attacker),
+               hits_from_attacker=len(from_attacker), hits_other_weapon=len(by_attacker) - len(from_attacker),
+               hits_from_others=len(hits) - len(by_attacker),
                power_hits=sum(h["power"] for h in from_attacker), blocked_hits=sum(h["blocked"] for h in from_attacker),
                single_hit_drops=len(single), drops_without_hit=sum(1 for hs in per if not hs),
                drops_with_several_hits=sum(1 for hs in per if len(hs) > 1),
@@ -319,8 +326,55 @@ def row3(ex, s):
                 "inconclusive" if not bounds or "multiplier" in bounds else "corrected")
 
 
+def shot_rule(points, kind, s):
+    """Rows 4 and 5 from version 3: `points` are the player's shot points of one weapon, each with the victim's
+    resistance of `kind` (r), whether the probe read back what it set (set), and the losses. The reference is the point
+    at r 0 with the other resistance 0; its loss classes are the D values (one per class: head and body hits differ).
+    At every other judged point each class must agree with the formula from some reference class (engine bounds)."""
+    hit = lambda ls: [l for l in ls if l > 1e-4]
+    if not any(p["losses"] for p in points):
+        return dict(verdict="inconclusive", reason="no shot answered", points=[])
+    if not any(hit(p["losses"]) for p in points):
+        return dict(verdict="does not fit", reason="no shot lowered the victim's health", points=[])
+    ref = next((p for p in points if p["r"] == 0 and p["other"] == 0 and p["set"]), None)
+    d = classes(hit(ref["losses"])) if ref else []
+    if not d:
+        return dict(verdict="inconclusive", reason="no loss at resistance 0", points=[])
+    out = []
+    for p in points:
+        if p is ref:
+            continue
+        cls = classes(hit(p["losses"]))
+        row = dict(r=p["r"], other=p["other"], set=p["set"], shots=len(p["losses"]), hits=len(hit(p["losses"])),
+                   classes=cls, judged=p["set"] and bool(cls))
+        if p["r"] == 0:  # the control: the other resistance only
+            row["equals_d"] = all(any(agrees(c["loss"], x["loss"]) for x in d) for c in cls)
+        else:
+            for c in cls:
+                c["agrees_from"] = {b: [x["loss"] for x in d if agrees(c["loss"], x["loss"] * multiplier(
+                    kind, x["loss"], p["r"], s, b))] for b in BOUNDS}
+            row["agrees"] = all(c["agrees_from"]["multiplier"] for c in cls)
+        out.append(row)
+    judged = [r for r in out if r["judged"]]
+    ok = lambda r: r["agrees"] if r["r"] else r["equals_d"]
+    v = "inconclusive" if not any(r["r"] for r in judged) else "confirmed" if all(ok(r) for r in judged) else "corrected"
+    return dict(verdict=v, d_classes=d, points=out)
+
+
+def shot_points(shots, weapon, kind):
+    out = []
+    for x in shots:
+        if x.get("weapon", "player_weapon") != weapon:
+            continue
+        r, other = (x["resist"], x.get("er", 0)) if kind == "physical" else (x.get("er", 0), x["resist"])
+        out.append(dict(r=r, other=other, set=x.get("set", True), losses=x["losses"]))
+    return out
+
+
 def row4(shots, s):
     """The player attacking: losses of the victim per shot; D at R 0; the formula at R 10 and 200."""
+    if any("set" in x for x in shots):  # version 3
+        return shot_rule(shot_points(shots, "player_weapon", "physical"), "physical", s)
     by_r = {}
     for x in shots:
         by_r.setdefault(x["resist"], []).extend(x["losses"])
@@ -345,12 +399,18 @@ def row4(shots, s):
                 hits={r: len(ls) for r, ls in hit.items()})
 
 
-def row5(ex, inputs, s):
+def row5(ex, inputs, s, shots=()):
     """Each damage type: energy at its resistance 0, 10, 50, 100 against the formula with the type's settings, a
     power fit of the exponent, and the control (physical resistance 50 with energy resistance 0); radiation reported."""
     out = {}
     for t in inputs.get("typed", []):
         kind, res = t["type"], {"energy": "er", "poison": "pr", "radiation": "rr"}[t["type"]]
+        mine = shot_points(shots, t["role"], kind)
+        if mine:  # version 3: by the player's shots
+            entry = dict(weapon=t["role"], typed_damage=t["typed_damage"], route="player's shots",
+                         **shot_rule(mine, kind, s))
+            out[kind if kind not in out else t["role"]] = entry
+            continue
         cases = {c: e for c, e in ex.items() if e["weapon"] == t["role"] and "control" not in c}
         rows = []
         for c, e in sorted(cases.items(), key=lambda kv: kv[1]["asked"].get(res, 0)):
@@ -564,6 +624,7 @@ def dead_at_start(found, reads):
 
 def shots(found, reads):
     out = []
+    asked = {r["tag"]: r for r in reads if r["question"] == "setv"}
     for r in reads:
         if r["question"] != "shots":
             continue
@@ -571,7 +632,18 @@ def shots(found, reads):
         for kind, w in found.get(r["tag"], []):
             if kind == "shot" and len(w) == 4 and None not in [_num(x) for x in w]:
                 losses.append(_num(w[2]) - _num(w[3]))
-        out.append(dict(resist=r["resist"], losses=losses, asked=r["shots"]))
+        x = dict(resist=r["resist"], losses=losses, asked=r["shots"])
+        if "setv" in r:  # version 3: the resistances the probe read back after setting them
+            back = {}
+            for tag in r["setv"]:
+                lines = found.get(tag, [])
+                w = lines[0][1] if lines and lines[0][0] == "setv" else []
+                back[asked[tag]["av"]] = dict(asked=asked[tag]["value"], read=_num(w[1]) if len(w) >= 3 else None,
+                                              method=_int(w[3]) if len(w) >= 4 else None)
+            x.update(weapon=r["weapon"], er=r.get("er", 0), resist_read=back,
+                     set=all(v["read"] is not None and abs(v["read"] - v["asked"]) <= VALUE_TOL
+                             for k, v in back.items() if k in ("dr", "er")))
+        out.append(x)
     return out
 
 
@@ -645,7 +717,11 @@ def analyse(run):
     result["guard"] = dict(n=len(guards), disarmed=sum(g["disarmed"] for g in guards),
                            rads_max=max([g["rads"] for g in guards], default=None))
     result["player_died"] = any(e["kind"] in ("dying", "death") and e["slot"] == 0 for e in evs)
-    exposures = [exposure(r, found.get(r["tag"], []), evs) for r in reads if r["question"] == "watch"]
+    ids = {"e2": inputs["attacker"]["weapon"]}
+    ids.update({w["role"]: w["id"] for w in inputs.get("weapons", []) + inputs.get("typed", [])})
+    v3 = experiment.get("design_version", 1) >= 3
+    exposures = [exposure(r, found.get(r["tag"], []), evs, ids.get(r["weapon"]) if v3 else None) for r in reads
+                 if r["question"] == "watch"]
     result["exposures"] = exposures
     ex = by_case(exposures)
     result["restores"] = dict(n=sum(len(e.get("restores", [])) for e in exposures),
@@ -659,7 +735,7 @@ def analyse(run):
         "2_weapons": row2(ex, inputs),
         "3_outside_e2": row3(ex, s),
         "4_player_attacking": row4(shots(found, reads), s),
-        "5_damage_types": row5(ex, inputs, s),
+        "5_damage_types": row5(ex, inputs, s, shots(found, reads)),
         "6_armour": row6(ex, inputs, s),
         "7_npc_values": stats_rows(found, reads, inputs),
         "8_death_at_zero": r8,

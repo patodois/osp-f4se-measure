@@ -90,7 +90,9 @@ class DesignTests(unittest.TestCase):
                 last_probe = next(b for b in reversed(batches[:i]) if any(x.startswith("cgf ") for x in b))
                 self.assertTrue(any('"osp_probe.Fight"' in x and x.endswith(" 1 0") for x in last_probe), last_probe)
         adopt = next(i for i, c in enumerate(cmds) if '"osp_probe.Adopt"' in c)
-        self.assertIn('"osp_probe.Fight"', cmds[adopt + 2])
+        # Version 3: E2's weapon put by the probe right after the adoption, with the engagement in its batch.
+        self.assertTrue(cmds[adopt + 2].startswith('cgf "osp_probe.Gear"') and f" {0x202} " in cmds[adopt + 2])
+        self.assertIn('"osp_probe.Fight"', cmds[adopt + 3])
         # The rads reset around the radiation exposure, after its resistance and before its weapon.
         rr = cmds.index("player.forceav TestAvRr 0")
         resets = [i for i, c in enumerate(cmds) if c == "player.forceav TestAvRads 0"]
@@ -120,11 +122,23 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(cases[:3], ["naked", "armour_1", "armour_2"])
         for r in (0, 1, 10, 50, 100, 200, 10000):
             self.assertIn(f"e2_r{r}", cases)
-        self.assertIn("energy_control_dr50", cases)
+        self.assertFalse([c for c in cases if c.startswith("energy")])  # version 3: energy by the player's shots (B)
         self.assertEqual([c for c in cases if c.startswith("radiation")], ["radiation_0", "radiation_50"])
-        self.assertGreaterEqual(dm1_design.wait_seconds(steps), 20 * dm1_design.EXPOSURE_A)
+        self.assertEqual(len(cases), 14)
+        self.assertGreaterEqual(dm1_design.wait_seconds(steps), 14 * dm1_design.EXPOSURE_A)
         steps, reads, cmds = commands("B")
-        self.assertEqual([r["resist"] for r in reads if r["question"] == "shots"], [0, 10, 200])
+        shots = [r for r in reads if r["question"] == "shots"]
+        self.assertEqual([(r["weapon"], r["resist"], r["er"]) for r in shots],
+                         [("player_weapon", 0, 0), ("player_weapon", 10, 0), ("player_weapon", 200, 0),
+                          ("energy", 0, 0), ("energy", 0, 10), ("energy", 0, 50), ("energy", 0, 100), ("energy", 50, 0)])
+        self.assertTrue(all(r["shots"] == dm1_design.SHOTS_B for r in shots))
+        for r in shots:  # the victim's dr, er and health set by the probe in the batch before its shots
+            asked = [x for x in reads if x["tag"] in r["setv"]]
+            self.assertEqual([(x["av"], x["value"]) for x in asked],
+                             [("dr", r["resist"]), ("er", r["er"]), ("health", dm1_design.VICTIM_HEALTH)])
+            fire = next(i for i, c in enumerate(cmds) if f'"{r["tag"]}"' in c)
+            self.assertIn(f" {0x411 if r['weapon'] == 'energy' else 0x421} ", cmds[fire])
+            self.assertTrue(all(f'"{x}"' in cmds[fire - 2 - k] for k, x in enumerate(reversed(r["setv"]))))
         self.assertEqual([(r["question"], r["case"]) for r in reads if r["question"] in ("hurt", "kill")],
                          [("hurt", "hurt plain"), ("kill", "kill plain"), ("kill", "kill plain none"),
                           ("hurt", "alias_plain"), ("hurt", "alias_essential"), ("kill", "alias_essential"),
@@ -134,7 +148,7 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(len([r for r in reads if r["question"] == "deadref"]), 3)
         self.assertEqual(set(dm1_design.describe(INPUTS)), set(dm1_design.PARTS))
         self.assertEqual(len(dm1_design.design_digest()), 64)
-        self.assertEqual(dm1_design.VERSION, 2)
+        self.assertEqual(dm1_design.VERSION, 3)
         steps, reads, cmds = commands("A")
         self.assertEqual(len([c for c in cmds if c == "player.forceav TestAvRads 0"]), 4)
 
@@ -211,6 +225,8 @@ class Log:
     """A synthetic probe log: exposures with hits and drops, and the other reads."""
     def __init__(self, reads):
         self.reads, self.lines, self.seq, self.t = reads, [], 0, 100.0
+        self.ids = {"e2": INPUTS["attacker"]["weapon"]}
+        self.ids.update({w["role"]: w["id"] for w in INPUTS["weapons"] + INPUTS["typed"]})
 
     def tag(self, question, **match):
         return next(r["tag"] for r in self.reads if r["question"] == question and
@@ -220,22 +236,34 @@ class Log:
         self.seq += 1
         self.lines.append(f"ev {text.format(seq=self.seq)}")
 
-    def exposure(self, case, d, dr=0.0, n=12, power_every=0, double=False):
+    def exposure(self, case, d, dr=0.0, n=12, power_every=0, double=False, source=None):
         tag = self.tag("watch", case=case)
+        if source is None:  # the exposure's weapon (version 3 counts its hits only)
+            source = self.ids[next(r["weapon"] for r in self.reads if r["tag"] == tag)]
         health = 1000.0
         self.lines.append(f"{tag} watch {self.t} {health} 1000.0 1000.0 {dr} 0.0 0.0 0.0 0.0")
         for i in range(n):
             self.t += 1.0
             power = 1 if power_every and i % power_every == power_every - 1 else 0
             loss = d * (1.5 if power else 1.0)
-            self.event(f"hit {{seq}} {self.t + 0.05} 0 1 123 456 0 {power} 0 0 0 {health - loss}")
+            self.event(f"hit {{seq}} {self.t + 0.05} 0 1 123 {source} 0 {power} 0 0 0 {health - loss}")
             if double and i == 0:
-                self.event(f"hit {{seq}} {self.t + 0.06} 0 1 123 456 0 0 0 0 0 {health - loss}")
+                self.event(f"hit {{seq}} {self.t + 0.06} 0 1 123 {source} 0 0 0 0 0 {health - loss}")
             self.lines.append(f"{tag} drop {i + 1} {self.t} {health} {health - loss}")
             health -= loss
         self.lines.append(f"{tag} restore {self.t + 0.1} {health} 1000.0")
         self.lines.append(f"{tag} watchend 500 {n} {self.t + 0.5} 1000.0 0.0 0")
         self.t += 2
+
+    def shots(self, weapon, resist, er, losses, set_ok=True):
+        r = next(x for x in self.reads if x["question"] == "shots" and (x["weapon"], x["resist"], x["er"]) ==
+                 (weapon, resist, er))
+        for tag in r["setv"]:
+            asked = next(x for x in self.reads if x["tag"] == tag)["value"]
+            self.lines.append(f"{tag} setv 0.0 {asked if set_ok else 0.0} {asked} 2")
+        for i, d in enumerate(losses):
+            self.lines.append(f"{r['tag']} shot {i} {50.0 + i} 1000.0 {1000.0 - d}")
+
 
 
 def loss_at(d, r):
@@ -255,9 +283,6 @@ class AnalysisTests(unittest.TestCase):
                          n=16 if r == 0 else 12)
         log.exposure("w2_r0", 14 * 0.825)
         log.exposure("w3_r0", 23 * 0.825)
-        for r in (0, 10, 50, 100):
-            log.exposure(f"energy_{r}", loss_at(19.8, r))
-        log.exposure("energy_control_dr50", 19.8, dr=50.0)
         with tempfile.TemporaryDirectory() as tmp:
             write_run(Path(tmp), "A", log.lines)
             a = analyze_dm1.analyse(tmp)
@@ -273,12 +298,18 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(rows["3_outside_e2"]["verdict"], "confirmed")
         self.assertEqual(rows["3_outside_e2"]["bounds_verdict"], "confirmed")
         self.assertEqual(rows["3_outside_e2"]["bounds_agreeing"], ["multiplier"])
-        self.assertEqual(rows["5_damage_types"]["energy"]["verdict"], "confirmed")
-        self.assertTrue(rows["5_damage_types"]["energy"]["control_dr50"]["equals_d"])
-        self.assertAlmostEqual(rows["5_damage_types"]["energy"]["power_fit"]["exponent"], 0.365, places=3)
         self.assertEqual(rows["6_armour"]["verdict"], "confirmed")
         self.assertEqual(rows["hit_damage_restorable"]["verdict"], "confirmed")
         self.assertEqual(rows["4_player_attacking"]["verdict"], "inconclusive")  # part A fires no shot
+        # Hits by another weapon of the attacker (the pilot's kept its own) are counted apart, not judged.
+        log = Log(reads)
+        log.exposure("e2_r0", 6.6, source=0x999)
+        with tempfile.TemporaryDirectory() as tmp:
+            write_run(Path(tmp), "A", log.lines)
+            a = analyze_dm1.analyse(tmp)
+        e0 = next(e for e in a["exposures"] if e["case"] == "e2_r0")
+        self.assertEqual((e0["hits_from_attacker"], e0["hits_other_weapon"]), (0, 12))
+        self.assertEqual(a["rows"]["1_e2_one_hit"]["verdict"], "inconclusive")
 
     def test_e2_one_hit_confirmed_and_too_few(self):
         steps, reads = dm1_design.steps("P", INPUTS, LOG)
@@ -296,6 +327,18 @@ class AnalysisTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             write_run(Path(tmp), "P", log.lines)
             self.assertEqual(analyze_dm1.analyse(tmp)["rows"]["1_e2_one_hit"]["verdict"], "inconclusive")
+
+    def test_unset_resistance_not_judged(self):
+        """The second pilot: the victim's resistance read back 0 after it was set to 10, so the point is not judged."""
+        steps, reads = dm1_design.steps("B", INPUTS, LOG)
+        log = Log(reads)
+        log.shots("player_weapon", 0, 0, [13.0] * 4)
+        log.shots("player_weapon", 10, 0, [13.0] * 4, set_ok=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            write_run(Path(tmp), "B", log.lines)
+            row = analyze_dm1.analyse(tmp)["rows"]["4_player_attacking"]
+        self.assertEqual(row["verdict"], "inconclusive")
+        self.assertFalse(row["points"][0]["judged"])
 
     def test_version_2_reads(self):
         """The first pilot's shape: radiation hits 100 apart that the drops merged, a restore that could not restore,
@@ -338,10 +381,12 @@ class AnalysisTests(unittest.TestCase):
     def test_actors(self):
         steps, reads = dm1_design.steps("B", INPUTS, LOG)
         log = Log(reads)
-        for r, d in ((0, 10.725), (10, loss_at(10.725, 10)), (200, loss_at(10.725, 200))):
-            tag = log.tag("shots", resist=r)
-            for i in range(5):
-                log.lines.append(f"{tag} shot {i} {50.0 + i} 1000.0 {1000.0 - d}")
+        # Two loss classes (body 13, head 26), as the second pilot saw; a miss (0) is not a hit.
+        for r in (0, 10, 200):
+            log.shots("player_weapon", r, 0, [loss_at(13, r)] * 5 + [loss_at(26, r)] * 2 + [0.0])
+        for er in (0, 10, 50, 100):
+            log.shots("energy", 0, er, [loss_at(24, er)] * 8)
+        log.shots("energy", 50, 0, [24.0] * 8)
         log.lines.append(f"{log.tag('status', case='fight victim')} status {state(4, dead=1, killer=3, killer_id=5)}")
         log.event("hit {seq} 60.0 4 3 5 6 0 0 0 0 0 20.0")
         log.event("dying {seq} 61.0 4 3 5 1")
@@ -369,7 +414,9 @@ class AnalysisTests(unittest.TestCase):
             a = analyze_dm1.analyse(tmp)
         rows = a["rows"]
         self.assertEqual(rows["4_player_attacking"]["verdict"], "confirmed")
-        self.assertAlmostEqual(rows["4_player_attacking"]["d"], 10.725, places=3)
+        self.assertEqual([c["loss"] for c in rows["4_player_attacking"]["d_classes"]], [13.0, 26.0])
+        self.assertEqual(rows["5_damage_types"]["energy"]["verdict"], "confirmed")
+        self.assertTrue(next(p for p in rows["5_damage_types"]["energy"]["points"] if p["other"] == 50)["equals_d"])
         self.assertEqual(rows["7_npc_values"]["verdicts"], {"health": "M1 confirmed", "ap": "M1 confirmed",
                                                             "cw": "M1 confirmed"})
         self.assertEqual(rows["8_death_at_zero"]["verdict"], "confirmed")

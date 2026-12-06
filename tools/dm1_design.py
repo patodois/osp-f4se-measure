@@ -21,6 +21,12 @@ the probe (`Fight`) after the console's setup and before every exposure; the pla
 resistance and right after its weapon; the hit counter's guard (papyrus/osp_hits.psc) disarms an aggressor when the
 player's health or rads near death; P also tries a second energy weapon when the input lists one.
 
+Version 3, after the second pilot (docs/dm1.md, "Version 3"): the attacker is armed with E2's weapon by the probe
+(`Gear`), since the console's arming did not hold; part A's exposures last EXPOSURE_A = 60 s and drop the attacker's
+energy weapon (it never fired it); part B measures energy by the player's shots (`FireAt` with the energy weapon) at
+the victim's energy resistance 0, 10, 50, 100 and the control, and fires SHOTS_B = 8 shots a point; each shot point
+writes the victim's resistances it set (`Setv`, which falls back to ModValue).
+
 `steps(part, inputs, log)` returns the harness steps (experiment_core format) and the list of reads: one dict per
 probe call, keyed by its tag (`k0`, ...).
 """
@@ -32,7 +38,7 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 2
+VERSION = 3
 PARTS = ("P", "A", "B")
 WAIT_AFTER_LOAD = 15000
 WAIT_AFTER_OPEN = 2000
@@ -42,10 +48,10 @@ WAIT_FIGHT = 15000
 WAIT_AT_END = 10000
 EXPOSURE_P = 15
 EXPOSURE_P_RANGED = 20
-EXPOSURE_A = 40
+EXPOSURE_A = 60
 WATCH_MARGIN_MS = 8000
 SHOTS_P = 3
-SHOTS_B = 5
+SHOTS_B = 8
 SHOT_MS = 1600
 PLAYER_HEALTH = 1000
 CELL_HEALTH = 5000
@@ -65,6 +71,9 @@ A_E2_R = (0, 10, 50, 100)
 A_BOUNDS_R = (1, 200, 10000)
 A_TYPED_R = (0, 10, 50, 100)
 A_RADS_R = (0, 50)
+# Part B's shot points: (weapon, physical resistance, energy resistance) of the victim.
+B_SHOTS = (("player_weapon", 0, 0), ("player_weapon", 10, 0), ("player_weapon", 200, 0),
+           ("energy", 0, 0), ("energy", 0, 10), ("energy", 0, 50), ("energy", 0, 100), ("energy", 50, 0))
 ROLE = re.compile(r"[a-z][a-z0-9_]{0,31}")
 EDID = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,99}")
 PLUGIN = re.compile(r"[A-Za-z0-9_]{1,64}\.esm")
@@ -196,9 +205,10 @@ def design_digest():
         EXPOSURE_P_RANGED, EXPOSURE_A], shots=[SHOTS_P, SHOTS_B], health=[PLAYER_HEALTH, VICTIM_HEALTH, CELL_HEALTH],
         slots=SLOTS,
         av_index=AV_INDEX, resist=RESIST, a_armour=A_ARMOUR, a_e2_r=A_E2_R, a_bounds_r=A_BOUNDS_R, a_typed_r=A_TYPED_R,
-        a_rads_r=A_RADS_R, guard=GUARD, reads=["aps", "HitsArm", "HitsAv", "Adopt", "AdoptRef", "AdoptAlias", "Spawn", "Gear",
+        a_rads_r=A_RADS_R, b_shots=B_SHOTS, guard=GUARD, reads=["aps", "HitsArm", "HitsAv", "Adopt", "AdoptRef", "AdoptAlias", "Spawn", "Gear",
         "Fight", "Wear", "Setv", "Watch", "FireAt", "Status", "Hurt", "KillSlot", "Remove", "StatsOf", "DeadRef",
-        "Clock", "OnHit", "Actor.OnDying", "Actor.OnDeath", "Fight before every exposure", "rads reset"]),
+        "Clock", "OnHit", "Actor.OnDying", "Actor.OnDeath", "Fight before every exposure", "rads reset",
+        "Gear e2 by the probe", "energy by the player's shots"]),
         sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
@@ -273,7 +283,7 @@ class _Builder:
                      "setav confidence 4", "moveto player", "startcombat player", wait=WAIT_AFTER_ATTACKER)
         self.call("Adopt", [1, self.plugin, a["base"]], question="adopt", slot=1, case="attacker")
         self.flush()
-        self.engage()
+        self.gear("e2")  # version 3: the console's arming did not hold in the pilot (it kept its own weapon)
 
     def engage(self, slot=1, target=0):
         """Version 2: the attacker moved onto its target and put in combat by the probe, alone in its batch."""
@@ -325,11 +335,17 @@ class _Builder:
         o = form(self.inputs["player_outfit"])
         self.console(f"player.additem {o} 1", f"player.equipitem {o} 1")
 
-    def shots(self, slot, resist, n):
-        w = self.inputs["player_weapon"]
-        self.call("Setv", [slot, AV_INDEX["dr"], resist], question="setv", slot=slot, av="dr", value=resist)
+    def shots(self, slot, resist, n, weapon="player_weapon", er=0):
+        """The player's n single shots at the actor in slot: its physical (and energy) resistance set first by the
+        probe, alone in their batch; the weapon is the player's or a typed role."""
+        w = self.inputs["player_weapon"] if weapon == "player_weapon" else self.weapon(weapon)
+        tags = [self.call("Setv", [slot, AV_INDEX["dr"], resist], question="setv", slot=slot, av="dr", value=resist),
+                self.call("Setv", [slot, AV_INDEX["er"], er], question="setv", slot=slot, av="er", value=er),
+                self.call("Setv", [slot, AV_INDEX["health"], VICTIM_HEALTH], question="setv", slot=slot, av="health",
+                          value=VICTIM_HEALTH)]  # health restored each point (version 3: 64 shots would kill)
         self.flush()
         self.call("FireAt", [self.plugin, w["id"], w["ammo"], n, slot], question="shots", slot=slot, resist=resist,
+                  er=er, weapon=weapon, kind="physical" if weapon == "player_weapon" else w["type"], setv=tags,
                   shots=n)
         self.flush(n * SHOT_MS + 5000)
 
@@ -458,14 +474,6 @@ def steps(part, inputs, log):
         for w in inputs["weapons"]:
             b.gear(w["role"])
             b.watch(f"{w['role']}_r0", w["role"], EXPOSURE_A, dict(dr=0))
-        b.gear(energy["role"])
-        for r in A_TYPED_R:
-            b.force("er", r)
-            b.watch(f"energy_{r}", energy["role"], EXPOSURE_A, dict(dr=0, er=r))
-        b.force("er", 0)
-        b.force("dr", 50)
-        b.watch("energy_control_dr50", energy["role"], EXPOSURE_A, dict(dr=50, er=0))
-        b.force("dr", 0)
         for t in inputs.get("typed", []):
             if t["type"] in ("energy",):
                 continue
@@ -482,8 +490,8 @@ def steps(part, inputs, log):
         b.flush()
     else:
         b.spawn(2, inputs["victim"]["base"], "shot victim", health=VICTIM_HEALTH)
-        for r in (0, 10, 200):
-            b.shots(2, r, SHOTS_B)
+        for weapon, r, er in B_SHOTS:
+            b.shots(2, r, SHOTS_B, weapon=energy["role"] if weapon == "energy" else weapon, er=er)
         b.call("Remove", [2], question="remove", slot=2)
         b.flush()
         b.fight_kill(3, 4)

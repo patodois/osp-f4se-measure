@@ -1117,7 +1117,9 @@ Function Wear(string asLog, string asTag, string asPlugin, int aiArmourId, int a
 EndFunction
 
 ; Changes the game: sets the base of the actor value aiIndex of the actor in slot aiSlot to aiValue (SetValue), and
-; for health (index 0) restores it: `setv BEFORE AFTER BASE`.
+; for health (index 0) restores it: `setv BEFORE AFTER BASE METHOD`. Version 3 (the second pilot's SetValue of a
+; placed actor's physical resistance left it at 0): when the value read after SetValue is not aiValue, ModValue by
+; the difference; METHOD 1 when SetValue held, 2 when ModValue was used and held, 3 when neither held.
 Function Setv(string asLog, string asTag, int aiSlot, int aiIndex, int aiValue) global
 	osp_hits h = Hits()
 	Actor a = None
@@ -1135,7 +1137,17 @@ Function Setv(string asLog, string asTag, int aiSlot, int aiIndex, int aiValue) 
 	if aiIndex == 0
 		a.RestoreValue(av, 1000000.0)
 	endif
-	Put(asLog, asTag + " setv " + before + " " + a.GetValue(av) + " " + a.GetBaseValue(av))
+	int method = 1
+	float now = a.GetValue(av)
+	if aiIndex != 0 && (now - (aiValue as float) > 0.01 || (aiValue as float) - now > 0.01)
+		a.ModValue(av, (aiValue as float) - now)
+		method = 2
+		now = a.GetValue(av)
+		if now - (aiValue as float) > 0.01 || (aiValue as float) - now > 0.01
+			method = 3
+		endif
+	endif
+	Put(asLog, asTag + " setv " + before + " " + a.GetValue(av) + " " + a.GetBaseValue(av) + " " + method)
 EndFunction
 
 ; Restores the actor's health by afAmount and the six body conditions (indexes 1 to 6) fully.

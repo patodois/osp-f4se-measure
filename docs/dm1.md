@@ -182,6 +182,62 @@ Changes (made after that pilot, before part A's first run):
 
 The decision rules below are unchanged.
 
+## Version 3, after the second pilot
+
+The second pilot of part P (version 2; run by the coordinator's screen agent on
+the iMac, 2026-12-05) ended well: every call answered, 142 hit events, four
+deaths each with `OnDying` and `OnDeath`, no guard, the player alive. Its
+numbers are reported, not judged:
+
+- **The attacker never held E2's weapon.** Its hits came from its own weapon
+  (one base damage for all of the e2 exposures), from the second weapon once
+  the probe's `Gear` gave it, and, in the energy exposures, from a melee weapon
+  it fetched after running far off: the energy weapons never fired. The
+  console's arming of the first version did not hold.
+- **Melee hits on the player.** Every melee loss at resistance 0 was 0.825 of
+  the weapon's base damage, at any health, and power attacks 1.5 times that.
+  With the armour piece (resistance read 10) and at 50 the losses fit rule 3's
+  form within 0.01 %, power hits included.
+- **Too few hits.** Exposures of 15 s gave 3 to 8 single plain hits, under the
+  10 a verdict needs.
+- **The player attacking.** The victim lost the weapon's base damage or twice
+  it per shot (one miss). The probe's `Setv` of the victim's physical
+  resistance read back 0 (before, after and base), so the second point was not
+  at the resistance asked.
+- **The killing fight.** The fighter's losses on the victim were 0.825 of its
+  weapon's base damage, power hits 1.5 times; the victim died at the eighth
+  hit. `OnDying` named the fighter as the killer, `OnDeath` 9.5 s later named
+  none.
+- **Placed actors.** Action points and carry weight fit M1 for both actors;
+  health did not: it read listed + 10(L − 1) for both, a model found after the
+  data (reported only; the two actors share E, so its term is not separable).
+- **IsDead.** One reference without the dead flag read dead; the cell holds
+  live hostile actors, so it may have been killed before the read.
+- **Radiation.** 100 rads a hit, as in the first pilot; the reset after the
+  exposure did not clear them on screen.
+
+Changes (made after that pilot, before parts A and B):
+
+1. **E2's weapon by the probe.** After the console's setup the probe's `Gear`
+   arms the attacker with E2's weapon and engages it, as it did for the second
+   weapon. An exposure counts only the hits whose source is its weapon; hits
+   from another source are counted apart (`hits_other_weapon`).
+2. **Longer exposures.** Part A's exposures last 60 s. Part A drops the energy
+   exposures (the attacker never fired its energy weapon).
+3. **Energy by the player's shots.** Part B fires 8 shots at each point:
+   the player's weapon at the victim's physical resistance 0, 10 and 200; the
+   energy weapon at energy resistance 0, 10, 50 and 100, and the control at
+   physical resistance 50 and energy 0. Before each point the probe sets the
+   victim's physical and energy resistance and its health.
+4. **`Setv` holds or says so.** When the value read after `SetValue` is not the
+   one asked, the probe modifies the value by the difference (`ModValue`) and
+   writes which method held (`setv BEFORE AFTER BASE METHOD`: 1 SetValue,
+   2 ModValue, 3 neither). A shot point whose resistances did not read back as
+   asked (± 0.01) is not judged.
+5. **Rules 4 and 5 (energy) judge shot points by class** (below): a shot's
+   loss falls in one of a few classes (the pilot's base and twice it), so each
+   class is checked rather than one D.
+
 ## Decision rules
 
 Fixed before the first run. The pilot is reported only; its numbers are not
@@ -216,18 +272,23 @@ reported.
    differ (6.534, 6.576 or 6.27 at R 1; 0.330 or 0.228 at R 10000 for D 6.6):
    the bounds that agree at both are named, *confirmed* when it is the
    engine's alone.
-4. **The player attacking.** The victim's loss per shot; D_p, the largest
-   class at R 0; the prediction at R 10 and 200 by rule 3's form. *Does not
-   fit* when no answered shot lowered the victim's health (the route failed,
-   not the formula); *confirmed* when every R's class agrees within 0.5 %.
-   Whether the hit events name the player as the aggressor is reported.
-5. **Damage types.** Energy: D_e at energy resistance 0; at 10, 50, 100 the
-   prediction with the energy settings; *confirmed* when all agree within
-   0.5 %. A power fit of log(loss / D_e) against log R gives the exponent
-   (reported). Control: at R 50 and energy resistance 0 the loss equals D_e
-   (reported as `equals_d`). D_e against the record's typed damage is reported.
-   Radiation: health drops and the change of rads per exposure are reported,
-   not judged.
+4. **The player attacking.** The victim's loss per shot (a loss of 0 is a
+   miss). The loss classes at R 0 (other resistance 0) are the D values. At
+   R 10 and 200 every class must agree within 0.5 % with rule 3's form (the
+   engine's bounds) from some class at R 0. *Does not fit* when no answered
+   shot lowered the victim's health (the route failed, not the formula);
+   *confirmed* when every judged point agrees; *corrected* otherwise;
+   *inconclusive* when no point at R > 0 is judged (its resistances did not
+   read back as asked, or no hit). Whether the hit events name the player as
+   the aggressor is reported.
+5. **Damage types.** Energy, by the player's shots with the energy weapon, as
+   rule 4 with the energy settings: classes at energy resistance 0 are the D
+   values; at 10, 50, 100 every class agrees with the form from some D class;
+   the control (physical 50, energy 0) has every class equal to a D class
+   within 0.5 %. *Confirmed* when every judged point agrees and the control
+   holds; *corrected* otherwise. D against the record's typed damage is
+   reported. Radiation: health drops and the change of rads per exposure are
+   reported, not judged.
 6. **Armour.** The physical resistance read with no armour, one and two pieces
    worn, and D in each. *Confirmed* (armour adds its rating to the resistance)
    when the naked read is 0, the read rises by the ratings worn (± 0.01) and
