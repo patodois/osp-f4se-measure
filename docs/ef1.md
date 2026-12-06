@@ -312,6 +312,23 @@ design where its reads showed the design could not answer:
 The pilot's reads analysed with design 2's analysis are reported beside its
 design 1 analysis; neither is a verdict.
 
+## Design 3 (after part A, before part C)
+
+Part A's player is the level-1 save's, with every attribute at 1. Two entries
+that lower an attribute by 1 (`harm_attr`'s, for 120 s; the archetype 34
+entries of the addiction spell of `ability_held`) left it at 1 throughout,
+while an entry that raises one (`ability_attr_held`) moved it. A floor at 1
+would give exactly this, so those cases could not show a fall: the sign rule's
+`harm_attr` case fitted no candidate. Part C repeats the cases of the sign and
+AddSpell rules (`harm`, `harm_attr`, `harm_attr_end`, `addspell_short`,
+`ability_held`, `ability_attr_held`, `addictive_one` and part B's
+`addict_control`) with the five attributes set to 5 by the console first
+(`setav`, read back by the start's reads), and `harm_attr_end` read more than
+130 s after `harm_attr`. The decision rules are design 2's; part C's verdicts
+of `effect_detrimental_negative_v1` and `effect_addspell_constant_v1` replace
+part A's, which are reported. Part C's other rules have no cases (inconclusive
+by design). About 11 minutes.
+
 ## Power
 
 The shape cases are deterministic up to the read times: the candidates of each

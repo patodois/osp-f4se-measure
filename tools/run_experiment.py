@@ -1350,7 +1350,7 @@ def main(argv=None):
     parser.add_argument("--al1-part",choices=("P","A","B","C"),default="P",help="AL1: part P (pilot), A (alias fills in a new game), B (leveled lists with and without the epic-chance global) or C (the several-candidate alias at two positions in a cluster); docs/al1.md")
     parser.add_argument("--dm1-part",choices=("P","A","B"),default="P",help="DM1: part P (pilot), A (hits: weapons, resistances, damage types, armour) or B (actors: the player's shots, death, Kill, derived values, IsDead at start); docs/dm1.md")
     parser.add_argument("--am1-part",choices=("P","A","B"),default="P",help="AM1: part P (pilot), A (the ammunition that comes with a weapon) or B (LVLM lists with chances, a list global that is not constant); docs/am1.md")
-    parser.add_argument("--ef1-part",choices=("P","A","B"),default="P",help="EF1: part P (pilot), A (shapes: rates, instants, layers, signs, durations, stacking, conditions, AddSpell, rads, condition functions) or B (start spells, addiction); docs/ef1.md")
+    parser.add_argument("--ef1-part",choices=("P","A","B","C"),default="P",help="EF1: part P (pilot), A (shapes: rates, instants, layers, signs, durations, stacking, conditions, AddSpell, rads, condition functions), B (start spells, addiction) or C (design 3: the sign and AddSpell cases with the attributes raised); docs/ef1.md")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
     args=parser.parse_args(argv)
     try:

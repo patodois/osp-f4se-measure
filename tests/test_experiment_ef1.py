@@ -143,8 +143,21 @@ class DesignTests(unittest.TestCase):
             self.assertIn(f"player.restoreav Av{av} 1000000", flat[max(0, i - 8):i], case)
         self.assertEqual(ef1_design.how(3, 5, 30.0), 30053)
         self.assertEqual(ef1_design.mask(["speed"], 1), 4 + (1 << 20))
+        # design 3: part C sets the attributes above 1 before its sign and AddSpell cases
+        steps, reads = ef1_design.steps("C", INPUTS, LOG)
+        flat = [c for s in steps for c in s.get("commands", [])]
+        for r in ef1_design.ATTRIBUTES:
+            self.assertIn(f"player.setav Av{r} 5", flat)
+        self.assertEqual([c for c in ef1_design.case_names("C") if c not in ("start", "perks", "end")],
+                         ["harm", "harm_attr", "addspell_short", "ability_held", "ability_attr_held", "addictive_one",
+                          "addict_control", "harm_attr_end"])
+        i = next(i for i, s in enumerate(steps) if any(f'"{next(r["tag"] for r in reads if r.get("case") == "harm_attr")}"' in c
+                                                         for c in s.get("commands", [])))
+        j = next(i for i, s in enumerate(steps) if any(f'"{next(r["tag"] for r in reads if r.get("case") == "harm_attr_end")}"' in c
+                                                         for c in s.get("commands", [])))
+        self.assertGreater(sum(s.get("wait_ms", 0) for s in steps[i:j]), 120000)
         d = ef1_design.describe(INPUTS)
-        self.assertEqual(set(d), {"P", "A", "B"})
+        self.assertEqual(set(d), {"P", "A", "B", "C"})
         self.assertLessEqual(d["P"]["minutes"], 8)
         self.assertGreater(d["B"]["expected_minutes"], d["B"]["minutes"])
         self.assertEqual(len(ef1_design.design_digest()), 64)
@@ -167,7 +180,7 @@ class DesignTests(unittest.TestCase):
         bad(lambda d: d["forms"]["cure"].update(plugin="Other.esm"), "B")
         bad(lambda d: d["forms"]["effect_addiction"].update(id=0x300000), "B")
         with self.assertRaises(ValueError):
-            ef1_design.steps("C", INPUTS, LOG)
+            ef1_design.steps("D", INPUTS, LOG)
         for good in (f'cgf "osp_probe.EfTrack" "{LOG}" "k1" "Fallout4.esm" 5 1 3 0 1',
                      f'cgf "osp_probe.EfSpells" "{LOG}" "k1" "Fallout4.esm" 0 1 2 3 4',
                      f'cgf "osp_probe.EfAddict" "{LOG}" "k1" "Fallout4.esm" 5 8 6 300 1',
@@ -488,6 +501,8 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(v["effect_change_damage_layer_v1"], "corrected")
         self.assertEqual((v["effect_addspell_constant_v1"], a["rules"]["effect_addspell_constant_v1"]["model"]),
                          ("corrected", "by_type"))
+        c = {k: r["verdict"] for k, r in self.run_part("C", ENGINE)["rules"].items()}
+        self.assertEqual((c["effect_detrimental_negative_v1"], c["effect_addspell_constant_v1"]), ("confirmed", "confirmed"))
         b = self.run_part("B", OTHER)["rules"]["effect_addiction_chance_v1"]
         self.assertEqual((b["verdict"], b["model"], b["fresh"]["seen"], set(b["cycles"]["seen_at"])),
                          ("corrected", "threshold", 0, {6}))

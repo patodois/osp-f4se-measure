@@ -18,6 +18,9 @@ Parts, each a separate run from the level-1 save, never saved:
   as a control of the reads; twelve doses never cured, then the reads for 330 s; the game's own cure; fresh doses
   (the cure before each) and cycles (the cure, then doses until an addiction is read or twelve).
 
+- C (design 3, after part A): the cases of the sign and AddSpell rules again, with the five attributes set to 5 by
+  the console first (part A's level-1 player had them at 1, where a -1 entry did not move them).
+
 Design 2 also restores (console `restoreav`) every actor value whose layer a case judges before the case, so the
 case starts with no damage on it (docs/ef1.md, "Design 2").
 
@@ -32,8 +35,11 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 2
-PARTS = ("P", "A", "B")
+VERSION = 3
+PARTS = ("P", "A", "B", "C")
+ATTRIBUTES = ("perception", "intelligence", "charisma", "strength", "endurance")
+ATTRIBUTE_LEVEL = 5          # part C: the attributes set above the floor a -1 entry cannot pass at 1 (part A)
+ATTRIBUTE_WAIT_MS = 130000   # part C: harm_attr_end read more than its 120 s entry after harm_attr
 WAIT_AFTER_LOAD = 15000
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_CHANGE = 3000
@@ -144,6 +150,7 @@ def design_digest():
     """SHA-256 of the fixed design (constants only, no records)."""
     text = json.dumps(dict(version=VERSION, parts=PARTS, waits=[WAIT_AFTER_LOAD, WAIT_AFTER_OPEN, WAIT_AFTER_CHANGE,
         WAIT_AT_END, TRACK_MARGIN_MS, DOSE_MS, DOSE_MARGIN_MS, KILL_WAIT_MS], health=PLAYER_HEALTH,
+        attributes=[ATTRIBUTES, ATTRIBUTE_LEVEL, ATTRIBUTE_WAIT_MS],
         sentinel=SENTINEL, doses=[PILOT_DOSES, FRESH_DOSES, WALK_DOSES, WALK_TRACK_S, CYCLES, CYCLE_MAX, FRESH_DOSE_MS,
         CYCLE_MS], av_index=AV_INDEX, forms=FORM_ROLES,
         spell_roles=SPELL_ROLES, cases=[c for p in PARTS for c in case_names(p)],
@@ -234,7 +241,7 @@ class _Builder:
         self.read_global("scratch", case, phase)
         self.cases.append(case)
 
-    def start(self, all_avs=True):
+    def start(self, attributes=False):
         i = self.inputs
         self.text += [f"coc {i['start_cell']}"]
         self.wait(WAIT_AFTER_LOAD)
@@ -247,7 +254,8 @@ class _Builder:
             self.call("HitsAv", [index, self.plugin, i["avs"][role]["id"]], question="av", av=role)
         self.flush()
         self.console("player.removeallitems", f"player.setav {self.av('health')} {PLAYER_HEALTH}",
-                     f"player.restoreav {self.av('health')} 1000000")
+                     f"player.restoreav {self.av('health')} 1000000",
+                     *([f"player.setav {self.av(r)} {ATTRIBUTE_LEVEL}" for r in ATTRIBUTES] if attributes else []))
         self.track("start", None, NONE, 1, list(AV_INDEX))
         for perk in ("perk_rads_a", "perk_rads_b", "perk_cond"):
             self.condition("perks", "hasperk", perk, perk)
@@ -402,6 +410,23 @@ def _part(b, part):
         b.track("cell_back", "fortify", NONE, 2, ["poison"], extra="effect_fortify")
         b.fn264()
         b.death()
+    elif part == "C":
+        b.health()
+        b.track("harm", "harm", CONSUME, 4, ["health"])
+        b.health(100, restore=("rads",))
+        b.track("harm_attr", "harm_attr", CONSUME, 12, ["health", "rads", "perception"], damage=100)
+        b.health(restore=("speed",))
+        b.track("addspell_short", "spell_short", ADDSPELL, 34, ["speed"], second=REMOVESPELL, at=30.0,
+                extra="effect_short")
+        b.track("ability_held", "ability_count", ADDSPELL, 8, ["addictioncount", "strength", "endurance"],
+                second=REMOVESPELL, at=5.0)
+        b.track("ability_attr_held", "ability_attr", ADDSPELL, 6, ["charisma"], second=REMOVESPELL, at=3.0)
+        b.track("addictive_one", "addictive", CONSUME, 4, ["intelligence", "perception", "addiction", "addictioncount"],
+                extra="addiction_spell")
+        b.track("addict_control", "addiction_spell", ADDSPELL, 8, ["addiction", "addictioncount", "charisma",
+                "intelligence"], second=REMOVESPELL, at=5.0, extra="effect_addiction")
+        b.wait(ATTRIBUTE_WAIT_MS)
+        b.track("harm_attr_end", None, NONE, 3, ["perception"])
     else:
         b.spells(SPELL_ROLES)
         reads = ["addiction", "addictioncount", "charisma", "intelligence"]
@@ -418,10 +443,10 @@ def _part(b, part):
 def steps(part, inputs, log):
     """(steps, reads) of one part."""
     if part not in PARTS:
-        raise ValueError("EF1 part is P, A or B")
+        raise ValueError("EF1 part is P, A, B or C")
     check_inputs(inputs)
     b = _Builder(inputs, log)
-    b.start()
+    b.start(attributes=part == "C")
     _part(b, part)
     b.end()
     return b.end_text(), b.reads
@@ -434,7 +459,7 @@ def case_names(part):
     """The case names of a part, in order (from a dummy input of the right shape)."""
     if part not in _NAMES:
         b = _Builder(_dummy(), "osp_" + "0" * 32)
-        b.start()
+        b.start(attributes=part == "C")
         _part(b, part)
         b.end()
         _NAMES[part] = list(dict.fromkeys(b.cases))
