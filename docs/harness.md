@@ -21,6 +21,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `DM1` | Hits counted one by one by hit events (our second script, `osp_hits`, attached to the player by the console), their health losses at many weapons and resistances, armour, death, `Kill`, IsDead at start, the events' order and placed actors' derived values, in a pilot and two parts ([dm1.md](dm1.md)). | `build/experiments/dm1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
 | `AM1` | The ammunition that comes with a weapon (given to a container, to the player and to a placed actor, drawn from a list, and in placed actors' and containers' start inventories), and use-all lists with a maximum count whose entries may give nothing, and a list global that is not constant, in a pilot and two parts ([am1.md](am1.md)). | `build/experiments/am1.json`, `--probe` | Windows |
 | `EF1` | Effects of the game's own items and spells on the player, applied by the probe (consumed, cast, added, removed, dispelled; perks added and removed) and read by the probe and the console's condition functions: rates, instants, layers, signs, durations at two timescales, stacking, conditions at the start, AddSpell, rads against health, start spells and addiction, in a pilot and two parts (design 2 after the pilot) ([ef1.md](ef1.md)). | `build/experiments/ef1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
+| `AM2` | What AM1 left: the cause of a use-all ammunition list that gave nothing, the ammunition of an actor's own directly held weapon and of a list entry of count 2, and use-all lists with a maximum count whose entries name nested lists, in a pilot and two parts; a static safety check refuses any step that could kill or reload the player ([am2.md](am2.md)). | `build/experiments/am2.json`, `--probe` | Windows |
 
 ## What a run needs
 
@@ -64,6 +65,7 @@ python3 tools/run_experiment.py AL1 --al1-part P --probe build/probe/osp_probe.p
 python3 tools/run_experiment.py DM1 --dm1-part P --probe build/probe/osp_probe.pex  # then A, then B; osp_hits.pex beside the probe
 python3 tools/run_experiment.py AM1 --am1-part P --probe build/probe/osp_probe.pex  # then A, then B
 python3 tools/run_experiment.py EF1 --ef1-part P --probe build/probe/osp_probe.pex  # then A, then B; osp_hits.pex beside the probe
+python3 tools/run_experiment.py AM2 --am2-part P --probe build/probe/osp_probe.pex  # then A, then B
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
@@ -216,7 +218,11 @@ probe, has the player consume the game's own items, casts, adds, removes and
 dispels the game's own spells, adds and removes the game's own perks, places an
 actor disabled and deletes it; by the console it changes actor values, the
 timescale and a global (set to a condition function's value), in a session never
-saved. What exists on 1.10.163, and how we know:
+saved. AM2 ([am2.md](am2.md)) gives a weapon to the player and removes what it
+brought, draws lists into empty containers, and places and deletes friendly
+actors through the probe, in a session never saved; for a probe experiment the
+harness stops before the next step when the game writes a snapshot nobody
+asked for (a load after death or a reload), and sends nothing more. What exists on 1.10.163, and how we know:
 
 | Piece | Exact name | Source |
 | --- | --- | --- |

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Experiment harness for Fallout 4 1.10.163 with F4SE 0.6.23 and this plugin.
 
-Runs SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1 and EF1 (docs/harness.md) on native Windows, and
+Runs SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1 and AM2 (docs/harness.md) on native Windows, and
 SMOKE, E1, E2 and JUMP on macOS under Wine (Highball). --dry-run performs no writes, launch, UI
 or signals. A person starts it; it never saves the game."""
 import argparse
@@ -756,6 +756,25 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         experiment=dict(name=name,part=part,design_version=am1_design.VERSION,design_sha256=am1_design.design_digest(),
                         inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
                         snapshot_count=1+sum("tag" in step for step in steps))
+    elif name=="am2":
+        # What AM1 left on the ammunition that comes with a weapon and on
+        # lists with a maximum count (docs/am2.md): the design is fixed in
+        # am2_design.py (with its safety check); the records it reads come
+        # from build/experiments/am2.json.
+        import am2_design
+        inputs_file=args.prepared/"am2.json"
+        raw=inputs_file.read_bytes();inputs=json.loads(raw)
+        part=getattr(args,"am2_part","P")
+        part=part if part in am2_design.PARTS else "P"
+        probe_log="osp_"+token
+        steps,reads=am2_design.steps(part,inputs,probe_log)
+        sequence=json.dumps(dict(steps=steps),sort_keys=True)
+        pex=getattr(args,"probe",None)
+        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("AM2 needs --probe FILE (the compiled osp_probe.pex)")
+        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
+        experiment=dict(name=name,part=part,design_version=am2_design.VERSION,design_sha256=am2_design.design_digest(),
+                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
+                        snapshot_count=1+sum("tag" in step for step in steps))
     elif name=="ef1":
         # Effects of the game's own items and spells (docs/ef1.md): the design
         # is fixed in ef1_design.py; the records it reads come from
@@ -846,7 +865,7 @@ def probe_places(plan):
 
 PROBE_SCRIPT="osp_probe"
 # Experiments that read through the probe (installed and removed by the run).
-PROBE_EXPERIMENTS=("jump","av1","it1","c1","al1","dm1","am1","ef1")
+PROBE_EXPERIMENTS=("jump","av1","it1","c1","al1","dm1","am1","ef1","am2")
 # DM1's hit counter (docs/dm1.md), our second script, installed beside the probe.
 HITS_SCRIPT="osp_hits"
 # The game's own INI lists only the strings folder among the loose data
@@ -952,7 +971,7 @@ def execute(plan,args):
         events.flush()
     log('preflight',**preflight)
     write_json(run/"plan.json",plan)
-    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1","ef1") else json.loads(Path(plan["provenance_file"]).read_text())
+    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1","ef1","am2") else json.loads(Path(plan["provenance_file"]).read_text())
     write_json(run/"provenance.json",provenance)
     transaction=FileTransaction(journal)
     saves=Path(plan.get("saves_directory") or Path(plan["documents"])/"Saves")
@@ -1165,6 +1184,11 @@ def execute(plan,args):
                     console.close()
                     screen_capture(run/(step["screenshot"]+".png"),game.pid)
                     log("screenshot",name=step["screenshot"]);continue
+                if plan["name"] in PROBE_EXPERIMENTS and plan["name"]!="jump" and not step.get("wait_ms"):
+                    # A save loaded again mid-run (the player died and the game reloaded it, as in PK1's first pilot):
+                    # the probe's script instance and log are gone, so every later read is lost. Stop at once and say so.
+                    extra=index.unexpected()
+                    if extra:raise RuntimeError("the game loaded a save during the run (the player died and the game reloaded, or a load): "+extra.name+"; stopped before step "+str(i)+", nothing more sent")
                 if "wait_ms" in step:
                     console.close();began=time.monotonic_ns();time.sleep(step["wait_ms"]/1000)
                     log("wait",step=i,requested_ms=step["wait_ms"],actual_ms=(time.monotonic_ns()-began)/1e6)
@@ -1248,7 +1272,7 @@ def execute(plan,args):
                         if required-catalog:raise RuntimeError("required commands absent from SDK table: "+repr(sorted(required-catalog)))
                         if proof and ready_projection(value)!=proof["ready_settings"]:
                             raise RuntimeError("ready settings differ from burst validation; revalidate")
-                        if plan["name"] in ("av1","it1","c1","al1","dm1","am1","ef1") and value.get("player",{}).get("level")!=1:
+                        if plan["name"] in ("av1","it1","c1","al1","dm1","am1","ef1","am2") and value.get("player",{}).get("level")!=1:
                             raise RuntimeError(plan["name"].upper()+" starts from a level-one save (setlevel cannot lower the level); no change sent")
                         if plan["name"]=="e1":
                             level=value.get("player",{}).get("level")
@@ -1310,7 +1334,7 @@ def execute(plan,args):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AV1","C1","DM1","E1","E2","EF1","IT1","JUMP","M1","SMOKE"))
+    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AM2","AV1","C1","DM1","E1","E2","EF1","IT1","JUMP","M1","SMOKE"))
     parser.add_argument("--dry-run",action="store_true")
     parser.add_argument("--preflight",action="store_true")
     parser.add_argument("--validate-burst",action="store_true")
@@ -1350,6 +1374,7 @@ def main(argv=None):
     parser.add_argument("--al1-part",choices=("P","A","B","C"),default="P",help="AL1: part P (pilot), A (alias fills in a new game), B (leveled lists with and without the epic-chance global) or C (the several-candidate alias at two positions in a cluster); docs/al1.md")
     parser.add_argument("--dm1-part",choices=("P","A","B"),default="P",help="DM1: part P (pilot), A (hits: weapons, resistances, damage types, armour) or B (actors: the player's shots, death, Kill, derived values, IsDead at start); docs/dm1.md")
     parser.add_argument("--am1-part",choices=("P","A","B"),default="P",help="AM1: part P (pilot), A (the ammunition that comes with a weapon) or B (LVLM lists with chances, a list global that is not constant); docs/am1.md")
+    parser.add_argument("--am2-part",choices=("P","A","B"),default="P",help="AM2: part P (pilot), A (the ammunition: a templated use-all weapon against untemplated ones, a list's count of 2, actors' own weapons, IT1's melee weapon) or B (LVLM lists with nested entries); docs/am2.md")
     parser.add_argument("--ef1-part",choices=("P","A","B","C"),default="P",help="EF1: part P (pilot), A (shapes: rates, instants, layers, signs, durations, stacking, conditions, AddSpell, rads, condition functions), B (start spells, addiction) or C (design 3: the sign and AddSpell cases with the attributes raised); docs/ef1.md")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
     args=parser.parse_args(argv)
@@ -1371,7 +1396,7 @@ def main(argv=None):
         if args.validate_burst:
             if args.experiment not in (None,"E1"):raise ValueError("--validate-burst is only for E1")
             args.experiment="E1"
-        if not args.experiment:parser.error("choose SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1 or --preflight")
+        if not args.experiment:parser.error("choose SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, AM2 or --preflight")
         if args.experiment=="JUMP":
             if args.situation is None or not args.situation.resolve().is_relative_to((ROOT/"build").resolve()):
                 raise ValueError("JUMP needs --situation FILE under build/ (a situation file names records)")
@@ -1385,11 +1410,11 @@ def main(argv=None):
         elif (args.situation is not None or args.load_order is not None or args.jump_from_menu
               or args.trace_changes or args.extra_changes is not None or args.position_order!="xyza" or args.readout!="probe"):
             raise ValueError("--situation, --load-order, --jump-from-menu, --readout, --trace-changes, --position-order and --extra-changes are JUMP-only")
-        if args.experiment in ("AV1","IT1","C1","AL1","DM1","AM1","EF1"):
+        if args.experiment in ("AV1","IT1","C1","AL1","DM1","AM1","EF1","AM2"):
             if args.probe is None or not args.probe.resolve().is_relative_to((ROOT/"build").resolve()):
                 raise ValueError(args.experiment+" needs --probe FILE under build/ (the compiled osp_probe.pex)")
         elif args.experiment!="JUMP" and args.probe is not None:
-            raise ValueError("--probe is for JUMP, AV1, IT1, C1, AL1, DM1, AM1 and EF1")
+            raise ValueError("--probe is for JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1 and AM2")
         if args.experiment!="IT1" and args.it1_part!="P":
             raise ValueError("--it1-part is IT1-only")
         if args.experiment!="C1" and args.c1_part!="P":
@@ -1400,6 +1425,8 @@ def main(argv=None):
             raise ValueError("--dm1-part is DM1-only")
         if args.experiment!="AM1" and args.am1_part!="P":
             raise ValueError("--am1-part is AM1-only")
+        if args.experiment!="AM2" and args.am2_part!="P":
+            raise ValueError("--am2-part is AM2-only")
         if args.experiment!="EF1" and args.ef1_part!="P":
             raise ValueError("--ef1-part is EF1-only")
         if args.experiment!="AV1" and args.av1_part!="A":
