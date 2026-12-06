@@ -11,7 +11,7 @@
   "date_utc": "2026-12-06",
   "harness": {
     "repository": "osp-f4se-measure",
-    "commit": "75847b8 (P), f4c868a (A, B)",
+    "commit": "75847b8 (P), f4c868a (A, B), 904c7be (C)",
     "tool": "tools/run_experiment.py",
     "analysis": "tools/analyze_ef1.py",
     "decision_rules": "docs/ef1.md",
@@ -22,6 +22,7 @@
     "parts": [
       "A",
       "B",
+      "C",
       "P"
     ],
     "read_outs": "the probe's user log (papyrus/osp_probe.psc): EfTrack, EfSpells, EfAddict (pilot), EfDose (part B), GlobalValue, Spawn, KillSlot",
@@ -2716,6 +2717,363 @@
           "fitted_after_the_run": "p = min(1, max(0, odds_before / 65)), by maximum likelihood over the cycles, the walk and the fresh doses; not judged"
         }
       }
+    },
+    "C": {
+      "design_sha256": "78b61258d8547336e42a21998a442eb4be3e5a3679876c287e289f3c8b42e4d3",
+      "design_version": 3,
+      "probe_sha256": "f9158f849b7a4ec06fadae09f61df85d85efe638f65ea32d9ffca14570fec548",
+      "inputs_sha256": "c675bd878e13ad45c7ef1bc65b71ae9b8bd48d3cb44a6a38a6135582182ed4ad",
+      "probe_log_sha256": "b09d41bf9adb10a06a7d765981fa9e3fd91cd6b0e89470c1f77f0853933fb542",
+      "probe_calls": 31,
+      "probe_answered": 31,
+      "start": {
+        "health": {
+          "v": 105.0,
+          "b": 105.0,
+          "p": 1.0,
+          "den": 105.0
+        },
+        "ap": {
+          "v": 70.0,
+          "b": 70.0,
+          "p": 1.0,
+          "den": 70.0
+        },
+        "speed": {
+          "v": 100.0,
+          "b": 100.0,
+          "p": 1.0,
+          "den": 100.0
+        },
+        "poison": {
+          "v": 0.0,
+          "b": 0.0,
+          "p": 1.0,
+          "den": null
+        },
+        "perception": {
+          "v": 5.0,
+          "b": 5.0,
+          "p": 1.0,
+          "den": 5.0
+        },
+        "intelligence": {
+          "v": 5.0,
+          "b": 5.0,
+          "p": 1.0,
+          "den": 5.0
+        },
+        "charisma": {
+          "v": 5.0,
+          "b": 5.0,
+          "p": 1.0,
+          "den": 5.0
+        },
+        "strength": {
+          "v": 5.0,
+          "b": 5.0,
+          "p": 1.0,
+          "den": 5.0
+        },
+        "addiction": {
+          "v": -70.0,
+          "b": -70.0,
+          "p": 1.0,
+          "den": -70.0
+        },
+        "addictioncount": {
+          "v": 0.0,
+          "b": 0.0,
+          "p": 1.0,
+          "den": null
+        },
+        "endurance": {
+          "v": 5.0,
+          "b": 5.0,
+          "p": 1.0,
+          "den": 5.0
+        },
+        "carryweight": {
+          "v": 250.0,
+          "b": 250.0,
+          "p": 1.0,
+          "den": 250.0
+        },
+        "rads": {
+          "v": 0.0,
+          "b": 0.0,
+          "p": 1.0,
+          "den": null
+        }
+      },
+      "timescale": [
+        {
+          "case": "end",
+          "phase": "end",
+          "line": [
+            "global",
+            [
+              "20.000000"
+            ]
+          ]
+        }
+      ],
+      "globals": {
+        "perks": {
+          "perk_rads_a sentinel": -7,
+          "perk_rads_a": 0,
+          "perk_rads_b sentinel": -7,
+          "perk_rads_b": 0,
+          "perk_cond sentinel": -7,
+          "perk_cond": 0
+        }
+      },
+      "rules": {
+        "effect_rate_per_second_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_duration_real_seconds_v1": {
+          "cases": {
+            "harm_attr_perception (reported)": {
+              "during": [
+                -1.0,
+                -1.0
+              ],
+              "after": 2.0,
+              "elapsed": 291.02
+            }
+          },
+          "end_ratio_20_40": null,
+          "verdict": "inconclusive"
+        },
+        "effect_recover_modifier_layer_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_instant_once_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_change_damage_layer_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_change_modifier_layer_v1": {
+          "cases": {
+            "harm_attr": {
+              "layers": {
+                "value": 7.0,
+                "base": 0.0,
+                "den": null,
+                "at": 0.37,
+                "start_above_base": 0.0,
+                "pct_first": 1.0
+              },
+              "magnitude": 7.0,
+              "fits": [
+                "modifier"
+              ],
+              "model": "modifier",
+              "direction": "up"
+            }
+          },
+          "verdict": "confirmed"
+        },
+        "effect_detrimental_negative_v1": {
+          "cases": {
+            "harm": {
+              "total": -30.0,
+              "fits": [
+                "negated"
+              ],
+              "model": "negated"
+            },
+            "harm_attr": {
+              "during": [
+                -1.0,
+                -1.0
+              ],
+              "fits": [
+                "negated"
+              ],
+              "model": "negated"
+            }
+          },
+          "verdict": "confirmed",
+          "reported": {
+            "rads": {
+              "harm_attr": "up"
+            },
+            "addiction_odds": {
+              "layers": {
+                "value": 25.0,
+                "base": 0.0,
+                "den": -0.0,
+                "at": 0.4,
+                "start_above_base": 0.0,
+                "pct_first": 1.0
+              }
+            }
+          }
+        },
+        "effect_stack_add_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_stack_refresh_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_conditions_at_start_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_rads_cut_max_health_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_natives_v1": {
+          "cases": {
+            "add_remove_spell": {
+              "held": [
+                1
+              ],
+              "removed": [
+                0
+              ],
+              "ok": true
+            }
+          },
+          "verdict": "inconclusive"
+        },
+        "effect_addspell_constant_v1": {
+          "cases": {
+            "addspell_short": {
+              "held": [
+                0.0,
+                0.0
+              ],
+              "after": [
+                0.0,
+                0.0
+              ],
+              "end": null,
+              "removed_at": 30.188995,
+              "fits": [
+                "none"
+              ],
+              "model": "none"
+            },
+            "ability_held": {
+              "held": [
+                0.0,
+                0.0
+              ],
+              "after": [
+                0.0,
+                0.0
+              ],
+              "layers": {
+                "value": 0.0,
+                "base": 0.0,
+                "den": null,
+                "at": 0.0,
+                "start_above_base": 0.0,
+                "pct_first": 1.0
+              },
+              "fits": [
+                "none"
+              ],
+              "model": "none"
+            }
+          },
+          "verdict": "corrected",
+          "reported_archetype_34": {
+            "ability_held strength": {
+              "value": 0.0,
+              "base": 0.0,
+              "den": 0.0,
+              "at": 0.0,
+              "start_above_base": 0.0,
+              "pct_first": 1.0
+            },
+            "ability_held endurance": {
+              "value": 0.0,
+              "base": 0.0,
+              "den": 0.0,
+              "at": 0.0,
+              "start_above_base": 0.0,
+              "pct_first": 1.0
+            },
+            "ability_attr_held charisma": {
+              "value": 1.0,
+              "base": 0.0,
+              "den": 1.0,
+              "at": 0.36,
+              "start_above_base": 0.0,
+              "pct_first": 1.0
+            },
+            "addictive_one intelligence": {
+              "value": 2.0,
+              "base": 0.0,
+              "den": 2.0,
+              "at": 0.4,
+              "start_above_base": 0.0,
+              "pct_first": 1.0
+            },
+            "addictive_one perception": {
+              "value": 2.0,
+              "base": 0.0,
+              "den": 2.0,
+              "at": 0.4,
+              "start_above_base": -1.0,
+              "pct_first": 1.0
+            }
+          }
+        },
+        "effect_start_spell_lists_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "cond_fn_214_magic_effect_v1": {
+          "cases": {
+            "values": {
+              "before": null,
+              "during": null
+            },
+            "sentinels_read": false
+          },
+          "verdict": "inconclusive"
+        },
+        "cond_fn_264_spell_v1": {
+          "cases": {
+            "values": {
+              "before": null,
+              "held": null,
+              "removed": null
+            },
+            "sentinels_read": false
+          },
+          "verdict": "inconclusive"
+        },
+        "effect_model_apply_records_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_addiction_chance_v1": {
+          "record_chance": 0.1,
+          "verdict": "inconclusive"
+        },
+        "effect_list_record_order_v1": {
+          "verdict": "not measured",
+          "reason": "no game record has two entries whose order changes a result"
+        },
+        "reported_cell_and_death": {
+          "cases": {},
+          "verdict": "reported"
+        }
+      }
     }
   },
   "verdicts": {
@@ -2726,7 +3084,7 @@
     "effect_change_damage_layer_v1": "confirmed",
     "effect_change_modifier_layer_v1": "confirmed",
     "effect_conditions_at_start_v1": "corrected",
-    "effect_detrimental_negative_v1": "unexplained",
+    "effect_detrimental_negative_v1": "confirmed",
     "effect_duration_real_seconds_v1": "confirmed",
     "effect_instant_once_v1": "confirmed",
     "effect_list_record_order_v1": "not measured",
@@ -2770,7 +3128,16 @@
     "part_B/probe-log.json": "5938ed8015d78abec8af4bf470f3d340f3c8cc4f5c5d3605af9c29fb460c025d",
     "part_B/probe.log": "c5e8fee85bbfe13763e024c7aee99bab50d243dac85c0a09d1f9fa183c072b74",
     "part_B/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
-    "part_B/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27"
+    "part_B/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_C/plan.json": "7636c86f5cd18a29c6a560fdc457b80bbaf9fb9d7b1e120609b30251275a5d0d",
+    "part_C/result.json": "717d33402febd4b173a044a0d9aca2e7a7c3522126625f62c4f6d0ed9b2867a2",
+    "part_C/ready.json": "8695814fe6a53ee52e629888873f945f089695681c7f9a5ba453d35c2c6c1ea1",
+    "part_C/harness.jsonl": "298c32a2ba1daf480dd35551243986742c6b1525ee23ea434fca6b4aa3f4e4c2",
+    "part_C/analysis-ef1.json": "f9e41f40f76f9b6c986cd526c10200c10ac44e3b02be55db3a848c6e8fa72f07",
+    "part_C/probe-log.json": "e4ac4f7dc4c8d868eb74a88ba168752047b718bf1ffbee159a8fb11ed2fbe271",
+    "part_C/probe.log": "b09d41bf9adb10a06a7d765981fa9e3fd91cd6b0e89470c1f77f0853933fb542",
+    "part_C/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_C/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27"
   },
-  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Part A's sign verdict is unexplained because the attributes started at 1 (docs/ef1.md, design 3); part C, designed after part A, has not run."
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Part C (design 3, the attributes set to 5 first) judges the sign and AddSpell rules; part A's verdicts of those two, with the attributes at 1, are reported in models.A."
 }

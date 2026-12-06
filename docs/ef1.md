@@ -331,13 +331,19 @@ by design). About 11 minutes.
 
 ## After the runs (reported, not judged)
 
-Found after parts A and B; each would need a run of its own to be judged.
+Found after parts A, B and C; each would need a run of its own to be judged.
 
 - The percentage's denominator is the base plus permanent modifiers:
   archetype 34 entries and an ability's entry move it; archetype 0 effects
   (temporary modifiers) and rads do not.
-- Attributes at 1 did not move under −1 entries (a floor at 1); part C tests
-  the sign above it.
+- Attributes at 1 did not move under −1 entries (a floor at 1). Part C, at 5,
+  saw the same `harm_attr` entry take the attribute to 4: the floor fits both
+  runs. The addiction-type spells added by AddSpell moved nothing at 5 either,
+  so their `none` in part A was not the floor.
+- A −1 entry with flag 0x2 on an attribute left the percentage at 1 (value
+  over percentage 4, the entry inside the denominator), while A's +1 on speed
+  read 101 at 1.01 (outside it). The same −1 was still on 123 s after the dose
+  and gone 291 s after (the record's 120 s; console time does not count).
 - Addiction: the odds actor value (−70, +25 a dose, back to −70 with the
   game's cure) governs it. By dose of a cycle, odds before the dose −70 to 80:
   0/25, 0/25, 0/25, 2/25, 11/23, 10/12, 2/2; 0 of 300 at −70. A maximum-

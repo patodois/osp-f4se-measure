@@ -879,9 +879,11 @@ def build_am1(runs, platform, harness_commit, date):
 EF1_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-ef1.json",
                 "analysis-ef1-design2.json", "probe-log.json", "probe.log", "scripts-before.json", "scripts-after.json")
 EF1_ID_KEYS = re.compile(r"(^|_)(id|ids|ref|refs|form|edid|plugin|mgef)$")
-# The part that judges each rule (docs/ef1.md); the pilot judges none.
+# The part that judges each rule (docs/ef1.md); the pilot judges none. Part C (design 3) replaces part A for the
+# sign and AddSpell rules when it is present; part A's verdicts of those two are then reported.
 EF1_JUDGED_IN = {"effect_start_spell_lists_v1": "B", "effect_addiction_chance_v1": "B",
                  "effect_list_record_order_v1": "A"}
+EF1_JUDGED_IN_C = ("effect_detrimental_negative_v1", "effect_addspell_constant_v1")
 
 
 def _ef1_scrub(value):
@@ -913,7 +915,7 @@ def _ef1_hazard(add):
 
 
 def build_ef1(runs, platform, harness_commit, date):
-    """EF1: the pilot and parts A and B (docs/ef1.md) in one summary. Items, spells and actor values appear by the
+    """EF1: the pilot and parts A, B and C (docs/ef1.md) in one summary. Items, spells and actor values appear by the
     private input's roles; record identifiers are left out. The pilot is reported (both its design 1 analysis and
     design 2's analysis of the same log); each rule's verdict is the one of the part designed to judge it."""
     parts, evidence, plugin, game = {}, {}, None, {}
@@ -950,7 +952,7 @@ def build_ef1(runs, platform, harness_commit, date):
     for name in sorted({k for x in parts.values() for k in (x["rules"] or {})}):
         if name.startswith("reported"):
             continue
-        judge = EF1_JUDGED_IN.get(name, "A")
+        judge = "C" if name in EF1_JUDGED_IN_C and "C" in parts else EF1_JUDGED_IN.get(name, "A")
         if judge in parts:
             verdicts[name] = parts[judge]["rules"][name].get("verdict")
     return _short(dict(
@@ -975,9 +977,11 @@ def build_ef1(runs, platform, harness_commit, date):
         accepted_measurement="A" in parts and "B" in parts,
         status="see verdicts; the pilot is reported only",
         evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
-        notes="Evidence files stay private with the person who measured (they hold record identifiers). Part A's "
-              "sign verdict is unexplained because the attributes started at 1 (docs/ef1.md, design 3); part C, "
-              "designed after part A, has not run."))
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). " + (
+            "Part C (design 3, the attributes set to 5 first) judges the sign and AddSpell rules; part A's verdicts "
+            "of those two, with the attributes at 1, are reported in models.A." if "C" in parts else
+            "Part A's sign verdict is unexplained because the attributes started at 1 (docs/ef1.md, design 3); "
+            "part C, designed after part A, has not run.")))
 
 
 FORBIDDEN = (

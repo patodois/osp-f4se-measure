@@ -540,6 +540,25 @@ class AnalysisTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 harness_result.build_ef1(runs[:1] * 2, "windows", "0123abc", "2026-12-06")
 
+    def test_result_summary_part_c(self):
+        # Part C judges the sign and AddSpell rules when present; part A's verdicts of those are reported.
+        with tempfile.TemporaryDirectory() as tmp:
+            runs = []
+            for part, game in (("A", OTHER), ("C", ENGINE)):
+                d = Path(tmp)/part
+                d.mkdir()
+                write_run(d, part, lines_for(part, game))
+                analyze_ef1.analyse(d)
+                runs.append(d)
+            only_a = harness_result.build_ef1(runs[:1], "windows", "0123abc", "2026-12-06")
+            self.assertEqual(only_a["verdicts"]["effect_addspell_constant_v1"], "corrected")
+            data = harness_result.build_ef1(runs, "windows", "0123abc", "2026-12-06")
+            self.assertEqual(harness_result.check(data), [])
+            self.assertEqual((data["verdicts"]["effect_detrimental_negative_v1"],
+                              data["verdicts"]["effect_addspell_constant_v1"]), ("confirmed", "confirmed"))
+            self.assertEqual(data["verdicts"]["effect_stack_add_v1"], "corrected")
+            self.assertEqual(data["models"]["A"]["rules"]["effect_addspell_constant_v1"]["verdict"], "corrected")
+
     def test_interval(self):
         lo, hi = analyze_ef1.clopper_pearson(5, 50, 0.95)
         self.assertAlmostEqual(lo, 0.0333, places=3)
