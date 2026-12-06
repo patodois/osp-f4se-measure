@@ -5,6 +5,7 @@ with an engine timeline, and a whole simulated run against a fake game that
 writes the probe's log: the probe installed and removed, the script log
 switched on and restored, the script log folder put back. Synthetic records
 and synthetic logs only."""
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -216,13 +217,21 @@ class ProbeRunTests(Fake):
         with self.assertRaisesRegex(RuntimeError, "experiment failed"):
             self.run_probe(present=True)
 
-    def run_probe(self, present=False):
+    def test_a_second_script_is_installed_beside_the_probe_and_removed(self):
+        # DM1's hit counter (docs/dm1.md) rides on the probe's install: journaled as absent, removed after.
+        self.run_probe(extra=True)
+        with self.assertRaisesRegex(RuntimeError, "experiment failed"):
+            self.run_probe(extra=True, present_extra=True)
+
+    def run_probe(self, present=False, extra=False, present_extra=False):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             game_dir = root/"game"; (game_dir/"Data/Scripts").mkdir(parents=True)
             (game_dir/"Data/Scripts/Other.pex").write_bytes(b"synthetic other script")
             if present:
                 (game_dir/"Data/Scripts/osp_probe.pex").write_bytes(b"synthetic")
+            if present_extra:
+                (game_dir/"Data/Scripts/osp_hits.pex").write_bytes(b"synthetic")
             (game_dir/"f4se_loader.exe").write_bytes(b"synthetic"); (game_dir/"Fallout4.exe").write_bytes(b"synthetic")
             docs = root/"Documents"; (docs/"TestSaves").mkdir(parents=True); (docs/"Logs/BNet").mkdir(parents=True)
             (docs/"TestSaves/synthetic.fos").write_bytes(b"synthetic")
@@ -242,10 +251,14 @@ class ProbeRunTests(Fake):
                              readout="probe", probe=root/"osp_probe.pex", trace_changes=True,
                              position_order="xyza", extra_changes=None)
             plan = harness.prepare_plan(args); plan["plugin_matches"] = True
+            if extra:
+                (root/"osp_hits.pex").write_bytes(b"synthetic hit counter")
+                plan["experiment"]["probe"]["extra"] = [dict(script="osp_hits", pex=str(root/"osp_hits.pex"),
+                    pex_sha256=hashlib.sha256(b"synthetic hit counter").hexdigest())]
             out = docs/"F4SE/osp-measure"; counters = dict(snap=1)
             state = dict(stage=0, x=0.0, log=None)
             catalogue = ["cgf", "coc", "setpos", "setangle", "setstage", "ospsnap", "qqq"]
-            seen = dict(ini=None, installed=None)
+            seen = dict(ini=None, installed=None, extra=None)
 
             class Game:
                 alive_now = True
@@ -286,6 +299,8 @@ class ProbeRunTests(Fake):
             def launch(*a, **k):
                 seen["ini"] = (docs/"Fallout4Custom.ini").read_text()
                 seen["installed"] = (game_dir/"Data/Scripts/osp_probe.pex").read_bytes()
+                if (game_dir/"Data/Scripts/osp_hits.pex").is_file():
+                    seen["extra"] = (game_dir/"Data/Scripts/osp_hits.pex").read_bytes()
                 snapshot(1, "", "full", "post_load_game")
                 return mock.Mock(pid=21)
 
@@ -322,6 +337,7 @@ class ProbeRunTests(Fake):
             self.assertTrue(result["success"], result)
             # During the run: the probe in the script folder, the script log on.
             self.assertEqual(seen["installed"], b"synthetic compiled probe")
+            self.assertEqual(seen["extra"], b"synthetic hit counter" if extra else None)
             self.assertIn("bEnableLogging=1", seen["ini"]); self.assertIn("bEnableTrace=1", seen["ini"])
             self.assertIn("sResourceDataDirsFinal=STRINGS\\, SCRIPTS\\", seen["ini"])
             # After it: the script folder, the INI and the documents as found.

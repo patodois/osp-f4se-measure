@@ -18,6 +18,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `IT1` | Leveled-list draws, start inventories, the item natives and encumbrance through the probe, the snapshots and node dumps, in a pilot and two parts ([it1.md](it1.md)). | `build/experiments/it1.json`, `--probe` | Windows |
 | `C1` | Nine condition functions read two ways (the console's own evaluation into a scratch global, and the Papyrus native of the same meaning), and three of IT1's open cases, in a pilot and two parts ([c1.md](c1.md)). | `build/experiments/c1.json`, `--probe` | Windows |
 | `AL1` | Quest alias fills read in a new game (references and collections), and twin leveled lists drawn with and without the epic-chance global, in a pilot and two parts ([al1.md](al1.md)). | `build/experiments/al1.json`, `--probe` | Windows |
+| `DM1` | Hits counted one by one by hit events (our second script, `osp_hits`, attached to the player by the console), their health losses at many weapons and resistances, armour, death, `Kill`, IsDead at start, the events' order and placed actors' derived values, in a pilot and two parts ([dm1.md](dm1.md)). | `build/experiments/dm1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
 
 ## What a run needs
 
@@ -58,6 +59,7 @@ python3 tools/run_experiment.py AV1 --av1-part A --probe build/probe/osp_probe.p
 python3 tools/run_experiment.py IT1 --it1-part P --probe build/probe/osp_probe.pex   # then A, then B
 python3 tools/run_experiment.py C1 --c1-part P --probe build/probe/osp_probe.pex    # then A, then B
 python3 tools/run_experiment.py AL1 --al1-part P --probe build/probe/osp_probe.pex  # then A, then B (P and A: a new game)
+python3 tools/run_experiment.py DM1 --dm1-part P --probe build/probe/osp_probe.pex  # then A, then B; osp_hits.pex beside the probe
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
@@ -196,7 +198,13 @@ saved. C1 ([c1.md](c1.md)) also sets a scratch global and a faction rank from th
 console, places actors with the console, and sets globals, a faction rank and
 kills an actor through the probe, in a session never saved. AL1 ([al1.md](al1.md))
 moves the player by the console, starts (and stops and starts) quests and draws
-leveled lists into a placed container through the probe, in a session never saved. What exists on 1.10.163, and how we know:
+leveled lists into a placed container through the probe, in a session never saved. DM1 ([dm1.md](dm1.md))
+installs a second script of ours, `osp_hits.pex`, beside the probe (journaled as
+absent and removed the same way), attaches it to the player with the console's
+`AttachPapyrusScript` (`player.aps osp_hits`, the only form the closed list
+takes), and through the probe places, equips, sets, moves, hurts and kills
+actors, dresses the player and fires a weapon from the player, in a session
+never saved. What exists on 1.10.163, and how we know:
 
 | Piece | Exact name | Source |
 | --- | --- | --- |

@@ -34,3 +34,17 @@ bool Function IsDead() native
 bool Function IsInFaction(Faction akFaction) native
 ; Kill: "Kills this actor with the specified actor as the guilty party" (the probe passes None)
 Function Kill(Actor akKiller) native
+; For DM1 (docs/dm1.md). Listed on Actor_Script (copy 2024-12-29), one line each there:
+; IsEssential (https://falloutck.uesp.net/wiki/IsEssential_-_Actor, copy 2024-10-06): "Is this actor currently essential?"
+bool Function IsEssential() native
+; GetKiller (https://falloutck.uesp.net/wiki/GetKiller_-_Actor, copy 2024-10-04): "If this actor isn't dead, returns None"
+Actor Function GetKiller() native
+; IsBleedingOut: "Is this actor currently bleeding out?"
+bool Function IsBleedingOut() native
+; StartCombat (https://falloutck.uesp.net/wiki/StartCombat_-_Actor, copy 2024-10-05): "Attempts to get this actor to
+; initiate combat with the target"; no default written here, the probe passes both
+Function StartCombat(Actor akTarget, bool abPreferredTarget) native
+; https://falloutck.uesp.net/wiki/OnDying_-_Actor (copy 2024-09-27): "Event called when the actor begins dying"
+Event OnDying(Actor akKiller) native
+; https://falloutck.uesp.net/wiki/OnDeath_-_Actor (copy 2024-03-19): "Event called when the actor finishes dying"
+Event OnDeath(Actor akKiller) native

@@ -309,16 +309,23 @@ JUMP_PATTERNS = {
     "fw": r"fw " + _FORM,
     "getiscurrentweather": r"getiscurrentweather " + _FORM,
     # the console output file: only the harness's own name in the game folder
+    # DM1 (docs/dm1.md): our hit counter, papyrus/osp_hits.psc, attached to the
+    # player by the console's AttachPapyrusScript; only that script, only on the player
+    "aps": r"player\.aps osp_hits",
     "scof": r'scof (?:osp_[0-9a-f]{32}_console\.txt|"osp_[0-9a-f]{32}_console\.txt")',
     # the probe (papyrus/osp_probe.psc): only its own functions, the run's own
     # log name, then quoted plain names and decimal whole numbers (AV1's
     # change, rewardxp and placed change the game; docs/av1.md; IT1's draws,
     # spawns, nativesitems, nativesequip and fillto too; docs/it1.md; C1's ask
-    # with setrank or kill, and setglobal; docs/c1.md; AL1's startquest and drawsvalue; docs/al1.md)
+    # with setrank or kill, and setglobal; docs/c1.md; AL1's startquest and drawsvalue; docs/al1.md;
+    # DM1's spawn, gear, fight, wear, setv, fireat, hurt, killslot, remove, statsof and the moves of
+    # adoptref and adoptalias; docs/dm1.md)
     "cgf": r'cgf "osp_probe\.(?:open|mark|stage|stagedone|running|completed|objectivedisplayed|'
            r'objectivecompleted|player|globalvalue|valueof|values|xpforlevel|level|change|rewardxp|placed|'
            r'inventory|inventorynear|inventoryplaced|holds|draws|spawns|nativesitems|nativesequip|fillto|ask|'
-           r'setglobal|scan|aliasref|aliascollection|startquest|clock|drawsvalue|refinfo)"'
+           r'setglobal|scan|aliasref|aliascollection|startquest|clock|drawsvalue|refinfo|hitsarm|hitsav|adopt|'
+           r'adoptref|adoptalias|spawn|gear|fight|wear|setv|watch|fireat|status|hurt|killslot|remove|statsof|'
+           r'deadref)"'
            r' "osp_[0-9a-f]{32}"(?: "[a-z0-9_ .-]{1,128}"| -?[0-9]{1,10}){0,9}',
 }
 # Arguments after the log name (the tag counts) of each probe function, as
@@ -328,7 +335,10 @@ PROBE_ARITY = {"open": 0, "mark": 1, "stage": 3, "stagedone": 4, "running": 3, "
                "values": 5, "xpforlevel": 2, "level": 3, "change": 7, "rewardxp": 5, "placed": 5,
                "inventory": 3, "inventorynear": 6, "inventoryplaced": 3, "holds": 5, "draws": 6, "spawns": 4, "nativesitems": 4,
                "nativesequip": 7, "fillto": 5, "ask": 6, "setglobal": 4, "scan": 4, "aliasref": 4,
-               "aliascollection": 4, "startquest": 6, "clock": 1, "drawsvalue": 6, "refinfo": 3}
+               "aliascollection": 4, "startquest": 6, "clock": 1, "drawsvalue": 6, "refinfo": 3,
+               "hitsarm": 1, "hitsav": 4, "adopt": 4, "adoptref": 5, "adoptalias": 6, "spawn": 6, "gear": 5,
+               "fight": 3, "wear": 4, "setv": 4, "watch": 3, "fireat": 6, "status": 2, "hurt": 2, "killslot": 3,
+               "remove": 2, "statsof": 3, "deadref": 3}
 # Verbs the game's command table does not list (checked against the ready
 # snapshot's catalogue otherwise).
 NOT_IN_TABLE = {"set"}

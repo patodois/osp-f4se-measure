@@ -7,3 +7,17 @@
 ; of this name; this file is never installed.
 ; https://falloutck.uesp.net/wiki/ScriptObject_Script (copy 2024-12-11): the native base of every script.
 ScriptName ScriptObject Native
+
+; For DM1 (docs/dm1.md), the hit and remote events, received by our own script papyrus/osp_hits.psc. Listed on
+; ScriptObject_Script (copy 2024-12-11); each line here as that listing gives it, no defaults written.
+; https://falloutck.uesp.net/wiki/RegisterForHitEvent_-_ScriptObject (copy 2024-12-07): "Registers this script to
+; receive a single OnHit event matching the filters given to this function"; "Registration is removed after the first
+; matching hit. You have to re-register to get another hit."
+Function RegisterForHitEvent(ScriptObject akTarget, ScriptObject akAggressorFilter, Form akSourceFilter, Form akProjectileFilter, int aiPowerFilter, int aiSneakFilter, int aiBashFilter, int aiBlockFilter, bool abMatch) native
+; https://falloutck.uesp.net/wiki/RegisterForRemoteEvent_-_ScriptObject (copy 2024-12-09): "Registers this script to
+; receive the specified event from the source object whenever that source object receives the event"; the event name
+; "must be a raw string literal"
+Function RegisterForRemoteEvent(ScriptObject akEventSource, ScriptEventName asEventName) native
+; https://falloutck.uesp.net/wiki/OnHit_-_ScriptObject (copy 2024-09-28): "Event called when a target is hit by a
+; weapon or projectile"; "This event only fires once"
+Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked, string apMaterial) native

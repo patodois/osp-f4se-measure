@@ -85,3 +85,9 @@ bool Function IsDisabled() native
 ; For AL1 (docs/al1.md), listed on ObjectReference_Script (copy 2024-12-28):
 ; Is3DLoaded, a member function: "Checks to see if this reference's 3D data is currently loaded or not"
 bool Function Is3DLoaded() native
+; For DM1 (docs/dm1.md). Listed on ObjectReference_Script (copy 2024-12-28), one line each there:
+; MoveTo: "Moves this object to the same location as the passed-in reference, offset by the specified amount"; no
+; defaults written here, the probe passes every argument
+Function MoveTo(ObjectReference akTarget, float afXOffset, float afYOffset, float afZOffset, bool abMatchRotation) native
+; Disable: "Disables this object"
+Function Disable(bool abFadeOut) native

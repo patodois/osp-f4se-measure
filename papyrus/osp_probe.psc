@@ -29,7 +29,9 @@
 ; ObjectReference.HasKeyword, GetParentCell, IsInLocation, GetCurrentLocation, Form.HasKeyword and
 ; GlobalVariable.SetValue; for AL1 (docs/al1.md) also Quest.GetAlias, Start and Stop, ReferenceAlias.GetReference,
 ; RefCollectionAlias.GetCount and GetAt, ObjectReference.Is3DLoaded, Form.GetGoldValue and
-; Utility.GetCurrentGameTime (and a cast to Ammo).
+; Utility.GetCurrentGameTime (and a cast to Ammo); for DM1 (docs/dm1.md) also Actor.IsEssential, GetKiller,
+; IsBleedingOut, StartCombat, ObjectReference.MoveTo, Disable, Weapon.Fire and a cast of the player to our second
+; script, papyrus/osp_hits.psc (which receives the hit and death events).
 ;
 ; Reads and changes. The JUMP read-outs call only reads. AV1 also calls the four functions marked
 ; "changes the game" below: they change actor values, the player's XP or place a disabled actor, in a
@@ -37,7 +39,9 @@
 ; removed, dropped and equipped; containers placed and deleted), in a session that is never saved. C1 adds the
 ; condition reads of Ask and the changes marked there (a faction rank set, an actor killed, a global set), in a
 ; session that is never saved. AL1 adds reads of quest aliases and two changes (a quest started, or stopped and
-; started again; leveled-list draws into a placed container), in a session that is never saved.
+; started again; leveled-list draws into a placed container), in a session that is never saved. DM1 adds the
+; changes marked in its section (actors placed, equipped, set, moved, set to fight, hurt, killed and deleted; armour
+; worn by the player; the player firing a weapon), in a session that is never saved.
 ScriptName osp_probe
 
 Function Put(string asLog, string asText) global
@@ -881,4 +885,452 @@ Function DrawsValue(string asLog, string asTag, string asHolderPlugin, int aiHol
 	endwhile
 	Put(asLog, asTag + " vdrawend " + aiDraws + " " + p.GetLevel() + " " + Utility.GetCurrentRealTime())
 	h.Delete()
+EndFunction
+
+; ---------------------------------------------------------------------------------------------------------
+; DM1 (docs/dm1.md): hits counted one by one, losses, death and the derived values of placed actors. The hit and death
+; events are received by our second script, papyrus/osp_hits.psc, attached to the player by the console
+; (`player.aps osp_hits`); these functions reach it through Hits() and name actors by its slots (0 the player) and
+; actor values by its indexes (set by HitsAv from the private input). `X none` when the instance, the slot, the actor
+; value or the form is missing.
+
+osp_hits Function Hits() global
+	return Game.GetPlayer() as osp_hits
+EndFunction
+
+; The value of the instance's actor value aiIndex on a, or `na`.
+string Function AvText(Actor a, osp_hits h, int aiIndex) global
+	ActorValue av = h.Av(aiIndex)
+	if a && av
+		return "" + a.GetValue(av)
+	endif
+	return "na"
+EndFunction
+
+; Starts the attached instance for this run (its log, empty slots, the player in slot 0): `hitsarm 1`, or `hitsarm none`
+; when the script is not attached to the player.
+Function HitsArm(string asLog, string asTag) global
+	osp_hits h = Hits()
+	if !h
+		Put(asLog, asTag + " hitsarm none")
+		return
+	endif
+	h.Arm(asLog)
+	Put(asLog, asTag + " hitsarm " + (h.Armed() as int))
+EndFunction
+
+; Sets the instance's actor value aiIndex to the actor value aiId of asPlugin: `hitsav INDEX 1`.
+Function HitsAv(string asLog, string asTag, int aiIndex, string asPlugin, int aiId) global
+	osp_hits h = Hits()
+	ActorValue av = AvOf(asPlugin, aiId)
+	if !(h && av)
+		Put(asLog, asTag + " hitsav none")
+		return
+	endif
+	h.SetAv(aiIndex, av)
+	Put(asLog, asTag + " hitsav " + aiIndex + " " + ((h.Av(aiIndex) == av) as int))
+EndFunction
+
+; An actor's state: `SLOT DEAD BLEEDING ESSENTIAL HEALTH BASE KILLERSLOT KILLERID REF...` (RefText).
+string Function StateText(osp_hits h, int aiSlot, Actor a) global
+	Actor k = a.GetKiller()
+	int kid = 0
+	if k
+		kid = k.GetFormID()
+	endif
+	return "" + aiSlot + " " + (a.IsDead() as int) + " " + (a.IsBleedingOut() as int) + " " + (a.IsEssential() as int) + " " + AvText(a, h, 0) + " " + a.GetBaseValue(h.Av(0)) + " " + h.SlotOf(k) + " " + kid + " " + RefText(a)
+EndFunction
+
+; Holds in slot aiSlot the actor closest to the player (within 4000 units) whose base is aiBaseId of asPlugin, as
+; placed by the console: `adopt STATE...` (StateText).
+Function Adopt(string asLog, string asTag, int aiSlot, string asPlugin, int aiBaseId) global
+	osp_hits h = Hits()
+	Form base = Game.GetFormFromFile(aiBaseId, asPlugin)
+	Actor p = Game.GetPlayer()
+	if !(h && base && h.Av(0))
+		Put(asLog, asTag + " adopt none")
+		return
+	endif
+	Actor a = Game.FindClosestReferenceOfType(base, p.GetPositionX(), p.GetPositionY(), p.GetPositionZ(), 4000.0) as Actor
+	if !(a && h.Hold(aiSlot, a))
+		Put(asLog, asTag + " adopt none")
+		return
+	endif
+	Put(asLog, asTag + " adopt " + StateText(h, aiSlot, a))
+EndFunction
+
+; Holds in slot aiSlot the actor reference aiRefId of asPlugin; with aiBring 1 it is moved first to 300 units from
+; the player (MoveTo) and a second passes: `adoptref STATE...` (state before the move, then after).
+Function AdoptRef(string asLog, string asTag, int aiSlot, string asPlugin, int aiRefId, int aiBring) global
+	osp_hits h = Hits()
+	Actor a = Game.GetFormFromFile(aiRefId, asPlugin) as Actor
+	if !(h && a && h.Av(0))
+		Put(asLog, asTag + " adoptref none")
+		return
+	endif
+	Put(asLog, asTag + " adoptref " + StateText(h, -1, a))
+	Bring(a, aiBring)
+	h.Hold(aiSlot, a)
+	Put(asLog, asTag + " adoptref " + StateText(h, aiSlot, a))
+EndFunction
+
+Function Bring(Actor a, int aiBring) global
+	if aiBring != 0
+		a.MoveTo(Game.GetPlayer(), 0.0, 300.0, 0.0, false)
+		Utility.Wait(1.0)
+	endif
+EndFunction
+
+; Holds in slot aiSlot the reference that the reference alias aiAliasId of the quest aiQuestId of asPlugin holds, as
+; Adopt does; with aiBring 1 it is moved to the player first: `adoptalias RUNNING STAGE STATE...` before and after
+; the move, `adoptalias RUNNING STAGE -1` when the alias is empty or not a reference alias.
+Function AdoptAlias(string asLog, string asTag, int aiSlot, string asPlugin, int aiQuestId, int aiAliasId, int aiBring) global
+	osp_hits h = Hits()
+	Quest q = QuestOf(asPlugin, aiQuestId)
+	if !(h && q && h.Av(0))
+		Put(asLog, asTag + " adoptalias none")
+		return
+	endif
+	ReferenceAlias ra = q.GetAlias(aiAliasId) as ReferenceAlias
+	Actor a = None
+	if ra
+		a = ra.GetReference() as Actor
+	endif
+	if !a
+		Put(asLog, asTag + " adoptalias " + QuestText(q) + " -1")
+		return
+	endif
+	Put(asLog, asTag + " adoptalias " + QuestText(q) + " " + StateText(h, -1, a))
+	Bring(a, aiBring)
+	h.Hold(aiSlot, a)
+	Put(asLog, asTag + " adoptalias " + QuestText(q) + " " + StateText(h, aiSlot, a))
+EndFunction
+
+; Changes the game: places one enabled actor of the base aiBaseId of asPlugin at the player and holds it in slot aiSlot;
+; aiStrip 1 removes its items; aiHealth > 0 sets its health base to that and restores it: `spawn LEVEL STATE...`.
+Function Spawn(string asLog, string asTag, int aiSlot, string asPlugin, int aiBaseId, int aiHealth, int aiStrip) global
+	osp_hits h = Hits()
+	Form base = Game.GetFormFromFile(aiBaseId, asPlugin)
+	if !(h && base && h.Av(0))
+		Put(asLog, asTag + " spawn none")
+		return
+	endif
+	Actor a = Game.GetPlayer().PlaceAtMe(base, 1, false, false, false) as Actor
+	if !(a && h.Hold(aiSlot, a))
+		Put(asLog, asTag + " spawn none")
+		return
+	endif
+	if aiStrip != 0
+		a.RemoveAllItems(None, false)
+	endif
+	if aiHealth > 0
+		a.SetValue(h.Av(0), aiHealth as float)
+		a.RestoreValue(h.Av(0), 1000000.0)
+	endif
+	Put(asLog, asTag + " spawn " + a.GetLevel() + " " + StateText(h, aiSlot, a))
+EndFunction
+
+; Changes the game: empties the inventory of the actor in slot aiSlot (not the player), gives it the weapon aiWeaponId
+; of asPlugin and, with aiAmmoId not 0, 500 of that ammunition, and equips the weapon: `gear EQUIPPED AMMOCOUNT`.
+Function Gear(string asLog, string asTag, int aiSlot, string asPlugin, int aiWeaponId, int aiAmmoId) global
+	osp_hits h = Hits()
+	Actor a = None
+	if h && aiSlot > 0
+		a = h.Slot(aiSlot)
+	endif
+	Form w = Game.GetFormFromFile(aiWeaponId, asPlugin)
+	if !(a && w)
+		Put(asLog, asTag + " gear none")
+		return
+	endif
+	a.RemoveAllItems(None, false)
+	a.AddItem(w, 1, true)
+	Form am = None
+	if aiAmmoId != 0
+		am = Game.GetFormFromFile(aiAmmoId, asPlugin)
+		if am
+			a.AddItem(am, 500, true)
+		endif
+	endif
+	a.EquipItem(w, false, true)
+	Utility.Wait(0.5)
+	int count = -1
+	if am
+		count = a.GetItemCount(am)
+	endif
+	Put(asLog, asTag + " gear " + (a.IsEquipped(w) as int) + " " + count)
+EndFunction
+
+; Changes the game: the actor in slot aiSlot starts combat with the one in aiTarget (StartCombat, preferred target):
+; `fight 1`.
+Function Fight(string asLog, string asTag, int aiSlot, int aiTarget) global
+	osp_hits h = Hits()
+	Actor a = None
+	Actor t = None
+	if h
+		a = h.Slot(aiSlot)
+		t = h.Slot(aiTarget)
+	endif
+	if !(a && t)
+		Put(asLog, asTag + " fight none")
+		return
+	endif
+	a.StartCombat(t, true)
+	Put(asLog, asTag + " fight 1")
+EndFunction
+
+; Changes the game: the player puts on (aiWear 1: AddItem and EquipItem) or takes off and drops from the inventory
+; (aiWear 0: UnequipItem and RemoveItem) the armour aiArmourId of asPlugin; half a second later the read:
+; `wear EQUIPPED DR_BEFORE DR_AFTER ER_BEFORE ER_AFTER` (actor values 12 and 13).
+Function Wear(string asLog, string asTag, string asPlugin, int aiArmourId, int aiWear) global
+	osp_hits h = Hits()
+	Form f = Game.GetFormFromFile(aiArmourId, asPlugin)
+	Actor p = Game.GetPlayer()
+	if !(h && f)
+		Put(asLog, asTag + " wear none")
+		return
+	endif
+	string dr = AvText(p, h, 12)
+	string er = AvText(p, h, 13)
+	if aiWear != 0
+		p.AddItem(f, 1, true)
+		p.EquipItem(f, false, true)
+	else
+		p.UnequipItem(f, false, true)
+		p.RemoveItem(f, p.GetItemCount(f), true, None)
+	endif
+	Utility.Wait(0.5)
+	Put(asLog, asTag + " wear " + (p.IsEquipped(f) as int) + " " + dr + " " + AvText(p, h, 12) + " " + er + " " + AvText(p, h, 13))
+EndFunction
+
+; Changes the game: sets the base of the actor value aiIndex of the actor in slot aiSlot to aiValue (SetValue), and
+; for health (index 0) restores it: `setv BEFORE AFTER BASE`.
+Function Setv(string asLog, string asTag, int aiSlot, int aiIndex, int aiValue) global
+	osp_hits h = Hits()
+	Actor a = None
+	ActorValue av = None
+	if h
+		a = h.Slot(aiSlot)
+		av = h.Av(aiIndex)
+	endif
+	if !(a && av)
+		Put(asLog, asTag + " setv none")
+		return
+	endif
+	float before = a.GetValue(av)
+	a.SetValue(av, aiValue as float)
+	if aiIndex == 0
+		a.RestoreValue(av, 1000000.0)
+	endif
+	Put(asLog, asTag + " setv " + before + " " + a.GetValue(av) + " " + a.GetBaseValue(av))
+EndFunction
+
+; Restores the actor's health by afAmount and the six body conditions (indexes 1 to 6) fully.
+Function Mend(Actor a, osp_hits h, float afAmount) global
+	a.RestoreValue(h.Av(0), afAmount)
+	int i = 1
+	while i <= 6
+		if h.Av(i)
+			a.RestoreValue(h.Av(i), 1000.0)
+		endif
+		i += 1
+	endwhile
+EndFunction
+
+; Watches the health of the actor in slot aiSlot for aiSeconds of game time, reading it after every Utility.Wait(0.01):
+;   `watch T0 HEALTH BASE MAXIMUM DR ER PR RR RADS` (MAXIMUM = HEALTH / GetValuePercentage; actor values 12 to 16)
+;   `drop N T BEFORE AFTER` for every read lower than the one before it
+;   `restore T BEFORE AFTER` when the health falls under half its maximum: RestoreValue by exactly the loss since the
+;       maximum, and the six body conditions fully
+;   `watchend POLLS DROPS T HEALTH RADS DEAD`
+; It stops early when the actor is dead.
+Function Watch(string asLog, string asTag, int aiSlot, int aiSeconds) global
+	osp_hits h = Hits()
+	Actor a = None
+	ActorValue hv = None
+	if h
+		a = h.Slot(aiSlot)
+		hv = h.Av(0)
+	endif
+	if !(a && hv)
+		Put(asLog, asTag + " watch none")
+		return
+	endif
+	float now = Utility.GetCurrentRealTime()
+	float last = a.GetValue(hv)
+	float pct = a.GetValuePercentage(hv)
+	float maximum = last
+	if pct > 0.0
+		maximum = last / pct
+	endif
+	Put(asLog, asTag + " watch " + now + " " + last + " " + a.GetBaseValue(hv) + " " + maximum + " " + AvText(a, h, 12) + " " + AvText(a, h, 13) + " " + AvText(a, h, 14) + " " + AvText(a, h, 15) + " " + AvText(a, h, 16))
+	float stop = now + (aiSeconds as float)
+	int polls = 0
+	int drops = 0
+	while now < stop && !a.IsDead()
+		Utility.Wait(0.01)
+		float v = a.GetValue(hv)
+		now = Utility.GetCurrentRealTime()
+		polls += 1
+		if v < last - 0.00001
+			drops += 1
+			Put(asLog, asTag + " drop " + drops + " " + now + " " + last + " " + v)
+		endif
+		last = v
+		if v < maximum * 0.5
+			Mend(a, h, maximum - v)
+			last = a.GetValue(hv)
+			Put(asLog, asTag + " restore " + Utility.GetCurrentRealTime() + " " + v + " " + last)
+		endif
+	endwhile
+	Put(asLog, asTag + " watchend " + polls + " " + drops + " " + now + " " + a.GetValue(hv) + " " + AvText(a, h, 16) + " " + (a.IsDead() as int))
+EndFunction
+
+; Changes the game: the player fires the weapon aiWeaponId of asPlugin (Weapon.Fire, with the ammunition aiAmmoId, of
+; which the player is given twice the shots) aiShots times; before each shot the actor in slot aiSlot is moved to 256
+; units from the player along +y (MoveTo; the run turns the player to face +y first) and half a second passes; one
+; second after each shot: `shot I T BEFORE AFTER` (its health), then `shotend N`.
+Function FireAt(string asLog, string asTag, string asPlugin, int aiWeaponId, int aiAmmoId, int aiShots, int aiSlot) global
+	osp_hits h = Hits()
+	Weapon w = Game.GetFormFromFile(aiWeaponId, asPlugin) as Weapon
+	Ammo am = None
+	if aiAmmoId != 0
+		am = Game.GetFormFromFile(aiAmmoId, asPlugin) as Ammo
+	endif
+	Actor v = None
+	if h
+		v = h.Slot(aiSlot)
+	endif
+	Actor p = Game.GetPlayer()
+	if !(v && w && h.Av(0))
+		Put(asLog, asTag + " shot none")
+		return
+	endif
+	if am
+		p.AddItem(am, aiShots * 2, true)
+	endif
+	int i = 0
+	while i < aiShots
+		v.MoveTo(p, 0.0, 256.0, 0.0, false)
+		Utility.Wait(0.5)
+		float before = v.GetValue(h.Av(0))
+		float t = Utility.GetCurrentRealTime()
+		w.Fire(p, am)
+		Utility.Wait(1.0)
+		Put(asLog, asTag + " shot " + i + " " + t + " " + before + " " + v.GetValue(h.Av(0)))
+		i += 1
+	endwhile
+	Put(asLog, asTag + " shotend " + aiShots)
+EndFunction
+
+; The state of the actor in slot aiSlot: `status STATE...` (StateText).
+Function Status(string asLog, string asTag, int aiSlot) global
+	osp_hits h = Hits()
+	Actor a = None
+	if h
+		a = h.Slot(aiSlot)
+	endif
+	if !(a && h.Av(0))
+		Put(asLog, asTag + " status none")
+		return
+	endif
+	Put(asLog, asTag + " status " + StateText(h, aiSlot, a))
+EndFunction
+
+; The state at 0, 1 and 3 seconds after a change: `NAMEat S STATE...`.
+Function After(string asLog, string asTag, string asName, osp_hits h, int aiSlot, Actor a) global
+	Put(asLog, asTag + " " + asName + "at 0 " + StateText(h, aiSlot, a))
+	Utility.Wait(1.0)
+	Put(asLog, asTag + " " + asName + "at 1 " + StateText(h, aiSlot, a))
+	Utility.Wait(2.0)
+	Put(asLog, asTag + " " + asName + "at 3 " + StateText(h, aiSlot, a))
+EndFunction
+
+; Changes the game: damages the health of the actor in slot aiSlot by its value plus 10 (DamageValue):
+; `hurt T BEFORE AFTER`, then the state at 0, 1 and 3 seconds (`hurtat`).
+Function Hurt(string asLog, string asTag, int aiSlot) global
+	osp_hits h = Hits()
+	Actor a = None
+	if h
+		a = h.Slot(aiSlot)
+	endif
+	if !(a && h.Av(0))
+		Put(asLog, asTag + " hurt none")
+		return
+	endif
+	float before = a.GetValue(h.Av(0))
+	float t = Utility.GetCurrentRealTime()
+	a.DamageValue(h.Av(0), before + 10.0)
+	Put(asLog, asTag + " hurt " + t + " " + before + " " + a.GetValue(h.Av(0)))
+	After(asLog, asTag, "hurt", h, aiSlot, a)
+EndFunction
+
+; Changes the game: Kill on the actor in slot aiSlot with the actor in slot aiKiller as the killer (-1: None):
+; `kill T DEAD_BEFORE`, then the state at 0, 1 and 3 seconds (`killat`).
+Function KillSlot(string asLog, string asTag, int aiSlot, int aiKiller) global
+	osp_hits h = Hits()
+	Actor a = None
+	Actor k = None
+	if h
+		a = h.Slot(aiSlot)
+		k = h.Slot(aiKiller)
+	endif
+	if !(a && h.Av(0)) || (aiKiller >= 0 && !k)
+		Put(asLog, asTag + " kill none")
+		return
+	endif
+	float t = Utility.GetCurrentRealTime()
+	int before = a.IsDead() as int
+	a.Kill(k)
+	Put(asLog, asTag + " kill " + t + " " + before)
+	After(asLog, asTag, "kill", h, aiSlot, a)
+EndFunction
+
+; Changes the game: disables and deletes the actor in slot aiSlot (not the player) and empties the slot: `removed 1`.
+Function Remove(string asLog, string asTag, int aiSlot) global
+	osp_hits h = Hits()
+	Actor a = None
+	if h && aiSlot > 0
+		a = h.Slot(aiSlot)
+	endif
+	if !a
+		Put(asLog, asTag + " removed none")
+		return
+	endif
+	h.Release(aiSlot)
+	a.Disable(false)
+	a.Delete()
+	Put(asLog, asTag + " removed 1")
+EndFunction
+
+; Changes the game: places one enabled actor of the base aiBaseId of asPlugin at the player, waits a second, then
+; `stats LEVEL` and the three numbers of Values for health, action points and carry weight (indexes 0, 7, 8) and
+; GetValue of strength, endurance and agility (9, 10, 11); the actor is deleted.
+Function StatsOf(string asLog, string asTag, string asPlugin, int aiBaseId) global
+	osp_hits h = Hits()
+	Form base = Game.GetFormFromFile(aiBaseId, asPlugin)
+	if !(h && base && h.Av(0) && h.Av(7) && h.Av(8))
+		Put(asLog, asTag + " stats none")
+		return
+	endif
+	Actor a = Game.GetPlayer().PlaceAtMe(base, 1, false, false, false) as Actor
+	if !a
+		Put(asLog, asTag + " stats none")
+		return
+	endif
+	Utility.Wait(1.0)
+	Put(asLog, asTag + " stats " + a.GetLevel() + " " + Triple(a, h.Av(0)) + " " + Triple(a, h.Av(7)) + " " + Triple(a, h.Av(8)) + " " + AvText(a, h, 9) + " " + AvText(a, h, 10) + " " + AvText(a, h, 11))
+	a.Disable(false)
+	a.Delete()
+EndFunction
+
+; A placed actor by its form ID: `deadref DEAD DISABLED LOADED REF...` (RefText), `deadref none` when the form is not
+; an actor reference.
+Function DeadRef(string asLog, string asTag, string asPlugin, int aiRefId) global
+	Actor a = Game.GetFormFromFile(aiRefId, asPlugin) as Actor
+	if !a
+		Put(asLog, asTag + " deadref none")
+		return
+	endif
+	Put(asLog, asTag + " deadref " + (a.IsDead() as int) + " " + (a.IsDisabled() as int) + " " + (a.Is3DLoaded() as int) + " " + RefText(a))
 EndFunction
