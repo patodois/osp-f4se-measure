@@ -1,0 +1,2890 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "AM1",
+  "question": "The ammunition that comes with a weapon given to a container, to the player and to an actor, drawn from a list, and in actors' and containers' start inventories, against draws of the weapon's ammunition list (LNAM); and use-all lists with a maximum count (LVLM) whose entries carry chances of nothing, and a list global (LVLG) that is not constant, set by the probe, and a constant one set by the console.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-06",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "cd6ce9b",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_am1.py",
+    "decision_rules": "docs/am1.md",
+    "design": "tools/am1_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A",
+      "B"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): Draws, Spawns, GiveRead, PlacedMany, GlobalValue, SetGlobal",
+    "ammunition": "exact models (k draws of LNAM, one draw doubled, the weapon's own kind) tested with chi-square on bins in count order, P_MIN 0.001",
+    "lists": "IT1's evaluator under three LVLG and six LVLM variants, IT1's goodness test; the global's value read back before each set of draws",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "26d28c114ed68ca7d8362841d665d52a3bf54a2e2d8ef2da6d67fb24bc596aaa",
+      "design_version": 1,
+      "probe_sha256": "2ca8a70e7a5070c187037c55bbe03619492221acff59effbc194d85e72548f23",
+      "inputs_sha256": "19a516b8ef67465a87b6881f1dc274517c641df4279f316649716f1e411b17da",
+      "probe_calls": 26,
+      "probe_answered": 26,
+      "player": [
+        {
+          "phase": "start",
+          "level": 1
+        },
+        {
+          "phase": "end",
+          "level": 1
+        }
+      ],
+      "globals": null,
+      "changes": [],
+      "ammo": [
+        {
+          "case": "direct_1",
+          "kind": "direct",
+          "count": 1,
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 200,
+          "with_ammo": 200,
+          "ammo_totals": {
+            "5": 31,
+            "6": 47,
+            "7": 39,
+            "8": 41,
+            "9": 42
+          },
+          "verdict": "confirmed",
+          "expect": "k=1",
+          "consistent": [
+            "k=1"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": true,
+              "p": 0.493246
+            },
+            "k=2": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "direct_2",
+          "kind": "direct",
+          "count": 2,
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 200,
+          "with_ammo": 200,
+          "ammo_totals": {
+            "10": 8,
+            "11": 17,
+            "12": 18,
+            "13": 30,
+            "14": 37,
+            "15": 40,
+            "16": 25,
+            "17": 19,
+            "18": 6
+          },
+          "verdict": "decided",
+          "expect": null,
+          "consistent": [
+            "k=2"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=2": {
+              "consistent": true,
+              "p": 0.755793
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "direct_3",
+          "kind": "direct",
+          "count": 1,
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 200,
+          "with_ammo": 200,
+          "ammo_totals": {
+            "40": 1,
+            "41": 1,
+            "42": 3,
+            "43": 8,
+            "44": 6,
+            "45": 11,
+            "46": 9,
+            "47": 13,
+            "48": 13,
+            "49": 23,
+            "50": 14,
+            "51": 24,
+            "52": 22,
+            "53": 15,
+            "54": 10,
+            "55": 5,
+            "56": 10,
+            "57": 6,
+            "58": 2,
+            "59": 2,
+            "61": 2
+          },
+          "verdict": "confirmed",
+          "expect": "k=1",
+          "consistent": [
+            "k=1"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": true,
+              "p": 0.380079
+            },
+            "k=2": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "direct_4",
+          "kind": "direct",
+          "count": 1,
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 200,
+          "with_ammo": 200,
+          "ammo_totals": {
+            "129": 1,
+            "131": 1,
+            "132": 1,
+            "133": 1,
+            "134": 1,
+            "135": 1,
+            "136": 6,
+            "137": 2,
+            "138": 8,
+            "139": 1,
+            "140": 10,
+            "141": 4,
+            "142": 6,
+            "143": 6,
+            "144": 3,
+            "145": 8,
+            "146": 15,
+            "147": 11,
+            "148": 9,
+            "149": 8,
+            "150": 11,
+            "151": 9,
+            "152": 12,
+            "153": 6,
+            "154": 6,
+            "155": 5,
+            "156": 8,
+            "157": 6,
+            "158": 6,
+            "159": 2,
+            "160": 5,
+            "161": 1,
+            "162": 1,
+            "163": 6,
+            "164": 1,
+            "165": 3,
+            "166": 1,
+            "167": 1,
+            "168": 2,
+            "169": 3,
+            "171": 2
+          },
+          "verdict": "confirmed",
+          "expect": "k=1",
+          "consistent": [
+            "k=1"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": true,
+              "p": 0.254639
+            },
+            "k=2": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "direct_5",
+          "kind": "direct",
+          "count": 1,
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 200,
+          "with_ammo": 200,
+          "ammo_totals": {
+            "4": 41,
+            "5": 32,
+            "6": 41,
+            "7": 42,
+            "8": 44
+          },
+          "verdict": "confirmed",
+          "expect": "k=1",
+          "consistent": [
+            "k=1"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": true,
+              "p": 0.708193
+            },
+            "k=2": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1, DNAM kind": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=2, DNAM kind": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=3, DNAM kind": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4, DNAM kind": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled, DNAM kind": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "direct_6",
+          "kind": "direct",
+          "count": 1,
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 200,
+          "with_ammo": 200,
+          "ammo_totals": {
+            "5": 41,
+            "6": 31,
+            "7": 43,
+            "8": 38,
+            "9": 47
+          },
+          "verdict": "confirmed",
+          "expect": "k=1",
+          "consistent": [
+            "k=1"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": true,
+              "p": 0.462837
+            },
+            "k=2": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1, DNAM kind": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=2, DNAM kind": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=3, DNAM kind": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4, DNAM kind": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled, DNAM kind": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "direct_7",
+          "kind": "direct",
+          "count": 1,
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 200,
+          "with_ammo": 0,
+          "ammo_totals": {
+            "0": 200
+          },
+          "verdict": "corrected",
+          "expect": "k=1",
+          "consistent": [
+            "k=0"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "k=1": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=2": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "direct_8",
+          "kind": "direct",
+          "count": 1,
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 200,
+          "with_ammo": 200,
+          "ammo_totals": {
+            "3": 45,
+            "4": 34,
+            "5": 38,
+            "6": 45,
+            "7": 38
+          },
+          "verdict": "confirmed",
+          "expect": "k=1",
+          "consistent": [
+            "k=1"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": true,
+              "p": 0.671681
+            },
+            "k=2": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "direct_9",
+          "kind": "direct",
+          "count": 1,
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": false,
+          "with_weapon": 200,
+          "with_ammo": 0,
+          "ammo_totals": {
+            "0": 200
+          },
+          "verdict": "confirmed",
+          "expect": "k=0",
+          "consistent": [
+            "k=0"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": true,
+              "p": 1.0
+            }
+          }
+        },
+        {
+          "case": "direct_10",
+          "kind": "direct",
+          "count": 1,
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": false,
+          "with_weapon": 200,
+          "with_ammo": 0,
+          "ammo_totals": {
+            "0": 200
+          },
+          "verdict": "confirmed",
+          "expect": "k=0",
+          "consistent": [
+            "k=0"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": true,
+              "p": 1.0
+            }
+          }
+        },
+        {
+          "case": "listed_1",
+          "kind": "listed",
+          "count": 1,
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 200,
+          "with_ammo": 200,
+          "ammo_totals": {
+            "10": 9,
+            "11": 18,
+            "12": 22,
+            "13": 39,
+            "14": 29,
+            "15": 27,
+            "16": 27,
+            "17": 19,
+            "18": 10
+          },
+          "verdict": "confirmed",
+          "expect": "k=2",
+          "consistent": [
+            "k=2"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=2": {
+              "consistent": true,
+              "p": 0.502884
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "listed_2",
+          "kind": "listed",
+          "count": 1,
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 200,
+          "with_ammo": 200,
+          "ammo_totals": {
+            "77": 1,
+            "81": 1,
+            "83": 1,
+            "86": 1,
+            "87": 3,
+            "88": 5,
+            "89": 3,
+            "90": 2,
+            "91": 7,
+            "92": 8,
+            "93": 5,
+            "94": 5,
+            "95": 10,
+            "96": 12,
+            "97": 10,
+            "98": 11,
+            "99": 11,
+            "100": 9,
+            "101": 16,
+            "102": 14,
+            "103": 6,
+            "104": 9,
+            "105": 9,
+            "106": 5,
+            "107": 5,
+            "108": 8,
+            "109": 8,
+            "110": 4,
+            "111": 4,
+            "112": 3,
+            "114": 1,
+            "115": 2,
+            "118": 1
+          },
+          "verdict": "confirmed",
+          "expect": "k=2",
+          "consistent": [
+            "k=2"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=2": {
+              "consistent": true,
+              "p": 0.581891
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "listed_3",
+          "kind": "listed",
+          "count": 1,
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 200,
+          "with_ammo": 200,
+          "ammo_totals": {
+            "273": 1,
+            "275": 2,
+            "278": 1,
+            "282": 2,
+            "283": 2,
+            "284": 5,
+            "285": 5,
+            "286": 3,
+            "287": 2,
+            "288": 6,
+            "289": 2,
+            "290": 4,
+            "291": 6,
+            "292": 6,
+            "293": 7,
+            "294": 6,
+            "295": 7,
+            "296": 8,
+            "297": 7,
+            "298": 7,
+            "299": 8,
+            "300": 9,
+            "301": 7,
+            "302": 11,
+            "303": 7,
+            "304": 1,
+            "305": 6,
+            "306": 6,
+            "307": 6,
+            "308": 4,
+            "309": 8,
+            "310": 3,
+            "311": 4,
+            "312": 1,
+            "313": 4,
+            "314": 6,
+            "315": 5,
+            "316": 3,
+            "317": 1,
+            "318": 2,
+            "320": 2,
+            "321": 3,
+            "323": 1,
+            "326": 3
+          },
+          "verdict": "confirmed",
+          "expect": "k=2",
+          "consistent": [
+            "k=2"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=2": {
+              "consistent": true,
+              "p": 0.780274
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "listed_4",
+          "kind": "listed",
+          "count": 1,
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 200,
+          "with_ammo": 200,
+          "ammo_totals": {
+            "2": 9,
+            "3": 16,
+            "4": 23,
+            "5": 34,
+            "6": 40,
+            "7": 37,
+            "8": 24,
+            "9": 11,
+            "10": 6
+          },
+          "verdict": "confirmed",
+          "expect": "k=2",
+          "consistent": [
+            "k=2"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=2": {
+              "consistent": true,
+              "p": 0.925574
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "listed_5",
+          "kind": "listed",
+          "count": 1,
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": false,
+          "with_weapon": 200,
+          "with_ammo": 0,
+          "ammo_totals": {
+            "0": 200
+          },
+          "verdict": "confirmed",
+          "expect": "k=0",
+          "consistent": [
+            "k=0"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": true,
+              "p": 1.0
+            }
+          }
+        },
+        {
+          "case": "give_1",
+          "kind": "give_player",
+          "count": 1,
+          "planned": 40,
+          "valid": 40,
+          "invalid": 0,
+          "unknown_forms": 80,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 40,
+          "with_ammo": 40,
+          "ammo_totals": {
+            "5": 5,
+            "6": 14,
+            "7": 8,
+            "8": 7,
+            "9": 6
+          },
+          "verdict": "decided",
+          "expect": null,
+          "consistent": [
+            "k=1"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": true,
+              "p": 0.18124
+            },
+            "k=2": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 1e-06
+            }
+          }
+        },
+        {
+          "case": "give_2",
+          "kind": "give_player",
+          "count": 1,
+          "planned": 40,
+          "valid": 40,
+          "invalid": 0,
+          "unknown_forms": 80,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 40,
+          "with_ammo": 40,
+          "ammo_totals": {
+            "40": 1,
+            "44": 1,
+            "45": 2,
+            "46": 3,
+            "47": 2,
+            "48": 3,
+            "49": 7,
+            "50": 3,
+            "51": 3,
+            "52": 7,
+            "54": 1,
+            "55": 3,
+            "56": 2,
+            "57": 2
+          },
+          "verdict": "decided",
+          "expect": null,
+          "consistent": [
+            "k=1"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": true,
+              "p": 0.705165
+            },
+            "k=2": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": true,
+              "p": 0.001921
+            }
+          }
+        },
+        {
+          "case": "give_3",
+          "kind": "give_actor",
+          "count": 1,
+          "planned": 40,
+          "valid": 40,
+          "invalid": 0,
+          "unknown_forms": 80,
+          "level": 6,
+          "weapon_has_lnam": true,
+          "with_weapon": 40,
+          "with_ammo": 40,
+          "ammo_totals": {
+            "5": 8,
+            "6": 4,
+            "7": 12,
+            "8": 8,
+            "9": 8
+          },
+          "verdict": "decided",
+          "expect": null,
+          "consistent": [
+            "k=1"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": true,
+              "p": 0.406006
+            },
+            "k=2": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": true,
+              "p": 0.013722
+            }
+          }
+        },
+        {
+          "case": "start_1",
+          "kind": "start_actor",
+          "count": 1,
+          "planned": 40,
+          "valid": 40,
+          "invalid": 0,
+          "unknown_forms": 80,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 40,
+          "with_ammo": 40,
+          "ammo_totals": {
+            "5": 1,
+            "6": 4,
+            "7": 8,
+            "8": 12,
+            "9": 15
+          },
+          "at_once": {
+            "reads": 40,
+            "with_ammo": 40,
+            "same_as_one_second_later": 40
+          },
+          "verdict": "decided",
+          "expect": null,
+          "consistent": [
+            "k=1"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": true,
+              "p": 0.002701
+            },
+            "k=2": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": true,
+              "p": 0.94263
+            }
+          }
+        },
+        {
+          "case": "start_2",
+          "kind": "start_actor",
+          "count": 1,
+          "planned": 40,
+          "valid": 40,
+          "invalid": 0,
+          "unknown_forms": 120,
+          "level": 6,
+          "weapon_has_lnam": true,
+          "with_weapon": 40,
+          "with_ammo": 40,
+          "ammo_totals": {
+            "5": 3,
+            "6": 3,
+            "7": 12,
+            "8": 9,
+            "9": 13
+          },
+          "at_once": {
+            "reads": 40,
+            "with_ammo": 40,
+            "same_as_one_second_later": 40
+          },
+          "verdict": "decided",
+          "expect": null,
+          "consistent": [
+            "k=1"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": true,
+              "p": 0.021484
+            },
+            "k=2": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": true,
+              "p": 0.458673
+            }
+          }
+        },
+        {
+          "case": "start_3",
+          "kind": "start_actor",
+          "count": 1,
+          "planned": 40,
+          "valid": 40,
+          "invalid": 0,
+          "unknown_forms": 80,
+          "level": 6,
+          "weapon_has_lnam": true,
+          "with_weapon": 40,
+          "with_ammo": 40,
+          "ammo_totals": {
+            "11": 6,
+            "12": 8,
+            "13": 4,
+            "14": 7,
+            "15": 4,
+            "16": 7,
+            "17": 1,
+            "18": 3
+          },
+          "at_once": {
+            "reads": 40,
+            "with_ammo": 40,
+            "same_as_one_second_later": 40
+          },
+          "verdict": "decided",
+          "expect": null,
+          "consistent": [
+            "k=2"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=2": {
+              "consistent": true,
+              "p": 0.386629
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "start_4",
+          "kind": "start_actor",
+          "count": 1,
+          "planned": 40,
+          "valid": 40,
+          "invalid": 0,
+          "unknown_forms": 85,
+          "level": 6,
+          "weapon_has_lnam": true,
+          "with_weapon": 40,
+          "with_ammo": 40,
+          "ammo_totals": {
+            "9": 5,
+            "10": 5,
+            "11": 4,
+            "12": 7,
+            "13": 5,
+            "14": 7,
+            "15": 3,
+            "16": 4
+          },
+          "at_once": {
+            "reads": 40,
+            "with_ammo": 40,
+            "same_as_one_second_later": 40
+          },
+          "verdict": "decided",
+          "expect": null,
+          "consistent": [
+            "k=2"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=2": {
+              "consistent": true,
+              "p": 0.498765
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "start_5",
+          "kind": "start_container",
+          "count": 1,
+          "planned": 100,
+          "valid": 100,
+          "invalid": 0,
+          "unknown_forms": 200,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 100,
+          "with_ammo": 100,
+          "ammo_totals": {
+            "5": 14,
+            "6": 31,
+            "7": 18,
+            "8": 18,
+            "9": 19
+          },
+          "verdict": "decided",
+          "expect": null,
+          "consistent": [
+            "k=1"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": true,
+              "p": 0.081187
+            },
+            "k=2": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "start_6",
+          "kind": "start_container",
+          "count": 1,
+          "planned": 100,
+          "valid": 100,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "weapon_has_lnam": true,
+          "with_weapon": 100,
+          "with_ammo": 100,
+          "ammo_totals": {
+            "2": 5,
+            "3": 4,
+            "4": 9,
+            "5": 20,
+            "6": 24,
+            "7": 18,
+            "8": 12,
+            "9": 4,
+            "10": 4
+          },
+          "verdict": "decided",
+          "expect": null,
+          "consistent": [
+            "k=2"
+          ],
+          "models": {
+            "k=0": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=2": {
+              "consistent": true,
+              "p": 0.558861
+            },
+            "k=3": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=4": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "k=1 doubled": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "larger of two draws": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        }
+      ],
+      "ammo_claims": {
+        "direct gift to a container: one draw of LNAM": {
+          "verdict": "corrected",
+          "cases": [
+            {
+              "case": "direct_1",
+              "verdict": "confirmed",
+              "consistent": [
+                "k=1"
+              ]
+            },
+            {
+              "case": "direct_3",
+              "verdict": "confirmed",
+              "consistent": [
+                "k=1"
+              ]
+            },
+            {
+              "case": "direct_4",
+              "verdict": "confirmed",
+              "consistent": [
+                "k=1"
+              ]
+            },
+            {
+              "case": "direct_5",
+              "verdict": "confirmed",
+              "consistent": [
+                "k=1"
+              ]
+            },
+            {
+              "case": "direct_6",
+              "verdict": "confirmed",
+              "consistent": [
+                "k=1"
+              ]
+            },
+            {
+              "case": "direct_7",
+              "verdict": "corrected",
+              "consistent": [
+                "k=0"
+              ]
+            },
+            {
+              "case": "direct_8",
+              "verdict": "confirmed",
+              "consistent": [
+                "k=1"
+              ]
+            }
+          ]
+        },
+        "weapon without LNAM: no ammunition": {
+          "verdict": "confirmed",
+          "cases": [
+            {
+              "case": "direct_9",
+              "verdict": "confirmed",
+              "consistent": [
+                "k=0"
+              ]
+            },
+            {
+              "case": "direct_10",
+              "verdict": "confirmed",
+              "consistent": [
+                "k=0"
+              ]
+            },
+            {
+              "case": "listed_5",
+              "verdict": "confirmed",
+              "consistent": [
+                "k=0"
+              ]
+            }
+          ]
+        },
+        "weapon from a list: two draws of LNAM": {
+          "verdict": "confirmed",
+          "cases": [
+            {
+              "case": "listed_1",
+              "verdict": "confirmed",
+              "consistent": [
+                "k=2"
+              ]
+            },
+            {
+              "case": "listed_2",
+              "verdict": "confirmed",
+              "consistent": [
+                "k=2"
+              ]
+            },
+            {
+              "case": "listed_3",
+              "verdict": "confirmed",
+              "consistent": [
+                "k=2"
+              ]
+            },
+            {
+              "case": "listed_4",
+              "verdict": "confirmed",
+              "consistent": [
+                "k=2"
+              ]
+            }
+          ]
+        },
+        "open cases (gift of 2, player, actor, starts)": {
+          "verdict": "inconclusive",
+          "cases": [
+            {
+              "case": "direct_2",
+              "verdict": "decided",
+              "consistent": [
+                "k=2"
+              ]
+            },
+            {
+              "case": "give_1",
+              "verdict": "decided",
+              "consistent": [
+                "k=1"
+              ]
+            },
+            {
+              "case": "give_2",
+              "verdict": "decided",
+              "consistent": [
+                "k=1"
+              ]
+            },
+            {
+              "case": "give_3",
+              "verdict": "decided",
+              "consistent": [
+                "k=1"
+              ]
+            },
+            {
+              "case": "start_1",
+              "verdict": "decided",
+              "consistent": [
+                "k=1"
+              ]
+            },
+            {
+              "case": "start_2",
+              "verdict": "decided",
+              "consistent": [
+                "k=1"
+              ]
+            },
+            {
+              "case": "start_3",
+              "verdict": "decided",
+              "consistent": [
+                "k=2"
+              ]
+            },
+            {
+              "case": "start_4",
+              "verdict": "decided",
+              "consistent": [
+                "k=2"
+              ]
+            },
+            {
+              "case": "start_5",
+              "verdict": "decided",
+              "consistent": [
+                "k=1"
+              ]
+            },
+            {
+              "case": "start_6",
+              "verdict": "decided",
+              "consistent": [
+                "k=2"
+              ]
+            }
+          ]
+        }
+      },
+      "lists": [],
+      "list_claims": null
+    },
+    "B": {
+      "design_sha256": "26d28c114ed68ca7d8362841d665d52a3bf54a2e2d8ef2da6d67fb24bc596aaa",
+      "design_version": 1,
+      "probe_sha256": "2ca8a70e7a5070c187037c55bbe03619492221acff59effbc194d85e72548f23",
+      "inputs_sha256": "19a516b8ef67465a87b6881f1dc274517c641df4279f316649716f1e411b17da",
+      "probe_calls": 25,
+      "probe_answered": 25,
+      "player": [
+        {
+          "phase": "start",
+          "level": 1
+        },
+        {
+          "phase": "end",
+          "level": 1
+        }
+      ],
+      "globals": {
+        "global_probe": [
+          {
+            "phase": "start",
+            "value": 100.0
+          },
+          {
+            "phase": "set 0",
+            "value": 0.0
+          },
+          {
+            "phase": "after 0",
+            "value": 0.0
+          },
+          {
+            "phase": "set 50",
+            "value": 50.0
+          },
+          {
+            "phase": "after 50",
+            "value": 50.0
+          }
+        ],
+        "global_console": [
+          {
+            "phase": "start",
+            "value": 95.0
+          },
+          {
+            "phase": "set 0",
+            "value": 0.0
+          },
+          {
+            "phase": "after 0",
+            "value": 0.0
+          },
+          {
+            "phase": "set 50",
+            "value": 50.0
+          },
+          {
+            "phase": "after 50",
+            "value": 50.0
+          }
+        ]
+      },
+      "changes": [
+        {
+          "case": "global_probe",
+          "value": 0
+        },
+        {
+          "case": "global_probe",
+          "value": 50
+        }
+      ],
+      "ammo": [],
+      "ammo_claims": null,
+      "lists": [
+        {
+          "case": "lvlm_1",
+          "question": "lvlm",
+          "list": "l019",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "3": 187,
+            "4": 12,
+            "5": 1
+          },
+          "has_lvlm": true,
+          "consistent": [],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.852251
+            }
+          }
+        },
+        {
+          "case": "lvlm_2",
+          "question": "lvlm",
+          "list": "l022",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "2": 190,
+            "3": 10
+          },
+          "has_lvlm": true,
+          "consistent": [],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.021289
+            }
+          }
+        },
+        {
+          "case": "lvlm_3",
+          "question": "lvlm",
+          "list": "l023",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "1": 200
+          },
+          "has_lvlm": true,
+          "consistent": [
+            "lvlg=replaces, lvlm=first_gave",
+            "lvlg=replaces, lvlm=first_passed"
+          ],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": true,
+              "p": 0.663001
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": true,
+              "p": 0.083718
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.663001
+            }
+          }
+        },
+        {
+          "case": "lvlm_4",
+          "question": "lvlm",
+          "list": "l024",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "2": 200
+          },
+          "has_lvlm": true,
+          "consistent": [
+            "lvlg=replaces, lvlm=first_gave"
+          ],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": true,
+              "p": 0.992809
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": false,
+              "p": 1e-06
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.992809
+            }
+          }
+        },
+        {
+          "case": "global_probe",
+          "question": "global_draws",
+          "list": "l020",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 200,
+          "items_per_draw": {
+            "0": 200
+          },
+          "asked": null,
+          "read_back": 100.0,
+          "record_value": 100.0,
+          "changed": false,
+          "has_lvlm": false,
+          "consistent": [
+            "lvlg=replaces, lvlm=ignored",
+            "lvlg=replaces, lvlm=first",
+            "lvlg=replaces, lvlm=pick_first",
+            "lvlg=replaces, lvlm=cap_after",
+            "lvlg=replaces, lvlm=first_gave",
+            "lvlg=replaces, lvlm=first_passed",
+            "lvlg=record, lvlm=ignored",
+            "lvlg=record, lvlm=first",
+            "lvlg=record, lvlm=pick_first",
+            "lvlg=record, lvlm=cap_after",
+            "lvlg=record, lvlm=first_gave",
+            "lvlg=record, lvlm=first_passed",
+            "lvlg=ignored, lvlm=ignored",
+            "lvlg=ignored, lvlm=first",
+            "lvlg=ignored, lvlm=pick_first",
+            "lvlg=ignored, lvlm=cap_after",
+            "lvlg=ignored, lvlm=first_gave",
+            "lvlg=ignored, lvlm=first_passed"
+          ],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=ignored": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=pick_first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=cap_after": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=first_gave": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=first_passed": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=ignored, lvlm=ignored": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=ignored, lvlm=first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=ignored, lvlm=pick_first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=ignored, lvlm=cap_after": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=ignored, lvlm=first_gave": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=ignored, lvlm=first_passed": {
+              "consistent": true,
+              "p": 1.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=first_forms": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=ignored, lvlm=first_forms": {
+              "consistent": true,
+              "p": 1.0
+            }
+          }
+        },
+        {
+          "case": "global_probe",
+          "question": "global_draws",
+          "list": "l020",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "1": 200
+          },
+          "asked": 0,
+          "read_back": 0.0,
+          "record_value": 100.0,
+          "changed": true,
+          "has_lvlm": false,
+          "consistent": [
+            "lvlg=replaces, lvlm=ignored",
+            "lvlg=replaces, lvlm=first",
+            "lvlg=replaces, lvlm=pick_first",
+            "lvlg=replaces, lvlm=cap_after",
+            "lvlg=replaces, lvlm=first_gave",
+            "lvlg=replaces, lvlm=first_passed"
+          ],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "global_probe",
+          "question": "global_draws",
+          "list": "l019",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "3": 193,
+            "4": 7
+          },
+          "asked": 0,
+          "read_back": 0.0,
+          "record_value": 100.0,
+          "changed": true,
+          "has_lvlm": true,
+          "consistent": [],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.070191
+            },
+            "lvlg=record, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "global_probe",
+          "question": "global_draws",
+          "list": "l020",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 97,
+          "items_per_draw": {
+            "0": 97,
+            "1": 103
+          },
+          "asked": 50,
+          "read_back": 50.0,
+          "record_value": 100.0,
+          "changed": true,
+          "has_lvlm": false,
+          "consistent": [
+            "lvlg=replaces, lvlm=ignored",
+            "lvlg=replaces, lvlm=first",
+            "lvlg=replaces, lvlm=pick_first",
+            "lvlg=replaces, lvlm=cap_after",
+            "lvlg=replaces, lvlm=first_gave",
+            "lvlg=replaces, lvlm=first_passed"
+          ],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": true,
+              "p": 0.671373
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": true,
+              "p": 0.671373
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": true,
+              "p": 0.671373
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": true,
+              "p": 0.671373
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": true,
+              "p": 0.671373
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": true,
+              "p": 0.671373
+            },
+            "lvlg=record, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.671373
+            },
+            "lvlg=record, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "global_probe",
+          "question": "global_draws",
+          "list": "l019",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "3": 185,
+            "4": 15
+          },
+          "asked": 50,
+          "read_back": 50.0,
+          "record_value": 100.0,
+          "changed": true,
+          "has_lvlm": true,
+          "consistent": [],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.845711
+            },
+            "lvlg=record, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "global_console",
+          "question": "global_draws",
+          "list": "l027",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "1": 200
+          },
+          "asked": 0,
+          "read_back": 0.0,
+          "record_value": 95.0,
+          "changed": true,
+          "has_lvlm": true,
+          "consistent": [
+            "lvlg=replaces, lvlm=cap_after",
+            "lvlg=replaces, lvlm=first_gave",
+            "lvlg=record, lvlm=pick_first"
+          ],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": true,
+              "p": 0.952786
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": true,
+              "p": 0.412445
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=pick_first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.412445
+            },
+            "lvlg=record, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "global_console",
+          "question": "global_draws",
+          "list": "l027",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 99,
+          "items_per_draw": {
+            "0": 99,
+            "1": 101
+          },
+          "asked": 50,
+          "read_back": 50.0,
+          "record_value": 95.0,
+          "changed": true,
+          "has_lvlm": true,
+          "consistent": [
+            "lvlg=replaces, lvlm=cap_after",
+            "lvlg=replaces, lvlm=first_gave",
+            "lvlg=record, lvlm=pick_first"
+          ],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": true,
+              "p": 0.386119
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": true,
+              "p": 0.405323
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=pick_first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.405323
+            },
+            "lvlg=record, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        }
+      ],
+      "list_claims": {
+        "lvlm first_gave": {
+          "verdict": "unexplained",
+          "consistent_everywhere": [],
+          "cases": 8
+        },
+        "after the run: lvlm first_forms (reported, not judged)": {
+          "consistent_everywhere": true,
+          "cases": 8
+        },
+        "lvlg runtime value replaces LVLD": {
+          "verdict": "unexplained",
+          "consistent_everywhere": [],
+          "cases": 6
+        },
+        "after the run: lvlg with lvlm first_forms (reported, not judged)": {
+          "consistent_everywhere": [
+            "replaces"
+          ],
+          "cases": 6
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "direct gift to a container: one draw of LNAM": "corrected",
+    "weapon without LNAM: no ammunition": "confirmed",
+    "weapon from a list: two draws of LNAM": "confirmed",
+    "open cases (gift of 2, player, actor, starts)": "inconclusive",
+    "ammo direct_1": "confirmed",
+    "ammo direct_2": "decided",
+    "ammo direct_3": "confirmed",
+    "ammo direct_4": "confirmed",
+    "ammo direct_5": "confirmed",
+    "ammo direct_6": "confirmed",
+    "ammo direct_7": "corrected",
+    "ammo direct_8": "confirmed",
+    "ammo direct_9": "confirmed",
+    "ammo direct_10": "confirmed",
+    "ammo listed_1": "confirmed",
+    "ammo listed_2": "confirmed",
+    "ammo listed_3": "confirmed",
+    "ammo listed_4": "confirmed",
+    "ammo listed_5": "confirmed",
+    "ammo give_1": "decided",
+    "ammo give_2": "decided",
+    "ammo give_3": "decided",
+    "ammo start_1": "decided",
+    "ammo start_2": "decided",
+    "ammo start_3": "decided",
+    "ammo start_4": "decided",
+    "ammo start_5": "decided",
+    "ammo start_6": "decided",
+    "lvlm first_gave": "unexplained",
+    "lvlg runtime value replaces LVLD": "unexplained"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts",
+  "evidence_sha256": {
+    "part_A/plan.json": "dee02c31e3f47dc8edad8304fa558fac36e0a468048c2f6c2abc83a9365b3499",
+    "part_A/result.json": "a776429340cd1cd0cc3474a7e60f853d94ca41a521e26c7bae7a19d4cd435de2",
+    "part_A/ready.json": "7e171f7459dc6f0fb50ebf81c9aac4b354edf4f5207bf16361d1acda62010002",
+    "part_A/harness.jsonl": "6b3f9d4519cdd272915eb081ac3e4c797c23128fbc1af7ef2c0a998d46b5dea1",
+    "part_A/analysis-am1.json": "953ef740e7a24f1f56d98e3178a59ab8f6fda5e632214d0fa63d854ff67ecac6",
+    "part_A/probe-log.json": "7cb821072a5267a73207777eb911238237ea05ee92bfa832a124f204a85cdb77",
+    "part_A/probe.log": "5ae2ef594d3ea973f6b1cbe869693a1747b86d93e1c31e345d1c8a536100e57f",
+    "part_A/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_A/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_A/start.json": "a523dcb87d0a24132445bac4e478b402518bc383897ea2aaa2e79256cc9532e7",
+    "part_B/plan.json": "32e2d9925720dac37c8a746b608249657c36cf7c2da1387943d9281e32d84036",
+    "part_B/result.json": "919ad32c5449a310ba1c4a14b7daa620e6c57f4035e56b9a15ab1a7ce9a57d37",
+    "part_B/ready.json": "7f9dfa381b9caf728a0d70144c230c7eeb3726ddef3433e7fd72f900798f6951",
+    "part_B/harness.jsonl": "d2e5bab799cd8d7ec051589ae8fd05eef79a9c46c19e47fad340f4d0fed9320d",
+    "part_B/analysis-am1.json": "d87b29b74e7affe19653e393b9ab4bd040958ed50dd8cadd9c374b79f785b4a1",
+    "part_B/probe-log.json": "42778a30402e92611ee38665c592eb7c25f1d1f5a1c9184da7808d5419b6c033",
+    "part_B/probe.log": "e79de7e9db86d3b855f3f095fbf9d1ca25cc3806050cd96c058f9c727fc7e5e1",
+    "part_B/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/start.json": "f577130289b607573d6f55f4f7b87a112444c8c93183311b453acf62f6199d0a"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). The pilot (part P) ran before and is reported in the run notes, not here."
+}

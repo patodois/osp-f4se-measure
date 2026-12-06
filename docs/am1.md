@@ -170,3 +170,26 @@ there; its LVLG verdict is pooled with the probe's.
 - It reads what a holder holds, not what an actor equips or fires.
 - The pilot's numbers are reported, never judged.
 - Models found after seeing the data are reported, not judged.
+
+## Models added after the runs (reported, not judged)
+
+The decision rules above are unchanged; these models were written after
+seeing the data and are reported beside the verdicts, never as verdicts.
+
+- **`first_forms` (LVLM).** M caps the distinct forms in the result, not the
+  entries. Entries are taken in record order, each with its chance of nothing,
+  until the result holds M forms; later entries are not reached. A nested
+  list's entry of count N is N rounds of that list, and within the entry each
+  form joins the result when it is already there (its count grows) or when a
+  place is free; otherwise it is dropped. With entries of one item each it is
+  `first_gave`. Part B's four cases whose last entry is a nested list with a
+  count of 2 or 3 rejected every pre-set rule (a single form from that entry,
+  sometimes with a count of 2 or 3); this model fits all eight cases.
+- **The larger of two draws (ammunition).** For actors whose own record holds
+  the weapon directly, the counts lean high: one draw fits poorly, the larger
+  (by count) of two draws of LNAM fits. It is reported for every case with a
+  list.
+
+A next experiment should fix both before running, together with the weapon
+whose use-all LNAM list gave no ammunition (the use-all flag alone, or no
+object template).

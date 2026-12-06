@@ -43,6 +43,8 @@ class Lists(Evaluator):
     def round(self, role, depth):
         lst = self.inputs["lists"][role]
         m = lst.get("lvlm") or 0
+        if self.v["lvlm"] == "first_forms" and lst["lvlf"] & 4 and m:
+            return self.round_forms(role, depth, lst, m)
         if self.v["lvlm"] not in ("first_gave", "first_passed") or not (lst["lvlf"] & 4) or not m:
             return super().round(role, depth)
         eligible = self.eligible(lst)
@@ -75,6 +77,56 @@ class Lists(Evaluator):
         result = {}
         for (o, _), p in states.items():
             result[o] = result.get(o, 0) + p
+        none = self.chance_none(lst)
+        if none:
+            result = mix([(1 - none, result), (none, EMPTY)])
+        self.memo[key] = result
+        return result
+
+    def round_forms(self, role, depth, lst, m):
+        """lvlm `first_forms`, found after AM1's part B (reported, not judged): entries in record order, each with its
+        chance of nothing rolled, until the result holds M distinct forms (later entries are not reached); a nested
+        list's entry of count N is N rounds of that list; within the entry each form given joins the result when it
+        is already there (its count grows) or when fewer than M forms are there, else it is dropped. M caps the
+        distinct forms, not the entries; with single-form entries it is `first_gave`."""
+        key = (role, depth, "forms")
+        if key in self.memo:
+            return self.memo[key]
+
+        def put(o, form, count):
+            held = dict(o)
+            if form in held:
+                held[form] += count
+            elif len(held) < m:
+                held[form] = count
+            return tuple(sorted(held.items()))
+
+        states = {(): Fraction(1)}
+        for e in self.eligible(lst):
+            q = self.entry_none(e)
+            if "item" in e:
+                rounds, sub = 1, {((e["item"], e["count"]),): Fraction(1)} if e["count"] > 0 else EMPTY
+            else:
+                rounds, sub = e["count"], self.give(e["list"], 1, depth + 1)
+            full = {o: p for o, p in states.items() if len(o) >= m}
+            states = {o: p for o, p in states.items() if len(o) < m}
+            after = dict(states)
+            for _ in range(rounds):
+                nxt = {}
+                for o, p in after.items():
+                    for so, sp in sub.items():
+                        n = o
+                        for form, count in so:
+                            n = put(n, form, count)
+                        nxt[n] = nxt.get(n, 0) + p * sp
+                after = nxt
+            new = {o: p * q for o, p in states.items()} if q else {}
+            for o, p in after.items():
+                new[o] = new.get(o, 0) + p * (1 - q)
+            for o, p in full.items():
+                new[o] = new.get(o, 0) + p
+            states = new
+        result = dict(states)
         none = self.chance_none(lst)
         if none:
             result = mix([(1 - none, result), (none, EMPTY)])
@@ -120,6 +172,21 @@ def ammo_models(inputs, case, level=1, globals_read=None):
             if name != "k=0":
                 models[name + ", DNAM kind"] = rename(d, {r: dnam for r in lnam_ammo})
     return models
+
+
+def larger_of_two(inputs, case, level=1):
+    """Found after AM1's part A (reported, not judged): the larger (by total count) of two independent draws of the
+    weapon's ammunition list. None for a weapon without a list."""
+    w = inputs["items"][case["weapon"]]
+    if not w.get("lnam"):
+        return None
+    one = Lists(inputs, IT1_RULES, level, {}).give(w["lnam"], 1)
+    out = {}
+    for a, pa in one.items():
+        for b, pb in one.items():
+            o = a if sum(c for _, c in a) >= sum(c for _, c in b) else b
+            out[o] = out.get(o, 0) + pa * pb
+    return out
 
 
 def ammo_outcome(entries, inputs, ids, start=None):
@@ -273,6 +340,10 @@ def ammo_rows(found, reads, inputs):
                                                     "over": "the holder started with more than 256 forms"}[s["start"]])
         else:
             row.update(judge_ammo(inputs, case, observed, len(s["outcomes"]), level))
+            larger = larger_of_two(inputs, case, level)
+            if larger is not None and len(s["outcomes"]) >= am1_design.MIN_VALID:
+                ok, p, reason = ordered_goodness(observed, larger)
+                row["after_the_run"] = {"larger of two draws": dict(consistent=ok, p=p, reason=reason)}
         out.append(row)
     return out
 
@@ -391,6 +462,13 @@ def list_rows(found, reads, inputs):
             continue
         judged = judge_list(inputs, r["list"], observed, level, globals_read, lvlg_variants)
         row["variants"] = judged
+        after = {}
+        for g in lvlg_variants:
+            d = Lists(inputs, dict(b10="chance_none_to_100", lvlg=g, lvlm="first_forms"), level,
+                      globals_read).give(r["list"], 1)
+            ok, p, reason = goodness(observed, d)
+            after[f"lvlg={g}, lvlm=first_forms"] = dict(consistent=ok, p=round(p, 6), reason=reason)
+        row["after_the_run"] = after
         row["consistent"] = [f"lvlg={x['lvlg']}, lvlm={x['lvlm']}" for x in judged if x["consistent"]]
         lst = inputs["lists"][r["list"]]
         row["has_lvlm"] = bool(lst.get("lvlm")) and bool(lst["lvlf"] & 4)
@@ -421,6 +499,10 @@ def list_claims(rows):
         else:
             v = "inconclusive"
         out["lvlm first_gave"] = dict(verdict=v, consistent_everywhere=everywhere, cases=len(lvlm))
+    if lvlm:
+        out["after the run: lvlm first_forms (reported, not judged)"] = dict(
+            consistent_everywhere=all(r["after_the_run"]["lvlg=replaces, lvlm=first_forms"]["consistent"]
+                                      for r in lvlm), cases=len(lvlm))
     changed = [r for r in judged if r["question"] == "global_draws" and r.get("changed")]
     if changed:
         ok = {g: all(any(x["consistent"] for x in r["variants"] if x["lvlg"] == g) for r in changed)
@@ -435,6 +517,10 @@ def list_claims(rows):
             v = "inconclusive"
         out["lvlg runtime value replaces LVLD"] = dict(verdict=v, consistent_everywhere=[g for g, x in ok.items() if x],
                                                        cases=len(changed))
+        after = {g: all(r["after_the_run"][f"lvlg={g}, lvlm=first_forms"]["consistent"] for r in changed)
+                 for g in am1_design.LVLG_VARIANTS}
+        out["after the run: lvlg with lvlm first_forms (reported, not judged)"] = dict(
+            consistent_everywhere=[g for g, x in after.items() if x], cases=len(changed))
     else:
         out["lvlg runtime value replaces LVLD"] = dict(verdict="not judged",
                                                        reason="no draws at a global value other than the record's")
@@ -524,7 +610,8 @@ def main(argv):
     lists = {f"{r['case']}{'' if r.get('read_back') is None else '@' + format(r['read_back'], 'g')}": r.get("verdict") or
              ",".join(x.split("lvlm=")[1] for x in r.get("consistent", []) if "lvlg=replaces" in x) or "none"
              for r in a.get("lists", [])}
-    claims = {k: v["verdict"] for k, v in {**a.get("ammo_claims", {}), **a.get("list_claims", {})}.items()}
+    claims = {k: v["verdict"] for k, v in {**a.get("ammo_claims", {}), **a.get("list_claims", {})}.items()
+              if "verdict" in v}
     print(f"AM1 part {a['part']}: {p.get('answered')} of {p.get('calls')} probe calls answered; ammo {ammo}; "
           f"lists {lists}; claims {claims}")
     return 0

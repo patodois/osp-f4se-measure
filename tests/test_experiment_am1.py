@@ -18,6 +18,7 @@ import experiment_core as core
 import am1_design
 import analyze_am1
 import analyze_it1
+import harness_result
 import run_experiment as harness
 
 LOG = "osp_" + "0123456789abcdef" * 2
@@ -182,6 +183,25 @@ class ModelTests(unittest.TestCase):
                               {0x951: 0.0}).give("lg", 1)
         self.assertEqual(g, {(): Fraction(1)})
 
+    def test_models_after_the_runs(self):
+        # first_forms: M caps distinct forms; a nested entry of count N is N rounds, copies of a held form still join.
+        inputs = json.loads(json.dumps(INPUTS))
+        inputs["lists"]["pick"] = lst(9, [e("m2"), e("m3")])
+        inputs["lists"]["lf"] = lst(10, [e("m1"), e(lst_="pick", count=2), e("m3")], lvlf=4, lvlm=2)
+        d = analyze_am1.Lists(inputs, dict(b10="chance_none_to_100", lvlg="replaces", lvlm="first_forms"), 1,
+                              {}).give("lf", 1)
+        self.assertEqual(d, {(("m1", 1), ("m2", 1)): Fraction(1, 4), (("m1", 1), ("m3", 1)): Fraction(1, 4),
+                             (("m1", 1), ("m2", 2)): Fraction(1, 4), (("m1", 1), ("m3", 2)): Fraction(1, 4)})
+        g = analyze_am1.Lists(INPUTS, dict(b10="chance_none_to_100", lvlg="replaces", lvlm="first_forms"), 1,
+                              {}).give("lc", 1)
+        f = analyze_am1.Lists(INPUTS, dict(b10="chance_none_to_100", lvlg="replaces", lvlm="first_gave"), 1,
+                              {}).give("lc", 1)
+        self.assertEqual(g, f)  # single-form entries: the same as first_gave
+        larger = analyze_am1.larger_of_two(INPUTS, INPUTS["ammo_cases"][0])
+        self.assertEqual(larger[(("a1", 9),)], Fraction(9, 25))
+        self.assertEqual(larger[(("a1", 5),)], Fraction(1, 25))
+        self.assertIsNone(analyze_am1.larger_of_two(INPUTS, INPUTS["ammo_cases"][2]))
+
     def test_ordered_goodness(self):
         # A sum of many uniform draws: IT1's pooling makes one bin; the ordered bins see the shift.
         one = {((("a1", c),)): Fraction(1, 5) for c in (3, 4, 5, 6, 7)}
@@ -237,6 +257,8 @@ def write_run(folder, part, lines):
                                 design_sha256=am1_design.design_digest(), inputs=INPUTS, inputs_sha256="2" * 64,
                                 reads=reads, probe=dict(log=LOG, pex_sha256="0" * 64)))
     (folder/"plan.json").write_text(json.dumps(plan))
+    (folder/"result.json").write_text(json.dumps(dict(captures=[])))
+    (folder/"ready.json").write_text(json.dumps(dict(game=dict(version="1.10.163.0"), f4se=dict(version="0.6.23"))))
     (folder/"probe.log").write_text("\n".join(f"[12/06/2026 - 03:00:00PM] osp {l}" for l in lines) + "\n")
     return reads
 
@@ -398,6 +420,26 @@ class AnalysisTests(unittest.TestCase):
             rows = {r["case"]: r for r in analyze_am1.analyse(tmp)["ammo"]}
             self.assertEqual(rows["give_2"]["verdict"], "no answer")
             self.assertIn("256", rows["give_2"]["reason"])
+
+
+    def test_summary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            runs = []
+            for part in ("A", "B"):
+                run = Path(tmp)/part; run.mkdir()
+                write_run(run, part, lines_for(part))
+                analyze_am1.analyse(run)
+                runs.append(run)
+            data = harness_result.build_am1(runs, "windows", "0123abc", "2026-12-06")
+            self.assertEqual(harness_result.check(data), [])
+            self.assertEqual(data["verdicts"]["weapon from a list: two draws of LNAM"], "confirmed")
+            self.assertEqual(data["verdicts"]["lvlm first_gave"], "confirmed")
+            self.assertEqual(data["verdicts"]["ammo direct_4"], "decided")
+            self.assertTrue(data["accepted_measurement"])
+            self.assertNotIn(str(0x811), json.dumps(data))
+            self.assertIn("k=2", data["models"]["A"]["ammo"][3]["models"])
+            with self.assertRaises(ValueError):
+                harness_result.build_am1(runs[:1] * 2, "windows", "0123abc", "2026-12-06")
 
 
 if __name__ == "__main__":

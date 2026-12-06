@@ -79,6 +79,8 @@ def build(run, platform, harness_commit, date, also=None):
         return build_al1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "dm1":
         return build_dm1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "am1":
+        return build_am1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -783,6 +785,95 @@ def build_dm1(runs, platform, harness_commit, date):
               "is not designed to judge read inconclusive in it by design and are left out of the verdicts."))
 
 
+AM1_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-am1.json", "probe-log.json",
+                "probe.log", "scripts-before.json", "scripts-after.json")
+AM1_AMMO_KEYS = ("case", "kind", "count", "planned", "valid", "invalid", "unknown_forms", "level", "weapon_has_lnam",
+                 "with_weapon", "with_ammo", "ammo_totals", "at_once", "verdict", "expect", "consistent", "reason")
+AM1_LIST_KEYS = ("case", "question", "list", "planned", "valid", "invalid", "unknown_forms", "level", "empty",
+                 "items_per_draw", "asked", "read_back", "record_value", "changed", "has_lvlm", "consistent", "verdict",
+                 "reason")
+
+
+def build_am1(runs, platform, harness_commit, date):
+    """AM1: parts A and B (docs/am1.md) in one summary. Cases, weapons, lists and ammunition appear by the private
+    input's neutral roles; record identifiers are left out; the pilot is named in the notes."""
+    parts, evidence, plugin, game = {}, {}, None, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "am1":
+            raise ValueError("an AM1 summary takes AM1 runs only")
+        a = json.loads((run / "analysis-am1.json").read_text())
+        if a["part"] not in ("A", "B"):
+            raise ValueError("an AM1 summary takes parts A and B; the pilot is reported in the notes")
+        if a["part"] in parts:
+            raise ValueError("two runs of the same AM1 part")
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        names = list(AM1_EVIDENCE) + sorted(c["path"] for c in json.loads((run / "result.json").read_text())["captures"]
+                                           if c["tag"] != "ready")
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in names if (run / n).is_file()}
+        e = plan["experiment"]
+        p = a.get("probe_log") or {}
+        ammo = []
+        for r in a.get("ammo", []):
+            row = {k: r[k] for k in AM1_AMMO_KEYS if k in r}
+            row["models"] = {m["model"]: dict(consistent=m["consistent"], p=m["p"]) for m in r.get("models", [])}
+            if r.get("after_the_run"):
+                row["after_the_run"] = {k: dict(consistent=v["consistent"], p=v["p"])
+                                        for k, v in r["after_the_run"].items()}
+            ammo.append(row)
+        lists = []
+        for r in a.get("lists", []):
+            row = {k: r[k] for k in AM1_LIST_KEYS if k in r}
+            if r.get("variants"):
+                row["variants"] = {f"lvlg={x['lvlg']}, lvlm={x['lvlm']}": dict(consistent=x["consistent"], p=x["p"])
+                                   for x in r["variants"]}
+            if r.get("after_the_run"):
+                row["after_the_run"] = {k: dict(consistent=v["consistent"], p=v["p"])
+                                        for k, v in r["after_the_run"].items()}
+            lists.append(row)
+        parts[a["part"]] = _no_ids(dict(
+            design_sha256=e["design_sha256"], design_version=e["design_version"],
+            probe_sha256=e["probe"]["pex_sha256"], inputs_sha256=e["inputs_sha256"],
+            probe_calls=p.get("calls"), probe_answered=p.get("answered"), player=a.get("player"),
+            globals=a.get("globals"), changes=[dict(case=c["case"], value=c["value"]) for c in a.get("changes", [])],
+            ammo=ammo, ammo_claims=a.get("ammo_claims"), lists=lists, list_claims=a.get("list_claims")))
+    verdicts = {}
+    for part in parts.values():
+        for name, claim in {**(part.get("ammo_claims") or {}), **(part.get("list_claims") or {})}.items():
+            if "verdict" in claim:  # claims found after the runs are kept in models, not in the verdicts
+                verdicts[name] = claim["verdict"]
+        for r in part["ammo"]:
+            verdicts["ammo " + r["case"]] = r.get("verdict")
+    return _short(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="AM1",
+        question="The ammunition that comes with a weapon given to a container, to the player and to an actor, drawn "
+                 "from a list, and in actors' and containers' start inventories, against draws of the weapon's "
+                 "ammunition list (LNAM); and use-all lists with a maximum count (LVLM) whose entries carry chances "
+                 "of nothing, and a list global (LVLG) that is not constant, set by the probe, and a constant one set "
+                 "by the console.",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_am1.py", decision_rules="docs/am1.md", design="tools/am1_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts), read_outs="the probe's user log (papyrus/osp_probe.psc): Draws, Spawns, "
+                                                   "GiveRead, PlacedMany, GlobalValue, SetGlobal",
+                    ammunition="exact models (k draws of LNAM, one draw doubled, the weapon's own kind) tested with "
+                               "chi-square on bins in count order, P_MIN 0.001",
+                    lists="IT1's evaluator under three LVLG and six LVLM variants, IT1's goodness test; the global's "
+                          "value read back before each set of draws",
+                    start="a level-1 save, each part a fresh game process, never saved"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement="A" in parts and bool(verdicts),
+        status="see verdicts",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). The pilot "
+              "(part P) ran before and is reported in the run notes, not here."))
+
+
 FORBIDDEN = (
     (re.compile(r"[A-Za-z]:\\\\|[A-Za-z]:/|/Users/|/home/|\\\\Users\\\\", re.I), "local path"),
     (re.compile(r"\b[0-9A-Fa-f]{8}\b"), "possible form id"),
@@ -822,13 +913,13 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1 and DM1: each other part's run")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1 and AM1: each other part's run")
     verify = sub.add_parser("check")
     verify.add_argument("files", nargs="+", type=Path)
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1"):
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]
