@@ -31,7 +31,9 @@
 ; RefCollectionAlias.GetCount and GetAt, ObjectReference.Is3DLoaded, Form.GetGoldValue and
 ; Utility.GetCurrentGameTime (and a cast to Ammo); for DM1 (docs/dm1.md) also Actor.IsEssential, GetKiller,
 ; IsBleedingOut, StartCombat, ObjectReference.MoveTo, Disable, Weapon.Fire and a cast of the player to our second
-; script, papyrus/osp_hits.psc (which receives the hit and death events).
+; script, papyrus/osp_hits.psc (which receives the hit and death events); AM1 (docs/am1.md) adds no new native (GiveRead and
+; PlacedMany use PlaceAtMe, AddItem, RemoveItem, GetItemCount, GetInventoryItems, GetLevel and Delete, and the
+; language's array Find).
 ;
 ; Reads and changes. The JUMP read-outs call only reads. AV1 also calls the four functions marked
 ; "changes the game" below: they change actor values, the player's XP or place a disabled actor, in a
@@ -41,7 +43,8 @@
 ; session that is never saved. AL1 adds reads of quest aliases and two changes (a quest started, or stopped and
 ; started again; leveled-list draws into a placed container), in a session that is never saved. DM1 adds the
 ; changes marked in its section (actors placed, equipped, set, moved, set to fight, hurt, killed and deleted; armour
-; worn by the player; the player firing a weapon), in a session that is never saved.
+; worn by the player; the player firing a weapon), in a session that is never saved. AM1 adds weapons given to the
+; player and to placed actors (and removed again) and actors placed and deleted, in a session that is never saved.
 ScriptName osp_probe
 
 Function Put(string asLog, string asText) global
@@ -1374,4 +1377,136 @@ Function DeadRef(string asLog, string asTag, string asPlugin, int aiRefId) globa
 		return
 	endif
 	Put(asLog, asTag + " deadref " + (a.IsDead() as int) + " " + (a.IsDisabled() as int) + " " + (a.Is3DLoaded() as int) + " " + RefText(a))
+EndFunction
+
+; ---------------------------------------------------------------------------------------------------------
+; AM1 (docs/am1.md): the ammunition that comes with a weapon given to the player or to a placed actor, and the start
+; inventories of placed actors.
+
+; Changes the game: aiDraws gifts of the form aiFormId (aiCount each, AddItem) to one holder: the player when
+; aiHolderId is 0, else one actor of the base aiHolderId placed (enabled) at the player for the whole call and deleted
+; at the end. One second after the holder is chosen, `gstart LEVEL TIME INVENTORY` (InventoryText, no IsEquipped);
+; after each gift `give I INVENTORY`, and then every form whose count rose above its start count (0 for a form not
+; held at the start) is removed down to it (RemoveItem, nothing transferred); `gend N LEVEL TIME`. `gstart none` when
+; the holder or the form is missing, `gstart over N` (and nothing given) when the holder starts with more than 256
+; forms (two arrays of 128 keep the start counts).
+Function GiveRead(string asLog, string asTag, string asPlugin, int aiHolderId, int aiFormId, int aiCount, int aiDraws) global
+	Actor p = Game.GetPlayer()
+	Form f = Game.GetFormFromFile(aiFormId, asPlugin)
+	ObjectReference h = p
+	bool placed = false
+	if aiHolderId != 0
+		h = None
+		Form base = Game.GetFormFromFile(aiHolderId, asPlugin)
+		if base
+			h = p.PlaceAtMe(base, 1, false, false, false)
+			placed = true
+		endif
+	endif
+	if !(h && f)
+		if placed && h
+			h.Delete()
+		endif
+		Put(asLog, asTag + " gstart none")
+		return
+	endif
+	Utility.Wait(1.0)
+	Form[] start = h.GetInventoryItems()
+	int[] counts = new int[128]
+	int[] counts2 = new int[128]
+	int n = 0
+	if start
+		n = start.Length
+	endif
+	if n > 256
+		if placed
+			h.Delete()
+		endif
+		Put(asLog, asTag + " gstart over " + n)
+		return
+	endif
+	int j = 0
+	while j < n
+		if start[j]
+			if j < 128
+				counts[j] = h.GetItemCount(start[j])
+			else
+				counts2[j - 128] = h.GetItemCount(start[j])
+			endif
+		endif
+		j += 1
+	endwhile
+	int level = 0
+	Actor ha = h as Actor
+	if ha
+		level = ha.GetLevel()
+	endif
+	Put(asLog, asTag + " gstart " + level + " " + Utility.GetCurrentRealTime() + " " + InventoryText(h, None))
+	int i = 0
+	while i < aiDraws
+		h.AddItem(f, aiCount, true)
+		Put(asLog, asTag + " give " + i + " " + InventoryText(h, None))
+		Form[] now = h.GetInventoryItems()
+		if now
+			int k = 0
+			while k < now.Length
+				Form g = now[k]
+				if g
+					int target = 0
+					int at = -1
+					if start
+						at = start.Find(g)
+					endif
+					if at >= 0 && at < 128
+						target = counts[at]
+					elseif at >= 128
+						target = counts2[at - 128]
+					endif
+					int held = h.GetItemCount(g)
+					if held > target
+						h.RemoveItem(g, held - target, true, None)
+					endif
+				endif
+				k += 1
+			endwhile
+		endif
+		i += 1
+	endwhile
+	Put(asLog, asTag + " gend " + aiDraws + " " + level + " " + Utility.GetCurrentRealTime())
+	if placed
+		h.Delete()
+	endif
+EndFunction
+
+; Changes the game: aiCount actors of the base aiBaseId placed (enabled) at the player one at a time; each writes
+; `pnow I INVENTORY` at once and `pdraw I LEVEL INVENTORY` one second later (InventoryText, no IsEquipped), and is
+; deleted. `pstart LEVEL TIME` and `pend N LEVEL TIME` give the player's level and the real time; `pdraw I none` when
+; nothing was placed, `pstart none` without the base.
+Function PlacedMany(string asLog, string asTag, string asPlugin, int aiBaseId, int aiCount) global
+	Actor p = Game.GetPlayer()
+	Form base = Game.GetFormFromFile(aiBaseId, asPlugin)
+	if !base
+		Put(asLog, asTag + " pstart none")
+		return
+	endif
+	Put(asLog, asTag + " pstart " + p.GetLevel() + " " + Utility.GetCurrentRealTime())
+	int i = 0
+	while i < aiCount
+		ObjectReference r = p.PlaceAtMe(base, 1, false, false, false)
+		if r
+			Put(asLog, asTag + " pnow " + i + " " + InventoryText(r, None))
+			Utility.Wait(1.0)
+			int level = 0
+			Actor a = r as Actor
+			if a
+				level = a.GetLevel()
+			endif
+			Put(asLog, asTag + " pdraw " + i + " " + level + " " + InventoryText(r, None))
+			r.Delete()
+		else
+			Put(asLog, asTag + " pdraw " + i + " none")
+		endif
+		i += 1
+	endwhile
+	Put(asLog, asTag + " pend " + aiCount + " " + p.GetLevel() + " " + Utility.GetCurrentRealTime())
 EndFunction

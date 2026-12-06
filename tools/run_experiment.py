@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Experiment harness for Fallout 4 1.10.163 with F4SE 0.6.23 and this plugin.
 
-Runs SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1 and DM1 (docs/harness.md) on native Windows, and
+Runs SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1 and AM1 (docs/harness.md) on native Windows, and
 SMOKE, E1, E2 and JUMP on macOS under Wine (Highball). --dry-run performs no writes, launch, UI
 or signals. A person starts it; it never saves the game."""
 import argparse
@@ -737,6 +737,25 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         experiment=dict(name=name,part=part,design_version=dm1_design.VERSION,design_sha256=dm1_design.design_digest(),
                         inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
                         snapshot_count=1+sum("tag" in step for step in steps))
+    elif name=="am1":
+        # The ammunition that comes with a weapon, and leveled lists with a
+        # maximum count and a list global that is not constant (docs/am1.md):
+        # the design is fixed in am1_design.py; the records it reads come from
+        # build/experiments/am1.json.
+        import am1_design
+        inputs_file=args.prepared/"am1.json"
+        raw=inputs_file.read_bytes();inputs=json.loads(raw)
+        part=getattr(args,"am1_part","P")
+        part=part if part in am1_design.PARTS else "P"
+        probe_log="osp_"+token
+        steps,reads=am1_design.steps(part,inputs,probe_log)
+        sequence=json.dumps(dict(steps=steps),sort_keys=True)
+        pex=getattr(args,"probe",None)
+        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("AM1 needs --probe FILE (the compiled osp_probe.pex)")
+        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
+        experiment=dict(name=name,part=part,design_version=am1_design.VERSION,design_sha256=am1_design.design_digest(),
+                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
+                        snapshot_count=1+sum("tag" in step for step in steps))
     else:
         experiment=json.loads((args.prepared/(name+".json")).read_text())
         sequence=(args.prepared/experiment["sequence"]).read_text()
@@ -805,7 +824,7 @@ def probe_places(plan):
 
 PROBE_SCRIPT="osp_probe"
 # Experiments that read through the probe (installed and removed by the run).
-PROBE_EXPERIMENTS=("jump","av1","it1","c1","al1","dm1")
+PROBE_EXPERIMENTS=("jump","av1","it1","c1","al1","dm1","am1")
 # DM1's hit counter (docs/dm1.md), our second script, installed beside the probe.
 HITS_SCRIPT="osp_hits"
 # The game's own INI lists only the strings folder among the loose data
@@ -911,7 +930,7 @@ def execute(plan,args):
         events.flush()
     log('preflight',**preflight)
     write_json(run/"plan.json",plan)
-    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1") else json.loads(Path(plan["provenance_file"]).read_text())
+    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1") else json.loads(Path(plan["provenance_file"]).read_text())
     write_json(run/"provenance.json",provenance)
     transaction=FileTransaction(journal)
     saves=Path(plan.get("saves_directory") or Path(plan["documents"])/"Saves")
@@ -1207,7 +1226,7 @@ def execute(plan,args):
                         if required-catalog:raise RuntimeError("required commands absent from SDK table: "+repr(sorted(required-catalog)))
                         if proof and ready_projection(value)!=proof["ready_settings"]:
                             raise RuntimeError("ready settings differ from burst validation; revalidate")
-                        if plan["name"] in ("av1","it1","c1","al1","dm1") and value.get("player",{}).get("level")!=1:
+                        if plan["name"] in ("av1","it1","c1","al1","dm1","am1") and value.get("player",{}).get("level")!=1:
                             raise RuntimeError(plan["name"].upper()+" starts from a level-one save (setlevel cannot lower the level); no change sent")
                         if plan["name"]=="e1":
                             level=value.get("player",{}).get("level")
@@ -1269,7 +1288,7 @@ def execute(plan,args):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AV1","C1","DM1","E1","E2","IT1","JUMP","M1","SMOKE"))
+    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AV1","C1","DM1","E1","E2","IT1","JUMP","M1","SMOKE"))
     parser.add_argument("--dry-run",action="store_true")
     parser.add_argument("--preflight",action="store_true")
     parser.add_argument("--validate-burst",action="store_true")
@@ -1308,6 +1327,7 @@ def main(argv=None):
     parser.add_argument("--c1-part",choices=("P","Q","A","B","C"),default="P",help="C1: part P (pilot), Q (second pilot: where the record actors are), A (condition functions), B (IT1's open cases) or C (LVLM with chances of nothing); docs/c1.md")
     parser.add_argument("--al1-part",choices=("P","A","B","C"),default="P",help="AL1: part P (pilot), A (alias fills in a new game), B (leveled lists with and without the epic-chance global) or C (the several-candidate alias at two positions in a cluster); docs/al1.md")
     parser.add_argument("--dm1-part",choices=("P","A","B"),default="P",help="DM1: part P (pilot), A (hits: weapons, resistances, damage types, armour) or B (actors: the player's shots, death, Kill, derived values, IsDead at start); docs/dm1.md")
+    parser.add_argument("--am1-part",choices=("P","A","B"),default="P",help="AM1: part P (pilot), A (the ammunition that comes with a weapon) or B (LVLM lists with chances, a list global that is not constant); docs/am1.md")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
     args=parser.parse_args(argv)
     try:
@@ -1328,7 +1348,7 @@ def main(argv=None):
         if args.validate_burst:
             if args.experiment not in (None,"E1"):raise ValueError("--validate-burst is only for E1")
             args.experiment="E1"
-        if not args.experiment:parser.error("choose SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1 or --preflight")
+        if not args.experiment:parser.error("choose SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1 or --preflight")
         if args.experiment=="JUMP":
             if args.situation is None or not args.situation.resolve().is_relative_to((ROOT/"build").resolve()):
                 raise ValueError("JUMP needs --situation FILE under build/ (a situation file names records)")
@@ -1342,11 +1362,11 @@ def main(argv=None):
         elif (args.situation is not None or args.load_order is not None or args.jump_from_menu
               or args.trace_changes or args.extra_changes is not None or args.position_order!="xyza" or args.readout!="probe"):
             raise ValueError("--situation, --load-order, --jump-from-menu, --readout, --trace-changes, --position-order and --extra-changes are JUMP-only")
-        if args.experiment in ("AV1","IT1","C1","AL1","DM1"):
+        if args.experiment in ("AV1","IT1","C1","AL1","DM1","AM1"):
             if args.probe is None or not args.probe.resolve().is_relative_to((ROOT/"build").resolve()):
                 raise ValueError(args.experiment+" needs --probe FILE under build/ (the compiled osp_probe.pex)")
         elif args.experiment!="JUMP" and args.probe is not None:
-            raise ValueError("--probe is for JUMP, AV1, IT1, C1, AL1 and DM1")
+            raise ValueError("--probe is for JUMP, AV1, IT1, C1, AL1, DM1 and AM1")
         if args.experiment!="IT1" and args.it1_part!="P":
             raise ValueError("--it1-part is IT1-only")
         if args.experiment!="C1" and args.c1_part!="P":
@@ -1355,6 +1375,8 @@ def main(argv=None):
             raise ValueError("--al1-part is AL1-only")
         if args.experiment!="DM1" and args.dm1_part!="P":
             raise ValueError("--dm1-part is DM1-only")
+        if args.experiment!="AM1" and args.am1_part!="P":
+            raise ValueError("--am1-part is AM1-only")
         if args.experiment!="AV1" and args.av1_part!="A":
             raise ValueError("--av1-part is AV1-only")
         if args.jump_from_menu and args.load_by_startup_command:
