@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"tools"))
 import experiment_core as core
 import dm1_design
 import analyze_dm1
+import harness_result
 import run_experiment as harness
 
 LOG = "osp_" + "0123456789abcdef" * 2
@@ -208,12 +209,14 @@ class PlanTests(unittest.TestCase):
 
 def write_run(folder, part, lines):
     steps, reads = dm1_design.steps(part, INPUTS, LOG)
-    plan = dict(name="dm1", experiment=dict(name="dm1", part=part, design_version=dm1_design.VERSION,
+    plan = dict(name="dm1", plugin_installed_sha256="1" * 64, experiment=dict(name="dm1", part=part, design_version=dm1_design.VERSION,
                                             design_sha256=dm1_design.design_digest(), inputs=INPUTS,
                                             inputs_sha256="2" * 64, reads=reads,
                                             probe=dict(log=LOG, pex_sha256="0" * 64)))
     (folder/"plan.json").write_text(json.dumps(plan))
     (folder/"probe.log").write_text("\n".join(f"[12/05/2026 - 03:00:00PM] osp {l}" for l in lines) + "\n")
+    (folder/"result.json").write_text(json.dumps(dict(captures=[])))
+    (folder/"ready.json").write_text(json.dumps(dict(game=dict(version="1.10.163.0"), f4se=dict(version="0.6.23"))))
     return reads
 
 
@@ -426,6 +429,47 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(rows["10_dead_at_start"]["verdict"], "confirmed")
         self.assertEqual(rows["11_event_order"]["verdict"], "confirmed")
         self.assertEqual(a["fights"][0]["events"], ["hit", "dying", "death"])
+
+
+class SummaryTests(unittest.TestCase):
+    def test_summary_of_a_and_b(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            runs = []
+            for part in ("A", "B"):
+                run = tmp/part; run.mkdir()
+                steps, reads = dm1_design.steps(part, INPUTS, LOG)
+                log = Log(reads)
+                if part == "A":
+                    log.exposure("e2_r0", 6.6)
+                else:
+                    log.shots("player_weapon", 0, 0, [13.0] * 4)
+                    log.shots("player_weapon", 10, 0, [loss_at(13, 10)] * 4)
+                    log.event("dying {seq} 61.0 4 3 5 1")
+                write_run(run, part, log.lines)
+                (run/"analysis-dm1.json").write_text(json.dumps(analyze_dm1.analyse(run)))
+                runs.append(run)
+            data = harness_result.build_dm1(runs, "windows", "0123abc", "2026-12-06")
+            self.assertEqual(harness_result.check(data), [])
+            self.assertEqual(data["verdicts"]["A_1_e2_one_hit"], "confirmed")
+            self.assertEqual(data["verdicts"]["B_4_player_attacking"], "confirmed")
+            self.assertIn("A_5_damage_types_radiation", data["verdicts"])
+            self.assertNotIn("A_5_damage_types_energy", data["verdicts"])  # energy is B's (version 3)
+            self.assertNotIn("A_4_player_attacking", data["verdicts"])
+            self.assertEqual(sorted(data["evidence_sha256"])[0], "part_A/analysis-dm1.json")
+            numbers = []
+            def walk(v):
+                if isinstance(v, dict):
+                    [walk(x) for x in v.values()]
+                elif isinstance(v, list):
+                    [walk(x) for x in v]
+                elif isinstance(v, (int, float)) and not isinstance(v, bool):
+                    numbers.append(v)
+            walk(data["models"])
+            for ident in (0x202, 0x421, 0x411, 0x601, 0x701, 0x801, 0xA01, 0x901, 123):
+                self.assertNotIn(ident, numbers)
+            with self.assertRaises(ValueError):
+                harness_result.build_dm1(runs[:1] * 2, "windows", "0123abc", "2026-12-06")
 
 
 if __name__ == "__main__":

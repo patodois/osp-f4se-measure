@@ -1,0 +1,2493 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "DM1",
+  "question": "How much health a hit takes, counted hit by hit through hit events: E2's one-hit reading, the loss against the weapon record's base damage, the formula outside E2's resistances and at its bounds, worn armour, the player as attacker, energy and radiation; and death at 0 health, Kill, IsDead at the start, the events of a death and the derived values of placed actors.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-06",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "2aeb544",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_dm1.py",
+    "decision_rules": "docs/dm1.md",
+    "design": "tools/dm1_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A",
+      "B"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc) and the hit counter attached to the player (papyrus/osp_hits.psc): OnHit, OnDying, OnDeath",
+    "hits": "part A: one actor attacker held on the player, 60 s exposures, the player's health read about every 0.07 s and restored at half; each drop matched to the hit events within 0.25 s before to 1 s after; only the exposure weapon's hits counted",
+    "shots": "part B: the player's single shots (Weapon.Fire) at a placed actor whose resistances and health the probe sets before each point and reads back",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "0dc95583052fe51312df66924881d630ae93e0a042d09ae7b495223362a440f7",
+      "design_version": 3,
+      "probe_sha256": "ad29995f2dd75d4d6fe3483daeb19926dbc35713398fcdaa32380f62a131ed69",
+      "inputs_sha256": "d638977caaf4ff4eb0391c79cb3ddcceb3f4329ad2de434938bc740388e08495",
+      "probe_calls": 60,
+      "probe_answered": 60,
+      "events": {
+        "hit": 841,
+        "guard": 3
+      },
+      "reported_only": false,
+      "armed": true,
+      "player_died": false,
+      "guard": {
+        "n": 3,
+        "disarmed": 3,
+        "rads_max": 579.9517
+      },
+      "rows": {
+        "1_e2_one_hit": {
+          "verdict": "confirmed",
+          "points": [
+            {
+              "r": 0,
+              "e2": 6.6,
+              "d": 6.6,
+              "single": 35,
+              "power_loss": 9.9,
+              "agrees": true,
+              "judged": true
+            },
+            {
+              "r": 10,
+              "e2": 2.8376,
+              "d": 2.8376,
+              "single": 24,
+              "power_loss": 4.9354,
+              "agrees": true,
+              "judged": true
+            },
+            {
+              "r": 50,
+              "e2": 1.577,
+              "d": 1.577,
+              "single": 48,
+              "power_loss": 2.7428,
+              "agrees": true,
+              "judged": true
+            },
+            {
+              "r": 100,
+              "e2": 1.2245,
+              "d": 1.2245,
+              "single": 47,
+              "power_loss": 2.1297,
+              "agrees": true,
+              "judged": true
+            }
+          ],
+          "route": "hit events",
+          "two_hits_within_e2_window": 0
+        },
+        "2_weapons": {
+          "verdict": "confirmed",
+          "weapons": [
+            {
+              "weapon": "e2",
+              "base_damage": 8,
+              "d": 6.6,
+              "single": 35,
+              "ratio": 0.825,
+              "agrees": true,
+              "judged": true,
+              "power_loss": 9.9
+            },
+            {
+              "weapon": "w2",
+              "base_damage": 14,
+              "d": 11.55,
+              "single": 21,
+              "ratio": 0.825,
+              "agrees": true,
+              "judged": true,
+              "power_loss": 17.325
+            },
+            {
+              "weapon": "w3",
+              "base_damage": 23,
+              "d": 18.975,
+              "single": 21,
+              "ratio": 0.825,
+              "agrees": true,
+              "judged": true,
+              "power_loss": 28.4625
+            }
+          ]
+        },
+        "3_outside_e2": {
+          "verdict": "confirmed",
+          "d": 6.6,
+          "points": [
+            {
+              "r": 1,
+              "loss": 6.534,
+              "single": 34,
+              "judged": true,
+              "none": {
+                "predicted": 6.57583,
+                "agrees": false
+              },
+              "multiplier": {
+                "predicted": 6.534,
+                "agrees": true
+              },
+              "reduction": {
+                "predicted": 6.27,
+                "agrees": false
+              }
+            },
+            {
+              "r": 10,
+              "loss": 2.8376,
+              "single": 24,
+              "judged": true,
+              "none": {
+                "predicted": 2.8376,
+                "agrees": true
+              },
+              "multiplier": {
+                "predicted": 2.8376,
+                "agrees": true
+              },
+              "reduction": {
+                "predicted": 2.8376,
+                "agrees": true
+              }
+            },
+            {
+              "r": 100,
+              "loss": 1.2245,
+              "single": 47,
+              "judged": true,
+              "none": {
+                "predicted": 1.22448,
+                "agrees": true
+              },
+              "multiplier": {
+                "predicted": 1.22448,
+                "agrees": true
+              },
+              "reduction": {
+                "predicted": 1.22448,
+                "agrees": true
+              }
+            },
+            {
+              "r": 10000,
+              "loss": 0.33,
+              "single": 42,
+              "judged": true,
+              "none": {
+                "predicted": 0.22801,
+                "agrees": false
+              },
+              "multiplier": {
+                "predicted": 0.33,
+                "agrees": true
+              },
+              "reduction": {
+                "predicted": 0.22801,
+                "agrees": false
+              }
+            },
+            {
+              "r": 200,
+              "loss": 0.9508,
+              "single": 51,
+              "judged": true,
+              "none": {
+                "predicted": 0.95077,
+                "agrees": true
+              },
+              "multiplier": {
+                "predicted": 0.95077,
+                "agrees": true
+              },
+              "reduction": {
+                "predicted": 0.95077,
+                "agrees": true
+              }
+            },
+            {
+              "r": 50,
+              "loss": 1.577,
+              "single": 48,
+              "judged": true,
+              "none": {
+                "predicted": 1.57698,
+                "agrees": true
+              },
+              "multiplier": {
+                "predicted": 1.57698,
+                "agrees": true
+              },
+              "reduction": {
+                "predicted": 1.57698,
+                "agrees": true
+              }
+            }
+          ],
+          "bounds_agreeing": [
+            "multiplier"
+          ],
+          "bounds_verdict": "confirmed"
+        },
+        "4_player_attacking": {
+          "verdict": "inconclusive",
+          "reason": "no shot answered",
+          "shots": {}
+        },
+        "5_damage_types": {
+          "energy": {
+            "weapon": "energy",
+            "typed_damage": 24,
+            "rows": [],
+            "verdict": "inconclusive"
+          },
+          "energy_alt": {
+            "weapon": "energy_alt",
+            "typed_damage": 21,
+            "rows": [],
+            "verdict": "inconclusive"
+          },
+          "radiation": {
+            "weapon": "radiation",
+            "typed_damage": 10,
+            "rows": [
+              {
+                "r": 0,
+                "loss": null,
+                "single": 0,
+                "judged": false,
+                "rads_change": 0.0,
+                "hits": 0
+              },
+              {
+                "r": 50,
+                "loss": 64.4391,
+                "single": 5,
+                "judged": false,
+                "rads_change": 579.9517,
+                "hits": 8
+              }
+            ],
+            "verdict": "reported"
+          }
+        },
+        "6_armour": {
+          "verdict": "confirmed",
+          "naked_dr": 0.0,
+          "naked_loss": 6.6,
+          "rows": [
+            {
+              "case": "armour_1",
+              "worn": [
+                "a1"
+              ],
+              "rating_sum": 10.0,
+              "read_dr": 10.0,
+              "loss": 2.8376,
+              "single": 48,
+              "judged": true,
+              "read_rises_by_rating": true,
+              "at_rating_sum": {
+                "predicted": 2.8376,
+                "agrees": true
+              },
+              "equals_naked": false
+            },
+            {
+              "case": "armour_2",
+              "worn": [
+                "a1",
+                "a2"
+              ],
+              "rating_sum": 12.0,
+              "read_dr": 12.0,
+              "loss": 2.6549,
+              "single": 44,
+              "judged": true,
+              "read_rises_by_rating": true,
+              "at_rating_sum": {
+                "predicted": 2.65491,
+                "agrees": true
+              },
+              "equals_naked": false
+            }
+          ]
+        },
+        "7_npc_values": {
+          "rows": [],
+          "verdicts": {
+            "health": "inconclusive",
+            "ap": "inconclusive",
+            "cw": "inconclusive"
+          },
+          "health_fit": null
+        },
+        "8_death_at_zero": {
+          "verdict": "inconclusive",
+          "aliased": []
+        },
+        "9_kill": {
+          "verdict": "inconclusive",
+          "rows": []
+        },
+        "10_dead_at_start": {
+          "verdict": "inconclusive",
+          "judged": 0,
+          "rows": 0,
+          "counts": []
+        },
+        "11_event_order": {
+          "verdict": "inconclusive",
+          "sequences": []
+        },
+        "hit_damage_restorable": {
+          "verdict": "corrected",
+          "n": 55,
+          "back_to_maximum": 5
+        }
+      },
+      "exposures": [
+        {
+          "case": "naked",
+          "weapon": "e2",
+          "seconds": 60,
+          "asked": {
+            "dr": null
+          },
+          "armour": [],
+          "state": "answered",
+          "read_resist": {
+            "dr": 0.0,
+            "er": 5.0,
+            "pr": 0.0,
+            "rr": 10.0,
+            "rads": 0.0
+          },
+          "maximum": 1000.0,
+          "polls": 865,
+          "drops": 55,
+          "hits": 55,
+          "hits_from_attacker": 55,
+          "hits_other_weapon": 0,
+          "hits_from_others": 0,
+          "power_hits": 13,
+          "blocked_hits": 0,
+          "single_hit_drops": 53,
+          "drops_without_hit": 1,
+          "drops_with_several_hits": 1,
+          "hits_without_drop": 0,
+          "two_hits_within_e2_window": 0,
+          "classes_plain": [
+            {
+              "loss": 6.6,
+              "count": 40,
+              "low": 6.6,
+              "high": 6.6
+            }
+          ],
+          "classes_power": [
+            {
+              "loss": 9.9,
+              "count": 13,
+              "low": 9.9,
+              "high": 9.9
+            }
+          ],
+          "rads_start": 0.0,
+          "rads_end": 0.0,
+          "dead_at_end": 0,
+          "attacker_distance": [
+            71.004013,
+            86.066338
+          ],
+          "seconds_per_poll": 0.0694,
+          "event_losses": {
+            "n": 55,
+            "classes": [
+              {
+                "loss": 6.6,
+                "count": 41,
+                "low": 6.6,
+                "high": 6.6
+              },
+              {
+                "loss": 9.9,
+                "count": 13,
+                "low": 9.9,
+                "high": 9.9
+              },
+              {
+                "loss": 13.2,
+                "count": 1,
+                "low": 13.2,
+                "high": 13.2
+              }
+            ],
+            "rads_per_hit": [
+              {
+                "loss": 0.0,
+                "count": 54,
+                "low": 0.0,
+                "high": 0.0
+              }
+            ]
+          },
+          "d": 6.6,
+          "d_count": 40,
+          "power_loss": 9.9
+        },
+        {
+          "case": "armour_1",
+          "weapon": "e2",
+          "seconds": 60,
+          "asked": {
+            "dr": null
+          },
+          "armour": [
+            "a1"
+          ],
+          "state": "answered",
+          "read_resist": {
+            "dr": 10.0,
+            "er": 0.0,
+            "pr": 0.0,
+            "rr": 0.0,
+            "rads": 0.0
+          },
+          "maximum": 1000.0,
+          "polls": 856,
+          "drops": 58,
+          "hits": 60,
+          "hits_from_attacker": 60,
+          "hits_other_weapon": 0,
+          "hits_from_others": 0,
+          "power_hits": 9,
+          "blocked_hits": 0,
+          "single_hit_drops": 58,
+          "drops_without_hit": 0,
+          "drops_with_several_hits": 0,
+          "hits_without_drop": 2,
+          "two_hits_within_e2_window": 0,
+          "classes_plain": [
+            {
+              "loss": 2.8376,
+              "count": 48,
+              "low": 2.8376,
+              "high": 2.8376
+            },
+            {
+              "loss": 5.6752,
+              "count": 1,
+              "low": 5.6752,
+              "high": 5.6752
+            }
+          ],
+          "classes_power": [
+            {
+              "loss": 4.9353,
+              "count": 9,
+              "low": 4.9353,
+              "high": 4.9354
+            }
+          ],
+          "rads_start": 0.0,
+          "rads_end": 0.0,
+          "dead_at_end": 0,
+          "attacker_distance": [
+            68.696472,
+            108.7881
+          ],
+          "seconds_per_poll": 0.0701,
+          "event_losses": {
+            "n": 60,
+            "classes": [
+              {
+                "loss": -524.4565,
+                "count": 1,
+                "low": -524.4565,
+                "high": -524.4565
+              },
+              {
+                "loss": 2.8376,
+                "count": 49,
+                "low": 2.8376,
+                "high": 2.8376
+              },
+              {
+                "loss": 4.9353,
+                "count": 9,
+                "low": 4.9353,
+                "high": 4.9354
+              },
+              {
+                "loss": 5.6752,
+                "count": 1,
+                "low": 5.6752,
+                "high": 5.6752
+              }
+            ],
+            "rads_per_hit": [
+              {
+                "loss": 0.0,
+                "count": 59,
+                "low": 0.0,
+                "high": 0.0
+              }
+            ]
+          },
+          "d": 2.8376,
+          "d_count": 48,
+          "power_loss": 4.9353
+        },
+        {
+          "case": "armour_2",
+          "weapon": "e2",
+          "seconds": 60,
+          "asked": {
+            "dr": null
+          },
+          "armour": [
+            "a1",
+            "a2"
+          ],
+          "state": "answered",
+          "read_resist": {
+            "dr": 12.0,
+            "er": 0.0,
+            "pr": 0.0,
+            "rr": 0.0,
+            "rads": 0.0
+          },
+          "maximum": 1000.0,
+          "polls": 863,
+          "drops": 56,
+          "hits": 56,
+          "hits_from_attacker": 56,
+          "hits_other_weapon": 0,
+          "hits_from_others": 0,
+          "power_hits": 11,
+          "blocked_hits": 0,
+          "single_hit_drops": 56,
+          "drops_without_hit": 0,
+          "drops_with_several_hits": 0,
+          "hits_without_drop": 0,
+          "two_hits_within_e2_window": 0,
+          "classes_plain": [
+            {
+              "loss": 2.6549,
+              "count": 44,
+              "low": 2.6549,
+              "high": 2.6549
+            },
+            {
+              "loss": 5.3098,
+              "count": 1,
+              "low": 5.3098,
+              "high": 5.3098
+            }
+          ],
+          "classes_power": [
+            {
+              "loss": 4.6176,
+              "count": 11,
+              "low": 4.6176,
+              "high": 4.6176
+            }
+          ],
+          "rads_start": 0.0,
+          "rads_end": 0.0,
+          "dead_at_end": 0,
+          "attacker_distance": [
+            86.677536,
+            72.676186
+          ],
+          "seconds_per_poll": 0.0696,
+          "event_losses": {
+            "n": 56,
+            "classes": [
+              {
+                "loss": 2.6549,
+                "count": 44,
+                "low": 2.6549,
+                "high": 2.6549
+              },
+              {
+                "loss": 4.6176,
+                "count": 11,
+                "low": 4.6176,
+                "high": 4.6176
+              },
+              {
+                "loss": 5.3098,
+                "count": 1,
+                "low": 5.3098,
+                "high": 5.3098
+              }
+            ],
+            "rads_per_hit": [
+              {
+                "loss": 0.0,
+                "count": 55,
+                "low": 0.0,
+                "high": 0.0
+              }
+            ]
+          },
+          "d": 2.6549,
+          "d_count": 44,
+          "power_loss": 4.6176
+        },
+        {
+          "case": "e2_r0",
+          "weapon": "e2",
+          "seconds": 60,
+          "asked": {
+            "dr": 0
+          },
+          "armour": [],
+          "state": "answered",
+          "read_resist": {
+            "dr": 0.0,
+            "er": 36.0,
+            "pr": 0.0,
+            "rr": 0.0,
+            "rads": 0.0
+          },
+          "maximum": 1000.0,
+          "polls": 861,
+          "drops": 45,
+          "hits": 45,
+          "hits_from_attacker": 45,
+          "hits_other_weapon": 0,
+          "hits_from_others": 0,
+          "power_hits": 10,
+          "blocked_hits": 0,
+          "single_hit_drops": 45,
+          "drops_without_hit": 0,
+          "drops_with_several_hits": 0,
+          "hits_without_drop": 0,
+          "two_hits_within_e2_window": 0,
+          "classes_plain": [
+            {
+              "loss": 6.6,
+              "count": 35,
+              "low": 6.6,
+              "high": 6.6
+            }
+          ],
+          "classes_power": [
+            {
+              "loss": 9.9,
+              "count": 10,
+              "low": 9.9,
+              "high": 9.9
+            }
+          ],
+          "rads_start": 0.0,
+          "rads_end": 0.0,
+          "dead_at_end": 0,
+          "attacker_distance": [
+            98.032272,
+            74.631042
+          ],
+          "seconds_per_poll": 0.0697,
+          "event_losses": {
+            "n": 45,
+            "classes": [
+              {
+                "loss": 6.6,
+                "count": 35,
+                "low": 6.6,
+                "high": 6.6
+              },
+              {
+                "loss": 9.9,
+                "count": 10,
+                "low": 9.9,
+                "high": 9.9
+              }
+            ],
+            "rads_per_hit": [
+              {
+                "loss": 0.0,
+                "count": 44,
+                "low": 0.0,
+                "high": 0.0
+              }
+            ]
+          },
+          "d": 6.6,
+          "d_count": 35,
+          "power_loss": 9.9
+        },
+        {
+          "case": "e2_r10",
+          "weapon": "e2",
+          "seconds": 60,
+          "asked": {
+            "dr": 10
+          },
+          "armour": [],
+          "state": "answered",
+          "read_resist": {
+            "dr": 10.0,
+            "er": 36.0,
+            "pr": 0.0,
+            "rr": 0.0,
+            "rads": 0.0
+          },
+          "maximum": 1000.0,
+          "polls": 861,
+          "drops": 39,
+          "hits": 39,
+          "hits_from_attacker": 39,
+          "hits_other_weapon": 0,
+          "hits_from_others": 0,
+          "power_hits": 15,
+          "blocked_hits": 0,
+          "single_hit_drops": 39,
+          "drops_without_hit": 0,
+          "drops_with_several_hits": 0,
+          "hits_without_drop": 0,
+          "two_hits_within_e2_window": 0,
+          "classes_plain": [
+            {
+              "loss": 2.8376,
+              "count": 24,
+              "low": 2.8375,
+              "high": 2.8376
+            }
+          ],
+          "classes_power": [
+            {
+              "loss": 4.9354,
+              "count": 15,
+              "low": 4.9353,
+              "high": 4.9354
+            }
+          ],
+          "rads_start": 0.0,
+          "rads_end": 0.0,
+          "dead_at_end": 0,
+          "attacker_distance": [
+            95.511536,
+            88.381615
+          ],
+          "seconds_per_poll": 0.0697,
+          "event_losses": {
+            "n": 39,
+            "classes": [
+              {
+                "loss": 2.8376,
+                "count": 24,
+                "low": 2.8375,
+                "high": 2.8376
+              },
+              {
+                "loss": 4.9354,
+                "count": 15,
+                "low": 4.9353,
+                "high": 4.9354
+              }
+            ],
+            "rads_per_hit": [
+              {
+                "loss": 0.0,
+                "count": 38,
+                "low": 0.0,
+                "high": 0.0
+              }
+            ]
+          },
+          "d": 2.8376,
+          "d_count": 24,
+          "power_loss": 4.9354
+        },
+        {
+          "case": "e2_r50",
+          "weapon": "e2",
+          "seconds": 60,
+          "asked": {
+            "dr": 50
+          },
+          "armour": [],
+          "state": "answered",
+          "read_resist": {
+            "dr": 50.0,
+            "er": 36.0,
+            "pr": 0.0,
+            "rr": 0.0,
+            "rads": 0.0
+          },
+          "maximum": 1000.0,
+          "polls": 862,
+          "drops": 59,
+          "hits": 60,
+          "hits_from_attacker": 60,
+          "hits_other_weapon": 0,
+          "hits_from_others": 0,
+          "power_hits": 11,
+          "blocked_hits": 0,
+          "single_hit_drops": 59,
+          "drops_without_hit": 0,
+          "drops_with_several_hits": 0,
+          "hits_without_drop": 1,
+          "two_hits_within_e2_window": 0,
+          "classes_plain": [
+            {
+              "loss": 1.577,
+              "count": 48,
+              "low": 1.577,
+              "high": 1.577
+            }
+          ],
+          "classes_power": [
+            {
+              "loss": 2.7428,
+              "count": 11,
+              "low": 2.7427,
+              "high": 2.7428
+            }
+          ],
+          "rads_start": 0.0,
+          "rads_end": 0.0,
+          "dead_at_end": 0,
+          "attacker_distance": [
+            110.7315,
+            111.3909
+          ],
+          "seconds_per_poll": 0.0697,
+          "event_losses": {
+            "n": 60,
+            "classes": [
+              {
+                "loss": 1.577,
+                "count": 49,
+                "low": 1.577,
+                "high": 1.577
+              },
+              {
+                "loss": 2.7428,
+                "count": 11,
+                "low": 2.7427,
+                "high": 2.7428
+              }
+            ],
+            "rads_per_hit": [
+              {
+                "loss": 0.0,
+                "count": 59,
+                "low": 0.0,
+                "high": 0.0
+              }
+            ]
+          },
+          "d": 1.577,
+          "d_count": 48,
+          "power_loss": 2.7428
+        },
+        {
+          "case": "e2_r100",
+          "weapon": "e2",
+          "seconds": 60,
+          "asked": {
+            "dr": 100
+          },
+          "armour": [],
+          "state": "answered",
+          "read_resist": {
+            "dr": 100.0,
+            "er": 36.0,
+            "pr": 0.0,
+            "rr": 0.0,
+            "rads": 0.0
+          },
+          "maximum": 999.9999,
+          "polls": 861,
+          "drops": 56,
+          "hits": 56,
+          "hits_from_attacker": 56,
+          "hits_other_weapon": 0,
+          "hits_from_others": 0,
+          "power_hits": 9,
+          "blocked_hits": 0,
+          "single_hit_drops": 56,
+          "drops_without_hit": 0,
+          "drops_with_several_hits": 0,
+          "hits_without_drop": 0,
+          "two_hits_within_e2_window": 0,
+          "classes_plain": [
+            {
+              "loss": 1.2245,
+              "count": 47,
+              "low": 1.2244,
+              "high": 1.2245
+            }
+          ],
+          "classes_power": [
+            {
+              "loss": 2.1297,
+              "count": 9,
+              "low": 2.1297,
+              "high": 2.1297
+            }
+          ],
+          "rads_start": 0.0,
+          "rads_end": 0.0,
+          "dead_at_end": 0,
+          "attacker_distance": [
+            71.04232,
+            114.0347
+          ],
+          "seconds_per_poll": 0.0697,
+          "event_losses": {
+            "n": 56,
+            "classes": [
+              {
+                "loss": 1.2245,
+                "count": 47,
+                "low": 1.2244,
+                "high": 1.2245
+              },
+              {
+                "loss": 2.1297,
+                "count": 9,
+                "low": 2.1297,
+                "high": 2.1297
+              }
+            ],
+            "rads_per_hit": [
+              {
+                "loss": 0.0,
+                "count": 55,
+                "low": 0.0,
+                "high": 0.0
+              }
+            ]
+          },
+          "d": 1.2245,
+          "d_count": 47,
+          "power_loss": 2.1297
+        },
+        {
+          "case": "e2_r1",
+          "weapon": "e2",
+          "seconds": 60,
+          "asked": {
+            "dr": 1
+          },
+          "armour": [],
+          "state": "answered",
+          "read_resist": {
+            "dr": 1.0,
+            "er": 36.0,
+            "pr": 0.0,
+            "rr": 0.0,
+            "rads": 0.0
+          },
+          "maximum": 1000.0,
+          "polls": 859,
+          "drops": 48,
+          "hits": 47,
+          "hits_from_attacker": 47,
+          "hits_other_weapon": 0,
+          "hits_from_others": 0,
+          "power_hits": 12,
+          "blocked_hits": 0,
+          "single_hit_drops": 47,
+          "drops_without_hit": 1,
+          "drops_with_several_hits": 0,
+          "hits_without_drop": 0,
+          "two_hits_within_e2_window": 0,
+          "classes_plain": [
+            {
+              "loss": 6.534,
+              "count": 34,
+              "low": 6.5339,
+              "high": 6.5341
+            },
+            {
+              "loss": 13.068,
+              "count": 1,
+              "low": 13.068,
+              "high": 13.068
+            }
+          ],
+          "classes_power": [
+            {
+              "loss": 9.801,
+              "count": 12,
+              "low": 9.801,
+              "high": 9.801
+            }
+          ],
+          "rads_start": 0.0,
+          "rads_end": 0.0,
+          "dead_at_end": 0,
+          "attacker_distance": [
+            98.796707,
+            86.026466
+          ],
+          "seconds_per_poll": 0.0699,
+          "event_losses": {
+            "n": 47,
+            "classes": [
+              {
+                "loss": 6.534,
+                "count": 33,
+                "low": 6.5339,
+                "high": 6.5341
+              },
+              {
+                "loss": 9.801,
+                "count": 12,
+                "low": 9.801,
+                "high": 9.801
+              },
+              {
+                "loss": 13.068,
+                "count": 2,
+                "low": 13.068,
+                "high": 13.068
+              }
+            ],
+            "rads_per_hit": [
+              {
+                "loss": 0.0,
+                "count": 46,
+                "low": 0.0,
+                "high": 0.0
+              }
+            ]
+          },
+          "d": 6.534,
+          "d_count": 34,
+          "power_loss": 9.801
+        },
+        {
+          "case": "e2_r200",
+          "weapon": "e2",
+          "seconds": 60,
+          "asked": {
+            "dr": 200
+          },
+          "armour": [],
+          "state": "answered",
+          "read_resist": {
+            "dr": 200.0,
+            "er": 36.0,
+            "pr": 0.0,
+            "rr": 0.0,
+            "rads": 0.0
+          },
+          "maximum": 1000.0,
+          "polls": 859,
+          "drops": 62,
+          "hits": 63,
+          "hits_from_attacker": 63,
+          "hits_other_weapon": 0,
+          "hits_from_others": 0,
+          "power_hits": 11,
+          "blocked_hits": 0,
+          "single_hit_drops": 62,
+          "drops_without_hit": 0,
+          "drops_with_several_hits": 0,
+          "hits_without_drop": 1,
+          "two_hits_within_e2_window": 0,
+          "classes_plain": [
+            {
+              "loss": 0.9508,
+              "count": 51,
+              "low": 0.9507,
+              "high": 0.9508
+            }
+          ],
+          "classes_power": [
+            {
+              "loss": 1.6536,
+              "count": 11,
+              "low": 1.6536,
+              "high": 1.6537
+            }
+          ],
+          "rads_start": 0.0,
+          "rads_end": 0.0,
+          "dead_at_end": 0,
+          "attacker_distance": [
+            63.193138,
+            69.93808
+          ],
+          "seconds_per_poll": 0.0699,
+          "event_losses": {
+            "n": 63,
+            "classes": [
+              {
+                "loss": 0.9508,
+                "count": 52,
+                "low": 0.9507,
+                "high": 0.9508
+              },
+              {
+                "loss": 1.6536,
+                "count": 11,
+                "low": 1.6536,
+                "high": 1.6537
+              }
+            ],
+            "rads_per_hit": [
+              {
+                "loss": 0.0,
+                "count": 62,
+                "low": 0.0,
+                "high": 0.0
+              }
+            ]
+          },
+          "d": 0.9508,
+          "d_count": 51,
+          "power_loss": 1.6536
+        },
+        {
+          "case": "e2_r10000",
+          "weapon": "e2",
+          "seconds": 60,
+          "asked": {
+            "dr": 10000
+          },
+          "armour": [],
+          "state": "answered",
+          "read_resist": {
+            "dr": 10000.0,
+            "er": 36.0,
+            "pr": 0.0,
+            "rr": 0.0,
+            "rads": 0.0
+          },
+          "maximum": 1000.0,
+          "polls": 862,
+          "drops": 53,
+          "hits": 54,
+          "hits_from_attacker": 54,
+          "hits_other_weapon": 0,
+          "hits_from_others": 0,
+          "power_hits": 12,
+          "blocked_hits": 0,
+          "single_hit_drops": 53,
+          "drops_without_hit": 0,
+          "drops_with_several_hits": 0,
+          "hits_without_drop": 1,
+          "two_hits_within_e2_window": 0,
+          "classes_plain": [
+            {
+              "loss": 0.33,
+              "count": 42,
+              "low": 0.33,
+              "high": 0.33
+            }
+          ],
+          "classes_power": [
+            {
+              "loss": 0.495,
+              "count": 11,
+              "low": 0.495,
+              "high": 0.495
+            }
+          ],
+          "rads_start": 0.0,
+          "rads_end": 0.0,
+          "dead_at_end": 0,
+          "attacker_distance": [
+            66.60144,
+            97.98024
+          ],
+          "seconds_per_poll": 0.0697,
+          "event_losses": {
+            "n": 54,
+            "classes": [
+              {
+                "loss": 0.33,
+                "count": 42,
+                "low": 0.33,
+                "high": 0.33
+              },
+              {
+                "loss": 0.495,
+                "count": 12,
+                "low": 0.495,
+                "high": 0.495
+              }
+            ],
+            "rads_per_hit": [
+              {
+                "loss": 0.0,
+                "count": 53,
+                "low": 0.0,
+                "high": 0.0
+              }
+            ]
+          },
+          "d": 0.33,
+          "d_count": 42,
+          "power_loss": 0.495
+        },
+        {
+          "case": "w2_r0",
+          "weapon": "w2",
+          "seconds": 60,
+          "asked": {
+            "dr": 0
+          },
+          "armour": [],
+          "state": "answered",
+          "read_resist": {
+            "dr": 0.0,
+            "er": 36.0,
+            "pr": 0.0,
+            "rr": 0.0,
+            "rads": 0.0
+          },
+          "maximum": 1000.0,
+          "polls": 861,
+          "drops": 32,
+          "hits": 33,
+          "hits_from_attacker": 33,
+          "hits_other_weapon": 0,
+          "hits_from_others": 0,
+          "power_hits": 12,
+          "blocked_hits": 0,
+          "single_hit_drops": 32,
+          "drops_without_hit": 0,
+          "drops_with_several_hits": 0,
+          "hits_without_drop": 1,
+          "two_hits_within_e2_window": 0,
+          "classes_plain": [
+            {
+              "loss": 11.55,
+              "count": 21,
+              "low": 11.55,
+              "high": 11.55
+            }
+          ],
+          "classes_power": [
+            {
+              "loss": 17.325,
+              "count": 11,
+              "low": 17.325,
+              "high": 17.325
+            }
+          ],
+          "rads_start": 0.0,
+          "rads_end": 0.0,
+          "dead_at_end": 0,
+          "attacker_distance": [
+            121.2528,
+            74.341438
+          ],
+          "seconds_per_poll": 0.0697,
+          "event_losses": {
+            "n": 33,
+            "classes": [
+              {
+                "loss": -494.3403,
+                "count": 1,
+                "low": -494.3403,
+                "high": -494.3403
+              },
+              {
+                "loss": 11.55,
+                "count": 20,
+                "low": 11.55,
+                "high": 11.55
+              },
+              {
+                "loss": 17.325,
+                "count": 12,
+                "low": 17.325,
+                "high": 17.325
+              }
+            ],
+            "rads_per_hit": [
+              {
+                "loss": 0.0,
+                "count": 32,
+                "low": 0.0,
+                "high": 0.0
+              }
+            ]
+          },
+          "d": 11.55,
+          "d_count": 21,
+          "power_loss": 17.325
+        },
+        {
+          "case": "w3_r0",
+          "weapon": "w3",
+          "seconds": 60,
+          "asked": {
+            "dr": 0
+          },
+          "armour": [],
+          "state": "answered",
+          "read_resist": {
+            "dr": 0.0,
+            "er": 36.0,
+            "pr": 0.0,
+            "rr": 0.0,
+            "rads": 0.0
+          },
+          "maximum": 999.9999,
+          "polls": 864,
+          "drops": 26,
+          "hits": 26,
+          "hits_from_attacker": 26,
+          "hits_other_weapon": 0,
+          "hits_from_others": 0,
+          "power_hits": 5,
+          "blocked_hits": 0,
+          "single_hit_drops": 26,
+          "drops_without_hit": 0,
+          "drops_with_several_hits": 0,
+          "hits_without_drop": 0,
+          "two_hits_within_e2_window": 0,
+          "classes_plain": [
+            {
+              "loss": 18.975,
+              "count": 21,
+              "low": 18.975,
+              "high": 18.975
+            }
+          ],
+          "classes_power": [
+            {
+              "loss": 28.4625,
+              "count": 5,
+              "low": 28.4625,
+              "high": 28.4625
+            }
+          ],
+          "rads_start": 0.0,
+          "rads_end": 0.0,
+          "dead_at_end": 0,
+          "attacker_distance": [
+            88.338997,
+            63.538677
+          ],
+          "seconds_per_poll": 0.0695,
+          "event_losses": {
+            "n": 26,
+            "classes": [
+              {
+                "loss": 18.975,
+                "count": 21,
+                "low": 18.975,
+                "high": 18.975
+              },
+              {
+                "loss": 28.4625,
+                "count": 5,
+                "low": 28.4625,
+                "high": 28.4625
+              }
+            ],
+            "rads_per_hit": [
+              {
+                "loss": 0.0,
+                "count": 25,
+                "low": 0.0,
+                "high": 0.0
+              }
+            ]
+          },
+          "d": 18.975,
+          "d_count": 21,
+          "power_loss": 28.4625
+        },
+        {
+          "case": "radiation_0",
+          "weapon": "radiation",
+          "seconds": 60,
+          "asked": {
+            "dr": 0,
+            "rr": 0
+          },
+          "armour": [],
+          "state": "answered",
+          "read_resist": {
+            "dr": 0.0,
+            "er": 36.0,
+            "pr": 0.0,
+            "rr": 0.0,
+            "rads": 0.0
+          },
+          "maximum": 1000.0001,
+          "polls": 865,
+          "drops": 35,
+          "hits": 36,
+          "hits_from_attacker": 0,
+          "hits_other_weapon": 36,
+          "hits_from_others": 0,
+          "power_hits": 0,
+          "blocked_hits": 0,
+          "single_hit_drops": 0,
+          "drops_without_hit": 35,
+          "drops_with_several_hits": 0,
+          "hits_without_drop": 0,
+          "two_hits_within_e2_window": 0,
+          "classes_plain": [],
+          "classes_power": [],
+          "rads_start": 0.0,
+          "rads_end": 0.0,
+          "dead_at_end": 0,
+          "attacker_distance": [
+            70.139755,
+            69.395096
+          ],
+          "seconds_per_poll": 0.0694,
+          "event_losses": {
+            "n": 0,
+            "classes": [],
+            "rads_per_hit": []
+          },
+          "d": null,
+          "d_count": 0,
+          "power_loss": null
+        },
+        {
+          "case": "radiation_50",
+          "weapon": "radiation",
+          "seconds": 60,
+          "asked": {
+            "dr": 0,
+            "rr": 50
+          },
+          "armour": [],
+          "state": "answered",
+          "read_resist": {
+            "dr": 0.0,
+            "er": 36.0,
+            "pr": 0.0,
+            "rr": 50.0,
+            "rads": 0.0
+          },
+          "maximum": 1000.0,
+          "polls": 763,
+          "drops": 28,
+          "hits": 29,
+          "hits_from_attacker": 8,
+          "hits_other_weapon": 21,
+          "hits_from_others": 0,
+          "power_hits": 0,
+          "blocked_hits": 0,
+          "single_hit_drops": 8,
+          "drops_without_hit": 20,
+          "drops_with_several_hits": 0,
+          "hits_without_drop": 0,
+          "two_hits_within_e2_window": 1,
+          "classes_plain": [
+            {
+              "loss": 1.0768,
+              "count": 1,
+              "low": 1.0768,
+              "high": 1.0768
+            },
+            {
+              "loss": 2.287,
+              "count": 1,
+              "low": 2.287,
+              "high": 2.287
+            },
+            {
+              "loss": 36.9534,
+              "count": 1,
+              "low": 36.9534,
+              "high": 36.9534
+            },
+            {
+              "loss": 64.4391,
+              "count": 5,
+              "low": 64.439,
+              "high": 64.4391
+            }
+          ],
+          "classes_power": [],
+          "rads_start": 0.0,
+          "rads_end": 579.9517,
+          "dead_at_end": 0,
+          "attacker_distance": [
+            87.385551,
+            1077.5773
+          ],
+          "seconds_per_poll": 0.0787,
+          "event_losses": {
+            "n": 8,
+            "classes": [
+              {
+                "loss": 1.0768,
+                "count": 1,
+                "low": 1.0768,
+                "high": 1.0768
+              },
+              {
+                "loss": 36.9534,
+                "count": 1,
+                "low": 36.9534,
+                "high": 36.9534
+              },
+              {
+                "loss": 64.4391,
+                "count": 5,
+                "low": 64.439,
+                "high": 64.4391
+              },
+              {
+                "loss": 128.287,
+                "count": 1,
+                "low": 128.287,
+                "high": 128.287
+              }
+            ],
+            "rads_per_hit": [
+              {
+                "loss": 64.4391,
+                "count": 7,
+                "low": 64.4391,
+                "high": 64.4391
+              }
+            ]
+          },
+          "d": 64.4391,
+          "d_count": 5,
+          "power_loss": null
+        }
+      ],
+      "restores": {
+        "n": 55,
+        "back_to_maximum": 5
+      },
+      "deaths": [],
+      "fights": []
+    },
+    "B": {
+      "design_sha256": "0dc95583052fe51312df66924881d630ae93e0a042d09ae7b495223362a440f7",
+      "design_version": 3,
+      "probe_sha256": "ad29995f2dd75d4d6fe3483daeb19926dbc35713398fcdaa32380f62a131ed69",
+      "inputs_sha256": "d638977caaf4ff4eb0391c79cb3ddcceb3f4329ad2de434938bc740388e08495",
+      "probe_calls": 100,
+      "probe_answered": 100,
+      "events": {
+        "hit": 64,
+        "dying": 5,
+        "death": 5
+      },
+      "reported_only": false,
+      "armed": true,
+      "player_died": false,
+      "guard": {
+        "n": 0,
+        "disarmed": 0,
+        "rads_max": null
+      },
+      "rows": {
+        "1_e2_one_hit": {
+          "verdict": "inconclusive",
+          "points": [],
+          "route": "drops only",
+          "two_hits_within_e2_window": 0
+        },
+        "2_weapons": {
+          "verdict": "inconclusive",
+          "weapons": []
+        },
+        "3_outside_e2": {
+          "verdict": "inconclusive",
+          "reason": "no judged D at R 0",
+          "points": []
+        },
+        "4_player_attacking": {
+          "verdict": "corrected",
+          "d_classes": [
+            {
+              "loss": 26.0,
+              "count": 8,
+              "low": 26.0,
+              "high": 26.0
+            }
+          ],
+          "points": [
+            {
+              "r": 10,
+              "other": 0,
+              "set": true,
+              "shots": 8,
+              "hits": 8,
+              "classes": [
+                {
+                  "loss": 14.3165,
+                  "count": 8,
+                  "low": 14.3165,
+                  "high": 14.3165,
+                  "agrees_from": {
+                    "none": [],
+                    "multiplier": [],
+                    "reduction": []
+                  }
+                }
+              ],
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "r": 200,
+              "other": 0,
+              "set": true,
+              "shots": 8,
+              "hits": 8,
+              "classes": [
+                {
+                  "loss": 4.7969,
+                  "count": 8,
+                  "low": 4.7969,
+                  "high": 4.7969,
+                  "agrees_from": {
+                    "none": [],
+                    "multiplier": [],
+                    "reduction": []
+                  }
+                }
+              ],
+              "judged": true,
+              "agrees": false
+            }
+          ]
+        },
+        "5_damage_types": {
+          "energy": {
+            "weapon": "energy",
+            "typed_damage": 24,
+            "route": "player's shots",
+            "verdict": "corrected",
+            "d_classes": [
+              {
+                "loss": 48.0,
+                "count": 7,
+                "low": 48.0,
+                "high": 48.0
+              }
+            ],
+            "points": [
+              {
+                "r": 10,
+                "other": 0,
+                "set": true,
+                "shots": 8,
+                "hits": 8,
+                "classes": [
+                  {
+                    "loss": 33.0591,
+                    "count": 8,
+                    "low": 33.0591,
+                    "high": 33.0592,
+                    "agrees_from": {
+                      "none": [],
+                      "multiplier": [],
+                      "reduction": []
+                    }
+                  }
+                ],
+                "judged": true,
+                "agrees": false
+              },
+              {
+                "r": 50,
+                "other": 0,
+                "set": true,
+                "shots": 8,
+                "hits": 8,
+                "classes": [
+                  {
+                    "loss": 18.3725,
+                    "count": 8,
+                    "low": 18.3724,
+                    "high": 18.3725,
+                    "agrees_from": {
+                      "none": [],
+                      "multiplier": [],
+                      "reduction": []
+                    }
+                  }
+                ],
+                "judged": true,
+                "agrees": false
+              },
+              {
+                "r": 100,
+                "other": 0,
+                "set": true,
+                "shots": 8,
+                "hits": 8,
+                "classes": [
+                  {
+                    "loss": 14.2657,
+                    "count": 8,
+                    "low": 14.2656,
+                    "high": 14.2657,
+                    "agrees_from": {
+                      "none": [],
+                      "multiplier": [],
+                      "reduction": []
+                    }
+                  }
+                ],
+                "judged": true,
+                "agrees": false
+              },
+              {
+                "r": 0,
+                "other": 50,
+                "set": true,
+                "shots": 8,
+                "hits": 8,
+                "classes": [
+                  {
+                    "loss": 48.0,
+                    "count": 8,
+                    "low": 48.0,
+                    "high": 48.0
+                  }
+                ],
+                "judged": true,
+                "equals_d": true
+              }
+            ]
+          },
+          "energy_alt": {
+            "weapon": "energy_alt",
+            "typed_damage": 21,
+            "rows": [],
+            "verdict": "inconclusive"
+          },
+          "radiation": {
+            "weapon": "radiation",
+            "typed_damage": 10,
+            "rows": [],
+            "verdict": "reported"
+          }
+        },
+        "6_armour": {
+          "verdict": "inconclusive",
+          "reason": "no judged loss without armour"
+        },
+        "7_npc_values": {
+          "rows": [
+            {
+              "case": "actor_1",
+              "creature": false,
+              "state": "answered",
+              "level": 6.0,
+              "record_level": 6,
+              "read": {
+                "health": 190.0,
+                "ap": 150.0,
+                "cw": 240.0
+              },
+              "attributes": {
+                "strength": 4.0,
+                "endurance": 4.0,
+                "agility": 4.0
+              },
+              "listed": {
+                "health": 140.0,
+                "ap": 50.0,
+                "cw": 0.0
+              },
+              "m0": {
+                "health": false,
+                "ap": false,
+                "cw": false
+              },
+              "m1": {
+                "health": false,
+                "ap": true,
+                "cw": true
+              },
+              "m1_values": {
+                "health": 182.5,
+                "ap": 150.0,
+                "cw": 240.0
+              }
+            },
+            {
+              "case": "actor_2",
+              "creature": false,
+              "state": "answered",
+              "level": 2.0,
+              "record_level": 2,
+              "read": {
+                "health": 110.0,
+                "ap": 150.0,
+                "cw": 240.0
+              },
+              "attributes": {
+                "strength": 4.0,
+                "endurance": 4.0,
+                "agility": 4.0
+              },
+              "listed": {
+                "health": 100.0,
+                "ap": 50.0,
+                "cw": 0.0
+              },
+              "m0": {
+                "health": false,
+                "ap": false,
+                "cw": false
+              },
+              "m1": {
+                "health": false,
+                "ap": true,
+                "cw": true
+              },
+              "m1_values": {
+                "health": 124.5,
+                "ap": 150.0,
+                "cw": 240.0
+              }
+            },
+            {
+              "case": "actor_3",
+              "creature": false,
+              "state": "answered",
+              "level": 14.0,
+              "record_level": 14,
+              "read": {
+                "health": 150.0,
+                "ap": 160.0,
+                "cw": 210.0
+              },
+              "attributes": {
+                "strength": 1.0,
+                "endurance": 1.0,
+                "agility": 5.0
+              },
+              "listed": {
+                "health": 150.0,
+                "ap": 50.0,
+                "cw": 0.0
+              },
+              "m0": {
+                "health": true,
+                "ap": false,
+                "cw": false
+              },
+              "m1": {
+                "health": false,
+                "ap": true,
+                "cw": true
+              },
+              "m1_values": {
+                "health": 194.0,
+                "ap": 160.0,
+                "cw": 210.0
+              }
+            },
+            {
+              "case": "actor_4",
+              "creature": false,
+              "state": "answered",
+              "level": 10.0,
+              "record_level": 10,
+              "read": {
+                "health": 280.0,
+                "ap": 200.0,
+                "cw": 240.0
+              },
+              "attributes": {
+                "strength": 4.0,
+                "endurance": 7.0,
+                "agility": 9.0
+              },
+              "listed": {
+                "health": 280.0,
+                "ap": 50.0,
+                "cw": 0.0
+              },
+              "m0": {
+                "health": true,
+                "ap": false,
+                "cw": false
+              },
+              "m1": {
+                "health": false,
+                "ap": true,
+                "cw": true
+              },
+              "m1_values": {
+                "health": 369.0,
+                "ap": 200.0,
+                "cw": 240.0
+              }
+            },
+            {
+              "case": "actor_5",
+              "creature": true,
+              "state": "answered",
+              "level": 5.0,
+              "record_level": 5,
+              "read": {
+                "health": 15.0,
+                "ap": 170.0,
+                "cw": 210.0
+              },
+              "attributes": {
+                "strength": 1.0,
+                "endurance": 8.0,
+                "agility": 1.0
+              },
+              "listed": {
+                "health": 15.0,
+                "ap": 100.0,
+                "cw": 0.0
+              },
+              "m0": {
+                "health": true,
+                "ap": false,
+                "cw": false
+              },
+              "m1": {
+                "health": false,
+                "ap": true,
+                "cw": true
+              },
+              "m1_values": {
+                "health": 81.0,
+                "ap": 170.0,
+                "cw": 210.0
+              }
+            },
+            {
+              "case": "actor_6",
+              "creature": false,
+              "state": "answered",
+              "level": 12.0,
+              "record_level": 12,
+              "read": {
+                "health": 50.0,
+                "ap": 120.0,
+                "cw": 260.0
+              },
+              "attributes": {
+                "strength": 6.0,
+                "endurance": 1.0,
+                "agility": 1.0
+              },
+              "listed": {
+                "health": 50.0,
+                "ap": 50.0,
+                "cw": 0.0
+              },
+              "m0": {
+                "health": true,
+                "ap": false,
+                "cw": false
+              },
+              "m1": {
+                "health": false,
+                "ap": true,
+                "cw": true
+              },
+              "m1_values": {
+                "health": 88.0,
+                "ap": 120.0,
+                "cw": 260.0
+              }
+            }
+          ],
+          "verdicts": {
+            "health": "corrected",
+            "ap": "M1 confirmed",
+            "cw": "M1 confirmed"
+          },
+          "health_fit": {
+            "coefficients": [
+              162.6923,
+              -34.6154,
+              -13.7179,
+              3.3333
+            ],
+            "max_abs_residual": 27.6923,
+            "reported_only": true
+          }
+        },
+        "8_death_at_zero": {
+          "verdict": "confirmed",
+          "aliased": [
+            {
+              "case": "alias_plain",
+              "group": "aliased",
+              "dead": 1,
+              "bleeding": 0,
+              "essential": 0
+            },
+            {
+              "case": "alias_essential",
+              "group": "aliased",
+              "dead": 0,
+              "bleeding": 0,
+              "essential": 1
+            }
+          ]
+        },
+        "9_kill": {
+          "verdict": "confirmed",
+          "rows": [
+            {
+              "case": "kill plain",
+              "dead": 1,
+              "killer_as_asked": true,
+              "group": "plain",
+              "bleeding": 0,
+              "essential": 0
+            },
+            {
+              "case": "kill plain none",
+              "dead": 1,
+              "killer_as_asked": true,
+              "group": "plain",
+              "bleeding": 0,
+              "essential": 0
+            },
+            {
+              "case": "alias_plain_kill",
+              "dead": 1,
+              "killer_as_asked": true,
+              "group": "aliased",
+              "bleeding": 0,
+              "essential": 0
+            },
+            {
+              "case": "alias_essential",
+              "dead": 0,
+              "killer_as_asked": true,
+              "group": "aliased",
+              "bleeding": 1,
+              "essential": 1
+            }
+          ]
+        },
+        "10_dead_at_start": {
+          "verdict": "corrected",
+          "judged": 13,
+          "rows": 13,
+          "counts": [
+            {
+              "flagged": 0,
+              "dead": 0,
+              "loaded": 1,
+              "n": 5
+            },
+            {
+              "flagged": 0,
+              "dead": 1,
+              "loaded": 1,
+              "n": 1
+            },
+            {
+              "flagged": 1,
+              "dead": 1,
+              "loaded": 1,
+              "n": 7
+            }
+          ]
+        },
+        "11_event_order": {
+          "verdict": "confirmed",
+          "sequences": [
+            {
+              "case": "hurt plain",
+              "action": "hurt",
+              "events": [
+                "dying",
+                "death"
+              ]
+            },
+            {
+              "case": "kill plain",
+              "action": "kill",
+              "events": [
+                "dying",
+                "death"
+              ]
+            },
+            {
+              "case": "kill plain none",
+              "action": "kill",
+              "events": [
+                "dying",
+                "death"
+              ]
+            },
+            {
+              "case": "alias_plain",
+              "action": "hurt",
+              "events": [
+                "dying",
+                "death",
+                "dying",
+                "death"
+              ]
+            },
+            {
+              "case": "alias_plain_kill",
+              "action": "kill",
+              "events": [
+                "dying",
+                "death"
+              ]
+            },
+            {
+              "case": "alias_essential",
+              "action": "hurt",
+              "events": []
+            },
+            {
+              "case": "alias_essential",
+              "action": "kill",
+              "events": []
+            },
+            {
+              "case": "fight",
+              "action": "hits",
+              "events": [
+                "hit"
+              ]
+            }
+          ]
+        },
+        "hit_damage_restorable": {
+          "verdict": "inconclusive",
+          "n": 0,
+          "back_to_maximum": 0
+        }
+      },
+      "exposures": [],
+      "restores": {
+        "n": 0,
+        "back_to_maximum": 0
+      },
+      "deaths": [
+        {
+          "case": "hurt plain",
+          "action": "hurt",
+          "group": "plain",
+          "killer_asked": null,
+          "state": "answered",
+          "dead": 1,
+          "bleeding": 0,
+          "essential": 0,
+          "health_end": -10.0,
+          "killer": -1,
+          "killer_known": false,
+          "states": {
+            "0": {
+              "dead": 1,
+              "bleeding": 0
+            },
+            "1": {
+              "dead": 1,
+              "bleeding": 0
+            },
+            "3": {
+              "dead": 1,
+              "bleeding": 0
+            }
+          },
+          "events": [
+            "dying",
+            "death"
+          ],
+          "event_killers": [
+            -1,
+            -1
+          ],
+          "hits_before": 0
+        },
+        {
+          "case": "kill plain",
+          "action": "kill",
+          "group": "plain",
+          "killer_asked": 0,
+          "state": "answered",
+          "dead": 1,
+          "bleeding": 0,
+          "essential": 0,
+          "health_end": 190.0,
+          "killer": 0,
+          "killer_known": true,
+          "states": {
+            "0": {
+              "dead": 1,
+              "bleeding": 0
+            },
+            "1": {
+              "dead": 1,
+              "bleeding": 0
+            },
+            "3": {
+              "dead": 1,
+              "bleeding": 0
+            }
+          },
+          "events": [
+            "dying",
+            "death"
+          ],
+          "event_killers": [
+            0,
+            0
+          ],
+          "hits_before": 0
+        },
+        {
+          "case": "kill plain none",
+          "action": "kill",
+          "group": "plain",
+          "killer_asked": -1,
+          "state": "answered",
+          "dead": 1,
+          "bleeding": 0,
+          "essential": 0,
+          "health_end": 190.0,
+          "killer": -1,
+          "killer_known": false,
+          "states": {
+            "0": {
+              "dead": 1,
+              "bleeding": 0
+            },
+            "1": {
+              "dead": 1,
+              "bleeding": 0
+            },
+            "3": {
+              "dead": 1,
+              "bleeding": 0
+            }
+          },
+          "events": [
+            "dying",
+            "death"
+          ],
+          "event_killers": [
+            -1,
+            -1
+          ],
+          "hits_before": 0
+        },
+        {
+          "case": "alias_plain",
+          "action": "hurt",
+          "group": "aliased",
+          "killer_asked": null,
+          "state": "answered",
+          "dead": 1,
+          "bleeding": 0,
+          "essential": 0,
+          "health_end": -10.0,
+          "killer": -1,
+          "killer_known": false,
+          "states": {
+            "0": {
+              "dead": 1,
+              "bleeding": 0
+            },
+            "1": {
+              "dead": 1,
+              "bleeding": 0
+            },
+            "3": {
+              "dead": 1,
+              "bleeding": 0
+            }
+          },
+          "events": [
+            "dying",
+            "death",
+            "dying",
+            "death"
+          ],
+          "event_killers": [
+            -1,
+            -1,
+            0,
+            0
+          ],
+          "hits_before": 0
+        },
+        {
+          "case": "alias_plain_kill",
+          "action": "kill",
+          "group": "aliased",
+          "killer_asked": 0,
+          "state": "answered",
+          "dead": 1,
+          "bleeding": 0,
+          "essential": 0,
+          "health_end": 190.0,
+          "killer": 0,
+          "killer_known": true,
+          "states": {
+            "0": {
+              "dead": 1,
+              "bleeding": 0
+            },
+            "1": {
+              "dead": 1,
+              "bleeding": 0
+            },
+            "3": {
+              "dead": 1,
+              "bleeding": 0
+            }
+          },
+          "events": [
+            "dying",
+            "death"
+          ],
+          "event_killers": [
+            0,
+            0
+          ],
+          "hits_before": 0
+        },
+        {
+          "case": "alias_essential",
+          "action": "hurt",
+          "group": "aliased",
+          "killer_asked": null,
+          "state": "answered",
+          "dead": 0,
+          "bleeding": 0,
+          "essential": 1,
+          "health_end": 185.0,
+          "killer": -1,
+          "killer_known": false,
+          "states": {
+            "0": {
+              "dead": 0,
+              "bleeding": 1
+            },
+            "1": {
+              "dead": 0,
+              "bleeding": 1
+            },
+            "3": {
+              "dead": 0,
+              "bleeding": 0
+            }
+          },
+          "events": [],
+          "event_killers": [],
+          "hits_before": 0
+        },
+        {
+          "case": "alias_essential",
+          "action": "kill",
+          "group": "aliased",
+          "killer_asked": 0,
+          "state": "answered",
+          "dead": 0,
+          "bleeding": 1,
+          "essential": 1,
+          "health_end": 185.0,
+          "killer": 0,
+          "killer_known": true,
+          "states": {
+            "0": {
+              "dead": 0,
+              "bleeding": 1
+            },
+            "1": {
+              "dead": 0,
+              "bleeding": 1
+            },
+            "3": {
+              "dead": 0,
+              "bleeding": 1
+            }
+          },
+          "events": [],
+          "event_killers": [],
+          "hits_before": 0
+        }
+      ],
+      "fights": [
+        {
+          "case": "fight",
+          "dead": 0,
+          "killer": -1,
+          "events": [
+            "hit"
+          ],
+          "hits_before_dying": 1
+        }
+      ]
+    }
+  },
+  "verdicts": {
+    "A_1_e2_one_hit": "confirmed",
+    "A_2_weapons": "confirmed",
+    "A_3_outside_e2": "confirmed",
+    "A_5_damage_types_radiation": "reported",
+    "A_6_armour": "confirmed",
+    "A_hit_damage_restorable": "corrected",
+    "B_4_player_attacking": "corrected",
+    "B_5_damage_types_energy": "corrected",
+    "B_7_npc_values_health": "corrected",
+    "B_7_npc_values_ap": "M1 confirmed",
+    "B_7_npc_values_cw": "M1 confirmed",
+    "B_8_death_at_zero": "confirmed",
+    "B_9_kill": "confirmed",
+    "B_10_dead_at_start": "corrected",
+    "B_11_event_order": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts",
+  "evidence_sha256": {
+    "part_A/plan.json": "b83098fa3c33f7fbd6de270af3cc27d5c96f8439e60e051a4278b7f7ca4c2c7f",
+    "part_A/result.json": "a4d75158cb23f2e408884b05aa7b6d2d2e9e15ea33a95db9539b89a654983e15",
+    "part_A/ready.json": "06febc0851cd645a37ffe793125d6c2c527e7fd5eb8ea393343406e7d668f5b4",
+    "part_A/harness.jsonl": "29d212bd2a03d166f2fe303081711867da29f1f0572c6eca0a32bb7bc6f59779",
+    "part_A/analysis-dm1.json": "191292f37ef31292b1a3fa97f1a3150edfe25da4c5e44a8e3aa3c3ca59add4e3",
+    "part_A/probe-log.json": "fd428434de6dec84316c0085f8a1ddae9d1ca3e56c5867a380869367e102d3bf",
+    "part_A/probe.log": "cef3f9eeb68c29d159232f8e44a56dfa5e25452fcf835aa9f82f94b1886743ea",
+    "part_A/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_A/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/plan.json": "df84621632b9169cb5e51d7efe14caeee8570d4378c70acec41314f15177283e",
+    "part_B/result.json": "cc6f2415b520b4190a9f46d0b338300e99c27bb2c0c1aee25fef0f70ca9d925f",
+    "part_B/ready.json": "da29dd345482a13a93be4eee9fa789ea2580822a3e3a7f5eddd1acef0358818b",
+    "part_B/harness.jsonl": "6a49acdd487af531b7c97121b66db1eb6814586f70ff3285b26d592ab6441288",
+    "part_B/analysis-dm1.json": "a93b2c1c021c8d505fea27a06af92aa9d2837b4ae51b7cc3543a446a8397ae29",
+    "part_B/probe-log.json": "cead15dba66c53a539d32a5080c8c555675251798d8fc38676cec9cde89e14ee",
+    "part_B/probe.log": "c921f5376251998bfb487fc2575d272822e5e13b3c4604b04c76b23742012ec5",
+    "part_B/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Rows a part is not designed to judge read inconclusive in it by design and are left out of the verdicts."
+}

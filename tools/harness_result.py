@@ -77,6 +77,8 @@ def build(run, platform, harness_commit, date, also=None):
         return build_c1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "al1":
         return build_al1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "dm1":
+        return build_dm1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -673,6 +675,114 @@ def build_al1(runs, platform, harness_commit, date):
         notes="Evidence files stay private with the person who measured (they hold record identifiers)."))
 
 
+DM1_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-dm1.json", "probe-log.json",
+                "probe.log", "scripts-before.json", "scripts-after.json")
+# The rows each part is designed to judge (docs/dm1.md, Design): the others read inconclusive there by design.
+# A row of several types is limited to the types the part measures (version 3: radiation in A, energy in B).
+DM1_ROWS = {"A": ("1_e2_one_hit", "2_weapons", "3_outside_e2", ("5_damage_types", ("radiation",)), "6_armour",
+                  "hit_damage_restorable"),
+            "B": ("4_player_attacking", ("5_damage_types", ("energy",)), "7_npc_values", "8_death_at_zero", "9_kill",
+                  "10_dead_at_start", "11_event_order")}
+DM1_EXPOSURE_KEYS = ("case", "weapon", "seconds", "asked", "armour", "state", "read_resist", "maximum", "polls", "drops",
+                     "hits", "hits_from_attacker", "hits_other_weapon", "hits_from_others", "power_hits",
+                     "blocked_hits", "single_hit_drops", "drops_without_hit", "drops_with_several_hits",
+                     "hits_without_drop", "two_hits_within_e2_window", "classes_plain", "classes_power",
+                     "rads_start", "rads_end", "dead_at_end", "attacker_distance", "seconds_per_poll",
+                     "event_losses", "d", "d_count", "power_loss")
+DM1_ID_KEYS = re.compile(r"(^|_)(id|ids|ref|refs|source|base|quest|alias|form|edid|coc|plugin)$")
+
+
+def _no_ids(value):
+    """A DM1 analysis value without record identifiers: keys naming an id, a reference, a source, a base or a quest
+    are dropped wherever they are (the roles and numbers stay)."""
+    if isinstance(value, dict):
+        return {k: _no_ids(v) for k, v in value.items() if not DM1_ID_KEYS.search(k)}
+    if isinstance(value, list):
+        return [_no_ids(v) for v in value]
+    return value
+
+
+def _verdict_of(row):
+    if "verdict" in row:
+        return row["verdict"]
+    if "verdicts" in row:
+        return row["verdicts"]
+    return {k: v.get("verdict") for k, v in row.items() if isinstance(v, dict)}
+
+
+def build_dm1(runs, platform, harness_commit, date):
+    """DM1: parts A and B (docs/dm1.md) in one summary. Weapons, armour, actors and cells appear by the private
+    input's neutral roles; record identifiers are left out."""
+    parts, evidence, plugin, game = {}, {}, None, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "dm1":
+            raise ValueError("a DM1 summary takes DM1 runs only")
+        a = json.loads((run / "analysis-dm1.json").read_text())
+        if a["part"] not in DM1_ROWS:
+            raise ValueError("a DM1 summary takes parts A and B; the pilots are reported in the notes")
+        if a["part"] in parts:
+            raise ValueError("two runs of the same DM1 part")
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        names = list(DM1_EVIDENCE) + sorted(c["path"] for c in json.loads((run / "result.json").read_text())["captures"]
+                                           if c["tag"] != "ready")
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in names if (run / n).is_file()}
+        e = plan["experiment"]
+        p = a.get("probe_log") or {}
+        part = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                    probe_sha256=e["probe"]["pex_sha256"], inputs_sha256=e["inputs_sha256"],
+                    probe_calls=p.get("calls"), probe_answered=p.get("answered"), events=p.get("events"),
+                    reported_only=a.get("reported_only"), armed=(a.get("setup") or {}).get("armed"),
+                    player_died=a.get("player_died"), guard=a.get("guard"),
+                    rows={k: _no_ids(v) for k, v in a["rows"].items()},
+                    exposures=[_no_ids({k: x[k] for k in DM1_EXPOSURE_KEYS if k in x}) for x in a["exposures"]],
+                    restores=a.get("restores"), deaths=_no_ids(a.get("deaths")), fights=_no_ids(a.get("fights")))
+        for i, r in enumerate(part["rows"].get("7_npc_values", {}).get("rows", [])):
+            r["case"] = f"actor_{i + 1}"  # the input's stat roles may name a kind of actor; numbered instead
+        parts[a["part"]] = part
+    verdicts = {}
+    for name, rows in DM1_ROWS.items():
+        for row in rows:
+            row, only = row if isinstance(row, tuple) else (row, None)
+            if name in parts and row in parts[name]["rows"]:
+                v = _verdict_of(parts[name]["rows"][row])
+                if isinstance(v, dict):
+                    for k, x in v.items():
+                        if x is not None and (only is None or k in only):
+                            verdicts[f"{name}_{row}_{k}"] = x
+                else:
+                    verdicts[f"{name}_{row}"] = v
+    return _short(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="DM1",
+        question="How much health a hit takes, counted hit by hit through hit events: E2's one-hit reading, the "
+                 "loss against the weapon record's base damage, the formula outside E2's resistances and at its "
+                 "bounds, worn armour, the player as attacker, energy and radiation; and death at 0 health, Kill, "
+                 "IsDead at the start, the events of a death and the derived values of placed actors.",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_dm1.py", decision_rules="docs/dm1.md", design="tools/dm1_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts), read_outs="the probe's user log (papyrus/osp_probe.psc) and the hit counter "
+                                                   "attached to the player (papyrus/osp_hits.psc): OnHit, OnDying, "
+                                                   "OnDeath",
+                    hits="part A: one actor attacker held on the player, 60 s exposures, the player's health read "
+                         "about every 0.07 s and restored at half; each drop matched to the hit events within "
+                         "0.25 s before to 1 s after; only the exposure weapon's hits counted",
+                    shots="part B: the player's single shots (Weapon.Fire) at a placed actor whose resistances and "
+                          "health the probe sets before each point and reads back",
+                    start="a level-1 save, each part a fresh game process, never saved"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement="A" in parts and bool(verdicts),
+        status="see verdicts",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). Rows a part "
+              "is not designed to judge read inconclusive in it by design and are left out of the verdicts."))
+
+
 FORBIDDEN = (
     (re.compile(r"[A-Za-z]:\\\\|[A-Za-z]:/|/Users/|/home/|\\\\Users\\\\", re.I), "local path"),
     (re.compile(r"\b[0-9A-Fa-f]{8}\b"), "possible form id"),
@@ -712,13 +822,13 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1 and AL1: each other part's run")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1 and DM1: each other part's run")
     verify = sub.add_parser("check")
     verify.add_argument("files", nargs="+", type=Path)
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1"):
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]
