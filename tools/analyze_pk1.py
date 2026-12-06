@@ -361,7 +361,7 @@ def item_read(run, name):
     if abs(start - pk1_design.RADS_START) > 1:
         return out, "rads not read at the start value"
     x = out["pre"]
-    if x is None or x.get("rads") is None or x["rads"] > 0.5 or (x.get("max") or 0) < 0.99 * pk1_design.HEALTH_ITEMS:
+    if x is None or x.get("rads") is None or abs(x["rads"]) > 0.5 or (x.get("max") or 0) < 0.99 * pk1_design.HEALTH_ITEMS:
         return out, "health and rads not read back at the design's values before the rads (design 3)"
     if not h or h["v"] <= 0:
         return out, "health not read above 0 with the rads"
@@ -431,6 +431,8 @@ def shots_read(run, name):
         return None, "fewer shots than asked"
     ls = sorted(s["losses"])
     mid = ls[len(ls) // 2]
+    if ls[-1] <= 0:
+        return mid, "no shot lowered the victim's health (the route failed, not the formula)"
     if mid <= 0 or (ls[-1] - ls[0]) > SHOT_SPREAD * mid + ABS_TOL:
         return mid, "the shots of the point disagree: " + ", ".join(f"{x:.4f}" for x in ls)
     dr = s["back"].get("dr", {})

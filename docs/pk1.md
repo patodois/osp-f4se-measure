@@ -4,8 +4,10 @@ Original code is MIT OR Apache-2.0. Status: design 1 and its decision rules
 were fixed before the first run (this file's first commit precedes every PK1
 run); design 2 (below, "Design 2") was fixed after the first pilot, which
 failed, and before any other run; design 3 (below, "Design 3") after the
-second pilot, which failed too, and before any other run. The decision rules
-are design 1's, less the two item cases design 3 leaves out. The design's SHA-256, `pk1_design.design_digest()`, and its version are
+second pilot, which failed too, and before any other run; design 4 (below,
+"Design 4") after the third pilot, which ran whole, and before parts A, B and
+C. The decision rules are design 1's, less the two item cases design 3 leaves
+out. The design's SHA-256, `pk1_design.design_digest()`, and its version are
 written in each run's plan.
 Runs on native Windows through the probe
 ([harness.md](harness.md#jump-read-outs-through-the-probe)) and DM1's second
@@ -63,15 +65,15 @@ several rules take cases from more than one part).
 Each part is one run from the level-1 test save, never saved. Every probe call
 is alone in its batch, and every console change is alone in its batch, each
 followed by a wait longer than the call runs (one read, one batch). Every case
-starts from a restored, read state: health restored, rads forced to the
+starts from a restored, read state: health restored, rads set to the
 item cases' start and read, resistances forced and read back. Before every
 item case and every exposure to hits, health and rads are read back (design 3).
 
-| Part | What | Reads (design 3) | Expected minutes |
+| Part | What | Reads (design 4) | Expected minutes |
 | --- | --- | --- | --- |
-| P | the pilot, reported only: one case of each route (below) | 100 | 26 |
+| P | the pilot, reported only: one case of each route (below) | 100 | 27 |
 | A | the player alone: requirements, attributes set to 5, abilities, function 277, XP, the item cases | 92 | 26 |
-| B | the attacker's hits on the player (40 s each), the placed attacker's perk | 84 | 29 |
+| B | the attacker's hits on the player (60 s each), the placed attacker's perk | 84 | 35 |
 | C | the player's shots (3 per case) at a placed actor; ranks | 105 | 19 |
 
 The pilot: a requirement, the attributes, the archetype 34 ability with
@@ -141,7 +143,7 @@ priority p, rank r, tabs):
    `times`, `plus` (N + A · v), `none`. The damage cases are judged at the
    settled site (below).
 3. **Magnitude and duration of a consumed item.** The item's rads entry,
-   rads forced to a start above every candidate's total and read; the read
+   rads set to a start (500, as their base; design 4) and read; the read
    lasts past every candidate's end by at least 1 s. `applied` against `none`
    (the point's entries dropped). The total decides; the rate, where the
    effect lasts over 0.6 s, must also agree for a fit.
@@ -365,6 +367,43 @@ Changes:
   perk above the player's level; the archetype 34 ability raised two attributes
   with the base fixed; function 277 read the base; the archetype 0 ability was
   gone after RemovePerk; the XP reward 23 and 25.3 with one XP perk.
+
+## Design 4 (after the third pilot, before parts A, B and C)
+
+The third pilot ran whole: 100 of 100 reads, no death, every read-back at its
+value. Two routes failed; the rest read as designed (reported, not judged):
+
+- **The rads never moved.** In the four item cases the rads read 500 with
+  base 0 from the item's use to the end of the read, the use itself counted.
+  EF1's item had lowered rads raised by another item (12 to 0 in 0.4 s). The
+  console's `forceav` pins a value: the same run read the player's damage
+  resistance forced to 0 at 0 throughout, over its base of 14 from the
+  armour. Health with the rads read 5000 of a base 10,000 (a share; reported).
+- **The shots hit nothing.** The probe's `FireAt` ran its 15 shots and the
+  victim was in place, its resistance and health read back, but no shot
+  lowered its health and `osp_hits` recorded no hit on it (DM1's part B: 63
+  hits on the victim in 64 shots, from the same start). The pilot fired after
+  part B's hits, which may have turned the player; why is not known.
+- **Few single hits at R 50.** 8 in 20 s for the control (24 a minute), under
+  the 10 a case needs; part B's 40 s would expect 16.
+
+Changes:
+
+- The item cases set the rads as their base (`setav`, 0 then 500) and restore
+  their damage (`restoreav`), never `forceav`. Nothing else in the design
+  raises them, so they never exceed the base; `safety()` refuses `forceav`,
+  `modav` and `damageav` on the rads and a base above 500. The read-back before
+  each case asks for rads within 0.5 of 0 (a lowered value left over would
+  read below 0).
+- The player is faced again (`setangle`) just before the victim is placed.
+- Part B's exposures last 60 s.
+- A point whose shots all read 0 is left out as "no shot lowered the victim's
+  health (the route failed, not the formula)".
+
+The route `setav` then the item is not yet read in the game; part A's first
+item case (the control) reads it. If its rads do not move, every item case of
+A is left out and the item rules stay inconclusive; nothing else in A depends
+on it.
 
 ## What PK1 does not do
 

@@ -31,7 +31,7 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 3
+VERSION = 4
 PARTS = ("P", "A", "B", "C")
 WAIT_AFTER_LOAD = 15000
 WAIT_AFTER_OPEN = 2000
@@ -43,7 +43,7 @@ WATCH_MARGIN_MS = 8000       # after a Watch of S seconds (DM1's)
 SHOT_MS = 1600               # FireAt: 0.5 s, the shot, 1 s, the line (DM1's)
 SHOTS = 3
 EXPOSURE_P = 20              # the pilot's (reported only)
-EXPOSURE_B = 40              # DM1: 24 to 48 single hits a minute at R 0 to 50; MIN_SINGLE is 10
+EXPOSURE_B = 60              # design 4: the pilot read 8 single hits in 20 s at R 50 (24 a minute); MIN_SINGLE is 10
 HEALTH_A = 5000              # parts P and A at the start (the attributes change it: below)
 HEALTH_ITEMS = 10000         # set in each item case, with the rads at 0, before the rads are forced
 HEALTH_B = 1000              # damage: DM1's player health
@@ -57,6 +57,10 @@ RADS_LETHAL = 1000
 RADS_SAFE = RADS_LETHAL // 2  # the most rads any console line may force (safety())
 RADS_START = 500             # each item case starts here; a candidate's total above it is cut at 0 and read by its rate
 assert RADS_START <= RADS_SAFE
+# Design 4. The third pilot's rads, forced to 500 by `forceav`, never moved under the item (four cases, value 500 with
+# base 0 to the end), while EF1's item lowered rads that an item had raised; `forceav` also held the player's damage
+# resistance at 0 over its base 14 (the armour). A forced value is pinned. So the rads are set as the base (`setav`)
+# and their damage restored (`restoreav`); nothing in the design raises them otherwise, so they never exceed the base.
 GUARD_HEALTH = 0.3           # papyrus/osp_hits.psc: the guard restores health below this share (on hits)
 ATTRIBUTE_LEVEL = 5          # EF1: an attribute at 1 does not fall; set before the abilities and the XP reward
 XP_REWARD = 20               # every reward: the total stays under the 200 of level 2 (AV1)
@@ -368,10 +372,12 @@ class _Builder:
         """The item consumed with the perks of `roles` given first (one call each) and taken after. Before it: rads
         at 0 and health at HEALTH_ITEMS, read back (`CASE_pre`), then the rads forced to RADS_START."""
         h, rads = self.av("health"), self.av("rads")
-        self.console(f"player.forceav {rads} 0", f"player.setav {h} {HEALTH_ITEMS}", f"player.restoreav {h} 1000000",
+        self.console(f"player.setav {rads} 0", f"player.restoreav {rads} 1000000", f"player.setav {h} {HEALTH_ITEMS}",
+                     f"player.restoreav {h} 1000000",
                      *([f"player.forceav {self.av('fn14_av')} {dur_av}"] if dur_av is not None else []))
         self.track(f"{case}_pre", NONE, 1, ["health", "rads", "endurance"])
-        self.console(f"player.forceav {rads} {RADS_START}", f"player.restoreav {h} 1000000")
+        self.console(f"player.setav {rads} {RADS_START}", f"player.restoreav {rads} 1000000",
+                     f"player.restoreav {h} 1000000")
         reads = ["rads", "health", "fn14_av"]
         for r in roles:
             self.give(f"{case}+{r}", r, reads)
@@ -384,7 +390,8 @@ class _Builder:
         for case, roles, seconds, dur_av in ITEM_CASES:
             if case in names:
                 self.item(case, roles, seconds, dur_av)
-        self.console(f"player.forceav {self.av('rads')} 0", f"player.restoreav {self.av('health')} 1000000")
+        self.console(f"player.setav {self.av('rads')} 0", f"player.restoreav {self.av('rads')} 1000000",
+                     f"player.restoreav {self.av('health')} 1000000")
         self.status("alive_items", 0)
 
     def damage_setup(self, health):
@@ -421,6 +428,8 @@ class _Builder:
         self.flush(seconds * 1000 + WATCH_MARGIN_MS)
 
     def victim(self):
+        """Design 4: the player faced again first (the third pilot's 15 shots, after the hits, hit nothing)."""
+        self.console("player.setangle x 0", "player.setangle z 0")
         self.call("Spawn", [2, self.plugin, self.inputs["victim"], VICTIM_HEALTH, 1], question="spawn", slot=2)
         self.flush(WAIT_AFTER_CHANGE)
 
@@ -584,7 +593,7 @@ def steps(part, inputs, log):
     return out, b.reads
 
 
-HARMFUL = ("modav", "damageav", "forceav", "setav", "kill", "killall", "resurrect")
+HARMFUL = ("modav", "damageav", "forceav", "setav", "kill", "killall", "resurrect")   # restoreav: back to the base
 
 
 def max_hit(inputs):
@@ -608,8 +617,8 @@ def max_hit(inputs):
 
 
 def safety(step_list, inputs):
-    """The design checked for any value that can kill the player (design 3). Rads only by forceav, at most
-    RADS_SAFE (half of RADS_LETHAL); health never lowered by the console and never set under HEALTH_B; no kill; one hit's loss, at its
+    """The design checked for any value that can kill the player (designs 3 and 4). Rads only by setav, at most
+    RADS_SAFE (half of RADS_LETHAL), and restoreav (back to that base); health never lowered by the console and never set under HEALTH_B; no kill; one hit's loss, at its
     largest, under the share of HEALTH_B that the hit guard keeps. Returns the problems found, or []."""
     h = inputs["avs"]["health"]["edid"].casefold()
     rads = inputs["avs"]["rads"]["edid"].casefold()
@@ -629,8 +638,8 @@ def safety(step_list, inputs):
                 except ValueError:
                     out.append(f"`{c}`: not a number")
                     continue
-                if w[1] == rads and not (verb == "forceav" and 0 <= v <= RADS_SAFE):
-                    out.append(f"`{c}`: rads only by forceav, from 0 to {RADS_SAFE}")
+                if w[1] == rads and not (verb == "setav" and 0 <= v <= RADS_SAFE):
+                    out.append(f"`{c}`: rads only by setav, from 0 to {RADS_SAFE}")
                 if w[1] == h and not (verb == "setav" and v >= HEALTH_B):
                     out.append(f"`{c}`: health only by setav, at least {HEALTH_B}")
     if max_hit(inputs) >= GUARD_HEALTH * HEALTH_B:

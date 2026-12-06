@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import sys
 import tempfile
+import types
 import unittest
 from unittest import mock
 
@@ -624,8 +625,14 @@ class ReloadTests(unittest.TestCase):
             steps, reads = pk1_design.steps(part, INPUTS, LOG)
             self.assertEqual(pk1_design.safety(steps, INPUTS), [])
             commands = [c for s in steps for c in s.get("commands", [])]
-            forced = [float(c.split()[2]) for c in commands if c.startswith("player.forceav Avrads ")]
-            self.assertTrue(all(0 <= v <= pk1_design.RADS_START for v in forced), forced)
+            self.assertFalse([c for c in commands if c.startswith(("player.forceav Avrads", "player.modav Avrads"))])
+            based = [float(c.split()[2]) for c in commands if c.startswith("player.setav Avrads ")]
+            self.assertTrue(all(0 <= v <= pk1_design.RADS_START for v in based), based)
+            if part in "PA":
+                self.assertIn(float(pk1_design.RADS_START), based)
+            if part in "PC":
+                i = commands.index("player.setangle z 0", commands.index("player.setangle z 0") + (part == "P"))
+                self.assertTrue(any(c.startswith('cgf "osp_probe.Spawn"') for c in commands[i:]))
             cases = [r.get("case") for r in reads]
             for i, r in enumerate(reads):
                 if r.get("item") or r.get("question") == "watch":
@@ -641,8 +648,10 @@ class ReloadTests(unittest.TestCase):
     def test_safety_refuses_a_lethal_value(self):
         st = [dict(commands=["player.forceav Avrads 2500"]), dict(commands=["player.modav Avhealth -10"]),
               dict(commands=["player.setav Avhealth 50", "player.kill", "player.forceav Avrads 0"]),
-              dict(commands=["player.damageav Avrads 10", "setav aggression 3"])]
-        self.assertEqual(len(pk1_design.safety(st, INPUTS)), 5)
+              dict(commands=["player.damageav Avrads 10", "setav aggression 3"]),
+              dict(commands=["player.setav Avrads 600", "player.setav Avrads 500", "player.restoreav Avrads 1000000"])]
+        # design 4: a forced value is pinned (pilot 3), so forceav on the rads is refused at any value, 0 too
+        self.assertEqual(len(pk1_design.safety(st, INPUTS)), 7)
         strong = json.loads(json.dumps(INPUTS))
         strong["attacker"]["base_damage"] = 400
         self.assertEqual(len(pk1_design.safety([], strong)), 1)
@@ -653,6 +662,12 @@ class ReloadTests(unittest.TestCase):
                 pk1_design.steps("P", INPUTS, LOG)
         finally:
             pk1_design.RADS_START = saved
+
+    def test_shots_that_hit_nothing(self):
+        """Pilot 3: 15 shots, none lowered the victim's health: the route failed, named as such."""
+        run = types.SimpleNamespace(shots={"x": dict(losses=[0.0] * pk1_design.SHOTS, back={})})
+        self.assertEqual(analyze_pk1.shots_read(run, "x")[1],
+                         "no shot lowered the victim's health (the route failed, not the formula)")
 
     def test_a_cut_run_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
