@@ -83,6 +83,8 @@ def build(run, platform, harness_commit, date, also=None):
         return build_am1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "ef1":
         return build_ef1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "pk1":
+        return build_pk1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -984,6 +986,111 @@ def build_ef1(runs, platform, harness_commit, date):
             "part C, designed after part A, has not run.")))
 
 
+PK1_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-pk1.json", "probe-log.json",
+                "probe.log", "papyrus.log", "scripts-before.json", "scripts-after.json")
+
+
+def _pk1_misses(rules):
+    """After the runs (reported, not judged): part C's shot points left out because one of their three shots read 0
+    (a miss, DM1's reading), with the median of the shots that hit and the candidates within tolerance of it."""
+    import analyze_pk1
+    out = {}
+    def walk(name, x):
+        for case, c in (x.get("cases") or {}).items():
+            why = c.get("left_out") or ""
+            if not why.startswith("the shots of the point disagree"):
+                continue
+            hits = sorted(float(v) for v in why.split(": ", 1)[1].split(", ") if float(v) > 0)
+            if not hits or (hits[-1] - hits[0]) > analyze_pk1.SHOT_SPREAD * hits[0] + analyze_pk1.ABS_TOL:
+                continue
+            mid = hits[len(hits) // 2]
+            preds = c.get("predictions") or {}
+            out.setdefault(name, {})[case] = dict(
+                hits=len(hits), misses=3 - len(hits), loss=round(mid, 4),
+                fits=[k for k, v in preds.items() if isinstance(v, (int, float)) and abs(mid - v) <= analyze_pk1.tol(v)])
+    for name, x in rules.items():
+        if isinstance(x, dict) and name != "reported":
+            walk(name, x)
+    return out
+
+
+def build_pk1(runs, platform, harness_commit, date):
+    """PK1: the pilots (reported) and parts A, B and C (docs/pk1.md). The parts' reads are judged together, as the
+    decision rules say (a rule judged in two parts is judged once, on every case); each pilot is reported with its
+    own analysis. Perks, items and actor values appear by the private input's roles; record identifiers are left
+    out."""
+    import analyze_pk1
+    parts, pilots, evidence, plugin, game = [], {}, {}, None, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "pk1":
+            raise ValueError("a PK1 summary takes PK1 runs only")
+        e = plan["experiment"]
+        ready = json.loads((run / "ready.json").read_text()) if (run / "ready.json").is_file() else {}
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        if g:
+            game = dict(version=g.get("runtime_version") or g.get("version"),
+                        f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan.get("plugin_installed_sha256") or plugin
+        key = e["part"] if e["part"] != "P" else f"P_design{e['design_version']}"
+        if key in evidence:
+            raise ValueError("two runs of the same PK1 part")
+        evidence[key] = {n: digest(run / n) for n in PK1_EVIDENCE if (run / n).is_file()}
+        if e["part"] == "P":
+            a = json.loads((run / "analysis-pk1.json").read_text()) if (run / "analysis-pk1.json").is_file() else {}
+            pl = a.get("probe_log") or {}
+            res = json.loads((run / "result.json").read_text())
+            pilots[key] = dict(design_version=e["design_version"], design_sha256=e["design_sha256"],
+                               probe_calls=pl.get("calls"), probe_answered=pl.get("answered"),
+                               failed=bool(a.get("failed_runs")) or res.get("success") is False,
+                               rules=_ef1_scrub({k: v.get("verdict_if_judged") for k, v in (a.get("rules") or {}).items()
+                                                 if isinstance(v, dict) and "verdict_if_judged" in v}) or None)
+        else:
+            parts.append(run)
+    a = analyze_pk1.analyse(parts, write=False)
+    runs_ = a.get("runs", {})
+    models = dict(
+        sites=a.get("sites"),
+        parts={k: dict(probe_log_sha256=(x.get("probe_log") or {}).get("sha256"),
+                       probe_calls=(x.get("probe_log") or {}).get("calls"),
+                       probe_answered=(x.get("probe_log") or {}).get("answered"),
+                       events=(x.get("probe_log") or {}).get("events"), player_died=x.get("player_died"),
+                       xp=x.get("xp"), globals=x.get("globals"), status=x.get("status"))
+               for k, x in runs_.items()},
+        rules=_ef1_scrub(a.get("rules")), pilots=pilots,
+        after_the_runs=dict(shots_with_a_miss=_pk1_misses(a.get("rules") or {})))
+    verdicts = {k: v.get("verdict") for k, v in (a.get("rules") or {}).items()
+                if isinstance(v, dict) and "verdict" in v}
+    return _short(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="PK1",
+        question="The game's own perks on the player and a placed actor: requirements, abilities (archetypes 0 and "
+                 "34, held and removed), condition function 277, the XP reward, a consumed item's magnitude and "
+                 "duration, entry functions 1, 2, 3, 13 and 14, the order of entries, tabs run on 0, rank, and the "
+                 "sites of damage taken and dealt.",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_pk1.py", decision_rules="docs/pk1.md", design="tools/pk1_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(runs_), design_version=a.get("design_version"), design_sha256=a.get("design_sha256"),
+                    read_outs="the probe's user log (papyrus/osp_probe.psc): EfTrack, RewardXP, Watch, FireAt, Setv, "
+                              "Spawn, Adopt, Status, GlobalValue; hits counted by osp_hits",
+                    effects="the game's own perks added and removed by the probe and by the console (on the player "
+                            "and on a picked placed actor); actor values set or forced by the console and read back; "
+                            "no plugin of ours",
+                    tolerances="0.5 % (at least 0.011) on hit and shot losses and levels; 2 + 0.2 % on item totals, "
+                               "1.5 % on rates; 0.02 on XP; 0.1 on HasPerk",
+                    start="a level-1 save, each part a fresh game process, never saved"),
+        models=models, verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement=all(k in runs_ for k in "ABC") and not a.get("reported_only"),
+        status="see verdicts; the pilots are reported only",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). Every run "
+              "was made on the iMac by the Sol (the Codex agent there). The item cases read nothing: the rads, "
+              "forced (pilot 3) or set as the base (part A), never moved under the item, so the item rules stay "
+              "inconclusive. Part C's points with one missed shot of three are left out by the decision rules; "
+              "their numbers are under models.after_the_runs, reported, not judged."))
+
+
 FORBIDDEN = (
     (re.compile(r"[A-Za-z]:\\\\|[A-Za-z]:/|/Users/|/home/|\\\\Users\\\\", re.I), "local path"),
     (re.compile(r"\b[0-9A-Fa-f]{8}\b"), "possible form id"),
@@ -1023,13 +1130,13 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1 and EF1: each other part's run")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1 and PK1: each other part's run")
     verify = sub.add_parser("check")
     verify.add_argument("files", nargs="+", type=Path)
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1"):
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]

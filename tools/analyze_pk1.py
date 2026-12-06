@@ -936,7 +936,9 @@ def run_failed(run):
     return None if r.get("success", True) else dict(failure=r.get("failure"), cleanup_errors=r.get("cleanup_errors"))
 
 
-def analyse(dirs):
+def analyse(dirs, write=True):
+    """Every run's reads judged together (a rule judged in two parts is judged once, on every case); written to the
+    first run's folder as analysis-pk1.json unless `write` is False (the published summary)."""
     runs = [Run(d) for d in dirs]
     first = runs[0]
     result = dict(method="probe user log (papyrus/osp_probe.psc) and hit counter (papyrus/osp_hits.psc); decision "
@@ -949,7 +951,8 @@ def analyse(dirs):
         result.update(failed_runs=failed, reported_only=True)
     if first.log_bytes is None:
         result.update(probe_log=None, reason="no probe log in the run")
-        write_json(first.dir / "analysis-pk1.json", result)
+        if write:
+            write_json(first.dir / "analysis-pk1.json", result)
         return result
     if len({r.part for r in runs}) != len(runs) or len({r.design_sha256 for r in runs}) != 1:
         raise ValueError("one run per part, of one design")
@@ -983,7 +986,8 @@ def analyse(dirs):
                     relabel(y)
         relabel(v)
     result["rules"] = v
-    write_json(first.dir / "analysis-pk1.json", result)
+    if write:
+        write_json(first.dir / "analysis-pk1.json", result)
     return result
 
 
@@ -1002,6 +1006,9 @@ def main(argv):
         note = f"FAILED RUN, reported only; player died in {died or 'none'}; stopped before {stops}; "
     elif a.get("reported_only"):
         note = "pilot, reported only; "
+    if len(runs) > 1:   # parts judged together: every run's calls
+        logs = [x.get("probe_log") or {} for x in runs.values()]
+        p = dict(answered=sum(x.get("answered") or 0 for x in logs), calls=sum(x.get("calls") or 0 for x in logs))
     print(f"PK1 part {'+'.join(a.get('parts', [a['part']]))}: {p.get('answered')} of {p.get('calls')} probe calls "
           f"answered; {note}rules {verdicts}")
     return 0

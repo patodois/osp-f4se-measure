@@ -552,6 +552,29 @@ class AnalysisTests(unittest.TestCase):
             self.assertEqual(v[rule], "confirmed", (rule, r[rule]))
         self.assertEqual(v["perk_requirements_conditions_v1"], "confirmed")
 
+    def test_published_summary(self):
+        """The summary judges the parts together, carries no identifier, and lists a missed shot after the runs."""
+        import harness_result
+        with tempfile.TemporaryDirectory() as tmp:
+            dirs = []
+            for part in "ABC":
+                d = Path(tmp)/part
+                d.mkdir()
+                lines = lines_for(part, ENGINE)
+                if part == "C":   # one missed shot in the first rank point
+                    tag = next(r["tag"] for r in pk1_design.steps("C", INPUTS, LOG)[1] if r.get("case") == "rank_2")
+                    i = next(i for i, l in enumerate(lines) if l.startswith(tag + " shot 0 "))
+                    lines[i] = f"{tag} shot 0 1.0 5000.000000 5000.000000"
+                write_run(d, part, lines)
+                dirs.append(d)
+            data = harness_result.build_pk1(dirs, "test", "0" * 7, "2026-12-06")
+            self.assertEqual(harness_result.check(data), [])
+            self.assertTrue(data["accepted_measurement"])
+            self.assertEqual(data["verdicts"]["perk_fn_3_multiply_v1"], "confirmed")
+            miss = data["models"]["after_the_runs"]["shots_with_a_miss"]["perk_entry_rank_v1"]["C:rank_2"]
+            self.assertEqual((miss["hits"], miss["fits"]), (2, ["equal"]))
+            self.assertFalse(any((d/"analysis-pk1.json").exists() for d in dirs))   # nothing written into the runs
+
     def test_enforced_and_pilot(self):
         a = self.run_parts("A", ENFORCED)
         v = self.verdicts(a)

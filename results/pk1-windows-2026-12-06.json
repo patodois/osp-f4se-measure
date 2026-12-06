@@ -1,0 +1,2826 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "PK1",
+  "question": "The game's own perks on the player and a placed actor: requirements, abilities (archetypes 0 and 34, held and removed), condition function 277, the XP reward, a consumed item's magnitude and duration, entry functions 1, 2, 3, 13 and 14, the order of entries, tabs run on 0, rank, and the sites of damage taken and dealt.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-06",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "4b5a0b0",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_pk1.py",
+    "decision_rules": "docs/pk1.md",
+    "design": "tools/pk1_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A",
+      "B",
+      "C"
+    ],
+    "design_version": 4,
+    "design_sha256": "3f0a2b673d5d95caaa9418e7f74eca4a3cfe6214522d7dca22d2fad3b94695e8",
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): EfTrack, RewardXP, Watch, FireAt, Setv, Spawn, Adopt, Status, GlobalValue; hits counted by osp_hits",
+    "effects": "the game's own perks added and removed by the probe and by the console (on the player and on a picked placed actor); actor values set or forced by the console and read back; no plugin of ours",
+    "tolerances": "0.5 % (at least 0.011) on hit and shot losses and levels; 2 + 0.2 % on item totals, 1.5 % on rates; 0.02 on XP; 0.1 on HasPerk",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "sites": {
+      "taken": "pre",
+      "dealt": "pre",
+      "xp": "not_direct"
+    },
+    "parts": {
+      "A": {
+        "probe_log_sha256": "7e1b4571f73b8030efb005988a3682bad473a73f8a65cb19ac15b7affc1dc836",
+        "probe_calls": 92,
+        "probe_answered": 92,
+        "events": {
+          "hit": 0,
+          "guard": 0,
+          "dying": 0,
+          "death": 0
+        },
+        "player_died": false,
+        "xp": {
+          "xp_control": {
+            "before": 0.0,
+            "level_before": 1.0,
+            "after": 23.0,
+            "level_after": 1.0,
+            "gain": 23.0
+          },
+          "xp_a": {
+            "before": 23.0,
+            "level_before": 1.0,
+            "after": 48.300003,
+            "level_after": 1.0,
+            "gain": 25.300003
+          },
+          "xp_a_direct": {
+            "before": 48.300003,
+            "level_before": 1.0,
+            "after": 68.300003,
+            "level_after": 1.0,
+            "gain": 20.0
+          },
+          "xp_ab": {
+            "before": 68.300003,
+            "level_before": 1.0,
+            "after": 94.865005,
+            "level_after": 1.0,
+            "gain": 26.565002
+          }
+        },
+        "globals": {
+          "fn277": {
+            "before sentinel": -7.0,
+            "before": 5.0,
+            "held sentinel": -7.0,
+            "held": 5.0,
+            "held value sentinel": -7.0,
+            "held value": 7.0
+          }
+        },
+        "status": {
+          "k89": {
+            "case": "alive_items",
+            "slot": 0,
+            "question": "status",
+            "read": {
+              "present": true,
+              "dead": false,
+              "bleeding": false,
+              "health": 10000.0
+            }
+          },
+          "k90": {
+            "case": "alive_end",
+            "slot": 0,
+            "question": "status",
+            "read": {
+              "present": true,
+              "dead": false,
+              "bleeding": false,
+              "health": 10000.0
+            }
+          }
+        }
+      },
+      "B": {
+        "probe_log_sha256": "003bee4666e719194b4d5e52f5d8fd42bce0bff08a9db56496f27922f24c4aca",
+        "probe_calls": 84,
+        "probe_answered": 84,
+        "events": {
+          "hit": 912,
+          "guard": 1,
+          "dying": 0,
+          "death": 0
+        },
+        "player_died": false,
+        "xp": {},
+        "globals": {},
+        "status": {
+          "k79": {
+            "case": "alive_hits",
+            "slot": 0,
+            "question": "status",
+            "read": {
+              "present": true,
+              "dead": false,
+              "bleeding": false,
+              "health": 893.2642
+            }
+          },
+          "k80": {
+            "case": "remove_1",
+            "slot": 1,
+            "question": "remove",
+            "read": {
+              "removed": true
+            }
+          },
+          "k81": {
+            "case": "removed_1",
+            "slot": 1,
+            "question": "status",
+            "read": {
+              "present": false
+            }
+          },
+          "k82": {
+            "case": "alive_end",
+            "slot": 0,
+            "question": "status",
+            "read": {
+              "present": true,
+              "dead": false,
+              "bleeding": false,
+              "health": 887.7787
+            }
+          }
+        }
+      },
+      "C": {
+        "probe_log_sha256": "308f50c3d71531b9b5791673642df047c28b2dadd12a907a994ce3eed576131a",
+        "probe_calls": 105,
+        "probe_answered": 105,
+        "events": {
+          "hit": 47,
+          "guard": 0,
+          "dying": 0,
+          "death": 0
+        },
+        "player_died": false,
+        "xp": {},
+        "globals": {},
+        "status": {
+          "k101": {
+            "case": "remove_2",
+            "slot": 2,
+            "question": "remove",
+            "read": {
+              "removed": true
+            }
+          },
+          "k102": {
+            "case": "removed_2",
+            "slot": 2,
+            "question": "status",
+            "read": {
+              "present": false
+            }
+          },
+          "k103": {
+            "case": "alive_end",
+            "slot": 0,
+            "question": "status",
+            "read": {
+              "present": true,
+              "dead": false,
+              "bleeding": false,
+              "health": 1000.0
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "perk_requirements_conditions_v1": {
+        "engine": "not_enforced",
+        "candidates": [
+          "not_enforced",
+          "enforced"
+        ],
+        "cases": {
+          "A:req_mag_4": {
+            "observed": 1,
+            "predictions": {
+              "not_enforced": 1,
+              "enforced": 0
+            },
+            "note": "level 49, own conditions 1",
+            "fits": [
+              "not_enforced"
+            ],
+            "separation": {
+              "not_enforced|enforced": 10.0
+            }
+          },
+          "A:req_level": {
+            "observed": 1,
+            "predictions": {
+              "not_enforced": 1,
+              "enforced": 0
+            },
+            "note": "level 21, own conditions 0",
+            "fits": [
+              "not_enforced"
+            ],
+            "separation": {
+              "not_enforced|enforced": 10.0
+            }
+          },
+          "A:req_own": {
+            "observed": 1,
+            "predictions": {
+              "not_enforced": 1,
+              "enforced": 0
+            },
+            "note": "level 0, own conditions 1",
+            "fits": [
+              "not_enforced"
+            ],
+            "separation": {
+              "not_enforced|enforced": 10.0
+            }
+          },
+          "A:req_rank_before": {
+            "observed": 1,
+            "predictions": {
+              "not_enforced": 1,
+              "enforced": 0
+            },
+            "note": "level 18, own conditions 1",
+            "fits": [
+              "not_enforced"
+            ],
+            "separation": {
+              "not_enforced|enforced": 10.0
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "not_enforced"
+        ],
+        "power": {
+          "not_enforced|enforced": 10.0
+        },
+        "verdict": "confirmed"
+      },
+      "perk_abilities_while_held_v1": {
+        "verdict": "confirmed",
+        "while_held": {
+          "engine": "modifier",
+          "candidates": [
+            "modifier",
+            "base",
+            "none",
+            "modifier_unsigned"
+          ],
+          "cases": {
+            "A:ab0:ab0_av": {
+              "observed": [
+                -0.1,
+                0.0
+              ],
+              "predictions": {
+                "modifier": [
+                  -0.1,
+                  0.0
+                ],
+                "base": [
+                  -0.1,
+                  -0.1
+                ],
+                "none": [
+                  0.0,
+                  0.0
+                ],
+                "modifier_unsigned": [
+                  0.1,
+                  0.0
+                ]
+              },
+              "note": "archetype 0; (value change, base change)",
+              "fits": [
+                "modifier"
+              ]
+            },
+            "A:set_ability:set_ab_av": {
+              "observed": [
+                1.0,
+                0.0
+              ],
+              "predictions": {
+                "modifier": [
+                  1.0,
+                  0.0
+                ],
+                "base": [
+                  1.0,
+                  1.0
+                ],
+                "none": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "note": "archetype 0; (value change, base change)",
+              "fits": [
+                "modifier"
+              ]
+            }
+          },
+          "fit_by_every_case": [
+            "modifier"
+          ],
+          "power": {},
+          "verdict": "confirmed"
+        },
+        "after_remove": {
+          "engine": "gone",
+          "candidates": [
+            "gone",
+            "stays"
+          ],
+          "cases": {
+            "A:life_held:health:removed": {
+              "observed": 0.0,
+              "predictions": {
+                "gone": 0.0,
+                "stays": 20.0
+              },
+              "note": "archetype 34, after RemovePerk",
+              "fits": [
+                "gone"
+              ],
+              "separation": {
+                "gone|stays": 1818.18
+              }
+            },
+            "A:req_own:health:removed": {
+              "observed": 0.0,
+              "predictions": {
+                "gone": 0.0,
+                "stays": 20.0
+              },
+              "note": "archetype 34, after RemovePerk",
+              "fits": [
+                "gone"
+              ],
+              "separation": {
+                "gone|stays": 1818.18
+              }
+            },
+            "A:ab0:ab0_av:removed": {
+              "observed": 0.0,
+              "predictions": {
+                "gone": 0.0,
+                "stays": -0.1
+              },
+              "note": "archetype 0, after RemovePerk",
+              "fits": [
+                "gone"
+              ],
+              "separation": {
+                "gone|stays": 9.09
+              }
+            },
+            "A:set_ability:set_ab_av:removed": {
+              "observed": 0.0,
+              "predictions": {
+                "gone": 0.0,
+                "stays": 1.0
+              },
+              "note": "archetype 0, after RemovePerk",
+              "fits": [
+                "gone"
+              ],
+              "separation": {
+                "gone|stays": 90.91
+              }
+            },
+            "A:ab34:agility:removed": {
+              "observed": -2.0,
+              "predictions": {
+                "gone": -2.0,
+                "stays": 0.0
+              },
+              "note": "archetype 34, after RemovePerk",
+              "fits": [
+                "gone"
+              ],
+              "separation": {
+                "gone|stays": 181.82
+              }
+            },
+            "A:ab34:endurance:removed": {
+              "observed": -2.0,
+              "predictions": {
+                "gone": -2.0,
+                "stays": 0.0
+              },
+              "note": "archetype 34, after RemovePerk",
+              "fits": [
+                "gone"
+              ],
+              "separation": {
+                "gone|stays": 181.82
+              }
+            }
+          },
+          "fit_by_every_case": [
+            "gone"
+          ],
+          "power": {
+            "gone|stays": 1818.18
+          },
+          "verdict": "confirmed"
+        },
+        "engine": "modifier while held, gone after"
+      },
+      "perk_ability_archetype_34_as_0_v1": {
+        "engine": "as_0",
+        "candidates": [
+          "as_0",
+          "base",
+          "none"
+        ],
+        "cases": {
+          "A:ab34_held:agility": {
+            "observed": [
+              2.0,
+              0.0
+            ],
+            "predictions": {
+              "as_0": [
+                2.0,
+                0.0
+              ],
+              "base": [
+                2.0,
+                2.0
+              ],
+              "none": [
+                0.0,
+                0.0
+              ]
+            },
+            "note": "archetype 34; (value change, base change)",
+            "fits": [
+              "as_0"
+            ]
+          },
+          "A:ab34_held:endurance": {
+            "observed": [
+              2.0,
+              0.0
+            ],
+            "predictions": {
+              "as_0": [
+                2.0,
+                0.0
+              ],
+              "base": [
+                2.0,
+                2.0
+              ],
+              "none": [
+                0.0,
+                0.0
+              ]
+            },
+            "note": "archetype 34; (value change, base change)",
+            "fits": [
+              "as_0"
+            ]
+          },
+          "A:life_held:health": {
+            "observed": [
+              20.0,
+              0.0
+            ],
+            "predictions": {
+              "as_0": [
+                20.0,
+                0.0
+              ],
+              "base": [
+                20.0,
+                20.0
+              ],
+              "none": [
+                0.0,
+                0.0
+              ]
+            },
+            "note": "archetype 34; (value change, base change)",
+            "fits": [
+              "as_0"
+            ]
+          },
+          "A:req_own:health": {
+            "observed": [
+              20.0,
+              0.0
+            ],
+            "predictions": {
+              "as_0": [
+                20.0,
+                0.0
+              ],
+              "base": [
+                20.0,
+                20.0
+              ],
+              "none": [
+                0.0,
+                0.0
+              ]
+            },
+            "note": "archetype 34; (value change, base change)",
+            "fits": [
+              "as_0"
+            ]
+          }
+        },
+        "fit_by_every_case": [
+          "as_0"
+        ],
+        "power": {},
+        "verdict": "confirmed"
+      },
+      "cond_fn_277_base_actor_value_v1": {
+        "engine": "base",
+        "candidates": [
+          "base",
+          "value"
+        ],
+        "cases": {
+          "A:fn277_held": {
+            "observed": 5.0,
+            "predictions": {
+              "base": 5.0,
+              "value": 7.0
+            },
+            "note": "getvalue read 7.0",
+            "fits": [
+              "base"
+            ],
+            "separation": {
+              "base|value": 181.82
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "base"
+        ],
+        "power": {
+          "base|value": 181.82
+        },
+        "verdict": "confirmed"
+      },
+      "perk_xp_gain_after_formula_v1": {
+        "engine": "after",
+        "candidates": [
+          "after",
+          "factor",
+          "not_direct",
+          "none",
+          "sum_of_excess"
+        ],
+        "cases": {
+          "A:xp_a": {
+            "observed": 25.3,
+            "predictions": {
+              "after": 25.3,
+              "factor": 25.0,
+              "not_direct": 25.3,
+              "none": 23.0
+            },
+            "fits": [
+              "after",
+              "not_direct"
+            ],
+            "separation": {
+              "after|factor": 15.0,
+              "after|not_direct": 0.0,
+              "after|none": 115.0,
+              "factor|not_direct": 15.0,
+              "factor|none": 100.0,
+              "not_direct|none": 115.0
+            }
+          },
+          "A:xp_a_direct": {
+            "observed": 20.0,
+            "predictions": {
+              "after": 22.0,
+              "factor": 22.0,
+              "not_direct": 20,
+              "none": 20
+            },
+            "fits": [
+              "not_direct",
+              "none"
+            ],
+            "separation": {
+              "after|factor": 0.0,
+              "after|not_direct": 100.0,
+              "after|none": 100.0,
+              "factor|not_direct": 100.0,
+              "factor|none": 100.0,
+              "not_direct|none": 0.0
+            }
+          },
+          "A:xp_ab": {
+            "observed": 26.565,
+            "predictions": {
+              "after": 26.565,
+              "factor": 26.0,
+              "not_direct": 26.565,
+              "none": 23.0,
+              "sum_of_excess": 26.45
+            },
+            "fits": [
+              "after",
+              "not_direct"
+            ],
+            "separation": {
+              "after|factor": 28.25,
+              "after|not_direct": 0.0,
+              "after|none": 178.25,
+              "after|sum_of_excess": 5.75,
+              "factor|not_direct": 28.25,
+              "factor|none": 150.0,
+              "factor|sum_of_excess": 22.5,
+              "not_direct|none": 178.25,
+              "not_direct|sum_of_excess": 5.75,
+              "none|sum_of_excess": 172.5
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "not_direct"
+        ],
+        "power": {
+          "after|factor": 28.25,
+          "after|not_direct": 100.0,
+          "after|none": 178.25,
+          "factor|not_direct": 100.0,
+          "factor|none": 150.0,
+          "not_direct|none": 178.25,
+          "after|sum_of_excess": 5.75,
+          "factor|sum_of_excess": 22.5,
+          "not_direct|sum_of_excess": 5.75,
+          "none|sum_of_excess": 172.5
+        },
+        "verdict": "corrected",
+        "model": "not_direct"
+      },
+      "perk_fn_3_multiply_v1": {
+        "engine": "multiply",
+        "candidates": [
+          "multiply",
+          "add",
+          "set",
+          "none",
+          "sum_of_excess"
+        ],
+        "cases": {
+          "A:xp_a": {
+            "observed": 25.3,
+            "predictions": {
+              "multiply": 25.3,
+              "none": 23.0,
+              "add": 24.1,
+              "set": 1.1
+            },
+            "left_out": "the XP rule did not settle on the engine's model",
+            "separation": {
+              "multiply|none": 115.0,
+              "multiply|add": 60.0,
+              "multiply|set": 1210.0,
+              "none|add": 55.0,
+              "none|set": 1095.0,
+              "add|set": 1150.0
+            }
+          },
+          "A:item_dur_1": {
+            "observed": 0.0,
+            "predictions": {
+              "multiply": 450.0,
+              "add": 390.0,
+              "set": 90.0,
+              "none": 300.0
+            },
+            "left_out": "rads never moved",
+            "separation": {
+              "multiply|add": 20.69,
+              "multiply|set": 124.14,
+              "multiply|none": 51.72,
+              "add|set": 107.91,
+              "add|none": 32.37,
+              "set|none": 80.77
+            },
+            "read": {
+              "start": 500.0,
+              "end": 500.0,
+              "total": 0.0,
+              "first": null,
+              "last": null,
+              "seconds": 12,
+              "fn14_av": 0.0,
+              "count": 0,
+              "act": [
+                "1",
+                "0",
+                "1",
+                "0"
+              ],
+              "pre": {
+                "health": 10000.0,
+                "base": 10000.0,
+                "max": 10000.0,
+                "rads": 0.0
+              },
+              "health_start": {
+                "value": 5000.0,
+                "base": 10000.0,
+                "max": 10000.0
+              }
+            },
+            "rates": {
+              "multiply": 60.0,
+              "add": 60.0,
+              "set": 60.0,
+              "none": 60.0
+            },
+            "durations": {
+              "multiply": 7.5,
+              "add": 6.5,
+              "set": 1.5,
+              "none": 5
+            }
+          },
+          "B:taken_mul_r0": {
+            "observed": 3.3,
+            "predictions": {
+              "multiply": 3.3,
+              "add": 7.1,
+              "set": 0.5,
+              "none": 6.6
+            },
+            "fits": [
+              "multiply"
+            ],
+            "separation": {
+              "multiply|add": 107.04,
+              "multiply|set": 169.7,
+              "multiply|none": 100.0,
+              "add|set": 185.92,
+              "add|none": 14.08,
+              "set|none": 184.85
+            },
+            "single_hit_drops": 47,
+            "power_hit_loss": 4.95,
+            "pre": {
+              "health": 724.7771,
+              "base": 1000.0,
+              "max": 1000.0001,
+              "rads": 0.0
+            }
+          },
+          "C:dealt_mul_r0": {
+            "observed": 32.5,
+            "predictions": {
+              "multiply": 32.5,
+              "add": 28.5,
+              "set": 2.5,
+              "none": 26.0
+            },
+            "fits": [
+              "multiply"
+            ],
+            "separation": {
+              "multiply|add": 24.62,
+              "multiply|set": 184.62,
+              "multiply|none": 40.0,
+              "add|set": 182.46,
+              "add|none": 17.54,
+              "set|none": 180.77
+            }
+          },
+          "C:dealt_mul2_r0": {
+            "observed": 52.0,
+            "predictions": {
+              "multiply": 52.0,
+              "add": 30.0,
+              "set": 4.0,
+              "none": 26.0
+            },
+            "left_out": "the shots of the point disagree: 0.0000, 52.0000, 52.0000",
+            "separation": {
+              "multiply|add": 84.62,
+              "multiply|set": 184.62,
+              "multiply|none": 100.0,
+              "add|set": 173.33,
+              "add|none": 26.67,
+              "set|none": 169.23
+            }
+          },
+          "C:dealt_both_r0": {
+            "observed": 65.0,
+            "predictions": {
+              "multiply": 65.0,
+              "sum_of_excess": 58.5,
+              "none": 26.0
+            },
+            "fits": [
+              "multiply"
+            ],
+            "separation": {
+              "multiply|sum_of_excess": 20.0,
+              "multiply|none": 120.0,
+              "sum_of_excess|none": 111.11
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "multiply"
+        ],
+        "power": {
+          "multiply|add": 107.04,
+          "multiply|set": 184.62,
+          "multiply|none": 120.0,
+          "add|set": 185.92,
+          "add|none": 17.54,
+          "set|none": 184.85,
+          "multiply|sum_of_excess": 20.0,
+          "sum_of_excess|none": 111.11
+        },
+        "verdict": "confirmed"
+      },
+      "perk_fn_2_add_v1": {
+        "engine": "add",
+        "candidates": [
+          "add",
+          "set",
+          "multiply",
+          "none"
+        ],
+        "cases": {
+          "A:item_mag_1": {
+            "observed": 0.0,
+            "predictions": {
+              "add": 400.0,
+              "set": 100.0,
+              "multiply": 500,
+              "none": 300.0
+            },
+            "left_out": "rads never moved",
+            "separation": {
+              "add|set": 107.14,
+              "add|multiply": 33.33,
+              "add|none": 35.71,
+              "set|multiply": 133.33,
+              "set|none": 76.92,
+              "multiply|none": 66.67
+            },
+            "read": {
+              "start": 500.0,
+              "end": 500.0,
+              "total": 0.0,
+              "first": null,
+              "last": null,
+              "seconds": 9,
+              "fn14_av": 0.0,
+              "count": 0,
+              "act": [
+                "1",
+                "0",
+                "1",
+                "0"
+              ],
+              "pre": {
+                "health": 10000.0,
+                "base": 10000.0,
+                "max": 10000.0,
+                "rads": 0.0
+              },
+              "health_start": {
+                "value": 5000.0,
+                "base": 10000.0,
+                "max": 10000.0
+              }
+            },
+            "rates": {
+              "add": 80.0,
+              "set": 20.0,
+              "multiply": 1200.0,
+              "none": 60.0
+            },
+            "durations": {
+              "add": 5,
+              "set": 5,
+              "multiply": 5,
+              "none": 5
+            }
+          },
+          "A:item_mag_4": {
+            "observed": 0.0,
+            "predictions": {
+              "add": 500,
+              "set": 0.0,
+              "none": 300.0
+            },
+            "left_out": "rads never moved",
+            "separation": {
+              "add|set": 166.67,
+              "add|none": 66.67,
+              "set|none": 115.38
+            },
+            "read": {
+              "start": 500.0,
+              "end": 500.0,
+              "total": 0.0,
+              "first": null,
+              "last": null,
+              "seconds": 9,
+              "fn14_av": 0.0,
+              "count": 0,
+              "act": [
+                "1",
+                "0",
+                "1",
+                "0"
+              ],
+              "pre": {
+                "health": 10000.0,
+                "base": 10000.0,
+                "max": 10000.0,
+                "rads": 0.0
+              },
+              "health_start": {
+                "value": 5000.0,
+                "base": 10000.0,
+                "max": 10000.0
+              }
+            },
+            "rates": {
+              "add": 333.34,
+              "set": 273.34,
+              "none": 60.0
+            },
+            "durations": {
+              "add": 3.0,
+              "set": -2.0,
+              "none": 5
+            }
+          }
+        },
+        "verdict": "inconclusive",
+        "reason": "no case could be judged"
+      },
+      "perk_fn_1_set_v1": {
+        "engine": "set",
+        "candidates": [
+          "set",
+          "add",
+          "multiply",
+          "none"
+        ],
+        "cases": {
+          "B:taken_set_r0": {
+            "observed": 12.0,
+            "predictions": {
+              "set": 12.0,
+              "add": 18.6,
+              "multiply": 79.2,
+              "none": 6.6
+            },
+            "fits": [
+              "set"
+            ],
+            "separation": {
+              "set|add": 70.97,
+              "set|multiply": 169.7,
+              "set|none": 90.0,
+              "add|multiply": 153.03,
+              "add|none": 129.03,
+              "multiply|none": 183.33
+            },
+            "single_hit_drops": 40,
+            "power_hit_loss": 18.0,
+            "pre": {
+              "health": 733.45,
+              "base": 1000.0,
+              "max": 1000.0,
+              "rads": 0.0
+            }
+          },
+          "C:dealt_set_r0": {
+            "observed": 2000.0,
+            "predictions": {
+              "set": 2000.0,
+              "add": 2026.0,
+              "multiply": 26000.0,
+              "none": 26.0
+            },
+            "left_out": "the shots of the point disagree: 0.0000, 2000.0000, 2000.0000",
+            "separation": {
+              "set|add": 2.57,
+              "set|multiply": 184.62,
+              "set|none": 197.4,
+              "add|multiply": 184.42,
+              "add|none": 197.43,
+              "multiply|none": 199.8
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "set"
+        ],
+        "power": {
+          "set|add": 70.97,
+          "set|multiply": 169.7,
+          "set|none": 90.0,
+          "add|multiply": 153.03,
+          "add|none": 129.03,
+          "multiply|none": 183.33
+        },
+        "verdict": "confirmed"
+      },
+      "perk_fn_13_multiply_av_mult_v1": {
+        "engine": "times",
+        "candidates": [
+          "times",
+          "one_plus",
+          "ignore_av",
+          "set_av",
+          "none"
+        ],
+        "cases": {
+          "B:taken_av_0": {
+            "observed": 3.3,
+            "predictions": {
+              "times": 3.3,
+              "one_plus": 9.9,
+              "ignore_av": 6.6,
+              "set_av": 0.5,
+              "none": 6.6
+            },
+            "note": "actor value read 0.5, asked 0.5",
+            "fits": [
+              "times"
+            ],
+            "separation": {
+              "times|one_plus": 133.33,
+              "times|ignore_av": 100.0,
+              "times|set_av": 169.7,
+              "times|none": 100.0,
+              "one_plus|ignore_av": 66.67,
+              "one_plus|set_av": 189.9,
+              "one_plus|none": 66.67,
+              "ignore_av|set_av": 184.85,
+              "ignore_av|none": 0.0,
+              "set_av|none": 184.85
+            },
+            "single_hit_drops": 20,
+            "power_hit_loss": 4.95,
+            "pre": {
+              "health": 519.4,
+              "base": 1000.0,
+              "max": 1000.0,
+              "rads": 0.0
+            }
+          },
+          "B:taken_av_1": {
+            "observed": 13.2,
+            "predictions": {
+              "times": 13.2,
+              "one_plus": 19.8,
+              "ignore_av": 6.6,
+              "set_av": 2.0,
+              "none": 6.6
+            },
+            "note": "actor value read 2.0, asked 2.0",
+            "left_out": "1 single-hit drops (fewer than 10)",
+            "separation": {
+              "times|one_plus": 66.67,
+              "times|ignore_av": 100.0,
+              "times|set_av": 169.7,
+              "times|none": 100.0,
+              "one_plus|ignore_av": 133.33,
+              "one_plus|set_av": 179.8,
+              "one_plus|none": 133.33,
+              "ignore_av|set_av": 139.39,
+              "ignore_av|none": 0.0,
+              "set_av|none": 139.39
+            },
+            "single_hit_drops": 1,
+            "power_hit_loss": null,
+            "pre": {
+              "health": 736.0,
+              "base": 1000.0,
+              "max": 1000.0,
+              "rads": 0.0
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "times"
+        ],
+        "power": {
+          "times|one_plus": 133.33,
+          "times|ignore_av": 100.0,
+          "times|set_av": 169.7,
+          "times|none": 100.0,
+          "one_plus|ignore_av": 66.67,
+          "one_plus|set_av": 189.9,
+          "one_plus|none": 66.67,
+          "ignore_av|set_av": 184.85,
+          "ignore_av|none": 0,
+          "set_av|none": 184.85
+        },
+        "verdict": "confirmed"
+      },
+      "perk_fn_14_multiply_one_plus_av_mult_v1": {
+        "engine": "one_plus",
+        "candidates": [
+          "one_plus",
+          "times",
+          "plus",
+          "none"
+        ],
+        "cases": {
+          "A:item_dur_av_0": {
+            "observed": 0.0,
+            "predictions": {
+              "one_plus": 300.0,
+              "times": 0.0,
+              "plus": 300.0,
+              "none": 300.0
+            },
+            "left_out": "rads never moved",
+            "separation": {
+              "one_plus|times": 115.38,
+              "one_plus|plus": 0.0,
+              "one_plus|none": 0.0,
+              "times|plus": 115.38,
+              "times|none": 115.38,
+              "plus|none": 0.0
+            },
+            "read": {
+              "start": 500.0,
+              "end": 500.0,
+              "total": 0.0,
+              "first": null,
+              "last": null,
+              "seconds": 9,
+              "fn14_av": 0.0,
+              "count": 0,
+              "act": [
+                "1",
+                "0",
+                "1",
+                "0"
+              ],
+              "pre": {
+                "health": 10000.0,
+                "base": 10000.0,
+                "max": 10000.0,
+                "rads": 0.0
+              },
+              "health_start": {
+                "value": 5000.0,
+                "base": 10000.0,
+                "max": 10000.0
+              }
+            },
+            "rates": {
+              "one_plus": 60.0,
+              "times": 60.0,
+              "plus": 60.0,
+              "none": 60.0
+            },
+            "durations": {
+              "one_plus": 5.0,
+              "times": 0.0,
+              "plus": 5.0,
+              "none": 5
+            }
+          },
+          "A:item_dur_av_50": {
+            "observed": 0.0,
+            "predictions": {
+              "one_plus": 450.0,
+              "times": 150.0,
+              "plus": 330.0,
+              "none": 300.0
+            },
+            "left_out": "rads never moved",
+            "separation": {
+              "one_plus|times": 103.45,
+              "one_plus|plus": 41.38,
+              "one_plus|none": 51.72,
+              "times|plus": 67.67,
+              "times|none": 57.69,
+              "plus|none": 11.28
+            },
+            "read": {
+              "start": 500.0,
+              "end": 500.0,
+              "total": 0.0,
+              "first": null,
+              "last": null,
+              "seconds": 12,
+              "fn14_av": 50.0,
+              "count": 0,
+              "act": [
+                "1",
+                "0",
+                "1",
+                "0"
+              ],
+              "pre": {
+                "health": 10000.0,
+                "base": 10000.0,
+                "max": 10000.0,
+                "rads": 0.0
+              },
+              "health_start": {
+                "value": 5000.0,
+                "base": 10000.0,
+                "max": 10000.0
+              }
+            },
+            "rates": {
+              "one_plus": 60.0,
+              "times": 60.0,
+              "plus": 60.0,
+              "none": 60.0
+            },
+            "durations": {
+              "one_plus": 7.5,
+              "times": 2.5,
+              "plus": 5.5,
+              "none": 5
+            }
+          }
+        },
+        "verdict": "inconclusive",
+        "reason": "no case could be judged"
+      },
+      "perk_effect_magnitude_consumed_v1": {
+        "engine": "applied",
+        "candidates": [
+          "applied",
+          "none"
+        ],
+        "cases": {
+          "A:item_mag_1": {
+            "observed": 0.0,
+            "predictions": {
+              "applied": 400.0,
+              "none": 300.0
+            },
+            "left_out": "rads never moved",
+            "separation": {
+              "applied|none": 35.71
+            },
+            "read": {
+              "start": 500.0,
+              "end": 500.0,
+              "total": 0.0,
+              "first": null,
+              "last": null,
+              "seconds": 9,
+              "fn14_av": 0.0,
+              "count": 0,
+              "act": [
+                "1",
+                "0",
+                "1",
+                "0"
+              ],
+              "pre": {
+                "health": 10000.0,
+                "base": 10000.0,
+                "max": 10000.0,
+                "rads": 0.0
+              },
+              "health_start": {
+                "value": 5000.0,
+                "base": 10000.0,
+                "max": 10000.0
+              }
+            },
+            "rates": {
+              "applied": 80.0,
+              "none": 60.0
+            },
+            "durations": {
+              "applied": 5,
+              "none": 5
+            }
+          },
+          "A:item_mag_4": {
+            "observed": 0.0,
+            "predictions": {
+              "applied": 500,
+              "none": 180.0
+            },
+            "left_out": "rads never moved",
+            "separation": {
+              "applied|none": 106.67
+            },
+            "read": {
+              "start": 500.0,
+              "end": 500.0,
+              "total": 0.0,
+              "first": null,
+              "last": null,
+              "seconds": 9,
+              "fn14_av": 0.0,
+              "count": 0,
+              "act": [
+                "1",
+                "0",
+                "1",
+                "0"
+              ],
+              "pre": {
+                "health": 10000.0,
+                "base": 10000.0,
+                "max": 10000.0,
+                "rads": 0.0
+              },
+              "health_start": {
+                "value": 5000.0,
+                "base": 10000.0,
+                "max": 10000.0
+              }
+            },
+            "rates": {
+              "applied": 333.34,
+              "none": 60.0
+            },
+            "durations": {
+              "applied": 3.0,
+              "none": 3.0
+            }
+          }
+        },
+        "verdict": "inconclusive",
+        "reason": "no case could be judged"
+      },
+      "perk_effect_duration_consumed_v1": {
+        "engine": "applied",
+        "candidates": [
+          "applied",
+          "none"
+        ],
+        "cases": {
+          "A:item_dur_1": {
+            "observed": 0.0,
+            "predictions": {
+              "applied": 450.0,
+              "none": 300.0
+            },
+            "left_out": "rads never moved",
+            "separation": {
+              "applied|none": 51.72
+            },
+            "read": {
+              "start": 500.0,
+              "end": 500.0,
+              "total": 0.0,
+              "first": null,
+              "last": null,
+              "seconds": 12,
+              "fn14_av": 0.0,
+              "count": 0,
+              "act": [
+                "1",
+                "0",
+                "1",
+                "0"
+              ],
+              "pre": {
+                "health": 10000.0,
+                "base": 10000.0,
+                "max": 10000.0,
+                "rads": 0.0
+              },
+              "health_start": {
+                "value": 5000.0,
+                "base": 10000.0,
+                "max": 10000.0
+              }
+            },
+            "rates": {
+              "applied": 60.0,
+              "none": 60.0
+            },
+            "durations": {
+              "applied": 7.5,
+              "none": 5
+            }
+          }
+        },
+        "verdict": "inconclusive",
+        "reason": "no case could be judged"
+      },
+      "perk_tab_run_on_0_owner_v1": {
+        "engine": "holder",
+        "candidates": [
+          "holder",
+          "ignored"
+        ],
+        "cases": {
+          "A:item_mag_12": {
+            "observed": 0.0,
+            "predictions": {
+              "holder": 500,
+              "ignored": 500
+            },
+            "left_out": "rads never moved",
+            "separation": {
+              "holder|ignored": 0.0
+            },
+            "read": {
+              "start": 500.0,
+              "end": 500.0,
+              "total": 0.0,
+              "first": null,
+              "last": null,
+              "seconds": 9,
+              "fn14_av": 0.0,
+              "count": 0,
+              "act": [
+                "1",
+                "0",
+                "1",
+                "0"
+              ],
+              "pre": {
+                "health": 10000.0,
+                "base": 10000.0,
+                "max": 10000.0,
+                "rads": 0.0
+              },
+              "health_start": {
+                "value": 5000.0,
+                "base": 10000.0,
+                "max": 10000.0
+              }
+            },
+            "rates": {
+              "holder": 120.0,
+              "ignored": 140.0
+            },
+            "durations": {
+              "holder": 5,
+              "ignored": 5
+            }
+          }
+        },
+        "verdict": "inconclusive",
+        "reason": "no case could be judged"
+      },
+      "perk_entry_order_priority_v1": {
+        "engine": "ascending",
+        "candidates": [
+          "ascending",
+          "descending",
+          "multiply_first",
+          "set_add_first"
+        ],
+        "cases": {
+          "A:item_mag_4_mul": {
+            "observed": 0.0,
+            "predictions": {
+              "ascending": 500,
+              "descending": 500,
+              "multiply_first": 500,
+              "set_add_first": 500
+            },
+            "left_out": "rads never moved",
+            "separation": {
+              "ascending|descending": 0.0,
+              "ascending|multiply_first": 0.0,
+              "ascending|set_add_first": 0.0,
+              "descending|multiply_first": 0.0,
+              "descending|set_add_first": 0.0,
+              "multiply_first|set_add_first": 0.0
+            },
+            "read": {
+              "start": 500.0,
+              "end": 500.0,
+              "total": 0.0,
+              "first": null,
+              "last": null,
+              "seconds": 9,
+              "fn14_av": 0.0,
+              "count": 0,
+              "act": [
+                "1",
+                "0",
+                "1",
+                "0"
+              ],
+              "pre": {
+                "health": 10000.0,
+                "base": 10000.0,
+                "max": 10000.0,
+                "rads": 0.0
+              },
+              "health_start": {
+                "value": 5000.0,
+                "base": 10000.0,
+                "max": 10000.0
+              }
+            },
+            "rates": {
+              "ascending": 336.34,
+              "descending": 350.007,
+              "multiply_first": 336.34,
+              "set_add_first": 350.007
+            },
+            "durations": {
+              "ascending": 3.0,
+              "descending": 3.0,
+              "multiply_first": 3.0,
+              "set_add_first": 3.0
+            }
+          },
+          "A:item_mag_1_mul": {
+            "observed": 0.0,
+            "predictions": {
+              "ascending": 420.0,
+              "descending": 415.0,
+              "multiply_first": 415.0,
+              "set_add_first": 420.0
+            },
+            "left_out": "rads never moved",
+            "separation": {
+              "ascending|descending": 1.76,
+              "ascending|multiply_first": 1.76,
+              "ascending|set_add_first": 0.0,
+              "descending|multiply_first": 0.0,
+              "descending|set_add_first": 1.76,
+              "multiply_first|set_add_first": 1.76
+            },
+            "read": {
+              "start": 500.0,
+              "end": 500.0,
+              "total": 0.0,
+              "first": null,
+              "last": null,
+              "seconds": 9,
+              "fn14_av": 0.0,
+              "count": 0,
+              "act": [
+                "1",
+                "0",
+                "1",
+                "0"
+              ],
+              "pre": {
+                "health": 10000.0,
+                "base": 10000.0,
+                "max": 10000.0,
+                "rads": 0.0
+              },
+              "health_start": {
+                "value": 5000.0,
+                "base": 10000.0,
+                "max": 10000.0
+              }
+            },
+            "rates": {
+              "ascending": 84.0,
+              "descending": 83.0,
+              "multiply_first": 83.0,
+              "set_add_first": 84.0
+            },
+            "durations": {
+              "ascending": 5,
+              "descending": 5,
+              "multiply_first": 5,
+              "set_add_first": 5
+            }
+          },
+          "B:taken_set_mul_r0": {
+            "observed": 6.0,
+            "predictions": {
+              "ascending": 12.0,
+              "descending": 6.0,
+              "multiply_first": 12.0,
+              "set_add_first": 6.0
+            },
+            "fits": [
+              "descending",
+              "set_add_first"
+            ],
+            "separation": {
+              "ascending|descending": 100.0,
+              "ascending|multiply_first": 0.0,
+              "ascending|set_add_first": 100.0,
+              "descending|multiply_first": 100.0,
+              "descending|set_add_first": 0.0,
+              "multiply_first|set_add_first": 100.0
+            },
+            "single_hit_drops": 45,
+            "power_hit_loss": 9.0,
+            "pre": {
+              "health": 467.4377,
+              "base": 1000.0,
+              "max": 999.9995,
+              "rads": 0.0
+            }
+          },
+          "B:taken_set_mul_late_r0": {
+            "observed": 12.0,
+            "predictions": {
+              "ascending": 14.4,
+              "descending": 12.0,
+              "multiply_first": 12.0,
+              "set_add_first": 14.4
+            },
+            "fits": [
+              "descending",
+              "multiply_first"
+            ],
+            "separation": {
+              "ascending|descending": 33.33,
+              "ascending|multiply_first": 33.33,
+              "ascending|set_add_first": 0.0,
+              "descending|multiply_first": 0.0,
+              "descending|set_add_first": 33.33,
+              "multiply_first|set_add_first": 33.33
+            },
+            "single_hit_drops": 40,
+            "power_hit_loss": 18.0,
+            "pre": {
+              "health": 358.0,
+              "base": 1000.0,
+              "max": 1000.0,
+              "rads": 0.0
+            }
+          },
+          "C:dealt_set_mul_late_r0": {
+            "observed": 2000.0,
+            "predictions": {
+              "ascending": 2500.0,
+              "descending": 2000.0,
+              "multiply_first": 2000.0,
+              "set_add_first": 2500.0
+            },
+            "left_out": "the shots of the point disagree: 0.0000, 2000.0000, 2000.0000",
+            "separation": {
+              "ascending|descending": 40.0,
+              "ascending|multiply_first": 40.0,
+              "ascending|set_add_first": 0.0,
+              "descending|multiply_first": 0.0,
+              "descending|set_add_first": 40.0,
+              "multiply_first|set_add_first": 40.0
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "descending"
+        ],
+        "power": {
+          "ascending|descending": 100.0,
+          "ascending|multiply_first": 33.33,
+          "ascending|set_add_first": 100.0,
+          "descending|multiply_first": 100.0,
+          "descending|set_add_first": 33.33,
+          "multiply_first|set_add_first": 100.0
+        },
+        "verdict": "corrected",
+        "model": "descending"
+      },
+      "perk_damage_taken_after_loss_v1": {
+        "engine": "post",
+        "candidates": [
+          "post",
+          "pre",
+          "pre_weapon",
+          "none"
+        ],
+        "cases": {
+          "B:taken_mul_r50": {
+            "observed": 0.6122,
+            "predictions": {
+              "post": 0.7885,
+              "pre": 0.61224,
+              "pre_weapon": 0.61224,
+              "none": 1.577
+            },
+            "fits": [
+              "pre",
+              "pre_weapon"
+            ],
+            "separation": {
+              "post|pre": 16.02,
+              "post|pre_weapon": 16.02,
+              "post|none": 71.68,
+              "pre|pre_weapon": 0.0,
+              "pre|none": 87.71,
+              "pre_weapon|none": 87.71
+            },
+            "single_hit_drops": 51,
+            "power_hit_loss": 1.0649,
+            "pre": {
+              "health": 787.6766,
+              "base": 1000.0,
+              "max": 999.9995,
+              "rads": 0.0
+            }
+          },
+          "B:taken_set_r50": {
+            "observed": 3.5664,
+            "predictions": {
+              "post": 12.0,
+              "pre": 3.56641,
+              "pre_weapon": 2.74278,
+              "none": 1.577
+            },
+            "fits": [
+              "pre"
+            ],
+            "separation": {
+              "post|pre": 140.56,
+              "post|pre_weapon": 154.29,
+              "post|none": 173.72,
+              "pre|pre_weapon": 46.19,
+              "pre|none": 111.56,
+              "pre_weapon|none": 85.01
+            },
+            "single_hit_drops": 46,
+            "power_hit_loss": 6.2029,
+            "pre": {
+              "health": 807.7971,
+              "base": 1000.0,
+              "max": 1000.0001,
+              "rads": 0.0
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "pre"
+        ],
+        "power": {
+          "post|pre": 140.56,
+          "post|pre_weapon": 154.29,
+          "post|none": 173.72,
+          "pre|pre_weapon": 46.19,
+          "pre|none": 111.56,
+          "pre_weapon|none": 87.71
+        },
+        "verdict": "corrected",
+        "model": "pre"
+      },
+      "perk_damage_dealt_before_resistance_v1": {
+        "engine": "pre",
+        "candidates": [
+          "pre",
+          "mid",
+          "post",
+          "none"
+        ],
+        "cases": {
+          "B:placed_r50": {
+            "observed": 2.1385,
+            "predictions": {
+              "pre": 2.1385,
+              "post": 1.97125,
+              "none": 1.577
+            },
+            "fits": [
+              "pre"
+            ],
+            "separation": {
+              "pre|post": 15.2,
+              "pre|none": 51.05,
+              "post|none": 35.84
+            },
+            "single_hit_drops": 36,
+            "power_hit_loss": 3.7194,
+            "pre": {
+              "health": 686.9056,
+              "base": 1000.0,
+              "max": 999.9995,
+              "rads": 0.0
+            }
+          },
+          "C:dealt_mul_r200": {
+            "observed": 6.50488,
+            "predictions": {
+              "pre": 6.5049,
+              "mid": 5.99609,
+              "post": 5.99609,
+              "none": 4.79688
+            },
+            "fits": [
+              "pre"
+            ],
+            "separation": {
+              "pre|mid": 15.64,
+              "pre|post": 15.64,
+              "pre|none": 52.52,
+              "mid|post": 0.0,
+              "mid|none": 40.0,
+              "post|none": 40.0
+            }
+          },
+          "C:dealt_mul2_r200": {
+            "observed": 0.0,
+            "predictions": {
+              "pre": 12.35561,
+              "mid": 9.59375,
+              "post": 9.59375,
+              "none": 4.79688
+            },
+            "left_out": "the shots of the point disagree: 0.0000, 0.0000, 12.3555",
+            "separation": {
+              "pre|mid": 44.71,
+              "pre|post": 44.71,
+              "pre|none": 122.35,
+              "mid|post": 0.0,
+              "mid|none": 100.0,
+              "post|none": 100.0
+            }
+          },
+          "C:dealt_both_r200": {
+            "observed": 16.75488,
+            "predictions": {
+              "pre": 16.75508,
+              "mid": 11.99219,
+              "post": 11.99219,
+              "none": 4.79688
+            },
+            "fits": [
+              "pre"
+            ],
+            "separation": {
+              "pre|mid": 56.85,
+              "pre|post": 56.85,
+              "pre|none": 142.74,
+              "mid|post": 0.0,
+              "mid|none": 120.0,
+              "post|none": 120.0
+            }
+          },
+          "C:dealt_set_r200": {
+            "observed": 1800.6416,
+            "predictions": {
+              "pre": 1800.6352,
+              "mid": 1999.9925,
+              "post": 1000.0,
+              "none": 4.79688
+            },
+            "left_out": "the shots of the point disagree: 0.0000, 1800.6416, 1800.6426",
+            "separation": {
+              "pre|mid": 19.94,
+              "pre|post": 88.93,
+              "pre|none": 199.47,
+              "mid|post": 100.0,
+              "mid|none": 199.52,
+              "post|none": 199.04
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "pre"
+        ],
+        "power": {
+          "pre|post": 56.85,
+          "pre|none": 142.74,
+          "post|none": 120.0,
+          "pre|mid": 56.85,
+          "mid|post": 0,
+          "mid|none": 120.0
+        },
+        "verdict": "confirmed"
+      },
+      "perk_run_actors_v1": {
+        "engine": "changes",
+        "candidates": [
+          "changes",
+          "no_change"
+        ],
+        "cases": {
+          "B:placed_r0": {
+            "observed": 8.25,
+            "predictions": {
+              "changes": 8.25,
+              "no_change": 6.6
+            },
+            "fits": [
+              "changes"
+            ],
+            "separation": {
+              "changes|no_change": 40.0
+            },
+            "single_hit_drops": 21,
+            "power_hit_loss": 12.375,
+            "pre": {
+              "health": 617.2,
+              "base": 1000.0,
+              "max": 999.9999,
+              "rads": 0.0
+            }
+          },
+          "B:placed_r50": {
+            "observed": 2.1385,
+            "predictions": {
+              "changes": 2.1385,
+              "no_change": 1.577
+            },
+            "fits": [
+              "changes"
+            ],
+            "separation": {
+              "changes|no_change": 51.05
+            },
+            "single_hit_drops": 36,
+            "power_hit_loss": 3.7194,
+            "pre": {
+              "health": 686.9056,
+              "base": 1000.0,
+              "max": 999.9995,
+              "rads": 0.0
+            }
+          },
+          "B:placed_add": {
+            "observed": 1,
+            "predictions": {
+              "changes": 1,
+              "no_change": 0
+            },
+            "fits": [
+              "changes"
+            ],
+            "separation": {
+              "changes|no_change": 10.0
+            }
+          },
+          "B:placed_remove": {
+            "observed": 0,
+            "predictions": {
+              "changes": 0,
+              "no_change": 0
+            },
+            "fits": [
+              "changes",
+              "no_change"
+            ],
+            "separation": {
+              "changes|no_change": 0.0
+            }
+          },
+          "B:placed_probe+": {
+            "observed": 1,
+            "predictions": {
+              "changes": 1,
+              "no_change": 0
+            },
+            "fits": [
+              "changes"
+            ],
+            "separation": {
+              "changes|no_change": 10.0
+            }
+          },
+          "B:placed_probe-": {
+            "observed": 0,
+            "predictions": {
+              "changes": 0,
+              "no_change": 0
+            },
+            "fits": [
+              "changes",
+              "no_change"
+            ],
+            "separation": {
+              "changes|no_change": 0.0
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "changes"
+        ],
+        "power": {
+          "changes|no_change": 51.05
+        },
+        "verdict": "confirmed"
+      },
+      "perk_entry_rank_v1": {
+        "engine": "equal",
+        "candidates": [
+          "equal",
+          "same",
+          "cumulative",
+          "none"
+        ],
+        "cases": {
+          "C:rank_1": {
+            "observed": 27.2998,
+            "predictions": {
+              "equal": 27.3,
+              "same": 27.3,
+              "cumulative": 27.3,
+              "none": 26.0
+            },
+            "left_out": "the shots of the point disagree: 0.0000, 27.2998, 27.2998",
+            "separation": {
+              "equal|same": 0.0,
+              "equal|cumulative": 0.0,
+              "equal|none": 9.52,
+              "same|cumulative": 0.0,
+              "same|none": 9.52,
+              "cumulative|none": 9.52
+            }
+          },
+          "C:rank_2": {
+            "observed": 28.59961,
+            "predictions": {
+              "equal": 28.6,
+              "same": 27.3,
+              "cumulative": 30.03,
+              "none": 26.0
+            },
+            "left_out": "the shots of the point disagree: 0.0000, 28.5996, 28.6006",
+            "separation": {
+              "equal|same": 9.09,
+              "equal|cumulative": 9.52,
+              "equal|none": 18.18,
+              "same|cumulative": 18.18,
+              "same|none": 9.52,
+              "cumulative|none": 26.84
+            }
+          },
+          "C:rank_3": {
+            "observed": 29.89941,
+            "predictions": {
+              "equal": 29.9,
+              "same": 27.3,
+              "cumulative": 34.5345,
+              "none": 26.0
+            },
+            "left_out": "the shots of the point disagree: 0.0000, 29.8994, 29.9004",
+            "separation": {
+              "equal|same": 17.39,
+              "equal|cumulative": 26.84,
+              "equal|none": 26.09,
+              "same|cumulative": 41.9,
+              "same|none": 9.52,
+              "cumulative|none": 49.43
+            }
+          },
+          "C:rank_console_1": {
+            "observed": 27.29981,
+            "predictions": {
+              "equal": 27.3,
+              "same": 27.3,
+              "cumulative": 27.3,
+              "none": 26.0
+            },
+            "left_out": "the shots of the point disagree: 0.0000, 27.2998, 27.3008",
+            "separation": {
+              "equal|same": 0.0,
+              "equal|cumulative": 0.0,
+              "equal|none": 9.52,
+              "same|cumulative": 0.0,
+              "same|none": 9.52,
+              "cumulative|none": 9.52
+            }
+          },
+          "C:rank_console_2": {
+            "observed": 28.59961,
+            "predictions": {
+              "equal": 28.6,
+              "same": 27.3,
+              "cumulative": 30.03,
+              "none": 26.0
+            },
+            "left_out": "the shots of the point disagree: 0.0000, 28.5996, 28.6006",
+            "separation": {
+              "equal|same": 9.09,
+              "equal|cumulative": 9.52,
+              "equal|none": 18.18,
+              "same|cumulative": 18.18,
+              "same|none": 9.52,
+              "cumulative|none": 26.84
+            }
+          }
+        },
+        "verdict": "inconclusive",
+        "reason": "no case could be judged"
+      },
+      "perk_model_records_v1": {
+        "engine": "records",
+        "candidates": [
+          "records",
+          "none"
+        ],
+        "cases": {
+          "A:xp_a": {
+            "observed": 25.3,
+            "predictions": {
+              "records": 25.3,
+              "none": 23.0
+            },
+            "left_out": "the XP rule did not settle on the engine's model",
+            "separation": {
+              "records|none": 115.0
+            }
+          },
+          "A:item_mag_1": {
+            "observed": 0.0,
+            "predictions": {
+              "records": 400.0,
+              "none": 300.0
+            },
+            "left_out": "rads never moved",
+            "separation": {
+              "records|none": 35.71
+            },
+            "read": {
+              "start": 500.0,
+              "end": 500.0,
+              "total": 0.0,
+              "first": null,
+              "last": null,
+              "seconds": 9,
+              "fn14_av": 0.0,
+              "count": 0,
+              "act": [
+                "1",
+                "0",
+                "1",
+                "0"
+              ],
+              "pre": {
+                "health": 10000.0,
+                "base": 10000.0,
+                "max": 10000.0,
+                "rads": 0.0
+              },
+              "health_start": {
+                "value": 5000.0,
+                "base": 10000.0,
+                "max": 10000.0
+              }
+            },
+            "rates": {
+              "records": 80.0,
+              "none": 60.0
+            },
+            "durations": {
+              "records": 5,
+              "none": 5
+            }
+          },
+          "A:item_dur_1": {
+            "observed": 0.0,
+            "predictions": {
+              "records": 450.0,
+              "none": 300.0
+            },
+            "left_out": "rads never moved",
+            "separation": {
+              "records|none": 51.72
+            },
+            "read": {
+              "start": 500.0,
+              "end": 500.0,
+              "total": 0.0,
+              "first": null,
+              "last": null,
+              "seconds": 12,
+              "fn14_av": 0.0,
+              "count": 0,
+              "act": [
+                "1",
+                "0",
+                "1",
+                "0"
+              ],
+              "pre": {
+                "health": 10000.0,
+                "base": 10000.0,
+                "max": 10000.0,
+                "rads": 0.0
+              },
+              "health_start": {
+                "value": 5000.0,
+                "base": 10000.0,
+                "max": 10000.0
+              }
+            },
+            "rates": {
+              "records": 60.0,
+              "none": 60.0
+            },
+            "durations": {
+              "records": 7.5,
+              "none": 5
+            }
+          },
+          "B:taken_mul_r0": {
+            "observed": 3.3,
+            "predictions": {
+              "records": 3.3,
+              "none": 6.6
+            },
+            "fits": [
+              "records"
+            ],
+            "separation": {
+              "records|none": 100.0
+            },
+            "single_hit_drops": 47,
+            "power_hit_loss": 4.95,
+            "pre": {
+              "health": 724.7771,
+              "base": 1000.0,
+              "max": 1000.0001,
+              "rads": 0.0
+            }
+          },
+          "C:dealt_mul_r0": {
+            "observed": 32.5,
+            "predictions": {
+              "records": 32.5,
+              "none": 26.0
+            },
+            "fits": [
+              "records"
+            ],
+            "separation": {
+              "records|none": 40.0
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "records"
+        ],
+        "power": {
+          "records|none": 100.0
+        },
+        "verdict": "confirmed"
+      },
+      "perk_entry_point_roles_caller_v1": {
+        "engine": "caller",
+        "candidates": [
+          "caller",
+          "none"
+        ],
+        "cases": {
+          "A:xp_a": {
+            "observed": 25.3,
+            "predictions": {
+              "caller": 25.3,
+              "none": 23.0
+            },
+            "left_out": "the XP rule did not settle on the engine's model",
+            "separation": {
+              "caller|none": 115.0
+            }
+          },
+          "A:item_mag_1": {
+            "observed": 0.0,
+            "predictions": {
+              "caller": 400.0,
+              "none": 300.0
+            },
+            "left_out": "rads never moved",
+            "separation": {
+              "caller|none": 35.71
+            },
+            "read": {
+              "start": 500.0,
+              "end": 500.0,
+              "total": 0.0,
+              "first": null,
+              "last": null,
+              "seconds": 9,
+              "fn14_av": 0.0,
+              "count": 0,
+              "act": [
+                "1",
+                "0",
+                "1",
+                "0"
+              ],
+              "pre": {
+                "health": 10000.0,
+                "base": 10000.0,
+                "max": 10000.0,
+                "rads": 0.0
+              },
+              "health_start": {
+                "value": 5000.0,
+                "base": 10000.0,
+                "max": 10000.0
+              }
+            },
+            "rates": {
+              "caller": 80.0,
+              "none": 60.0
+            },
+            "durations": {
+              "caller": 5,
+              "none": 5
+            }
+          },
+          "A:item_dur_1": {
+            "observed": 0.0,
+            "predictions": {
+              "caller": 450.0,
+              "none": 300.0
+            },
+            "left_out": "rads never moved",
+            "separation": {
+              "caller|none": 51.72
+            },
+            "read": {
+              "start": 500.0,
+              "end": 500.0,
+              "total": 0.0,
+              "first": null,
+              "last": null,
+              "seconds": 12,
+              "fn14_av": 0.0,
+              "count": 0,
+              "act": [
+                "1",
+                "0",
+                "1",
+                "0"
+              ],
+              "pre": {
+                "health": 10000.0,
+                "base": 10000.0,
+                "max": 10000.0,
+                "rads": 0.0
+              },
+              "health_start": {
+                "value": 5000.0,
+                "base": 10000.0,
+                "max": 10000.0
+              }
+            },
+            "rates": {
+              "caller": 60.0,
+              "none": 60.0
+            },
+            "durations": {
+              "caller": 7.5,
+              "none": 5
+            }
+          },
+          "B:taken_mul_r0": {
+            "observed": 3.3,
+            "predictions": {
+              "caller": 3.3,
+              "none": 6.6
+            },
+            "fits": [
+              "caller"
+            ],
+            "separation": {
+              "caller|none": 100.0
+            },
+            "single_hit_drops": 47,
+            "power_hit_loss": 4.95,
+            "pre": {
+              "health": 724.7771,
+              "base": 1000.0,
+              "max": 1000.0001,
+              "rads": 0.0
+            }
+          },
+          "C:dealt_mul_r0": {
+            "observed": 32.5,
+            "predictions": {
+              "caller": 32.5,
+              "none": 26.0
+            },
+            "fits": [
+              "caller"
+            ],
+            "separation": {
+              "caller|none": 40.0
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "caller"
+        ],
+        "power": {
+          "caller|none": 100.0
+        },
+        "verdict": "confirmed"
+      },
+      "perk_fn_5_add_av_mult_v1": {
+        "verdict": "not measured",
+        "reason": "every entry with function 5 on the five numbers PK1 reads has a tab run on 1 naming a creature weapon's keyword; only a creature weapon fired by the probe could reach it (docs/pk1.md, 'Not measured')"
+      },
+      "perk_fn_12_set_av_mult_v1": {
+        "verdict": "not measured",
+        "reason": "as function 5: its one entry on these numbers needs a creature weapon"
+      },
+      "reported": {
+        "A:item_control": {
+          "observed": 0.0,
+          "predictions": {
+            "plain": 300.0
+          },
+          "left_out": "a control, reported",
+          "separation": {},
+          "read": {
+            "start": 500.0,
+            "end": 500.0,
+            "total": 0.0,
+            "first": null,
+            "last": null,
+            "seconds": 9,
+            "fn14_av": 0.0,
+            "count": 0,
+            "act": [
+              "1",
+              "0",
+              "1",
+              "0"
+            ],
+            "pre": {
+              "health": 10000.0,
+              "base": 10000.0,
+              "max": 10000.0,
+              "rads": 0.0
+            },
+            "health_start": {
+              "value": 5000.0,
+              "base": 10000.0,
+              "max": 10000.0
+            }
+          },
+          "rates": {
+            "plain": 60.0
+          },
+          "durations": {
+            "plain": 5
+          },
+          "note": "no perk: the item alone (a control)"
+        },
+        "B:placed_off_r50": {
+          "observed": 1.577,
+          "predictions": {
+            "pre": 1.57698,
+            "post": 1.577,
+            "none": 1.577
+          },
+          "separation": {
+            "pre|post": 0.0,
+            "pre|none": 0.0,
+            "post|none": 0.0
+          },
+          "single_hit_drops": 29,
+          "power_hit_loss": 2.7428,
+          "pre": {
+            "health": 504.5764,
+            "base": 1000.0,
+            "max": 1000.0008,
+            "rads": 0.0
+          },
+          "left_out": "reported, not judged (after the console's RemovePerk)"
+        },
+        "C:rank_removed_1": {
+          "observed": 26.0,
+          "predictions": {
+            "gone": 26.0,
+            "rank_down": 28.6
+          },
+          "note": "reported: one RemovePerk after the gives (gone: nothing held; rank_down: one rank fewer)",
+          "left_out": "the shots of the point disagree: 0.0000, 26.0000, 26.0000",
+          "separation": {
+            "gone|rank_down": 18.18
+          }
+        },
+        "C:rank_removed_2": {
+          "observed": 26.0,
+          "predictions": {
+            "gone": 26.0,
+            "rank_down": 27.3
+          },
+          "note": "reported: one RemovePerk after the gives (gone: nothing held; rank_down: one rank fewer)",
+          "left_out": "the shots of the point disagree: 0.0000, 26.0000, 26.0000",
+          "separation": {
+            "gone|rank_down": 9.52
+          }
+        },
+        "C:rank_console_removed": {
+          "observed": 26.0,
+          "predictions": {
+            "gone": 26.0,
+            "rank_down": 27.3
+          },
+          "note": "reported: one RemovePerk after the gives (gone: nothing held; rank_down: one rank fewer)",
+          "left_out": "not read as held: rank",
+          "separation": {
+            "gone|rank_down": 9.52
+          }
+        },
+        "C:dealt_control_end_r0": {
+          "observed": 26.0,
+          "control": 26.0,
+          "note": "the control again at the end (drift)",
+          "left_out": "reported, not judged"
+        }
+      }
+    },
+    "pilots": {
+      "P_design3": {
+        "design_version": 3,
+        "design_sha256": "6ae258b581fcd0cae3ebbf15438c9174dee52e17f310c46991fa4dd2044b9067",
+        "probe_calls": 100,
+        "probe_answered": 100,
+        "failed": false,
+        "rules": {
+          "perk_requirements_conditions_v1": "confirmed",
+          "perk_abilities_while_held_v1": "confirmed",
+          "perk_ability_archetype_34_as_0_v1": "confirmed",
+          "cond_fn_277_base_actor_value_v1": "confirmed",
+          "perk_xp_gain_after_formula_v1": "inconclusive",
+          "perk_fn_3_multiply_v1": "inconclusive",
+          "perk_fn_2_add_v1": "inconclusive",
+          "perk_fn_1_set_v1": "inconclusive",
+          "perk_fn_13_multiply_av_mult_v1": "inconclusive",
+          "perk_fn_14_multiply_one_plus_av_mult_v1": "inconclusive",
+          "perk_effect_magnitude_consumed_v1": "inconclusive",
+          "perk_effect_duration_consumed_v1": "inconclusive",
+          "perk_tab_run_on_0_owner_v1": "inconclusive",
+          "perk_entry_order_priority_v1": "inconclusive",
+          "perk_damage_taken_after_loss_v1": "inconclusive",
+          "perk_damage_dealt_before_resistance_v1": "inconclusive",
+          "perk_run_actors_v1": "confirmed",
+          "perk_entry_rank_v1": "inconclusive",
+          "perk_model_records_v1": "inconclusive",
+          "perk_entry_point_roles_caller_v1": "inconclusive",
+          "perk_fn_5_add_av_mult_v1": "not measured",
+          "perk_fn_12_set_av_mult_v1": "not measured"
+        }
+      },
+      "P_design2": {
+        "design_version": 2,
+        "design_sha256": "6c65515df16b1261a93f4f996426bf34bedec2f88a801d83b37e9fefff146676",
+        "probe_calls": 93,
+        "probe_answered": 37,
+        "failed": true,
+        "rules": {
+          "perk_requirements_conditions_v1": "confirmed",
+          "perk_abilities_while_held_v1": "confirmed",
+          "perk_ability_archetype_34_as_0_v1": "confirmed",
+          "cond_fn_277_base_actor_value_v1": "confirmed",
+          "perk_xp_gain_after_formula_v1": "inconclusive",
+          "perk_fn_3_multiply_v1": "inconclusive",
+          "perk_fn_2_add_v1": "inconclusive",
+          "perk_fn_1_set_v1": "inconclusive",
+          "perk_fn_13_multiply_av_mult_v1": "inconclusive",
+          "perk_fn_14_multiply_one_plus_av_mult_v1": "inconclusive",
+          "perk_effect_magnitude_consumed_v1": "inconclusive",
+          "perk_effect_duration_consumed_v1": "inconclusive",
+          "perk_tab_run_on_0_owner_v1": "inconclusive",
+          "perk_entry_order_priority_v1": "inconclusive",
+          "perk_damage_taken_after_loss_v1": "inconclusive",
+          "perk_damage_dealt_before_resistance_v1": "inconclusive",
+          "perk_run_actors_v1": "inconclusive",
+          "perk_entry_rank_v1": "inconclusive",
+          "perk_model_records_v1": "inconclusive",
+          "perk_entry_point_roles_caller_v1": "inconclusive",
+          "perk_fn_5_add_av_mult_v1": "not measured",
+          "perk_fn_12_set_av_mult_v1": "not measured"
+        }
+      },
+      "P_design1": {
+        "design_version": 1,
+        "design_sha256": "6169e7561a4c5e73ae9f264c614b805219eaf5c92759627cd8b7af65465616ed",
+        "probe_calls": null,
+        "probe_answered": null,
+        "failed": true,
+        "rules": null
+      }
+    },
+    "after_the_runs": {
+      "shots_with_a_miss": {
+        "perk_fn_3_multiply_v1": {
+          "C:dealt_mul2_r0": {
+            "hits": 2,
+            "misses": 1,
+            "loss": 52.0,
+            "fits": [
+              "multiply"
+            ]
+          }
+        },
+        "perk_fn_1_set_v1": {
+          "C:dealt_set_r0": {
+            "hits": 2,
+            "misses": 1,
+            "loss": 2000.0,
+            "fits": [
+              "set"
+            ]
+          }
+        },
+        "perk_entry_order_priority_v1": {
+          "C:dealt_set_mul_late_r0": {
+            "hits": 2,
+            "misses": 1,
+            "loss": 2000.0,
+            "fits": [
+              "descending",
+              "multiply_first"
+            ]
+          }
+        },
+        "perk_damage_dealt_before_resistance_v1": {
+          "C:dealt_mul2_r200": {
+            "hits": 1,
+            "misses": 2,
+            "loss": 12.3555,
+            "fits": [
+              "pre"
+            ]
+          },
+          "C:dealt_set_r200": {
+            "hits": 2,
+            "misses": 1,
+            "loss": 1800.6426,
+            "fits": [
+              "pre"
+            ]
+          }
+        },
+        "perk_entry_rank_v1": {
+          "C:rank_1": {
+            "hits": 2,
+            "misses": 1,
+            "loss": 27.2998,
+            "fits": [
+              "equal",
+              "same",
+              "cumulative"
+            ]
+          },
+          "C:rank_2": {
+            "hits": 2,
+            "misses": 1,
+            "loss": 28.6006,
+            "fits": [
+              "equal"
+            ]
+          },
+          "C:rank_3": {
+            "hits": 2,
+            "misses": 1,
+            "loss": 29.9004,
+            "fits": [
+              "equal"
+            ]
+          },
+          "C:rank_console_1": {
+            "hits": 2,
+            "misses": 1,
+            "loss": 27.3008,
+            "fits": [
+              "equal",
+              "same",
+              "cumulative"
+            ]
+          },
+          "C:rank_console_2": {
+            "hits": 2,
+            "misses": 1,
+            "loss": 28.6006,
+            "fits": [
+              "equal"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "perk_requirements_conditions_v1": "confirmed",
+    "perk_abilities_while_held_v1": "confirmed",
+    "perk_ability_archetype_34_as_0_v1": "confirmed",
+    "cond_fn_277_base_actor_value_v1": "confirmed",
+    "perk_xp_gain_after_formula_v1": "corrected",
+    "perk_fn_3_multiply_v1": "confirmed",
+    "perk_fn_2_add_v1": "inconclusive",
+    "perk_fn_1_set_v1": "confirmed",
+    "perk_fn_13_multiply_av_mult_v1": "confirmed",
+    "perk_fn_14_multiply_one_plus_av_mult_v1": "inconclusive",
+    "perk_effect_magnitude_consumed_v1": "inconclusive",
+    "perk_effect_duration_consumed_v1": "inconclusive",
+    "perk_tab_run_on_0_owner_v1": "inconclusive",
+    "perk_entry_order_priority_v1": "corrected",
+    "perk_damage_taken_after_loss_v1": "corrected",
+    "perk_damage_dealt_before_resistance_v1": "confirmed",
+    "perk_run_actors_v1": "confirmed",
+    "perk_entry_rank_v1": "inconclusive",
+    "perk_model_records_v1": "confirmed",
+    "perk_entry_point_roles_caller_v1": "confirmed",
+    "perk_fn_5_add_av_mult_v1": "not measured",
+    "perk_fn_12_set_av_mult_v1": "not measured"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; the pilots are reported only",
+  "evidence_sha256": {
+    "A/plan.json": "d0b72e22f3973dc27fd83f464bbe1d370c56940635a864086d3f91984fe8a359",
+    "A/result.json": "093f153a6218e4338e894e0b9021e6f5d29fd80e53d6dd3de9829dedea62b078",
+    "A/ready.json": "a7c02558974d3d906bda97e506ffde7d0207f8afc1bd4cf430fe502637898f94",
+    "A/harness.jsonl": "41c24712994e1bff1745bafc612401a28cfb7c5e1aa7565a5ad211303a67ad11",
+    "A/analysis-pk1.json": "a587e0c457c416e580ec69a3c0eef8bc8ef4b6ae8b5caf984311775cb47e8913",
+    "A/probe-log.json": "c53b2563fac9b6240953d80741506d7497b04547ec3e6f51f5e4235ab616f35d",
+    "A/probe.log": "7e1b4571f73b8030efb005988a3682bad473a73f8a65cb19ac15b7affc1dc836",
+    "A/papyrus.log": "33853692dd35300308a92389354778474cb861a1f9aba5b951137301a7f7687a",
+    "A/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "A/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "B/plan.json": "06f1064ac929343bd88b3e7e3c1b8bca5bd69dc327dee4ccdff95d031176a453",
+    "B/result.json": "16510311e912a77ae2f33919dd07a839ba1eda78e01f12b97b55501bff4bf046",
+    "B/ready.json": "4d1e90969568ce0766d2db003e33c308a2073a2deff6e03f56660c112b375a97",
+    "B/harness.jsonl": "cffd6767cb9c224ef1d0a3641bbe5aa8cc59e36911b2942f526f75e6e560172c",
+    "B/analysis-pk1.json": "a9d6ae3621df0df6a24ee291e6ee8dcd177fe50878be908ef1172422b8340bcc",
+    "B/probe-log.json": "a9e24572e4e40e3679d3e3686399d1fa4b2d38c8e234e4b07066d467a2cae8d6",
+    "B/probe.log": "003bee4666e719194b4d5e52f5d8fd42bce0bff08a9db56496f27922f24c4aca",
+    "B/papyrus.log": "bb6bad7f27b6fd6c45649dea4e08fc5272c132c044df73e913adec9e56c9bfbb",
+    "B/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "B/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "C/plan.json": "b7e75b6cebd076af3e75c5e52a79381850bc849b9a9f5d92aa984adc6a69cf52",
+    "C/result.json": "59d9b0843ada61530b09d7fb82f99e1442a2fbf72043ed185d94cf7593fbe298",
+    "C/ready.json": "b199410fbf7c7131e3f54ef3798d16bbdfb7d0510283689408b3a4ec50219f12",
+    "C/harness.jsonl": "7e42ae4f29d07da5c8181f6c3784376f1e49719222818ef38e3826d98e713bce",
+    "C/analysis-pk1.json": "503bc7ba92d6e36ec73be5e548c00c07e85952921d0f40c495b8da4b9ddcc5d8",
+    "C/probe-log.json": "28e2c669ec18c43b6f12515cca32553cbc7132f70a3a3b374ea3f0c3fe537036",
+    "C/probe.log": "308f50c3d71531b9b5791673642df047c28b2dadd12a907a994ce3eed576131a",
+    "C/papyrus.log": "6ae53620527f9f40f2dedb7602c78558bb115668c891f5f3789757600dd6edff",
+    "C/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "C/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "P_design3/plan.json": "a57415d64c268768c49aa9f422fe2daa2314fc401ecd36d3c588241bc6730c35",
+    "P_design3/result.json": "e748b8bddae3b1f06ef994fbef605b620467726417c154234e5ba1988f8e10b9",
+    "P_design3/ready.json": "41079d71b1bdb9ffae13d8291a8cfd98acdac4d10ff78ddbebdb6d8bfc038e2f",
+    "P_design3/harness.jsonl": "75cd88a0ebe740959a8bc63b63807134672103f0045f64eef0213bb8e04ac456",
+    "P_design3/analysis-pk1.json": "5cbd6f3f08aa9e269066c49ffd865834b296958350ad4790b6d2b9ec7bb27574",
+    "P_design3/probe-log.json": "2d4b2ee4cf028446318932e1dd123c014d236e8f5662cdb7adbccc4b34ab9747",
+    "P_design3/probe.log": "5ee60ef400741bb8f292fc58a7a632371757c9f186b11397852a0a8ed065012e",
+    "P_design3/papyrus.log": "6a41f8eeee955342a9bce8344e5dbce6f704182f611e4dd1b6d4bb4c79e8d754",
+    "P_design3/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "P_design3/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "P_design2/plan.json": "30b9283daace032bf4531191459ab0637a325b072550564507a5be9787320708",
+    "P_design2/result.json": "e573b6df3108e9dcd3970bc0a316c6226ce66ebd7b816213d7054df235b2a9f0",
+    "P_design2/ready.json": "334153b6f90852e6b554c5afbad4ea41f8afaf5acbf789b7a1c0817eb1140222",
+    "P_design2/harness.jsonl": "e339a3762b383ffacc1c7bdcb82fb8db06c49543e88b1dfc94e226205e20bed5",
+    "P_design2/analysis-pk1.json": "a02a57c01119c9b9d0dd3fd4bf9307ee65fef7e0ad44c5012b67a7d678b6ad12",
+    "P_design2/probe-log.json": "155a2d327932fd11d920aebff057f5f3070d5f6e0002b350d3cf06cbd0e5b2d4",
+    "P_design2/probe.log": "10345e5b97baa90fd5e0bf985399f9cfc85f724afd0667918ac0ed12f559aee8",
+    "P_design2/papyrus.log": "fd98967e0d35af3fc1689465a93f9e3a42135db6f833f13890ee2b83b2069725",
+    "P_design2/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "P_design2/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "P_design1/plan.json": "cda880070a8b4dd362ff468acc5bf366ff4575a4fe6861f8a3fbc9e8ff050167",
+    "P_design1/result.json": "fef6265331e9cd2b227aa48f426f7830c9069c7546709989463fb958dfdb8b95",
+    "P_design1/ready.json": "f85a6542a417986743416b81613b8ca7dc15369eb69b819f1baf8a8930f18c6f",
+    "P_design1/harness.jsonl": "1536a5ec029c7dd98e0b988f80463e110dd81aebca971cb1f9eb7bb7b807e14f",
+    "P_design1/probe-log.json": "026de3baa977b0ccd6c6ea0118c6945d733972d12446ec4cf550a2e7c85208d4",
+    "P_design1/probe.log": "74f48e4fe7fa5e433cbf970b2d309ca556df0310d5d94294e65066fbb39b84b1",
+    "P_design1/papyrus.log": "e5c83f82a8994e75c433f58496a1bfa16340635d32b668ca9bbf17d90635b5e0",
+    "P_design1/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "P_design1/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Every run was made on the iMac by the Sol (the Codex agent there). The item cases read nothing: the rads, forced (pilot 3) or set as the base (part A), never moved under the item, so the item rules stay inconclusive. Part C's points with one missed shot of three are left out by the decision rules; their numbers are under models.after_the_runs, reported, not judged."
+}
