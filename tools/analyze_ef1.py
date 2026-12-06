@@ -38,14 +38,15 @@ def _num(w):
     return float(w) if NUMBER.fullmatch(w) else None
 
 
-def _avs(words):
+def _avs(words, index_role=None):
+    index_role = INDEX_ROLE if index_role is None else index_role
     out = {}
     for w in words:
         parts = w.split(":")
         if len(parts) == 4 and parts[0].isdigit() and all(NUMBER.fullmatch(p) for p in parts[1:]):
             v, b, p = (float(x) for x in parts[1:])
             # den: the percentage's denominator (base and permanent modifiers; design 2), unknown at base 0
-            out[INDEX_ROLE.get(int(parts[0]), parts[0])] = dict(
+            out[index_role.get(int(parts[0]), parts[0])] = dict(
                 v=v, b=b, p=p, den=v / p if p != 0 and b != 0 else None)
     return out
 
@@ -57,8 +58,9 @@ def _has(words):
     return None, None, None
 
 
-def track(lines):
-    """One EfTrack call's lines: begin, actions, points (t, has, avs), end; None when absent or `none`."""
+def track(lines, index_role=None):
+    """One EfTrack call's lines: begin, actions, points (t, has, avs), end; None when absent or `none`. The actor
+    values are named by `index_role` (index -> role; EF1's by default)."""
     t = dict(points=[], acts=[], end=None, t0=None)
     for kind, words in lines:
         if kind == "trk" and words == ["none"]:
@@ -67,7 +69,7 @@ def track(lines):
             bar = words.index("|") if "|" in words else len(words)
             k, v, fs = _has(words[1:bar])
             t["t0"] = _num(words[0])
-            t["points"].append(dict(t=0.0, kind=k, has=v, fs=fs, avs=_avs(words[bar + 1:])))
+            t["points"].append(dict(t=0.0, kind=k, has=v, fs=fs, avs=_avs(words[bar + 1:], index_role)))
         elif kind == "act" and len(words) >= 3:
             t["acts"].append(dict(n=int(words[0]), t=_num(words[1]), result=words[2:]))
         elif kind == "trk" and len(words) >= 2:
@@ -76,7 +78,7 @@ def track(lines):
             ta, tb = _num(words[0]), _num(words[1])
             if ta is None or tb is None:
                 continue
-            t["points"].append(dict(t=(ta + tb) / 2, kind=k, has=v, fs=fs, avs=_avs(words[bar + 1:])))
+            t["points"].append(dict(t=(ta + tb) / 2, kind=k, has=v, fs=fs, avs=_avs(words[bar + 1:], index_role)))
         elif kind == "trkend" and len(words) >= 4:
             t["end"] = dict(lines=int(words[0]), t=_num(words[1]), count=int(words[2]), dead=int(words[3]))
     return t if t["points"] else None

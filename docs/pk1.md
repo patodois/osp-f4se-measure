@@ -1,0 +1,286 @@
+# PK1: the game's own perks
+
+Original code is MIT OR Apache-2.0. Status: design 1 and its decision rules
+were fixed before the first run (this file's first commit precedes every PK1
+run). The design's SHA-256, `pk1_design.design_digest()`, and its version are
+written in each run's plan.
+Runs on native Windows through the probe
+([harness.md](harness.md#jump-read-outs-through-the-probe)) and DM1's second
+script, `osp_hits`, which holds the actor values and actors the probe reads.
+Records come from a private input, `build/experiments/pk1.json`, never from
+this repository; perks, items and actor values appear here and in results by
+their roles only.
+
+No plugin of ours is loaded. Every perk is one of the game's own, given and
+taken by the probe (`AddPerk`, `RemovePerk`, through `EfTrack`'s perk actions)
+or by the console (`player.addperk`, `player.removeperk`, and `addperk` or
+`removeperk` on the console's picked reference after `picklastref`). The
+console also sets attributes and actor values (`setav`, `forceav`,
+`restoreav`) and a global to a condition function's value (`set G to
+player.getbasevalue AV`, `player.getvalue AV`). The probe reads actor values
+with their base and percentage, HasPerk (on the player and on a placed actor),
+an item's effect on rads, the XP reward (AV1's `RewardXP`), the attacker's hits
+on the player (DM1's `Watch` and hit events) and the player's shots at a placed
+actor (DM1's `FireAt`). No probe function is new.
+
+## The pending rules and what decides them
+
+The engine's pending perk rules (`spec/perks.md` and `spec/hypotheses.tsv` of
+the engine, 22 rules) and the 10 items of its measurement request. Ordered by
+how many rules one run's cases settle (part A: 14 rules, part B: 9, part C: 7;
+several rules take cases from more than one part).
+
+| Rule | Request item | Decided by the game's own perks? | Reads | Cases |
+| --- | --- | --- | --- | --- |
+| `perk_model_records_v1` | all | yes: every perk's entries predicted from its records | each case below | A `xp_a`, `item_mag_1`, `item_dur_1`; B `taken_mul_r0`; C `dealt_mul_r0` |
+| `perk_entry_point_roles_caller_v1` | all | yes for the five numbers read: XP (index 22), item magnitude (29) and duration (30), damage dealt (35) and taken (36) | as above | as above |
+| `perk_fn_3_multiply_v1` | 2, 3, 4 | yes | XP gain, rads total, hit loss, shot loss | A `xp_a`, `item_dur_1`; B `taken_mul_r0`; C `dealt_mul_r0`, `dealt_mul2_r0`, `dealt_both_r0` |
+| `perk_entry_order_priority_v1` | 6 | yes, for set against multiply and add against multiply at different priorities | rads total and rate; hit loss; shot loss | A `item_mag_4_mul`, `item_dur_1_mag_4`, `item_mag_1_mul`; B `taken_set_mul_r0`, `taken_set_mul_late_r0`; C `dealt_set_mul_late_r0` |
+| `perk_abilities_while_held_v1` | 1 | yes: archetype 0 entries on two actor values; removal of archetype 0 and 34 | value and base, before, held, after RemovePerk | A `ab0`, `set_ability`, `ab34_removed`, `life_held`, `req_own` |
+| `perk_damage_dealt_before_resistance_v1` | 2 | yes: the player's shots at R 0 and 200, and a placed attacker's hits at R 50 | shot loss; hit loss | C `dealt_*_r200`; B `placed_r50` |
+| `perk_fn_1_set_v1` | 3 | yes | hit loss, shot loss | B `taken_set_r0`; C `dealt_set_r0` |
+| `perk_damage_taken_after_loss_v1` | 3 | yes | hit loss at R 50 | B `taken_mul_r50`, `taken_set_r50` |
+| `perk_xp_gain_after_formula_v1` | 4 | yes | AV1's reward, Intelligence read | A `xp_a`, `xp_a_direct`, `xp_ab` |
+| `perk_effect_magnitude_consumed_v1` | 5 | yes: an item's rads entry | rads total and rate | A `item_mag_1`, `item_mag_4` |
+| `perk_effect_duration_consumed_v1` | 5 | yes | rads total and rate | A `item_mag_4`, `item_dur_1` |
+| `perk_fn_2_add_v1` | 5 | yes | rads total and rate | A `item_mag_1`, `item_mag_4` |
+| `perk_tab_run_on_0_owner_v1` | 5 | yes: entries whose tab run on 0 asks that the holder not hold a later rank | rads total | A `item_mag_12`, `item_dur_12` |
+| `perk_entry_rank_v1` | 7 | yes | shot loss | C `rank_1` to `rank_3`, `rank_console_1`, `rank_console_2` |
+| `perk_fn_14_multiply_one_plus_av_mult_v1` | 8 | yes: its actor value forced to 0 and to 50 by the console, read back | rads total and rate | A `item_dur_av_0`, `item_dur_av_50` |
+| `perk_requirements_conditions_v1` | 9 | yes: AddPerk of perks whose level is above the player's, whose own conditions fail, or whose previous rank is not held, then HasPerk | HasPerk after the probe's AddPerk | A `req_mag_4`, `req_level`, `req_own`, `req_rank_before` |
+| `perk_run_actors_v1` | 10 | yes: a placed attacker given a damage-dealt perk by the console (`picklastref`, then `addperk`) and by the probe | HasPerk of the actor; its hits on the player | B `placed_*` |
+| `perk_ability_archetype_34_as_0_v1` | 1 | yes: two attributes and health | value and base held | A `ab34_held`, `life_held`, `req_own` |
+| `cond_fn_277_base_actor_value_v1` | (1) | yes: the console's `getbasevalue` against `getvalue` while an archetype 34 ability holds, into a global | the global, after a sentinel | A `fn277` |
+| `perk_fn_13_multiply_av_mult_v1` | (8) | yes: a damage-taken entry of a second master's perk, its actor value forced to two values and read back | hit loss at R 0 | B `taken_av_0`, `taken_av_1` |
+| `perk_fn_5_add_av_mult_v1` | none | **no** (below) | | |
+| `perk_fn_12_set_av_mult_v1` | none | **no** (below) | | |
+
+## Parts
+
+Each part is one run from the level-1 test save, never saved. Every probe call
+is alone in its batch, and every console change is alone in its batch, each
+followed by a wait longer than the call runs (one read, one batch). Every case
+starts from a restored, read state: health restored, rads forced to the
+item cases' start and read, resistances forced and read back.
+
+| Part | What | Reads | Expected minutes |
+| --- | --- | --- | --- |
+| P | the pilot, reported only: one case of each route (below) | 87 | 23 |
+| A | the player alone: requirements, attributes set to 5, abilities, function 277, XP, the item cases | 91 | 26 |
+| B | the attacker's hits on the player (40 s each), the placed attacker's perk | 68 | 25 |
+| C | the player's shots (3 per case) at a placed actor; ranks | 103 | 18 |
+
+The pilot: a requirement, the attributes, the archetype 34 ability with
+function 277, an archetype 0 ability of a second master's perk, the XP reward
+with one perk, four item cases (control, order, a multiply on the duration,
+function 14 at 50), hits at R 0 and 50 with and without a multiplying perk, a
+perk given by the console to the placed attacker, the player's shots at R 0 and
+200 with a perk given by the console, and a rank given twice by the probe.
+
+Order inside part A: requirements first, with the save's attributes at 1 (one
+requirement is an own condition on an attribute); then the seven attributes
+set to 5 by the console and read back (an attribute at 1 does not fall, EF1);
+then the rest.
+
+## Cases and decision rules
+
+A case's candidates are named before the run, each a prediction computed from
+the records in the private input with one rule changed. The engine's
+candidate is the rule as written. A case **fits** a candidate when the read is
+within tolerance of its prediction; a case is left out (with its reason) when a
+check fails: a set value not read back, a perk not read as held before the
+case, too few single hits, shots that disagree, an item still moving at the
+end of its read.
+
+A rule's verdict over its cases: **confirmed** when the only candidate every
+case fits is the engine's; **corrected** when it is one same other candidate
+(published with the model); **unexplained** when a judged case fits no
+candidate (every candidate fails together; published with its numbers);
+**inconclusive** otherwise. The pilot's verdicts are reported, never judged.
+
+Tolerances: 0.5 % of the prediction, at least 0.011, for hit and shot losses
+and levels (DM1); 2 plus 0.2 % for an item's total (EF1's totals were exact);
+1.5 % for an item's rate (EF1's slopes within 0.05 %); 0.02 for an XP gain
+(AV1: within the stored total's float precision); 0.1 for HasPerk.
+
+The arithmetic of a number N under held entries e (point, function, value v,
+priority p, rank r, tabs):
+
+- function 1: N = v; function 2: N + v; function 3: N · v; function 13:
+  N · (A · v); function 14: N · (1 + A · v), A the holder's value of the
+  entry's actor value;
+- the entries on one point apply one after another in ascending priority, then
+  by the perk's key (plugin, then id), then by entry (`ascending`, the
+  engine's); candidates `descending`, `multiply_first` (adds and sets after
+  every multiply) and `set_add_first`;
+- a tab run on 0 whose condition is false for the holder skips the entry
+  (`holder`); candidate `ignored`;
+- an entry whose rank byte is r applies while the holder's rank, counted from
+  0 plus one per further AddPerk, equals r (`equal`); candidates `same` (the
+  first AddPerk's rank stays), `cumulative` (ranks up to the holder's all
+  apply), `none`;
+- an item's magnitude M and duration T become M' and T' at points 29 and 30;
+  its total is M' · T' (capped by the start), its rate M'.
+
+1. **Records and roles.** `perk_model_records_v1` and
+   `perk_entry_point_roles_caller_v1`: one case per number (XP, magnitude,
+   duration, damage taken, damage dealt) with one perk of function 3 or 2:
+   candidates the engine's prediction and `none` (the number unchanged).
+2. **Functions.** Function 3: candidates `multiply`, `add` (N + v), `set`
+   (v), `none`; two multiplies at once (`dealt_both_r0`): `multiply` (the
+   product) against `sum_of_excess` (N · (1 + Σ(v − 1))). Function 2: `add`,
+   `set`, `multiply`, `none`. Function 1: `set`, `add`, `multiply`, `none`.
+   Function 13 at A = two forced values: `times`, `one_plus`, `ignore_av`
+   (N · v), `set_av` (A · v), `none`. Function 14 at A = 0 and 50: `one_plus`,
+   `times`, `plus` (N + A · v), `none`. The damage cases are judged at the
+   settled site (below).
+3. **Magnitude and duration of a consumed item.** The item's rads entry,
+   rads forced to a start above every candidate's total and read; the read
+   lasts past every candidate's end by at least 1 s. `applied` against `none`
+   (the point's entries dropped). The total decides; the rate, where the
+   effect lasts over 0.6 s, must also agree for a fit.
+4. **Tabs run on 0.** Two ranks of one perk held at once, the lower rank's
+   entry carrying a tab run on 0 that is false while the later rank is held:
+   `holder` against `ignored`.
+5. **Order.** Three item cases (an add at a higher priority than a multiply;
+   a multiply on the duration with an add at a higher priority; an add and a
+   multiply at one priority, decided by the perk key), two hit cases (a set
+   with a multiply at a lower priority; a set with a multiply at a much higher
+   priority) and one shot case (a set with a multiply at a higher priority).
+   On the numbers read, every multiply has priority 0 or a priority above the
+   adds', so `multiply_first` and `ascending` are told apart only by the set
+   cases.
+6. **Sites.** Damage taken, at R 50 (the control's loss L(R) read at R 0 and
+   50 in the same run): `post` (the entries on the loss), `pre` (on the hit's D
+   before the loss formula, D taken as L(0)), `pre_weapon` (on the weapon's
+   base, D scaled), `none`. Damage dealt, the player's shots at R 200 (the
+   control at R 0 and 200 in the same run; the factor f(R) = L(R) / (D ·
+   m(D, R)) of DM1 read from it): `pre` (on D before the reduction), `mid` (on
+   D · m), `post` (on the loss), `none`; a set separates `mid` from `post`. A
+   placed attacker's hits at R 50 add a case when its perk changed them.
+   **Settled sites.** The analysis judges the two site rules first, at the
+   engine's sites; the other rules' damage cases are then predicted at the site
+   each site rule settled (confirmed: the engine's; corrected: its model;
+   otherwise those cases are left out). The XP reward's case in the records,
+   roles and function 3 rules is used only when the XP rule confirmed the
+   engine's model.
+7. **XP.** AV1's reward of 20 not direct and direct, Intelligence 5 read:
+   `after` (N (1 + 0.03 I) · Π v, direct N · Π v), `factor` (N (1 + 0.03 I +
+   Σ(v − 1))), `not_direct` (the perk only on rewards not direct), `none`;
+   with two perks also `sum_of_excess`. The control reward must follow AV1's
+   formula first.
+8. **Abilities.** The change of the value and of the base while held, from
+   the read before: archetype 0, `modifier` (value by the signed magnitude,
+   base fixed; the detrimental flag negates, EF1), `base` (both), `none`,
+   `modifier_unsigned` for a detrimental entry; archetype 34: `as_0`, `base`,
+   `none`. After RemovePerk: `gone` (back to the read before) against `stays`.
+   `perk_abilities_while_held_v1` is confirmed only when both its halves are.
+9. **Function 277.** With an archetype 34 ability held on an attribute (value
+   and base apart), the console's `getbasevalue` into a global, after a −7
+   sentinel was read: `base` against `value`; the case is left out unless the
+   sentinel was read and the value and base were apart.
+10. **Requirements.** HasPerk after the probe's AddPerk of a perk whose level
+    is above the player's (the save's level 1), of one whose own conditions
+    are false (an attribute at 1), and of a later rank with the earlier not
+    held: `not_enforced` (1) against `enforced` (0 for a perk with a level or
+    own conditions, 1 for one without).
+11. **Rank.** A perk with one entry per rank on damage dealt, given once,
+    twice and three times by the probe, then taken three times, then given
+    twice by the console: `equal`, `same`, `cumulative`, `none`. Reported: the
+    shots after each take and after the console's remove.
+12. **A placed actor's perk.** The attacker given a damage-dealt multiply by
+    the console (`picklastref`, `addperk`), HasPerk read by the probe, its hits
+    at R 0 and 50; then removed by the console and read; then given and taken
+    by the probe. `changes` (HasPerk follows; the hits change at the settled
+    site; at R 0 there is no reduction, so either site gives one number)
+    against `no_change`. Reported: the hits after the console's remove.
+
+## Power
+
+The separation of two candidates in a case is the distance of their
+predictions in tolerances; a rule's power for a pair is the largest
+separation any of its cases gives. On the private input (computed by the
+analysis from the records, before any run), the engine's candidate against
+the nearest other:
+
+| Rule | Nearest other | Power (tolerances) |
+| --- | --- | --- |
+| requirements | enforced | 10 |
+| abilities, archetype 0 held | base | 9 (one magnitude is small) and 91 |
+| abilities, removal | stays | 9 to 1818 |
+| archetype 34 as 0 | base | 182 |
+| function 277 | value | 182 |
+| XP after the formula | sum_of_excess | 5.8 (factor 28, not_direct 100, none 178) |
+| function 3 | sum_of_excess | 20 (add 107, set 191, none 120) |
+| function 2 | none | 175 |
+| function 1 | add | 71 |
+| function 13 | ignore_av, none | 100 |
+| function 14 | plus | 41 |
+| magnitude, duration | none | 205, 125 |
+| tabs run on 0 | ignored | 79 |
+| order | multiply_first | 40 (descending, set_add_first 100) |
+| damage taken site | pre | 141 |
+| damage dealt site | mid | 57 (post 89) |
+| a placed actor's perk | no_change | 51 |
+| rank | same | 17 (cumulative 27, none 26) |
+| records, roles | none | 100 |
+
+A game that follows one candidate gives reads within a fraction of a
+tolerance of it (the earlier runs' residuals: DM1's losses within 0.005, EF1's
+totals exact, AV1's rewards within float precision), so every pair above two
+tolerances apart is told apart with certainty. The weakest single cases are
+the tie case of the order rule (1.8) and the XP pair `after` against
+`sum_of_excess` (5.8); the order rule takes its power from its other cases.
+
+**The chance that every candidate fails together.** Two ways:
+
+- The game follows a rule none of the candidates names (for example, entries
+  in float arithmetic that rounds at each step, a perk that applies after a
+  delay, or an entry with a condition the private input reads wrongly). The
+  case then fits nothing and the rule is `unexplained`, published with its
+  numbers. This is what the design is for; its chance is not a number we can
+  give before the run. The rounding a float step adds is under 10⁻⁵ of a
+  value, far inside the tolerances.
+- A read goes wrong while the game follows a candidate. Each check that
+  guards against it leaves the case out instead (a value not read back, a perk
+  not read as held, a moving item, few hits, shots that disagree). The earlier
+  runs' comparable reads had no misses: 24 of 24 shots (DM1), 8 of 8 rewards
+  (AV1), every EF1 total; with no misses in n reads the chance per read is
+  under 3/n at 95 %, and each PK1 case uses the median of 3 shots or of at least
+  10 single hits, so one stray read does not move it.
+
+The simulated games of `tests/test_experiment_pk1.py` (one following every
+engine rule, one following another candidate in ten rules at once, one
+enforcing requirements, one reading the value for function 277) give the right
+verdict for every rule they vary; the one following other candidates also
+settles the sites at `pre` and `post` and judges the other damage cases there.
+
+## Not measured
+
+- `perk_fn_5_add_av_mult_v1` and `perk_fn_12_set_av_mult_v1`. Every entry of
+  the game's perks with function 5 or 12 on the five numbers PK1 reads has a
+  tab run on 1 that names a creature weapon's keyword (the weapon of the
+  hit). Only a creature's attack on the player, or a creature weapon fired by
+  the probe, could reach them; neither is in this design.
+- Tabs run on 1, 2 and 3 in general (the item or weapon, the target, the
+  attacker's weapon). PK1's item cases use entries whose run-on-1 tab holds for
+  the item's magic effect by its keywords, as the records read; whether the
+  game reads that tab on the magic effect, the item or neither is not
+  separated (an entry whose tab fails for the item is not given a case).
+- The entry points PK1 does not read: VATS, barter, lockpicking, hacking,
+  crafting, dialogue, carry weight, action point costs, every other index of
+  the census. Each needs a read we do not have (a VATS hit chance, a price, a
+  menu); none is in this design.
+- Quest stage entries (PRKE type 0) and perk fragments (scripts on the perk):
+  no case.
+- `perk_entry_order_priority_v1` between `ascending` and `multiply_first` on
+  the item's points: every multiply there has priority 0. The set cases of
+  parts B and C separate them.
+
+## What PK1 does not do
+
+- No plugin of ours, no test record, no level other than 1 (the save's).
+- The player's death is not tried; a hit case that brings health under the
+  restore threshold is restored by `Watch` (DM1).
+- The pilot's numbers are reported, never judged.
+- Models found after seeing the data are reported, not judged.

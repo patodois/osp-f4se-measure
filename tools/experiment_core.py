@@ -284,16 +284,17 @@ JUMP_PATTERNS = {
     # C1 (docs/c1.md) also sets a global to the value of one condition function
     # (a closed list of names) of the player, a form ID or the console's picked
     # reference, with one form ID, `male`/`female` or no parameter; EF1 (docs/ef1.md)
-    # adds the two effect condition functions (has magic effect, has spell).
+    # adds the two effect condition functions (has magic effect, has spell); PK1 (docs/pk1.md)
+    # adds an actor value's value and base value, named by its editor ID.
     "set": r"set " + _EDID + " to (?:" + _NUM + r"|(?:" + _REF + r"\.)?(?:(?:getinfaction|getfactionrank|hasperk|"
            r"haskeyword|getincell|getincurrentlocation|getisid|getglobalvalue|hasmagiceffect|hasspell) " + _FORM + r"|getissex (?:male|female)|"
-           r"getdead))",
+           r"(?:getvalue|getbasevalue) " + _EDID + r"|getdead))",
     "getglobalvalue": r"getglobalvalue " + _EDID,
     # C1: the console's pick by reference ID (docs/c1.md, version 2)
     "prid": r"prid " + _FORM,
-    # perks
-    "addperk": _REF + r"\.addperk " + _FORM,
-    "removeperk": _REF + r"\.removeperk " + _FORM,
+    # perks (PK1, docs/pk1.md: also on the console's picked reference, with no prefix)
+    "addperk": r"(?:" + _REF + r"\.)?addperk " + _FORM,
+    "removeperk": r"(?:" + _REF + r"\.)?removeperk " + _FORM,
     "hasperk": _REF + r"\.hasperk " + _FORM,
     # factions
     "addtofaction": _REF + r"\.addtofaction " + _FORM + r" -?[0-9]{1,3}",

@@ -21,6 +21,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `DM1` | Hits counted one by one by hit events (our second script, `osp_hits`, attached to the player by the console), their health losses at many weapons and resistances, armour, death, `Kill`, IsDead at start, the events' order and placed actors' derived values, in a pilot and two parts ([dm1.md](dm1.md)). | `build/experiments/dm1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
 | `AM1` | The ammunition that comes with a weapon (given to a container, to the player and to a placed actor, drawn from a list, and in placed actors' and containers' start inventories), and use-all lists with a maximum count whose entries may give nothing, and a list global that is not constant, in a pilot and two parts ([am1.md](am1.md)). | `build/experiments/am1.json`, `--probe` | Windows |
 | `EF1` | Effects of the game's own items and spells on the player, applied by the probe (consumed, cast, added, removed, dispelled; perks added and removed) and read by the probe and the console's condition functions: rates, instants, layers, signs, durations at two timescales, stacking, conditions at the start, AddSpell, rads against health, start spells and addiction, in a pilot and two parts (design 2 after the pilot) ([ef1.md](ef1.md)). | `build/experiments/ef1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
+| `PK1` | The game's own perks, given and taken by the probe and by the console (on the player and on a placed actor) and read by the probe and the console's condition functions: requirements, abilities (archetypes 0 and 34, held and removed), function 277, the XP reward, a consumed item's magnitude and duration, functions 1, 2, 3, 13 and 14, the order of entries, tabs run on 0, rank, damage taken and dealt and their sites, in a pilot and three parts ([pk1.md](pk1.md)). | `build/experiments/pk1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
 
 ## What a run needs
 
@@ -64,6 +65,7 @@ python3 tools/run_experiment.py AL1 --al1-part P --probe build/probe/osp_probe.p
 python3 tools/run_experiment.py DM1 --dm1-part P --probe build/probe/osp_probe.pex  # then A, then B; osp_hits.pex beside the probe
 python3 tools/run_experiment.py AM1 --am1-part P --probe build/probe/osp_probe.pex  # then A, then B
 python3 tools/run_experiment.py EF1 --ef1-part P --probe build/probe/osp_probe.pex  # then A, then B; osp_hits.pex beside the probe
+python3 tools/run_experiment.py PK1 --pk1-part P --probe build/probe/osp_probe.pex  # then A, B, C; osp_hits.pex beside the probe
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
@@ -216,7 +218,13 @@ probe, has the player consume the game's own items, casts, adds, removes and
 dispels the game's own spells, adds and removes the game's own perks, places an
 actor disabled and deletes it; by the console it changes actor values, the
 timescale and a global (set to a condition function's value), in a session never
-saved. What exists on 1.10.163, and how we know:
+saved. PK1 ([pk1.md](pk1.md)) installs `osp_hits.pex` as DM1 does and adds
+and removes the game's own perks on the player and on a placed actor, by the
+probe and by the console (`player.addperk`, `player.removeperk`, and `addperk`
+or `removeperk` on the console's picked reference after `picklastref`); it
+places, equips and engages actors and fires at a placed actor as DM1 does, and
+by the console sets actor values and a global (set to `getvalue` or
+`getbasevalue`), in a session never saved. What exists on 1.10.163, and how we know:
 
 | Piece | Exact name | Source |
 | --- | --- | --- |
