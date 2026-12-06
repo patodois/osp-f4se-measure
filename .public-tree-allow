@@ -2,3 +2,4 @@
 docs/title.png blob=5c26a4a # our own lettered title image for the README (drawn for this project, no game art)
 papyrus/osp_probe.psc # our own script source (MIT): the JUMP read-out probe, no vendor text
 papyrus/stubs/*.psc # our own signature stubs (MIT) written from the public Creation Kit wiki, one source line per function
+papyrus/osp_hits.psc # our own script source (MIT): the DM1 hit counter, no vendor text

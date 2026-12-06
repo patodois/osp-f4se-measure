@@ -65,7 +65,8 @@ written from the public Creation Kit wiki (source per line in `papyrus/stubs/`):
   player), `Spawn` (an enabled actor placed at the player): each puts the actor
   in a slot and writes its state: dead, bleeding out, essential, health, base
   health, its killer and the reference.
-- `Gear` (a slot's weapon and ammunition), `Fight` (`StartCombat`), `Wear` (the
+- `Gear` (a slot's weapon and ammunition), `Fight` (`MoveTo` onto the target and
+  `StartCombat`, from version 2), `Wear` (the
   player puts on or takes off one armour piece; the physical and energy
   resistance read before and half a second after), `Setv` (an actor value's
   base set by script), `Remove`.
@@ -123,6 +124,63 @@ Rows the request names that DM1 does not try: fire, frost and electrical
 damage (no weapon in the data carries them); poison (only a creature's own
 attack carries it, mixed with physical damage); limbs, criticals, melee as its
 own row (E2's weapon is a melee weapon, so E2 and DM1 already measure melee).
+
+## Version 2, after the first pilot
+
+The first pilot of part P (2026-12-05, run by the coordinator's screen agent
+on the iMac) failed: the harness found an extra snapshot at the end and wrote
+no analysis. Its probe log, read after the run (reported, not judged):
+
+- **Cause of the failure: the design.** The radiation weapon's hits raised the
+  player's rads by 100 each (the hit events' health fell by 100 a hit while
+  the rads read 500 after five). Rads lower the health the player can have, so
+  `Watch`'s restore could not raise it (`restore 400 400`). The player died at
+  the tenth hit (`OnDying` then `OnDeath`, the attacker as the killer), the game
+  reverted to its save, and the plugin wrote the load's snapshot. The harness
+  refused it, as it should, but only at the end: the 33 calls after the death
+  went to the reloaded game and got no answer.
+- **Hit events work.** The attached script answered (`hitsarm 1`, all 17
+  actor values set) and wrote ten hit events, each with the attacker's slot,
+  its source and projectile, and the player's health.
+- **The melee attacker never hit.** About 290 units from the player after its
+  console setup, it stayed there through the first five exposures (no hit, no
+  drop in 15 s each). A screenshot shows the console reporting that a line of
+  that setup did not compile; the logs do not say which line.
+  The energy weapon was not equipped (`gear 0`); the radiation weapon was, and
+  hit at once from where the attacker stood.
+- **Watch's pace.** One read every 0.07 s on average with no hits (213 in
+  15 s), every 0.19 s under the radiation hits. Hits 0.3 to 0.7 s apart gave 2
+  drops for 5 hits: a hit that landed during a restore was taken as the
+  restore's read. The hit events' own health readings gave each hit's loss
+  (100) without merging.
+- **A script engine error at both remote registrations** (a type mismatch
+  assigning the result to an untyped temporary): the stub declared no return
+  value. The remote events still came.
+
+Changes (made after that pilot, before part A's first run):
+
+1. **No death.** The hit counter's guard (papyrus/osp_hits.psc): a hit that
+   leaves the player under 30 % of its base health or at 500 rads or more makes
+   the script restore the player's health and, if it is still under half or the
+   rads still at 500, take the aggressor's items and stop its combat
+   (`ev guard`). The console forces the player's rads to 0 (as E2's start did)
+   before and after every radiation exposure, which now comes right after the
+   resistance change and its weapon.
+2. **The attacker on the player.** `Fight` moves the actor onto its target
+   (`MoveTo`, no offset, the script form of E2's console `moveto player`)
+   before `StartCombat`, and writes, a second later, the distance, whether it
+   is in combat, its combat target's slot and its equipped weapon. It runs
+   after the console setup and in the batch before every exposure. `Watch`
+   writes the attacker's distance at its start and end.
+3. **The weapon.** `Gear` equips once more and waits a second when the first
+   try did not equip, and writes the tries and the weapon held. P also tries a
+   second energy weapon, when the input lists one, at energy resistance 0.
+4. **Watch** writes a hit that lands during a restore as a drop.
+5. **Reported, not judged:** each exposure's per-hit losses and rads read from
+   consecutive hit events (`event_losses`), the read pace, the guard's events,
+   whether the player died.
+
+The decision rules below are unchanged.
 
 ## Decision rules
 

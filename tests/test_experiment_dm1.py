@@ -26,6 +26,7 @@ INPUTS = dict(
     weapons=[dict(role="w2", id=0x401, ammo=0, base_damage=14, kind="melee"),
              dict(role="w3", id=0x402, ammo=0, base_damage=23, kind="melee")],
     typed=[dict(role="energy", type="energy", id=0x411, ammo=0x412, base_damage=0, typed_damage=24),
+           dict(role="energy_alt", type="energy", id=0x415, ammo=0x412, base_damage=0, typed_damage=21),
            dict(role="radiation", type="radiation", id=0x413, ammo=0x414, base_damage=0, typed_damage=10)],
     player_weapon=dict(id=0x421, ammo=0x422, base_damage=13),
     armour=[dict(role="a1", id=0x501, rating=10), dict(role="a2", id=0x502, rating=2)],
@@ -81,7 +82,23 @@ class DesignTests(unittest.TestCase):
         steps, reads, cmds = commands("P")
         cases = [r["case"] for r in reads if r["question"] == "watch"]
         self.assertEqual(cases, ["naked", "armour_1", "e2_r0", "e2_r50", "w2_r0", "energy_0", "energy_50",
-                                 "radiation_0"])
+                                 "energy_alt_0", "radiation_0"])
+        # Version 2: the attacker engaged (Fight 1 0) in the batch right before every exposure, after its setup.
+        batches = [s.get("commands", []) for s in steps if s.get("commands")]
+        for i, c in enumerate(batches):
+            if any('"osp_probe.Watch"' in x for x in c):
+                last_probe = next(b for b in reversed(batches[:i]) if any(x.startswith("cgf ") for x in b))
+                self.assertTrue(any('"osp_probe.Fight"' in x and x.endswith(" 1 0") for x in last_probe), last_probe)
+        adopt = next(i for i, c in enumerate(cmds) if '"osp_probe.Adopt"' in c)
+        self.assertIn('"osp_probe.Fight"', cmds[adopt + 2])
+        # The rads reset around the radiation exposure, after its resistance and before its weapon.
+        rr = cmds.index("player.forceav TestAvRr 0")
+        resets = [i for i, c in enumerate(cmds) if c == "player.forceav TestAvRads 0"]
+        gear = next(i for i, c in enumerate(cmds) if '"osp_probe.Gear"' in c and f" {0x413} " in c)
+        watch = next(i for i, c in enumerate(cmds) if '"osp_probe.Watch"' in c and
+                     f'"{next(r["tag"] for r in reads if r.get("case") == "radiation_0")}"' in c)
+        self.assertEqual(len(resets), 2)
+        self.assertTrue(rr < resets[0] < gear < watch < resets[1])
         self.assertIn("player.placeatme 00000201 1", cmds)
         self.assertIn("player.forceav TestAvDr 50", cmds)
         self.assertIn("player.forceav TestAvEr 50", cmds)
@@ -117,11 +134,14 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(len([r for r in reads if r["question"] == "deadref"]), 3)
         self.assertEqual(set(dm1_design.describe(INPUTS)), set(dm1_design.PARTS))
         self.assertEqual(len(dm1_design.design_digest()), 64)
+        self.assertEqual(dm1_design.VERSION, 2)
+        steps, reads, cmds = commands("A")
+        self.assertEqual(len([c for c in cmds if c == "player.forceav TestAvRads 0"]), 4)
 
     def test_refusals(self):
         for change in (lambda i: i["avs"].pop("rads"), lambda i: i["weapons"].pop(),
                        lambda i: i.__setitem__("load_order", {"Fallout4.esm": 0, "Other.esm": 1}),
-                       lambda i: i["typed"].pop(0), lambda i: i["armour"].pop(),
+                       lambda i: i.__setitem__("typed", [x for x in i["typed"] if x["type"] != "energy"]), lambda i: i["armour"].pop(),
                        lambda i: i["aliased"][0].__setitem__("action", "shoot"),
                        lambda i: i["stats"][0]["listed"].pop("cw"), lambda i: i["dead_cells"][0].__setitem__("coc", "a b"),
                        lambda i: i["settings"]["factor"].pop("poison"), lambda i: i.__setitem__("start_cell", "1x")):
@@ -276,6 +296,44 @@ class AnalysisTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             write_run(Path(tmp), "P", log.lines)
             self.assertEqual(analyze_dm1.analyse(tmp)["rows"]["1_e2_one_hit"]["verdict"], "inconclusive")
+
+    def test_version_2_reads(self):
+        """The first pilot's shape: radiation hits 100 apart that the drops merged, a restore that could not restore,
+        the player's death (the game writes `Death` in another case), and version 2's guard, Fight and Gear lines."""
+        steps, reads = dm1_design.steps("P", INPUTS, LOG)
+        log = Log(reads)
+        tag = log.tag("watch", case="radiation_0")
+        log.lines.append(f"{tag} watch 511.8 500.0 1000.0 1000.0 0.0 50.0 0.0 0.0 500.0 80.5")
+        for i, (t, h) in enumerate(((512.34, 400.0), (512.66, 300.0), (512.99, 200.0))):
+            log.event(f"hit {{seq}} {t} 0 1 123 1043 2457 0 0 0 0 {h} {600.0 + 100 * i}")
+        log.lines.append(f"{tag} drop 1 512.34 500.0 400.0")
+        log.lines.append(f"{tag} restore 512.49 400.0 400.0")
+        log.lines.append(f"{tag} restore 512.73 400.0 300.0")
+        log.lines.append(f"{tag} drop 2 512.73 400.0 300.0")
+        log.lines.append(f"{tag} watchend 9 2 513.5 200.0 800.0 0 95.0")
+        log.event("guard {seq} 513.0 200.0 800.0 200.0 800.0 1")
+        log.event("dying {seq} 513.7 0 1 123 1")
+        log.lines.append(f"ev Death {log.seq + 1} 513.8 0 1 123 1")
+        gear = log.tag("gear", weapon="energy")
+        log.lines.append(f"{gear} gear 0 505 2 0")
+        fight = log.tag("fight", slot=1)
+        log.lines.append(f"{fight} fight 1 64.5 1 0 {0x202}")
+        with tempfile.TemporaryDirectory() as tmp:
+            write_run(Path(tmp), "P", log.lines)
+            a = analyze_dm1.analyse(tmp)
+        e = next(x for x in a["exposures"] if x["case"] == "radiation_0")
+        self.assertEqual(e["drops"], 2)
+        self.assertEqual(e["event_losses"]["classes"], [dict(loss=100.0, count=3, low=100.0, high=100.0)])
+        self.assertEqual(e["event_losses"]["rads_per_hit"], [dict(loss=100.0, count=2, low=100.0, high=100.0)])
+        self.assertEqual(e["attacker_distance"], [80.5, 95.0])
+        self.assertEqual(a["guard"], dict(n=1, disarmed=1, rads_max=800.0))
+        self.assertTrue(a["player_died"])
+        self.assertEqual(a["probe_log"]["events"], {"hit": 3, "guard": 1, "dying": 1, "death": 1})
+        changes = a["setup"]["changes"]
+        self.assertEqual(next(c for c in changes if c.get("gear"))["gear"], dict(equipped=0, ammo=505, tries=2,
+                                                                                 holds="none"))
+        self.assertEqual(next(c for c in changes if c.get("fight"))["fight"], dict(distance=64.5, in_combat=1,
+                                                                                   target_slot=0, holds="e2"))
 
     def test_actors(self):
         steps, reads = dm1_design.steps("B", INPUTS, LOG)

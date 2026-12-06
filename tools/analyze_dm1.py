@@ -3,7 +3,11 @@
 """DM1 analysis (docs/dm1.md): hit events matched to health drops, loss classes per exposure, and the rows' decision
 rules, fixed before the first run. Writes analysis-dm1.json into the run.
 
-Actors are named by their slot and case, weapons by role, never by form ID, in every field the summary takes."""
+Actors are named by their slot and case, weapons by role, never by form ID, in every field the summary takes.
+
+Version 2 (after the first pilot; reported, not judged): the hit event's rads and the guard's events, the attacker's
+distance in Watch and Fight, the weapon each Gear and Fight finds equipped, the per-hit losses and rads read from
+consecutive hit events (`event_losses`), and whether the player died."""
 from collections import Counter
 import hashlib
 import json
@@ -44,14 +48,22 @@ def events(found):
     """The instance's events in log order: dicts with kind, seq, t and their fields; malformed ones counted apart."""
     out, bad = [], 0
     for kind, w in found.get("ev", []):
-        if kind == "hit" and len(w) == 12:
+        if kind == "hit" and len(w) in (12, 13):
             v = [_num(x) for x in w]
             if None in v:
                 bad += 1
                 continue
             out.append(dict(kind="hit", seq=int(v[0]), t=v[1], target=int(v[2]), aggressor=int(v[3]),
                             aggressor_known=v[4] != 0, source_known=v[5] != 0, projectile_known=v[6] != 0,
-                            power=int(v[7]), sneak=int(v[8]), bash=int(v[9]), blocked=int(v[10]), health=v[11]))
+                            power=int(v[7]), sneak=int(v[8]), bash=int(v[9]), blocked=int(v[10]), health=v[11],
+                            rads=v[12] if len(v) == 13 else None, source=int(v[5])))
+        elif kind == "guard" and len(w) == 7:
+            v = [_num(x) for x in w]
+            if None in v:
+                bad += 1
+                continue
+            out.append(dict(kind="guard", seq=int(v[0]), t=v[1], health=v[2], rads=v[3], health_after=v[4],
+                            rads_after=v[5], disarmed=int(v[6])))
         elif kind in ("dying", "death") and len(w) == 6:
             v = [_num(x) for x in w]
             if None in v:
@@ -66,22 +78,24 @@ def events(found):
 
 def watch_lines(lines):
     """One Watch call: start, drops, restores, end (None when it did not answer as written)."""
-    if not lines or lines[0][0] != "watch" or len(lines[0][1]) != 9:
+    if not lines or lines[0][0] != "watch" or len(lines[0][1]) not in (9, 10):
         return None
     s = [_num(x) for x in lines[0][1]]
     if None in s[:4]:
         return None
     w = dict(t0=s[0], health=s[1], base=s[2], maximum=s[3],
-             resist=dict(zip(("dr", "er", "pr", "rr", "rads"), s[4:])), drops=[], restores=[], end=None)
+             resist=dict(zip(("dr", "er", "pr", "rr", "rads"), s[4:9])), drops=[], restores=[], end=None,
+             attacker_distance=s[9] if len(s) == 10 else None)
     for kind, words in lines[1:]:
         v = [_num(x) for x in words]
         if kind == "drop" and len(v) == 4 and None not in v:
             w["drops"].append(dict(t=v[1], before=v[2], after=v[3], loss=v[2] - v[3]))
         elif kind == "restore" and len(v) == 3 and None not in v:
             w["restores"].append(dict(t=v[0], before=v[1], after=v[2]))
-        elif kind == "watchend" and len(words) == 6:
+        elif kind == "watchend" and len(words) in (6, 7):
             w["end"] = dict(polls=_int(words[0]), drops=_int(words[1]), t=_num(words[2]), health=_num(words[3]),
-                            rads=_num(words[4]), dead=_int(words[5]))
+                            rads=_num(words[4]), dead=_int(words[5]),
+                            attacker_distance=_num(words[6]) if len(words) == 7 else None)
     return w
 
 
@@ -164,12 +178,36 @@ def exposure(read, lines, evs):
                               back_to_maximum=abs(r["after"] - w["maximum"]) <= VALUE_TOL) for r in w["restores"]],
                rads_start=w["resist"].get("rads"), rads_end=(w["end"] or {}).get("rads"),
                dead_at_end=(w["end"] or {}).get("dead"))
+    span = (w["end"] or {}).get("t")
+    out.update(attacker_distance=[w["attacker_distance"], (w["end"] or {}).get("attacker_distance")],
+               seconds_per_poll=round((span - w["t0"]) / out["polls"], 4) if span and out["polls"] else None,
+               event_losses=event_losses(from_attacker, w))
     m = modal(out["classes_plain"])
     out["d"] = m["loss"] if m else None
     out["d_count"] = m["count"] if m else 0
     mp = modal(out["classes_power"])
     out["power_loss"] = mp["loss"] if mp else None
     return out
+
+
+def event_losses(hits, w):
+    """Reported only (version 2): each hit's loss read from the hit events alone, the health of the event before it
+    (or the exposure's start, or a restore's read after, whichever is latest before the hit) minus its own; and the
+    rads each hit added (consecutive events). The first pilot's radiation hits merged in the drops; these did not."""
+    marks = [(w["t0"], w["health"])] + [(r["t"], r["after"]) for r in w["restores"]]
+    losses, rads = [], []
+    prev = None
+    for h in sorted(hits, key=lambda e: e["t"]):
+        before = max([m for m in marks if m[0] <= h["t"]], default=None)
+        ref = before
+        if prev is not None and (before is None or prev["t"] >= before[0]):
+            ref = (prev["t"], prev["health"])
+        if ref is not None and h["health"] >= 0:
+            losses.append(round(ref[1] - h["health"], 4))
+        if prev is not None and h.get("rads") is not None and prev.get("rads") is not None:
+            rads.append(round(h["rads"] - prev["rads"], 4))
+        prev = h
+    return dict(n=len(losses), classes=classes(losses), rads_per_hit=classes(rads))
 
 
 # ------------------------------------------------------------------------------------------------- the predictions
@@ -342,7 +380,7 @@ def row5(ex, inputs, s):
             control = ex.get(f"{kind}_control_dr50")
             if enough(control):
                 entry["control_dr50"] = dict(loss=control["d"], equals_d=agrees(control["d"], d))
-        out[kind] = entry
+        out[kind if kind not in out else t["role"]] = entry  # a second weapon of a type: by its role
     return out
 
 
@@ -537,8 +575,17 @@ def shots(found, reads):
     return out
 
 
-def setup(found, reads):
+def weapon_roles(inputs):
+    """Load-order form ID -> weapon role (the input's plugin is at index 0)."""
+    out = {inputs["attacker"]["weapon"]: "e2"}
+    out.update({w["id"]: w["role"] for w in inputs.get("weapons", []) + inputs.get("typed", [])})
+    out[inputs["player_weapon"]["id"]] = "player_weapon"
+    return out
+
+
+def setup(found, reads, inputs):
     out = {}
+    roles = weapon_roles(inputs)
     for r in reads:
         lines = found.get(r["tag"], [])
         if r["question"] == "arm":
@@ -547,6 +594,7 @@ def setup(found, reads):
             out.setdefault("avs_set", 0)
             out["avs_set"] += bool(lines) and lines[0][1][-1:] == ["1"]
         elif r["question"] in ("adopt", "adoptalias", "adoptref", "spawn", "gear", "wear", "setv", "fight", "remove"):
+            w = lines[0][1] if lines else []
             out.setdefault("changes", []).append(dict(question=r["question"], case=r.get("case") or r.get("weapon") or
                                                       r.get("armour") or r.get("av"), slot=r.get("slot"),
                                                       answered=bool(lines) and lines[0][1] != ["none"],
@@ -555,6 +603,12 @@ def setup(found, reads):
                 out["changes"][-1]["wear"] = dict(equipped=_int(lines[0][1][0]), dr=[_num(lines[0][1][1]),
                                                   _num(lines[0][1][2])], er=[_num(lines[0][1][3]),
                                                   _num(lines[0][1][4])])
+            if r["question"] == "gear" and len(w) == 4:  # version 2
+                out["changes"][-1]["gear"] = dict(equipped=_int(w[0]), ammo=_int(w[1]), tries=_int(w[2]),
+                                                  holds=roles.get(_int(w[3]), "none" if w[3] == "0" else "other"))
+            if r["question"] == "fight" and len(w) == 5:  # version 2
+                out["changes"][-1]["fight"] = dict(distance=_num(w[1]), in_combat=_int(w[2]), target_slot=_int(w[3]),
+                                                   holds=roles.get(_int(w[4]), "none" if w[4] == "0" else "other"))
             if r["question"] == "adoptalias" and lines:
                 w = lines[-1][1]
                 out["changes"][-1]["alias"] = dict(running=_int(w[0]) if w and w != ["none"] else None,
@@ -586,7 +640,11 @@ def analyse(run):
                                marks=sum(1 for k in found if k.startswith("m")),
                                events=dict(Counter(e["kind"] for e in evs)), malformed_events=bad)
     s = inputs["settings"]
-    result["setup"] = setup(found, reads)
+    result["setup"] = setup(found, reads, inputs)
+    guards = [e for e in evs if e["kind"] == "guard"]
+    result["guard"] = dict(n=len(guards), disarmed=sum(g["disarmed"] for g in guards),
+                           rads_max=max([g["rads"] for g in guards], default=None))
+    result["player_died"] = any(e["kind"] in ("dying", "death") and e["slot"] == 0 for e in evs)
     exposures = [exposure(r, found.get(r["tag"], []), evs) for r in reads if r["question"] == "watch"]
     result["exposures"] = exposures
     ex = by_case(exposures)
@@ -632,7 +690,8 @@ def main(argv):
     p = a.get("probe_log") or {}
     v = {k: verdict_of(x) for k, x in a.get("rows", {}).items()}
     print(f"DM1 part {a['part']}: {p.get('answered')} of {p.get('calls')} probe calls answered; events "
-          f"{p.get('events')}; armed {a.get('setup', {}).get('armed')}; rows {v}")
+          f"{p.get('events')}; armed {a.get('setup', {}).get('armed')}; player died {a.get('player_died')}; "
+          f"guard {(a.get('guard') or {}).get('n')}; rows {v}")
     return 0
 
 

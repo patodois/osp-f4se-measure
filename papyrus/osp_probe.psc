@@ -1031,7 +1031,9 @@ Function Spawn(string asLog, string asTag, int aiSlot, string asPlugin, int aiBa
 EndFunction
 
 ; Changes the game: empties the inventory of the actor in slot aiSlot (not the player), gives it the weapon aiWeaponId
-; of asPlugin and, with aiAmmoId not 0, 500 of that ammunition, and equips the weapon: `gear EQUIPPED AMMOCOUNT`.
+; of asPlugin and, with aiAmmoId not 0, 500 of that ammunition, and equips the weapon; if it is not equipped half a
+; second later, equips it once more and waits a second (version 2): `gear EQUIPPED AMMOCOUNT TRIES WEAPONID`, WEAPONID
+; the form ID of the weapon the actor holds then (GetEquippedWeapon(0); 0: none).
 Function Gear(string asLog, string asTag, int aiSlot, string asPlugin, int aiWeaponId, int aiAmmoId) global
 	osp_hits h = Hits()
 	Actor a = None
@@ -1054,15 +1056,24 @@ Function Gear(string asLog, string asTag, int aiSlot, string asPlugin, int aiWea
 	endif
 	a.EquipItem(w, false, true)
 	Utility.Wait(0.5)
+	int tries = 1
+	if !a.IsEquipped(w)
+		a.EquipItem(w, false, true)
+		Utility.Wait(1.0)
+		tries = 2
+	endif
 	int count = -1
 	if am
 		count = a.GetItemCount(am)
 	endif
-	Put(asLog, asTag + " gear " + (a.IsEquipped(w) as int) + " " + count)
+	Put(asLog, asTag + " gear " + (a.IsEquipped(w) as int) + " " + count + " " + tries + " " + h.IdOf(a.GetEquippedWeapon(0)))
 EndFunction
 
 ; Changes the game: the actor in slot aiSlot starts combat with the one in aiTarget (StartCombat, preferred target):
-; `fight 1`.
+; `fight 1 DISTANCE INCOMBAT TARGETSLOT WEAPONID`. Version 2 (after the first pilot, where the attacker stood about
+; 290 units away for five minutes and never hit): the actor is first moved onto the target (MoveTo, no offset, as E2's
+; console `moveto player`); a second later its distance to the target, whether it is in combat, its combat target's
+; slot (-1: none or not a slot) and the form ID of its equipped weapon (0: none).
 Function Fight(string asLog, string asTag, int aiSlot, int aiTarget) global
 	osp_hits h = Hits()
 	Actor a = None
@@ -1075,8 +1086,10 @@ Function Fight(string asLog, string asTag, int aiSlot, int aiTarget) global
 		Put(asLog, asTag + " fight none")
 		return
 	endif
+	a.MoveTo(t, 0.0, 0.0, 0.0, false)
 	a.StartCombat(t, true)
-	Put(asLog, asTag + " fight 1")
+	Utility.Wait(1.0)
+	Put(asLog, asTag + " fight 1 " + a.GetDistance(t) + " " + (a.IsInCombat() as int) + " " + h.SlotOf(a.GetCombatTarget()) + " " + h.IdOf(a.GetEquippedWeapon(0)))
 EndFunction
 
 ; Changes the game: the player puts on (aiWear 1: AddItem and EquipItem) or takes off and drops from the inventory
@@ -1138,11 +1151,13 @@ Function Mend(Actor a, osp_hits h, float afAmount) global
 EndFunction
 
 ; Watches the health of the actor in slot aiSlot for aiSeconds of game time, reading it after every Utility.Wait(0.01):
-;   `watch T0 HEALTH BASE MAXIMUM DR ER PR RR RADS` (MAXIMUM = HEALTH / GetValuePercentage; actor values 12 to 16)
+;   `watch T0 HEALTH BASE MAXIMUM DR ER PR RR RADS DIST1` (MAXIMUM = HEALTH / GetValuePercentage; actor values 12
+;       to 16; DIST1 the distance to the actor in slot 1, -1 when none: version 2)
 ;   `drop N T BEFORE AFTER` for every read lower than the one before it
 ;   `restore T BEFORE AFTER` when the health falls under half its maximum: RestoreValue by exactly the loss since the
 ;       maximum, and the six body conditions fully
-;   `watchend POLLS DROPS T HEALTH RADS DEAD`
+;   `watchend POLLS DROPS T HEALTH RADS DEAD DIST1`; a hit during a restore (the read after it lower than the
+;       read before) is also written as a drop (version 2)
 ; It stops early when the actor is dead.
 Function Watch(string asLog, string asTag, int aiSlot, int aiSeconds) global
 	osp_hits h = Hits()
@@ -1163,7 +1178,7 @@ Function Watch(string asLog, string asTag, int aiSlot, int aiSeconds) global
 	if pct > 0.0
 		maximum = last / pct
 	endif
-	Put(asLog, asTag + " watch " + now + " " + last + " " + a.GetBaseValue(hv) + " " + maximum + " " + AvText(a, h, 12) + " " + AvText(a, h, 13) + " " + AvText(a, h, 14) + " " + AvText(a, h, 15) + " " + AvText(a, h, 16))
+	Put(asLog, asTag + " watch " + now + " " + last + " " + a.GetBaseValue(hv) + " " + maximum + " " + AvText(a, h, 12) + " " + AvText(a, h, 13) + " " + AvText(a, h, 14) + " " + AvText(a, h, 15) + " " + AvText(a, h, 16) + " " + Apart(a, h.Slot(1)))
 	float stop = now + (aiSeconds as float)
 	int polls = 0
 	int drops = 0
@@ -1179,11 +1194,25 @@ Function Watch(string asLog, string asTag, int aiSlot, int aiSeconds) global
 		last = v
 		if v < maximum * 0.5
 			Mend(a, h, maximum - v)
-			last = a.GetValue(hv)
-			Put(asLog, asTag + " restore " + Utility.GetCurrentRealTime() + " " + v + " " + last)
+			float after = a.GetValue(hv)
+			Put(asLog, asTag + " restore " + Utility.GetCurrentRealTime() + " " + v + " " + after)
+			if after < v - 0.00001
+				; a hit landed during the restore (version 2: the first pilot lost such hits)
+				drops += 1
+				Put(asLog, asTag + " drop " + drops + " " + Utility.GetCurrentRealTime() + " " + v + " " + after)
+			endif
+			last = after
 		endif
 	endwhile
-	Put(asLog, asTag + " watchend " + polls + " " + drops + " " + now + " " + a.GetValue(hv) + " " + AvText(a, h, 16) + " " + (a.IsDead() as int))
+	Put(asLog, asTag + " watchend " + polls + " " + drops + " " + now + " " + a.GetValue(hv) + " " + AvText(a, h, 16) + " " + (a.IsDead() as int) + " " + Apart(a, h.Slot(1)))
+EndFunction
+
+; The distance between two actors (-1: one is missing).
+float Function Apart(Actor akA, Actor akB) global
+	if akA && akB
+		return akA.GetDistance(akB)
+	endif
+	return -1.0
 EndFunction
 
 ; Changes the game: the player fires the weapon aiWeaponId of asPlugin (Weapon.Fire, with the ammunition aiAmmoId, of

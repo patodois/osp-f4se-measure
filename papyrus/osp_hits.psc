@@ -10,18 +10,30 @@
 ; they read (by index, set by the probe; the forms come from the private input, never from this file).
 ;
 ; Every event writes one line to the run's user log through the probe's Put:
-;     osp ev hit SEQ T TARGET AGGRESSOR AGGRESSORID SOURCEID PROJECTILEID POWER SNEAK BASH BLOCKED HEALTH
+;     osp ev hit SEQ T TARGET AGGRESSOR AGGRESSORID SOURCEID PROJECTILEID POWER SNEAK BASH BLOCKED HEALTH RADS
+;     osp ev guard SEQ T HEALTH RADS HEALTH_AFTER RADS_AFTER DISARMED
 ;     osp ev dying SEQ T SLOT KILLERSLOT KILLERID DEAD
 ;     osp ev death SEQ T SLOT KILLERSLOT KILLERID DEAD
 ; SEQ counts the events of this instance from 1; T is Utility.GetCurrentRealTime; TARGET, AGGRESSOR and KILLERSLOT
 ; are slots (-1: not a slot, or none); the IDs are form IDs as the script engine prints them (0: none); the four
-; flags are OnHit's, 0 or 1; HEALTH is the target's health actor value when the event runs (-1: not read).
+; flags are OnHit's, 0 or 1; HEALTH and RADS are the target's health and rads actor values when the event runs (-1:
+; not read).
+;
+; The guard (version 2, after DM1's first pilot, where the player died of the radiation weapon's rads and the game
+; reloaded its save mid-run): when a hit leaves the player (slot 0) under GuardHealth of its base health, or with
+; GuardRads rads or more, the guard restores the player's health by its base (RestoreValue stops at no damage) and
+; reads both again; if the health is still under half its base or the rads still at GuardRads or more, it takes the
+; aggressor's items and stops its combat (RemoveAllItems, StopCombat; never the player's). It writes `ev guard`
+; (DISARMED 1 when it did). The run's console resets the rads; the script does not try.
 ;
 ; Events and functions it uses (signatures in papyrus/stubs/, each with its public source): OnHit, RegisterForHitEvent
 ; and RegisterForRemoteEvent (ScriptObject), Actor.OnDying and Actor.OnDeath as remote events, Actor.IsDead,
-; Form.GetFormID, ObjectReference.GetValue, Utility.GetCurrentRealTime, Game.GetPlayer.
+; Form.GetFormID, ObjectReference.GetValue, GetBaseValue, RestoreValue and RemoveAllItems, Actor.StopCombat,
+; Utility.GetCurrentRealTime, Game.GetPlayer.
 ScriptName osp_hits extends Actor
 
+float GuardHealth = 0.3
+float GuardRads = 500.0
 string Log = ""
 int Seq = 0
 Actor[] Slots
@@ -113,8 +125,35 @@ Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource
 	if a && Avs && Avs[0]
 		health = a.GetValue(Avs[0])
 	endif
-	osp_probe.Put(Log, "ev hit " + Seq + " " + t + " " + target + " " + SlotOf(akAggressor) + " " + IdOf(akAggressor) + " " + IdOf(akSource) + " " + IdOf(akProjectile) + " " + (abPowerAttack as int) + " " + (abSneakAttack as int) + " " + (abBashAttack as int) + " " + (abHitBlocked as int) + " " + health)
+	float rads = -1.0
+	if a && Avs && Avs[16]
+		rads = a.GetValue(Avs[16])
+	endif
+	osp_probe.Put(Log, "ev hit " + Seq + " " + t + " " + target + " " + SlotOf(akAggressor) + " " + IdOf(akAggressor) + " " + IdOf(akSource) + " " + IdOf(akProjectile) + " " + (abPowerAttack as int) + " " + (abSneakAttack as int) + " " + (abBashAttack as int) + " " + (abHitBlocked as int) + " " + health + " " + rads)
+	if target == 0 && health >= 0.0
+		float base = a.GetBaseValue(Avs[0])
+		if health < base * GuardHealth || rads >= GuardRads
+			Guard(a, akAggressor as Actor, health, rads, base)
+		endif
+	endif
 EndEvent
+
+Function Guard(Actor akPlayer, Actor akAggressor, float afHealth, float afRads, float afBase)
+	akPlayer.RestoreValue(Avs[0], afBase)
+	float health = akPlayer.GetValue(Avs[0])
+	float rads = -1.0
+	if Avs[16]
+		rads = akPlayer.GetValue(Avs[16])
+	endif
+	int disarmed = 0
+	if (health < afBase * 0.5 || rads >= GuardRads) && akAggressor && akAggressor != akPlayer
+		akAggressor.RemoveAllItems(None, false)
+		akAggressor.StopCombat()
+		disarmed = 1
+	endif
+	Seq += 1
+	osp_probe.Put(Log, "ev guard " + Seq + " " + Utility.GetCurrentRealTime() + " " + afHealth + " " + afRads + " " + health + " " + rads + " " + disarmed)
+EndFunction
 
 Function Died(string asKind, Actor akSender, Actor akKiller)
 	float t = Utility.GetCurrentRealTime()

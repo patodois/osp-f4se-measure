@@ -91,3 +91,6 @@ bool Function Is3DLoaded() native
 Function MoveTo(ObjectReference akTarget, float afXOffset, float afYOffset, float afZOffset, bool abMatchRotation) native
 ; Disable: "Disables this object"
 Function Disable(bool abFadeOut) native
+; For DM1 version 2. Listed on ObjectReference_Script (copy 2024-12-28): GetDistance: "Calculates the distance
+; between this object and the passed in one."
+float Function GetDistance(ObjectReference akOther) native

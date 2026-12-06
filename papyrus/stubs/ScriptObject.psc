@@ -16,8 +16,10 @@ ScriptName ScriptObject Native
 Function RegisterForHitEvent(ScriptObject akTarget, ScriptObject akAggressorFilter, Form akSourceFilter, Form akProjectileFilter, int aiPowerFilter, int aiSneakFilter, int aiBashFilter, int aiBlockFilter, bool abMatch) native
 ; https://falloutck.uesp.net/wiki/RegisterForRemoteEvent_-_ScriptObject (copy 2024-12-09): "Registers this script to
 ; receive the specified event from the source object whenever that source object receives the event"; the event name
-; "must be a raw string literal"
-Function RegisterForRemoteEvent(ScriptObject akEventSource, ScriptEventName asEventName) native
+; "must be a raw string literal". The page gives no return value; declared bool here because DM1's first pilot
+; (2026-12-05) logged a type mismatch at both calls (the result assigned to an untyped temporary) with no return
+; declared: the game's own error, not a vendor file, says the native returns a value. The return is ignored.
+bool Function RegisterForRemoteEvent(ScriptObject akEventSource, ScriptEventName asEventName) native
 ; https://falloutck.uesp.net/wiki/OnHit_-_ScriptObject (copy 2024-09-28): "Event called when a target is hit by a
 ; weapon or projectile"; "This event only fires once"
 Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked, string apMaterial) native

@@ -44,6 +44,15 @@ bool Function IsBleedingOut() native
 ; StartCombat (https://falloutck.uesp.net/wiki/StartCombat_-_Actor, copy 2024-10-05): "Attempts to get this actor to
 ; initiate combat with the target"; no default written here, the probe passes both
 Function StartCombat(Actor akTarget, bool abPreferredTarget) native
+; For DM1 version 2 (docs/dm1.md, after the pilot). Listed on Actor_Script (copy 2024-12-29), one line each there:
+; IsInCombat: "Obtains whether this actor is in combat or not."
+bool Function IsInCombat() native
+; GetCombatTarget: "Obtains this actor's current combat target."
+Actor Function GetCombatTarget() native
+; GetEquippedWeapon: "Obtains the currently equipped weapon on this actor." (no default written here)
+Weapon Function GetEquippedWeapon(int aiEquipIndex) native
+; StopCombat: "Removes this actor from combat."
+Function StopCombat() native
 ; https://falloutck.uesp.net/wiki/OnDying_-_Actor (copy 2024-09-27): "Event called when the actor begins dying"
 Event OnDying(Actor akKiller) native
 ; https://falloutck.uesp.net/wiki/OnDeath_-_Actor (copy 2024-03-19): "Event called when the actor finishes dying"

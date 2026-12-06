@@ -15,6 +15,12 @@ Parts, each a separate run from the level-1 save, never saved; each starts in th
 - B: actors (rows 4, 7 to 11): the player's shots at R 0, 10 and 200, a killing fight, hurts and Kills with and without
   an alias, the derived values of every stat case, IsDead in every cell (the cells last).
 
+Version 2, after the first pilot (docs/dm1.md, "Version 2"): the attacker is moved onto the player and put in combat by
+the probe (`Fight`) after the console's setup and before every exposure; the player's rads are reset by the console
+(`forceav`, as E2's start did) before and after every radiation exposure, which comes after the change of radiation
+resistance and right after its weapon; the hit counter's guard (papyrus/osp_hits.psc) disarms an aggressor when the
+player's health or rads near death; P also tries a second energy weapon when the input lists one.
+
 `steps(part, inputs, log)` returns the harness steps (experiment_core format) and the list of reads: one dict per
 probe call, keyed by its tag (`k0`, ...).
 """
@@ -26,7 +32,7 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 1
+VERSION = 2
 PARTS = ("P", "A", "B")
 WAIT_AFTER_LOAD = 15000
 WAIT_AFTER_OPEN = 2000
@@ -45,6 +51,7 @@ PLAYER_HEALTH = 1000
 CELL_HEALTH = 5000
 VICTIM_HEALTH = 1000
 SLOTS = 8
+GUARD = (0.3, 500)      # papyrus/osp_hits.psc: GuardHealth (of the base health) and GuardRads
 # The instance's actor-value indexes (papyrus/osp_hits.psc keeps 20).
 AV_INDEX = dict(health=0, cond1=1, cond2=2, cond3=3, cond4=4, cond5=5, cond6=6, ap=7, cw=8, strength=9, endurance=10,
                 agility=11, dr=12, er=13, pr=14, rr=15, rads=16)
@@ -189,9 +196,10 @@ def design_digest():
         EXPOSURE_P_RANGED, EXPOSURE_A], shots=[SHOTS_P, SHOTS_B], health=[PLAYER_HEALTH, VICTIM_HEALTH, CELL_HEALTH],
         slots=SLOTS,
         av_index=AV_INDEX, resist=RESIST, a_armour=A_ARMOUR, a_e2_r=A_E2_R, a_bounds_r=A_BOUNDS_R, a_typed_r=A_TYPED_R,
-        a_rads_r=A_RADS_R, reads=["aps", "HitsArm", "HitsAv", "Adopt", "AdoptRef", "AdoptAlias", "Spawn", "Gear",
+        a_rads_r=A_RADS_R, guard=GUARD, reads=["aps", "HitsArm", "HitsAv", "Adopt", "AdoptRef", "AdoptAlias", "Spawn", "Gear",
         "Fight", "Wear", "Setv", "Watch", "FireAt", "Status", "Hurt", "KillSlot", "Remove", "StatsOf", "DeadRef",
-        "Clock", "OnHit", "Actor.OnDying", "Actor.OnDeath"]), sort_keys=True)
+        "Clock", "OnHit", "Actor.OnDying", "Actor.OnDeath", "Fight before every exposure", "rads reset"]),
+        sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -205,6 +213,7 @@ class _Builder:
         self.inputs, self.log = inputs, log
         self.plugin = inputs["plugin"]
         self.text, self.reads, self.pending, self.marks = [], [], 0, 0
+        self.engaged = False
         self.avs = inputs["avs"]
 
     def call(self, function, arguments, **meaning):
@@ -264,12 +273,32 @@ class _Builder:
                      "setav confidence 4", "moveto player", "startcombat player", wait=WAIT_AFTER_ATTACKER)
         self.call("Adopt", [1, self.plugin, a["base"]], question="adopt", slot=1, case="attacker")
         self.flush()
+        self.engage()
+
+    def engage(self, slot=1, target=0):
+        """Version 2: the attacker moved onto its target and put in combat by the probe, alone in its batch."""
+        self.call("Fight", [slot, target], question="fight", slot=slot, target=target)
+        self.flush(WAIT_AFTER_ATTACKER)
 
     def gear(self, role, slot=1, target=0):
         w = self.weapon(role)
         self.call("Gear", [slot, self.plugin, w["id"], w.get("ammo") or 0], question="gear", slot=slot, weapon=role)
         self.call("Fight", [slot, target], question="fight", slot=slot, target=target)
         self.flush(WAIT_AFTER_ATTACKER)
+        self.engaged = slot == 1 and target == 0
+
+    def rads_reset(self):
+        """The player's rads forced to 0 (E2's start did so) and its health restored, by the console."""
+        health = self.avs["health"]["edid"]
+        self.console(f"player.forceav {self.avs['rads']['edid']} 0", f"player.restoreav {health} 1000000")
+
+    def radiation(self, t, r, seconds):
+        """A radiation exposure: the resistance, the rads reset, the weapon (which engages), the watch, the reset."""
+        self.force("rr", r)
+        self.rads_reset()
+        self.gear(t["role"])
+        self.watch(f"radiation_{r}", t["role"], seconds, dict(dr=0, rr=r))
+        self.rads_reset()
 
     def weapon(self, role):
         if role == "e2":
@@ -278,7 +307,11 @@ class _Builder:
         return next(w for w in self.inputs.get("weapons", []) + self.inputs.get("typed", []) if w["role"] == role)
 
     def watch(self, case, weapon, seconds, resist, armour=()):
-        """One exposure: the player's health watched for `seconds` while the attacker in slot 1 hits."""
+        """One exposure: the player's health watched for `seconds` while the attacker in slot 1 hits (engaged first,
+        unless the batch before was its weapon change, which engages)."""
+        if not self.engaged:
+            self.engage()
+        self.engaged = False
         self.call("Watch", [0, seconds], question="watch", case=case, weapon=weapon, seconds=seconds, resist=resist,
                   armour=list(armour))
         self.flush(seconds * 1000 + WATCH_MARGIN_MS)
@@ -380,10 +413,13 @@ def steps(part, inputs, log):
         for r in (0, 50):
             b.force("er", r)
             b.watch(f"energy_{r}", energy["role"], EXPOSURE_P_RANGED, dict(dr=0, er=r))
+        alt = [t for t in inputs.get("typed", []) if t["type"] == "energy"][1:2]
+        for t in alt:
+            b.force("er", 0)
+            b.gear(t["role"])
+            b.watch(f"{t['role']}_0", t["role"], EXPOSURE_P_RANGED, dict(dr=0, er=0))
         if rads:
-            b.gear(rads["role"])
-            b.force("rr", 0)
-            b.watch("radiation_0", rads["role"], EXPOSURE_P, dict(dr=0, rr=0))
+            b.radiation(rads, 0, EXPOSURE_P)
         b.call("Remove", [1], question="remove", slot=1)
         b.flush()
         b.spawn(2, inputs["victim"]["base"], "shot victim", health=VICTIM_HEALTH)
@@ -433,9 +469,13 @@ def steps(part, inputs, log):
         for t in inputs.get("typed", []):
             if t["type"] in ("energy",):
                 continue
+            if t["type"] == "radiation":
+                for r in A_RADS_R:
+                    b.radiation(t, r, EXPOSURE_A)
+                continue
             b.gear(t["role"])
             res = RESIST[t["type"]]
-            for r in (A_RADS_R if t["type"] == "radiation" else A_TYPED_R):
+            for r in A_TYPED_R:
                 b.force(res, r)
                 b.watch(f"{t['type']}_{r}", t["role"], EXPOSURE_A, {"dr": 0, res: r})
         b.call("Remove", [1], question="remove", slot=1)
