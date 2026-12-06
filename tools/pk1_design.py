@@ -31,7 +31,7 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 2
+VERSION = 3
 PARTS = ("P", "A", "B", "C")
 WAIT_AFTER_LOAD = 15000
 WAIT_AFTER_OPEN = 2000
@@ -45,15 +45,19 @@ SHOTS = 3
 EXPOSURE_P = 20              # the pilot's (reported only)
 EXPOSURE_B = 40              # DM1: 24 to 48 single hits a minute at R 0 to 50; MIN_SINGLE is 10
 HEALTH_A = 5000              # parts P and A at the start (the attributes change it: below)
-HEALTH_ITEMS = 10000         # set again in each item case's rads batch, before the rads (design 2)
+HEALTH_ITEMS = 10000         # set in each item case, with the rads at 0, before the rads are forced
 HEALTH_B = 1000              # damage: DM1's player health
 VICTIM_HEALTH = 12000        # the shots' target: three shots of the set case (2000 each) never kill it
-RADS_START = 2500            # each item case starts here: above any candidate's total
-# Design 2 (pilot 1: the player died four times when the item cases forced the rads). Setting an attribute
-# recomputes health's base from Endurance (5000 read 105 after the attributes were set to 5), and rads at or above
-# the maximum health kill. So the item cases set health to HEALTH_ITEMS in the same console batch as the rads, before
-# them, and read it back; the rads never reach half of it.
-assert RADS_START * 2 <= HEALTH_ITEMS
+# Design 3. Pilots 1 and 2 died when the item cases forced 2500 rads: pilot 2 with health at 10000 read 4 s before.
+# Rads do not take an amount off health: they take a share of it (EF1: at base 1000, 100 rads left a maximum of 900
+# and 500 left 500), so 1000 rads leave none, whatever the health. The item cases start at RADS_START, a value EF1's
+# player lived at, half of RADS_LETHAL; every console value that can lower health or raise rads is checked before a
+# run (safety()).
+RADS_LETHAL = 1000
+RADS_SAFE = RADS_LETHAL // 2  # the most rads any console line may force (safety())
+RADS_START = 500             # each item case starts here; a candidate's total above it is cut at 0 and read by its rate
+assert RADS_START <= RADS_SAFE
+GUARD_HEALTH = 0.3           # papyrus/osp_hits.psc: the guard restores health below this share (on hits)
 ATTRIBUTE_LEVEL = 5          # EF1: an attribute at 1 does not fall; set before the abilities and the XP reward
 XP_REWARD = 20               # every reward: the total stays under the 200 of level 2 (AV1)
 FN14_AV = (0, 50)            # function 14's actor value, two values
@@ -80,11 +84,13 @@ ITEM_CASES = (("item_control", (), 9, None),
               ("item_mag_4_mul", ("mag_4", "mag_mul"), 9, None),
               ("item_mag_1_mul", ("mag_1", "mag_mul"), 9, None),
               ("item_dur_1", ("dur_1",), 12, None),
-              ("item_dur_12", ("dur_1", "dur_2"), 19, None),
-              ("item_dur_1_mag_4", ("dur_1", "mag_4"), 10, None),
               ("item_dur_av_0", ("dur_av",), 9, FN14_AV[0]),
               ("item_dur_av_50", ("dur_av",), 12, FN14_AV[1]))
 PILOT_ITEM_CASES = ("item_control", "item_mag_4_mul", "item_dur_1", "item_dur_av_50")
+# Design 3 leaves out two item cases of designs 1 and 2: their candidates differ only in a duration whose total is
+# above RADS_START at any candidate (two duration perks, 600 or 900; a duration perk with a large magnitude, 1500 or
+# 1833), so the rads reach 0 before the duration ends and the case cannot tell them apart.
+DROPPED_ITEM_CASES = ("item_dur_12", "item_dur_1_mag_4")
 ROLE = re.compile(r"[a-z][a-z0-9_]{0,31}")
 EDID = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,99}")
 PLUGIN_FILE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,63}\.esm")
@@ -189,6 +195,7 @@ def design_digest():
     text = json.dumps(dict(version=VERSION, parts=PARTS, waits=[WAIT_AFTER_LOAD, WAIT_AFTER_OPEN, WAIT_AFTER_CHANGE,
         WAIT_AFTER_ATTACKER, WAIT_AT_END, TRACK_MARGIN_MS, WATCH_MARGIN_MS, SHOT_MS], shots=SHOTS,
         exposures=[EXPOSURE_P, EXPOSURE_B], health=[HEALTH_A, HEALTH_ITEMS, HEALTH_B, VICTIM_HEALTH], rads=RADS_START,
+        rads_lethal=RADS_LETHAL, rads_safe=RADS_SAFE, guard_health=GUARD_HEALTH, dropped=DROPPED_ITEM_CASES,
         attributes=[ATTRIBUTE_ROLES, ATTRIBUTE_LEVEL], xp=XP_REWARD, dur_av=FN14_AV, taken_av=TAKEN_AV,
         sentinel=SENTINEL, av_index=AV_INDEX, perks=PERK_ROLES, first_master=FIRST_MASTER_ROLES,
         items=ITEM_CASES, pilot_items=PILOT_ITEM_CASES, cases=[c for p in PARTS for c in case_names(p)],
@@ -358,12 +365,13 @@ class _Builder:
         self.flush()
 
     def item(self, case, roles, seconds, dur_av):
-        """The item consumed with the perks of `roles` given first (one call each) and taken after."""
-        if dur_av is not None:
-            self.console(f"player.forceav {self.av('fn14_av')} {dur_av}")
-        h = self.av("health")
-        self.console(f"player.setav {h} {HEALTH_ITEMS}", f"player.restoreav {h} 1000000",
-                     f"player.forceav {self.av('rads')} {RADS_START}", f"player.restoreav {h} 1000000")
+        """The item consumed with the perks of `roles` given first (one call each) and taken after. Before it: rads
+        at 0 and health at HEALTH_ITEMS, read back (`CASE_pre`), then the rads forced to RADS_START."""
+        h, rads = self.av("health"), self.av("rads")
+        self.console(f"player.forceav {rads} 0", f"player.setav {h} {HEALTH_ITEMS}", f"player.restoreav {h} 1000000",
+                     *([f"player.forceav {self.av('fn14_av')} {dur_av}"] if dur_av is not None else []))
+        self.track(f"{case}_pre", NONE, 1, ["health", "rads", "endurance"])
+        self.console(f"player.forceav {rads} {RADS_START}", f"player.restoreav {h} 1000000")
         reads = ["rads", "health", "fn14_av"]
         for r in roles:
             self.give(f"{case}+{r}", r, reads)
@@ -373,9 +381,6 @@ class _Builder:
             self.take(f"{case}-{r}", r, reads)
 
     def items(self, names):
-        h = self.av("health")
-        self.console(f"player.setav {h} {HEALTH_ITEMS}", f"player.restoreav {h} 1000000")
-        self.track("items_health", NONE, 1, ["health", "rads", "endurance"])
         for case, roles, seconds, dur_av in ITEM_CASES:
             if case in names:
                 self.item(case, roles, seconds, dur_av)
@@ -404,8 +409,10 @@ class _Builder:
         self.console(f"player.forceav {self.av('dr')} {r}")
 
     def exposure(self, case, r, seconds):
-        """The player's resistance forced, the attacker engaged, then the player's health watched."""
+        """The player's resistance forced, health and rads read back (`CASE_pre`), the attacker engaged, then the
+        player's health watched."""
         self.resist(r)
+        self.track(f"{case}_pre", NONE, 1, ["health", "rads", "dr"])
         self.call("Fight", [1, 0], question="fight", slot=1, target=0)
         self.flush(WAIT_AFTER_ATTACKER)
         self.call("Watch", [0, seconds], question="watch", case=case, weapon="e2", seconds=seconds,
@@ -564,13 +571,71 @@ def _part_c(b, pilot):
 
 
 def steps(part, inputs, log):
-    """(steps, reads) of one part."""
+    """(steps, reads) of one part; refused if safety() finds a value that can kill the player."""
     if part not in PARTS:
         raise ValueError("PK1 part is P, A, B or C")
     check_inputs(inputs)
     b = _Builder(inputs, log)
     _build(b, part)
-    return b.end_text(), b.reads
+    out = b.end_text()
+    problems = safety(out, inputs)
+    if problems:
+        raise ValueError("PK1 design can kill the player: " + "; ".join(problems))
+    return out, b.reads
+
+
+HARMFUL = ("modav", "damageav", "forceav", "setav", "kill", "killall", "resurrect")
+
+
+def max_hit(inputs):
+    """An upper bound of one hit's loss on the player (DM1: D = 0.825 * base damage, m at most 1), with every
+    entry of the perks the player or the placed attacker can hold on the damage points at its largest."""
+    bound = 0.825 * float(inputs["attacker"]["base_damage"])
+    for role in ("taken_mul", "taken_mul_late", "taken_av", "dealt_mul"):
+        for e in inputs["perks"][role]["entries"]:
+            if e["point"] not in (35, 36):
+                continue
+            v = float(e["value"])
+            if e["fn"] == 1:
+                bound = max(bound, v)
+            elif e["fn"] == 2:
+                bound += max(v, 0.0)
+            elif e["fn"] == 3:
+                bound *= max(v, 1.0)
+            else:                                   # functions 13 and 14: value times (1 +) the actor value
+                bound *= max(v, 1.0) * (1 + max(float(x) for x in TAKEN_AV))
+    return bound
+
+
+def safety(step_list, inputs):
+    """The design checked for any value that can kill the player (design 3). Rads only by forceav, at most
+    RADS_SAFE (half of RADS_LETHAL); health never lowered by the console and never set under HEALTH_B; no kill; one hit's loss, at its
+    largest, under the share of HEALTH_B that the hit guard keeps. Returns the problems found, or []."""
+    h = inputs["avs"]["health"]["edid"].casefold()
+    rads = inputs["avs"]["rads"]["edid"].casefold()
+    out = []
+    for s in step_list:
+        for c in s.get("commands", []):
+            w = c.casefold().split()
+            if not w:
+                continue
+            verb = w[0].split(".")[-1]
+            on_player = w[0].startswith("player.")
+            if verb in ("kill", "killall", "resurrect"):
+                out.append(f"`{c}`")
+            elif verb in HARMFUL and on_player and len(w) >= 3 and w[1] in (h, rads):
+                try:
+                    v = float(w[2])
+                except ValueError:
+                    out.append(f"`{c}`: not a number")
+                    continue
+                if w[1] == rads and not (verb == "forceav" and 0 <= v <= RADS_SAFE):
+                    out.append(f"`{c}`: rads only by forceav, from 0 to {RADS_SAFE}")
+                if w[1] == h and not (verb == "setav" and v >= HEALTH_B):
+                    out.append(f"`{c}`: health only by setav, at least {HEALTH_B}")
+    if max_hit(inputs) >= GUARD_HEALTH * HEALTH_B:
+        out.append(f"one hit can take {max_hit(inputs):.1f}, not under {GUARD_HEALTH * HEALTH_B:.0f}")
+    return out
 
 
 def _build(b, part):

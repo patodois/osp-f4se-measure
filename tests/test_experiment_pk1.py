@@ -239,7 +239,7 @@ class ArithmeticTests(unittest.TestCase):
         p = analyze_pk1.item_predictions(INPUTS, ["dur_1", "mag_4"], {"a": {}, "d": {"order": "descending"}})
         self.assertAlmostEqual(p["a"]["duration"], 4 * 1.5 - 1)
         self.assertAlmostEqual(p["d"]["duration"], (4 - 1) * 1.5)
-        self.assertAlmostEqual(p["a"]["total"], 200 * 5)
+        self.assertAlmostEqual(p["a"]["total"], min(200 * 5, pk1_design.RADS_START))   # design 3: cut at 0
 
     def test_verdict(self):
         c = lambda *fits: dict(fits=list(fits))
@@ -349,14 +349,15 @@ class Game:
         if case == "attributes":
             for a in ("intelligence", "endurance", "agility"):
                 self.av[a] = [5.0, 5.0]
-        if case.startswith("taken_av"):
+        if case in ("taken_av+", "taken_av_read"):
             self.fn13_av = float(pk1_design.TAKEN_AV[0 if case == "taken_av+" else 1])
         if r.get("dur_av") is not None:
             self.fn14_av = float(r["dur_av"])
         extra = {}
         item = r.get("item")
-        if item:
-            extra = {"rads": pk1_design.RADS_START}
+        if item:   # rads take a share of health (pilot 2): at RADS_START, health's value falls by that share
+            extra = {"rads": pk1_design.RADS_START,
+                     "health": self.av["health"][0] * (1 - pk1_design.RADS_START / pk1_design.RADS_LETHAL)}
         if "fn14_av" in roles:
             extra["fn14_av"] = self.fn14_av
         if "fn13_av" in roles:
@@ -459,8 +460,8 @@ def lines_for(part, sw):
     lines, clock = [], 100.0
     for r in reads:
         t, q = r["tag"], r["question"]
-        if r.get("case") == "items_health":
-            g.av["health"] = [float(pk1_design.HEALTH_ITEMS)] * 2   # the console's setav before the item cases
+        if r.get("case", "").startswith("item_") and r["case"].endswith("_pre"):
+            g.av["health"] = [float(pk1_design.HEALTH_ITEMS)] * 2   # the console's setav before each item case
         if q == "track":
             # the console's perk changes (a has read follows each)
             if r.get("route") == "console":
@@ -563,7 +564,7 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(o["rules"]["cond_fn_277_base_actor_value_v1"]["verdict"], "inconclusive")
         p = self.run_parts("P", ENGINE)
         self.assertTrue(p["reported_only"])
-        self.assertTrue(all("verdict" not in x for x in p["rules"].values() if isinstance(x, dict)))
+        self.assertNotIn('"verdict":', json.dumps(p["rules"]))   # the rule's parts too (pilot 2's analysis)
         pv = self.verdicts(p)
         for rule in ("perk_damage_dealt_before_resistance_v1", "perk_damage_taken_after_loss_v1",
                      "perk_fn_14_multiply_one_plus_av_mult_v1", "cond_fn_277_base_actor_value_v1"):
@@ -616,20 +617,42 @@ class ReloadTests(unittest.TestCase):
             self.assertEqual(sub.call_args.args[0][1:], [str(Path(harness.ROOT)/"tools"/"analyze_pk1.py"), str(run)])
             self.assertFalse(sub.call_args.kwargs["check"])
 
-    def test_health_before_rads(self):
-        for part in ("P", "A"):
+    def test_design_3_keeps_the_player_alive(self):
+        """Pilot 2 died at 2500 rads with health 10000: rads at most RADS_START (half of the lethal 1000), forced
+        only after a read-back of health at HEALTH_ITEMS and rads at 0; every exposure read back before it."""
+        for part in pk1_design.PARTS:
             steps, reads = pk1_design.steps(part, INPUTS, LOG)
+            self.assertEqual(pk1_design.safety(steps, INPUTS), [])
             commands = [c for s in steps for c in s.get("commands", [])]
-            for i, c in enumerate(commands):
-                if c.startswith("player.forceav Avrads ") and not c.endswith(" 0"):
-                    self.assertEqual(commands[i - 2:i], [f"player.setav Avhealth {pk1_design.HEALTH_ITEMS}",
-                                                         "player.restoreav Avhealth 1000000"])
-            self.assertIn("items_health", [r.get("case") for r in reads])
-            self.assertIn("alive_end", [r.get("case") for r in reads])
+            forced = [float(c.split()[2]) for c in commands if c.startswith("player.forceav Avrads ")]
+            self.assertTrue(all(0 <= v <= pk1_design.RADS_START for v in forced), forced)
+            cases = [r.get("case") for r in reads]
+            for i, r in enumerate(reads):
+                if r.get("item") or r.get("question") == "watch":
+                    pre = cases.index(r["case"] + "_pre")
+                    self.assertFalse([x for x in reads[pre + 1:i] if x.get("item") or x.get("question") == "watch"])
+            self.assertIn("alive_end", cases)
+            self.assertFalse(set(cases) & set(pk1_design.DROPPED_ITEM_CASES))
             if part == "P":
                 st = [r for r in reads if r.get("question") == "status"]
                 self.assertEqual([r["case"] for r in st], ["alive_items", "alive_hits", "removed_1", "removed_2",
                                                            "alive_end"])
+
+    def test_safety_refuses_a_lethal_value(self):
+        st = [dict(commands=["player.forceav Avrads 2500"]), dict(commands=["player.modav Avhealth -10"]),
+              dict(commands=["player.setav Avhealth 50", "player.kill", "player.forceav Avrads 0"]),
+              dict(commands=["player.damageav Avrads 10", "setav aggression 3"])]
+        self.assertEqual(len(pk1_design.safety(st, INPUTS)), 5)
+        strong = json.loads(json.dumps(INPUTS))
+        strong["attacker"]["base_damage"] = 400
+        self.assertEqual(len(pk1_design.safety([], strong)), 1)
+        saved = pk1_design.RADS_START
+        try:
+            pk1_design.RADS_START = 2500   # pilots 1 and 2
+            with self.assertRaises(ValueError):
+                pk1_design.steps("P", INPUTS, LOG)
+        finally:
+            pk1_design.RADS_START = saved
 
     def test_a_cut_run_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:

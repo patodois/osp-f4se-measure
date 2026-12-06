@@ -354,12 +354,17 @@ def item_read(run, name):
                act=tr["acts"][0]["result"] if tr["acts"] else None)
     if a is not None and b is not None and b - a > 0.6:
         out["slope"] = slope(s, a + 0.2, b - 0.2)
+    pre = run.tracks.get(name + "_pre")
+    out["pre"] = pre_read(pre)
+    h = first(tr, "health")
+    out["health_start"] = h and dict(value=h["v"], base=h["b"], max=maximum(h))
     if abs(start - pk1_design.RADS_START) > 1:
         return out, "rads not read at the start value"
-    health = s_health[0][1] if (s_health := series(tr, "health")) else None
-    out["health_start"] = health
-    if health is None or health < 2 * pk1_design.RADS_START:
-        return out, "health not read at twice the rads before the item (design 2)"
+    x = out["pre"]
+    if x is None or x.get("rads") is None or x["rads"] > 0.5 or (x.get("max") or 0) < 0.99 * pk1_design.HEALTH_ITEMS:
+        return out, "health and rads not read back at the design's values before the rads (design 3)"
+    if not h or h["v"] <= 0:
+        return out, "health not read above 0 with the rads"
     if b is None:
         return out, "rads never moved"
     if b > r["seconds"] - DONE_BEFORE_END:
@@ -368,6 +373,24 @@ def item_read(run, name):
         return out, "function 14's actor value was not read back at the asked value"
     out["cut_at_zero"] = end <= 0.5
     return out, None
+
+
+def first(tr, role):
+    """An actor value's first read of a track ({v, b, p, den}), or None."""
+    return ((tr or {}).get("points") or [{}])[0].get("avs", {}).get(role)
+
+
+def maximum(x):
+    """An actor value's current maximum from a read (value over its percentage), or None."""
+    return x["v"] / x["p"] if x and x.get("p") else None
+
+
+def pre_read(tr):
+    """A read-back before a harmful case (design 3): health's value, base and maximum, and the rads, at its start."""
+    if tr is None:
+        return None
+    h, r = first(tr, "health"), first(tr, "rads")
+    return dict(health=h and h["v"], base=h and h["b"], max=maximum(h), rads=r and r["v"])
 
 
 def item_predictions(inputs, roles, variants, fn14_av=0.0):
@@ -524,6 +547,7 @@ def exposure_case(run, name, control, variants, note=None, attacker=False, av=No
     c = case(x.get("d"), preds, note=note, skip=why)
     c["single_hit_drops"] = x.get("d_count")
     c["power_hit_loss"] = x.get("power_loss")
+    c["pre"] = pre_read(run.tracks.get(name + "_pre"))   # design 3: health and rads read back before (reported)
     return c
 
 
@@ -672,8 +696,8 @@ def rules(run, sites=None):
                                                                        "none": {"mag": False}}),
                                           ("perk_model_records_v1", "records", {"records": {}, "none": {"mag": False}}),
                                           ("perk_entry_point_roles_caller_v1", "caller", {"caller": {}, "none": {"mag": False}})]),
+            # design 3: no duration rule here (the rads reach 0 before either candidate's duration ends)
             ("item_mag_4", ["mag_4"], [("perk_effect_magnitude_consumed_v1", "applied", {"applied": {}, "none": {"mag": False}}),
-                                          ("perk_effect_duration_consumed_v1", "applied", {"applied": {}, "none": {"dur": False}}),
                                           ("perk_fn_2_add_v1", "add", {"add": {}, "set": {"fn": {2: "set"}},
                                                                        "none": {"mag": False, "dur": False}})]),
             ("item_dur_1", ["dur_1"], [("perk_effect_duration_consumed_v1", "applied", {"applied": {}, "none": {"dur": False}}),
@@ -682,9 +706,7 @@ def rules(run, sites=None):
                                         ("perk_model_records_v1", "records", {"records": {}, "none": {"dur": False}}),
                                         ("perk_entry_point_roles_caller_v1", "caller", {"caller": {}, "none": {"dur": False}})]),
             ("item_mag_12", ["mag_1", "mag_2"], [("perk_tab_run_on_0_owner_v1", "holder", {"holder": {}, "ignored": {"tabs": "ignored"}})]),
-            ("item_dur_12", ["dur_1", "dur_2"], [("perk_tab_run_on_0_owner_v1", "holder", {"holder": {}, "ignored": {"tabs": "ignored"}})]),
             ("item_mag_4_mul", ["mag_4", "mag_mul"], [("perk_entry_order_priority_v1", "ascending", {o: {"order": o} for o in ORDERS})]),
-            ("item_dur_1_mag_4", ["dur_1", "mag_4"], [("perk_entry_order_priority_v1", "ascending", {o: {"order": o} for o in ORDERS})]),
             ("item_mag_1_mul", ["mag_1", "mag_mul"], [("perk_entry_order_priority_v1", "ascending", {o: {"order": o} for o in ORDERS})]),
             ("item_dur_av_0", ["dur_av"], [("perk_fn_14_multiply_one_plus_av_mult_v1", "one_plus",
                                              {"one_plus": {}, "times": {"fn": {14: "times"}}, "plus": {"fn": {14: "plus"}},
@@ -951,9 +973,13 @@ def analyse(dirs):
         v = merge(settled)
     result["sites"] = settled
     if result["reported_only"]:
-        for x in v.values():
-            if isinstance(x, dict) and "verdict" in x:
-                x["verdict_if_judged"] = x.pop("verdict")
+        def relabel(x):   # every verdict of a reported run, a rule's parts too (while held, after removal)
+            if isinstance(x, dict):
+                if "verdict" in x:
+                    x["verdict_if_judged"] = x.pop("verdict")
+                for y in x.values():
+                    relabel(y)
+        relabel(v)
     result["rules"] = v
     write_json(first.dir / "analysis-pk1.json", result)
     return result

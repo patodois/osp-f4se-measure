@@ -3,7 +3,9 @@
 Original code is MIT OR Apache-2.0. Status: design 1 and its decision rules
 were fixed before the first run (this file's first commit precedes every PK1
 run); design 2 (below, "Design 2") was fixed after the first pilot, which
-failed, and before any other run; its decision rules are design 1's. The design's SHA-256, `pk1_design.design_digest()`, and its version are
+failed, and before any other run; design 3 (below, "Design 3") after the
+second pilot, which failed too, and before any other run. The decision rules
+are design 1's, less the two item cases design 3 leaves out. The design's SHA-256, `pk1_design.design_digest()`, and its version are
 written in each run's plan.
 Runs on native Windows through the probe
 ([harness.md](harness.md#jump-read-outs-through-the-probe)) and DM1's second
@@ -36,16 +38,16 @@ several rules take cases from more than one part).
 | `perk_model_records_v1` | all | yes: every perk's entries predicted from its records | each case below | A `xp_a`, `item_mag_1`, `item_dur_1`; B `taken_mul_r0`; C `dealt_mul_r0` |
 | `perk_entry_point_roles_caller_v1` | all | yes for the five numbers read: XP (index 22), item magnitude (29) and duration (30), damage dealt (35) and taken (36) | as above | as above |
 | `perk_fn_3_multiply_v1` | 2, 3, 4 | yes | XP gain, rads total, hit loss, shot loss | A `xp_a`, `item_dur_1`; B `taken_mul_r0`; C `dealt_mul_r0`, `dealt_mul2_r0`, `dealt_both_r0` |
-| `perk_entry_order_priority_v1` | 6 | yes, for set against multiply and add against multiply at different priorities | rads total and rate; hit loss; shot loss | A `item_mag_4_mul`, `item_dur_1_mag_4`, `item_mag_1_mul`; B `taken_set_mul_r0`, `taken_set_mul_late_r0`; C `dealt_set_mul_late_r0` |
+| `perk_entry_order_priority_v1` | 6 | yes, for set against multiply and add against multiply at different priorities | rads total and rate; hit loss; shot loss | A `item_mag_4_mul`, `item_mag_1_mul`; B `taken_set_mul_r0`, `taken_set_mul_late_r0`; C `dealt_set_mul_late_r0` |
 | `perk_abilities_while_held_v1` | 1 | yes: archetype 0 entries on two actor values; removal of archetype 0 and 34 | value and base, before, held, after RemovePerk | A `ab0`, `set_ability`, `ab34_removed`, `life_held`, `req_own` |
 | `perk_damage_dealt_before_resistance_v1` | 2 | yes: the player's shots at R 0 and 200, and a placed attacker's hits at R 50 | shot loss; hit loss | C `dealt_*_r200`; B `placed_r50` |
 | `perk_fn_1_set_v1` | 3 | yes | hit loss, shot loss | B `taken_set_r0`; C `dealt_set_r0` |
 | `perk_damage_taken_after_loss_v1` | 3 | yes | hit loss at R 50 | B `taken_mul_r50`, `taken_set_r50` |
 | `perk_xp_gain_after_formula_v1` | 4 | yes | AV1's reward, Intelligence read | A `xp_a`, `xp_a_direct`, `xp_ab` |
 | `perk_effect_magnitude_consumed_v1` | 5 | yes: an item's rads entry | rads total and rate | A `item_mag_1`, `item_mag_4` |
-| `perk_effect_duration_consumed_v1` | 5 | yes | rads total and rate | A `item_mag_4`, `item_dur_1` |
+| `perk_effect_duration_consumed_v1` | 5 | yes | rads total and rate | A `item_dur_1` (design 3: not `item_mag_4`) |
 | `perk_fn_2_add_v1` | 5 | yes | rads total and rate | A `item_mag_1`, `item_mag_4` |
-| `perk_tab_run_on_0_owner_v1` | 5 | yes: entries whose tab run on 0 asks that the holder not hold a later rank | rads total | A `item_mag_12`, `item_dur_12` |
+| `perk_tab_run_on_0_owner_v1` | 5 | yes: entries whose tab run on 0 asks that the holder not hold a later rank | rads rate | A `item_mag_12` |
 | `perk_entry_rank_v1` | 7 | yes | shot loss | C `rank_1` to `rank_3`, `rank_console_1`, `rank_console_2` |
 | `perk_fn_14_multiply_one_plus_av_mult_v1` | 8 | yes: its actor value forced to 0 and to 50 by the console, read back | rads total and rate | A `item_dur_av_0`, `item_dur_av_50` |
 | `perk_requirements_conditions_v1` | 9 | yes: AddPerk of perks whose level is above the player's, whose own conditions fail, or whose previous rank is not held, then HasPerk | HasPerk after the probe's AddPerk | A `req_mag_4`, `req_level`, `req_own`, `req_rank_before` |
@@ -62,13 +64,14 @@ Each part is one run from the level-1 test save, never saved. Every probe call
 is alone in its batch, and every console change is alone in its batch, each
 followed by a wait longer than the call runs (one read, one batch). Every case
 starts from a restored, read state: health restored, rads forced to the
-item cases' start and read, resistances forced and read back.
+item cases' start and read, resistances forced and read back. Before every
+item case and every exposure to hits, health and rads are read back (design 3).
 
-| Part | What | Reads (design 2) | Expected minutes |
+| Part | What | Reads (design 3) | Expected minutes |
 | --- | --- | --- | --- |
-| P | the pilot, reported only: one case of each route (below) | 93 | 24 |
-| A | the player alone: requirements, attributes set to 5, abilities, function 277, XP, the item cases | 94 | 27 |
-| B | the attacker's hits on the player (40 s each), the placed attacker's perk | 71 | 26 |
+| P | the pilot, reported only: one case of each route (below) | 100 | 26 |
+| A | the player alone: requirements, attributes set to 5, abilities, function 277, XP, the item cases | 92 | 26 |
+| B | the attacker's hits on the player (40 s each), the placed attacker's perk | 84 | 29 |
 | C | the player's shots (3 per case) at a placed actor; ranks | 105 | 19 |
 
 The pilot: a requirement, the attributes, the archetype 34 ability with
@@ -121,7 +124,9 @@ priority p, rank r, tabs):
   first AddPerk's rank stays), `cumulative` (ranks up to the holder's all
   apply), `none`;
 - an item's magnitude M and duration T become M' and T' at points 29 and 30;
-  its total is M' · T' (capped by the start), its rate M'.
+  its total is M' · T' (capped by the start, 500 rads in design 3), its rate
+  M'. A case whose candidates' totals are all capped is told apart by the
+  rate alone.
 
 1. **Records and roles.** `perk_model_records_v1` and
    `perk_entry_point_roles_caller_v1`: one case per number (XP, magnitude,
@@ -213,13 +218,13 @@ the nearest other:
 | function 277 | value | 182 |
 | XP after the formula | sum_of_excess | 5.8 (factor 28, not_direct 100, none 178) |
 | function 3 | sum_of_excess | 20 (add 107, set 191, none 120) |
-| function 2 | none | 175 |
+| function 2 | none | 67 (design 2: 175) |
 | function 1 | add | 71 |
 | function 13 | ignore_av, none | 100 |
 | function 14 | plus | 41 |
-| magnitude, duration | none | 205, 125 |
-| tabs run on 0 | ignored | 79 |
-| order | multiply_first | 40 (descending, set_add_first 100) |
+| magnitude, duration | none | 107, 52 (design 2: 205, 125) |
+| tabs run on 0 | ignored | 11, by the rate (design 2: 79) |
+| order | multiply_first | 40 (descending, set_add_first 100); the item cases 2.7 by the rate |
 | damage taken site | pre | 141 |
 | damage dealt site | mid | 57 (post 89) |
 | a placed actor's perk | no_change | 51 |
@@ -277,6 +282,11 @@ settles the sites at `pre` and `post` and judges the other damage cases there.
 - `perk_entry_order_priority_v1` between `ascending` and `multiply_first` on
   the item's points: every multiply there has priority 0. The set cases of
   parts B and C separate them.
+- Design 3: a duration above 500 rads' worth. The two duration perks together
+  (`item_dur_12`: 600 or 900 rads) and a duration perk with a large magnitude
+  (`item_dur_1_mag_4`: 1500 or 1833) reach 0 rads before the duration ends, so
+  the duration is not read; the cases are left out, and `item_mag_4` judges
+  the magnitude only.
 
 ## Design 2 (after the first pilot, before any other run)
 
@@ -317,6 +327,44 @@ Changes:
   ability of a second master's perk raised its actor value with the base fixed
   and was gone after RemovePerk; the XP reward 23 (20 × 1.15) and 25.3 with
   one XP perk.
+
+## Design 3 (after the second pilot, before any other run)
+
+The second pilot failed too: the player died 0.4 s after the console forced
+the rads to 2500, with health set to 10,000 and read back at 10,000 (rads 0)
+four seconds before, and the game reloaded its save. The harness stopped at the
+reload (design 2), 37 of 93 reads answered. What we read from it:
+
+- Rads do not take an amount off health; they take a share of it. EF1 read
+  them at a base of 1000 only (100 rads left a maximum of 900, 500 left 500),
+  where an amount and a share agree. At a base of 10,000 an amount would have
+  left 7500; the player died. So 1000 rads leave no health, whatever its
+  value, and design 2's guard (health at twice the rads) was wrong. Our fault,
+  in both pilots: the item cases forced 2500 rads so that every candidate's
+  total (up to 1833 in part A) could be read before the rads reached 0.
+
+Changes:
+
+- The item cases start at 500 rads (`RADS_START`), half of the 1000 that
+  kill and a value EF1's player lived at. A candidate whose total is above
+  500 is cut at 0 and read by its rate. Two cases whose candidates differ only
+  in a duration above 500 rads' worth are left out (Not measured).
+- Before each item case the console sets the rads to 0 and health to 10,000,
+  and the probe reads both back (`CASE_pre`); then the rads are forced. A case
+  whose read-back is not rads 0 and a maximum health of at least 9900, or
+  whose health is not above 0 with the rads, is left out.
+- Before each exposure to hits the probe reads health and rads back
+  (`CASE_pre`, reported with the case).
+- `pk1_design.safety()` checks every part before it is built: rads only by
+  `forceav`, at most 500; health never lowered by the console and never set
+  under 1000; no kill; and one hit's loss, with every damage perk at its
+  largest, under the 300 the hit guard keeps (DM1: 0.825 times the attacker's
+  base damage; the private input gives 29.7). A design that fails is refused.
+- What the second pilot read before the death (reported, not judged; the
+  same cases as the first pilot, the same reads): HasPerk 1 after AddPerk of a
+  perk above the player's level; the archetype 34 ability raised two attributes
+  with the base fixed; function 277 read the base; the archetype 0 ability was
+  gone after RemovePerk; the XP reward 23 and 25.3 with one XP perk.
 
 ## What PK1 does not do
 
