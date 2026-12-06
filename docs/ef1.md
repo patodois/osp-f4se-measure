@@ -329,6 +329,27 @@ of `effect_detrimental_negative_v1` and `effect_addspell_constant_v1` replace
 part A's, which are reported. Part C's other rules have no cases (inconclusive
 by design). About 11 minutes.
 
+## After the runs (reported, not judged)
+
+Found after parts A and B; each would need a run of its own to be judged.
+
+- The percentage's denominator is the base plus permanent modifiers:
+  archetype 34 entries and an ability's entry move it; archetype 0 effects
+  (temporary modifiers) and rads do not.
+- Attributes at 1 did not move under −1 entries (a floor at 1); part C tests
+  the sign above it.
+- Addiction: the odds actor value (−70, +25 a dose, back to −70 with the
+  game's cure) governs it. By dose of a cycle, odds before the dose −70 to 80:
+  0/25, 0/25, 0/25, 2/25, 11/23, 10/12, 2/2; 0 of 300 at −70. A maximum-
+  likelihood fit gives p = odds / 65 clamped to 0 to 1. The addiction shows as
+  the addiction spell's script effect (HasMagicEffect 1 until the cure);
+  HasSpell of the spell reads 0; the addiction count rises when the item's
+  effects end (300 s after the last dose). The game's notices agree with the
+  reads: 1 in the 12-dose walk, 0 in 300 fresh doses, 25 in 25 cycles.
+- Effects count only while the game runs: a 480 s entry lasted 837 s of wall
+  clock, 337 s of it with the console open.
+- Two items with the same magic effect both apply in full (stacking by source).
+
 ## Power
 
 The shape cases are deterministic up to the read times: the candidates of each

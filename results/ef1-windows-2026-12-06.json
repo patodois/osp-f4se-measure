@@ -1,0 +1,2776 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "EF1",
+  "question": "Effects of the game's own items and spells on the player: rates, instants, layers, signs, durations at two timescales, stacking, entry conditions, AddSpell, DispelSpell, rads against health, condition functions 214 and 264, start spells of placed actors, and addiction.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-06",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "75847b8 (P), f4c868a (A, B)",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_ef1.py",
+    "decision_rules": "docs/ef1.md",
+    "design": "tools/ef1_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A",
+      "B",
+      "P"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): EfTrack, EfSpells, EfAddict (pilot), EfDose (part B), GlobalValue, Spawn, KillSlot",
+    "effects": "the game's own items consumed, spells cast, added, removed and dispelled, perks added and removed, by the probe; actor values, the timescale and condition functions by the console",
+    "reads": "value, base and percentage every 0.05 s; HasMagicEffect, HasSpell, HasPerk; layer cases start restored (design 2)",
+    "tolerances": "0.75 s on times, 2 on health and action-point totals, 0.01 on levels",
+    "addiction": "99.9 % Clopper-Pearson interval of the fresh rate; two-proportion test, P_MIN 0.001",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "7cb0dcf4404fae3da0c4b721680eb8e4bcacdb52be4a3baf6758c9522d85404e",
+      "design_version": 2,
+      "probe_sha256": "8c6229072709107ac33ce15ef0b037d34a34c5212989b7dbdbdb07932ec37941",
+      "inputs_sha256": "c675bd878e13ad45c7ef1bc65b71ae9b8bd48d3cb44a6a38a6135582182ed4ad",
+      "probe_log_sha256": "090dd0d4bfd1ece68e9d24feb9be3745246fc4404895a7519222a1412fad739e",
+      "probe_calls": 72,
+      "probe_answered": 72,
+      "start": {
+        "health": {
+          "v": 1000.0,
+          "b": 1000.0,
+          "p": 1.0,
+          "den": 1000.0
+        },
+        "ap": {
+          "v": 70.0,
+          "b": 70.0,
+          "p": 1.0,
+          "den": 70.0
+        },
+        "speed": {
+          "v": 100.0,
+          "b": 100.0,
+          "p": 1.0,
+          "den": 100.0
+        },
+        "poison": {
+          "v": 0.0,
+          "b": 0.0,
+          "p": 1.0,
+          "den": null
+        },
+        "perception": {
+          "v": 1.0,
+          "b": 1.0,
+          "p": 1.0,
+          "den": 1.0
+        },
+        "intelligence": {
+          "v": 1.0,
+          "b": 1.0,
+          "p": 1.0,
+          "den": 1.0
+        },
+        "charisma": {
+          "v": 1.0,
+          "b": 1.0,
+          "p": 1.0,
+          "den": 1.0
+        },
+        "strength": {
+          "v": 1.0,
+          "b": 1.0,
+          "p": 1.0,
+          "den": 1.0
+        },
+        "addiction": {
+          "v": -70.0,
+          "b": -70.0,
+          "p": 1.0,
+          "den": -70.0
+        },
+        "addictioncount": {
+          "v": 0.0,
+          "b": 0.0,
+          "p": 1.0,
+          "den": null
+        },
+        "endurance": {
+          "v": 1.0,
+          "b": 1.0,
+          "p": 1.0,
+          "den": 1.0
+        },
+        "carryweight": {
+          "v": 210.0,
+          "b": 210.0,
+          "p": 1.0,
+          "den": 210.0
+        },
+        "rads": {
+          "v": 0.0,
+          "b": 0.0,
+          "p": 1.0,
+          "den": null
+        }
+      },
+      "timescale": [
+        {
+          "case": "timescale",
+          "phase": "set 40",
+          "line": [
+            "global",
+            [
+              "40.000000"
+            ]
+          ]
+        },
+        {
+          "case": "timescale",
+          "phase": "set 20",
+          "line": [
+            "global",
+            [
+              "20.000000"
+            ]
+          ]
+        },
+        {
+          "case": "end",
+          "phase": "end",
+          "line": [
+            "global",
+            [
+              "20.000000"
+            ]
+          ]
+        }
+      ],
+      "globals": {
+        "perks": {
+          "perk_rads_a sentinel": -7,
+          "perk_rads_a": 0,
+          "perk_rads_b sentinel": -7,
+          "perk_rads_b": 0,
+          "perk_cond sentinel": -7,
+          "perk_cond": 0
+        },
+        "fn214": {
+          "before sentinel": -7,
+          "before": 0,
+          "during sentinel": -7,
+          "during": 1
+        },
+        "fn264": {
+          "before sentinel": -7,
+          "before": 0,
+          "held sentinel": -7,
+          "held": 1,
+          "removed sentinel": -7,
+          "removed": 0
+        }
+      },
+      "rules": {
+        "effect_rate_per_second_v1": {
+          "cases": {
+            "heal_rate": {
+              "jump_0_5s": 0.816,
+              "total": 40.0,
+              "slope": 3.9984,
+              "end": 10.373001,
+              "base_change": 0.0,
+              "den_change": 0.0,
+              "fits": [
+                "rate"
+              ],
+              "model": "rate"
+            },
+            "ap_hurt": {
+              "jump_0_5s": 0.315,
+              "total": 45.0,
+              "slope": 4.5031,
+              "end": 10.283508,
+              "base_change": 0.0,
+              "den_change": 0.0,
+              "fits": [
+                "rate"
+              ],
+              "model": "rate"
+            }
+          },
+          "verdict": "confirmed"
+        },
+        "effect_duration_real_seconds_v1": {
+          "cases": {
+            "heal_rate": {
+              "end": 10.373001,
+              "record": 10,
+              "fits": [
+                "real"
+              ],
+              "model": "real"
+            },
+            "heal_ts40": {
+              "end": 10.359497,
+              "record": 10,
+              "fits": [
+                "real"
+              ],
+              "model": "real"
+            },
+            "spell_cast": {
+              "end": 7.304962,
+              "record": 7,
+              "fits": [
+                "real"
+              ],
+              "model": "real"
+            },
+            "harm_attr_perception (reported)": {
+              "during": [
+                0.0,
+                0.0
+              ],
+              "after": 0.0,
+              "elapsed": 390.55
+            }
+          },
+          "end_ratio_20_40": 1.001304,
+          "verdict": "confirmed"
+        },
+        "effect_recover_modifier_layer_v1": {
+          "cases": {
+            "spell_cast": {
+              "layers": {
+                "value": 1.0,
+                "base": 0.0,
+                "den": 0.0,
+                "at": 0.4,
+                "start_above_base": 0.0,
+                "pct_first": 1.0
+              },
+              "during": [
+                1.0,
+                1.0
+              ],
+              "after": [
+                0.0,
+                0.0
+              ],
+              "magnitude": 1.0,
+              "fits": [
+                "modifier"
+              ],
+              "model": "modifier"
+            },
+            "fortify": {
+              "layers": {
+                "value": 250.0,
+                "base": 0.0,
+                "den": null,
+                "at": 0.39,
+                "start_above_base": 0.0,
+                "pct_first": 1.0
+              },
+              "during": [
+                250.0,
+                250.0
+              ],
+              "after": null,
+              "magnitude": 250.0,
+              "fits": [
+                "modifier"
+              ],
+              "model": "modifier"
+            }
+          },
+          "verdict": "confirmed"
+        },
+        "effect_instant_once_v1": {
+          "cases": {
+            "instant": {
+              "jump_0_5s": 9.0,
+              "total": 9.0,
+              "fits": [
+                "instant"
+              ],
+              "model": "instant",
+              "base_change": 0.0,
+              "den_change": 0.0
+            }
+          },
+          "verdict": "confirmed",
+          "reported": {
+            "ap_hurt_ap": {
+              "jump_0_5s": 48.717,
+              "total": 48.717,
+              "fits": [],
+              "model": null,
+              "base_change": 0.0,
+              "den_change": 0.0
+            }
+          }
+        },
+        "effect_change_damage_layer_v1": {
+          "cases": {
+            "heal_full": {
+              "layers": {
+                "value": 0.0,
+                "base": 0.0,
+                "den": 0.0,
+                "at": 0.0,
+                "start_above_base": 0.0,
+                "pct_first": 1.0
+              },
+              "above_start": 0.0,
+              "total": 40.0,
+              "fits": [
+                "damage"
+              ],
+              "model": "damage"
+            },
+            "ap_full": {
+              "layers": {
+                "value": 0.0,
+                "base": 0.0,
+                "den": 0.0,
+                "at": 0.0,
+                "start_above_base": 0.0,
+                "pct_first": 1.0
+              },
+              "above_start": 0.0,
+              "total": 50.0,
+              "fits": [
+                "damage"
+              ],
+              "model": "damage"
+            }
+          },
+          "verdict": "confirmed",
+          "reported": {
+            "heal_rate": {
+              "value": 40.0,
+              "base": 0.0,
+              "den": 0.0,
+              "at": 10.37,
+              "start_above_base": -200.0,
+              "pct_first": 0.8
+            }
+          }
+        },
+        "effect_change_modifier_layer_v1": {
+          "cases": {
+            "instant": {
+              "layers": {
+                "value": 12.0,
+                "base": 0.0,
+                "den": null,
+                "at": 0.37,
+                "start_above_base": 0.0,
+                "pct_first": 1.0
+              },
+              "magnitude": 12.0,
+              "fits": [
+                "modifier"
+              ],
+              "model": "modifier",
+              "direction": "up"
+            },
+            "harm_attr": {
+              "layers": {
+                "value": 7.0,
+                "base": 0.0,
+                "den": null,
+                "at": 0.39,
+                "start_above_base": 0.0,
+                "pct_first": 1.0
+              },
+              "magnitude": 7.0,
+              "fits": [
+                "modifier"
+              ],
+              "model": "modifier",
+              "direction": "up"
+            },
+            "cond_add": {
+              "layers": {
+                "value": 4.0,
+                "base": 0.0,
+                "den": null,
+                "at": 0.38,
+                "start_above_base": 0.0,
+                "pct_first": 1.0
+              },
+              "magnitude": 4.0,
+              "fits": [
+                "modifier"
+              ],
+              "model": "modifier",
+              "direction": "up"
+            }
+          },
+          "verdict": "confirmed"
+        },
+        "effect_detrimental_negative_v1": {
+          "cases": {
+            "harm": {
+              "total": -30.0,
+              "fits": [
+                "negated"
+              ],
+              "model": "negated"
+            },
+            "harm_attr": {
+              "during": [
+                0.0,
+                0.0
+              ],
+              "fits": [],
+              "model": null
+            }
+          },
+          "verdict": "unexplained",
+          "reported": {
+            "rads": {
+              "instant": "up",
+              "harm_attr": "up",
+              "cond_add": "up"
+            },
+            "addiction_odds": {
+              "layers": {
+                "value": 25.0,
+                "base": 0.0,
+                "den": -0.0,
+                "at": 0.39,
+                "start_above_base": 0.0,
+                "pct_first": 1.0
+              }
+            }
+          }
+        },
+        "effect_stack_add_v1": {
+          "cases": {
+            "heal_twice": {
+              "total": 80.0,
+              "slope": 8.0008,
+              "end": 12.226044,
+              "second_at": 2.222046,
+              "predictions": {
+                "add": [
+                  80.0,
+                  8.0,
+                  12.222046
+                ],
+                "refresh": [
+                  48.888184,
+                  4.0,
+                  12.222046
+                ],
+                "ignore": [
+                  40.0,
+                  4.0,
+                  10
+                ]
+              },
+              "fits": [
+                "add"
+              ],
+              "model": "add"
+            },
+            "spell_twice": {
+              "mid": [
+                2.0,
+                2.0
+              ],
+              "late": [
+                1.0,
+                1.0
+              ],
+              "after": [
+                0.0,
+                0.0
+              ],
+              "second_at": 3.106018,
+              "fits": [
+                "add"
+              ],
+              "model": "add"
+            }
+          },
+          "verdict": "confirmed",
+          "reported": {
+            "heal_two_items": {
+              "total": 150.0,
+              "second_at": 2.108032,
+              "predictions": {
+                "both": 150.0,
+                "replaced": 118.4321,
+                "first_only": 40.0
+              },
+              "fits": [
+                "both"
+              ]
+            }
+          }
+        },
+        "effect_stack_refresh_v1": {
+          "cases": {
+            "heal_twice": {
+              "total": 80.0,
+              "slope": 8.0008,
+              "end": 12.226044,
+              "second_at": 2.222046,
+              "predictions": {
+                "add": [
+                  80.0,
+                  8.0,
+                  12.222046
+                ],
+                "refresh": [
+                  48.888184,
+                  4.0,
+                  12.222046
+                ],
+                "ignore": [
+                  40.0,
+                  4.0,
+                  10
+                ]
+              },
+              "fits": [
+                "add"
+              ],
+              "model": "add"
+            },
+            "spell_twice": {
+              "mid": [
+                2.0,
+                2.0
+              ],
+              "late": [
+                1.0,
+                1.0
+              ],
+              "after": [
+                0.0,
+                0.0
+              ],
+              "second_at": 3.106018,
+              "fits": [
+                "add"
+              ],
+              "model": "add"
+            }
+          },
+          "verdict": "corrected"
+        },
+        "effect_conditions_at_start_v1": {
+          "cases": {
+            "cond_add": {
+              "total": 27.006,
+              "second_at": 3.075012,
+              "perk_read": [
+                [
+                  0
+                ],
+                [
+                  1
+                ]
+              ],
+              "read_back": true,
+              "slope_before": 2.001418,
+              "slope_after": 3.002715,
+              "predictions": {
+                "at_start": 20.0,
+                "continuous": 26.924988,
+                "both_entries": 50.0,
+                "none": 0.0
+              },
+              "fits": [
+                "continuous"
+              ],
+              "model": "continuous"
+            },
+            "cond_remove": {
+              "total": 22.992,
+              "second_at": 3.190063,
+              "perk_read": [
+                [
+                  1
+                ],
+                [
+                  0
+                ]
+              ],
+              "read_back": true,
+              "slope_before": 3.009799,
+              "slope_after": 2.002221,
+              "predictions": {
+                "at_start": 30.0,
+                "continuous": 23.190063,
+                "both_entries": 50.0,
+                "none": 0.0
+              },
+              "fits": [
+                "continuous"
+              ],
+              "model": "continuous"
+            }
+          },
+          "verdict": "corrected"
+        },
+        "effect_rads_cut_max_health_v1": {
+          "cases": {
+            "rads_100_full": {
+              "health": 900.0,
+              "rads": 100.0,
+              "pct": 0.9,
+              "first_full": 1000.0,
+              "predictions": {
+                "cut": 900.0,
+                "no_cut": 1000.0
+              },
+              "fits": [
+                "cut"
+              ],
+              "model": "cut"
+            },
+            "rads_100_hurt": {
+              "health": 850.0,
+              "rads": 100.0,
+              "pct": 0.85,
+              "first_full": 1000.0,
+              "predictions": {
+                "cut": 850.0,
+                "no_cut": 950.0
+              },
+              "fits": [
+                "cut"
+              ],
+              "model": "cut"
+            },
+            "rads_500_full": {
+              "health": 500.0,
+              "rads": 500.0,
+              "pct": 0.5,
+              "first_full": 1000.0,
+              "predictions": {
+                "cut": 500.0,
+                "no_cut": 1000.0
+              },
+              "fits": [
+                "cut"
+              ],
+              "model": "cut"
+            },
+            "rads_500_hurt": {
+              "health": 450.0,
+              "rads": 500.0,
+              "pct": 0.45,
+              "first_full": 1000.0,
+              "predictions": {
+                "cut": 450.0,
+                "no_cut": 950.0
+              },
+              "fits": [
+                "cut"
+              ],
+              "model": "cut"
+            },
+            "rads_back": {
+              "health": 1000.0,
+              "rads": 0.0,
+              "pct": 1.0,
+              "first_full": 1000.0,
+              "predictions": {
+                "cut": 1000.0,
+                "no_cut": 1000.0
+              },
+              "fits": [
+                "cut",
+                "no_cut"
+              ],
+              "model": null
+            }
+          },
+          "verdict": "confirmed"
+        },
+        "effect_natives_v1": {
+          "cases": {
+            "cast_has_magic_effect": {
+              "before": 0,
+              "during": [
+                1
+              ],
+              "after": [
+                0
+              ],
+              "has_spell": [
+                0
+              ],
+              "ok": true
+            },
+            "cast_not_held": {
+              "has_spell": [
+                0
+              ],
+              "ok": true
+            },
+            "dispel": {
+              "result": [
+                [
+                  "8",
+                  "1"
+                ]
+              ],
+              "during": [
+                1
+              ],
+              "after": [
+                0
+              ],
+              "speed_after": [
+                0.0,
+                0.0
+              ],
+              "ok": true
+            },
+            "add_remove_spell": {
+              "held": [
+                1
+              ],
+              "removed": [
+                0
+              ],
+              "ok": true
+            }
+          },
+          "verdict": "confirmed"
+        },
+        "effect_addspell_constant_v1": {
+          "cases": {
+            "addspell_short": {
+              "held": [
+                0.0,
+                0.0
+              ],
+              "after": [
+                0.0,
+                0.0
+              ],
+              "end": null,
+              "removed_at": 30.036987,
+              "fits": [
+                "none"
+              ],
+              "model": "none"
+            },
+            "ability_held": {
+              "held": [
+                0.0,
+                0.0
+              ],
+              "after": [
+                0.0,
+                0.0
+              ],
+              "layers": {
+                "value": 0.0,
+                "base": 0.0,
+                "den": null,
+                "at": 0.0,
+                "start_above_base": 0.0,
+                "pct_first": 1.0
+              },
+              "fits": [
+                "none"
+              ],
+              "model": "none"
+            }
+          },
+          "verdict": "corrected",
+          "reported_archetype_34": {
+            "ability_held strength": {
+              "value": 0.0,
+              "base": 0.0,
+              "den": 0.0,
+              "at": 0.0,
+              "start_above_base": 0.0,
+              "pct_first": 1.0
+            },
+            "ability_held endurance": {
+              "value": 0.0,
+              "base": 0.0,
+              "den": 0.0,
+              "at": 0.0,
+              "start_above_base": 0.0,
+              "pct_first": 1.0
+            },
+            "ability_attr_held charisma": {
+              "value": 1.0,
+              "base": 0.0,
+              "den": 1.0,
+              "at": 0.36,
+              "start_above_base": 0.0,
+              "pct_first": 1.0
+            },
+            "addictive_one intelligence": {
+              "value": 2.0,
+              "base": 0.0,
+              "den": 2.0,
+              "at": 0.39,
+              "start_above_base": 0.0,
+              "pct_first": 1.0
+            },
+            "addictive_one perception": {
+              "value": 2.0,
+              "base": 0.0,
+              "den": 2.0,
+              "at": 0.39,
+              "start_above_base": 0.0,
+              "pct_first": 1.0
+            }
+          }
+        },
+        "effect_start_spell_lists_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "cond_fn_214_magic_effect_v1": {
+          "cases": {
+            "values": {
+              "before": 0,
+              "during": 1
+            },
+            "sentinels_read": true
+          },
+          "verdict": "confirmed"
+        },
+        "cond_fn_264_spell_v1": {
+          "cases": {
+            "values": {
+              "before": 0,
+              "held": 1,
+              "removed": 0
+            },
+            "sentinels_read": true
+          },
+          "verdict": "confirmed"
+        },
+        "effect_model_apply_records_v1": {
+          "cases": {
+            "heal_rate": {
+              "change": 40.0,
+              "record": 40.0,
+              "act": [
+                [
+                  "1",
+                  "0",
+                  "1",
+                  "0"
+                ]
+              ],
+              "fits": [
+                "records"
+              ],
+              "model": "records"
+            },
+            "instant": {
+              "change": 9.0,
+              "record": 9.0,
+              "act": [
+                [
+                  "1",
+                  "0",
+                  "1",
+                  "0"
+                ]
+              ],
+              "fits": [
+                "records"
+              ],
+              "model": "records"
+            },
+            "spell_cast": {
+              "change": 1.0,
+              "record": 1.0,
+              "act": [
+                [
+                  "2",
+                  "1"
+                ]
+              ],
+              "fits": [
+                "records"
+              ],
+              "model": "records"
+            },
+            "fortify": {
+              "change": 250.0,
+              "record": 250.0,
+              "act": [
+                [
+                  "1",
+                  "0",
+                  "1",
+                  "0"
+                ]
+              ],
+              "fits": [
+                "records"
+              ],
+              "model": "records"
+            }
+          },
+          "verdict": "confirmed"
+        },
+        "effect_addiction_chance_v1": {
+          "record_chance": 0.1,
+          "verdict": "inconclusive"
+        },
+        "effect_list_record_order_v1": {
+          "verdict": "not measured",
+          "reason": "no game record has two entries whose order changes a result"
+        },
+        "reported_cell_and_death": {
+          "cases": {
+            "cell_other": {
+              "has": [
+                1
+              ],
+              "avs": {
+                "poison": {
+                  "v": 250.0,
+                  "b": 0.0,
+                  "p": 1.0,
+                  "den": null
+                }
+              },
+              "end": {
+                "lines": 3,
+                "t": 2.140015,
+                "count": 0,
+                "dead": 0
+              }
+            },
+            "cell_back": {
+              "has": [
+                1
+              ],
+              "avs": {
+                "poison": {
+                  "v": 250.0,
+                  "b": 0.0,
+                  "p": 1.0,
+                  "den": null
+                }
+              },
+              "end": {
+                "lines": 3,
+                "t": 2.204956,
+                "count": 0,
+                "dead": 0
+              }
+            },
+            "death_cast": {
+              "has": [
+                0,
+                1
+              ],
+              "avs": {
+                "speed": {
+                  "v": 101.0,
+                  "b": 100.0,
+                  "p": 1.01,
+                  "den": 100.0
+                }
+              },
+              "end": {
+                "lines": 6,
+                "t": 3.243042,
+                "count": 0,
+                "dead": 0
+              }
+            },
+            "death_after": {
+              "has": [
+                0
+              ],
+              "avs": {
+                "speed": {
+                  "v": 100.0,
+                  "b": 100.0,
+                  "p": 1.0,
+                  "den": 100.0
+                }
+              },
+              "end": {
+                "lines": 5,
+                "t": 3.18396,
+                "count": 0,
+                "dead": 1
+              }
+            }
+          },
+          "verdict": "reported"
+        }
+      }
+    },
+    "P": {
+      "design_sha256": "5fd9ee20befdc45a1c22174d282a91068b9df8fe99812404bc684ca4bf619243",
+      "design_version": 1,
+      "probe_sha256": "66d33389f43ec961e3f0777fc992b8e5dd28913b95f77a33922f413f93924c62",
+      "inputs_sha256": "d5f21c577b29c8400a22d952bea5873f15dac61bc250743eb813b23a50efddc6",
+      "probe_log_sha256": "970551e722cdf4bfab66f826f6acc1c7049d2f392532425535ac5ad630293168",
+      "probe_calls": 45,
+      "probe_answered": 45,
+      "start": {
+        "health": {
+          "v": 1000.0,
+          "b": 1000.0,
+          "p": 1.0,
+          "max": 1000.0
+        },
+        "ap": {
+          "v": 70.0,
+          "b": 70.0,
+          "p": 1.0,
+          "max": 70.0
+        },
+        "speed": {
+          "v": 100.0,
+          "b": 100.0,
+          "p": 1.0,
+          "max": 100.0
+        },
+        "poison": {
+          "v": 0.0,
+          "b": 0.0,
+          "p": 1.0,
+          "max": 0.0
+        },
+        "perception": {
+          "v": 1.0,
+          "b": 1.0,
+          "p": 1.0,
+          "max": 1.0
+        },
+        "intelligence": {
+          "v": 1.0,
+          "b": 1.0,
+          "p": 1.0,
+          "max": 1.0
+        },
+        "charisma": {
+          "v": 1.0,
+          "b": 1.0,
+          "p": 1.0,
+          "max": 1.0
+        },
+        "strength": {
+          "v": 1.0,
+          "b": 1.0,
+          "p": 1.0,
+          "max": 1.0
+        },
+        "addiction": {
+          "v": -70.0,
+          "b": -70.0,
+          "p": 1.0,
+          "max": -70.0
+        },
+        "addictioncount": {
+          "v": 0.0,
+          "b": 0.0,
+          "p": 1.0,
+          "max": 0.0
+        },
+        "endurance": {
+          "v": 1.0,
+          "b": 1.0,
+          "p": 1.0,
+          "max": 1.0
+        },
+        "carryweight": {
+          "v": 210.0,
+          "b": 210.0,
+          "p": 1.0,
+          "max": 210.0
+        },
+        "rads": {
+          "v": 0.0,
+          "b": 0.0,
+          "p": 1.0,
+          "max": 0.0
+        }
+      },
+      "timescale": [
+        {
+          "case": "end",
+          "phase": "end",
+          "line": [
+            "global",
+            [
+              "20.000000"
+            ]
+          ]
+        }
+      ],
+      "globals": {
+        "perks": {
+          "perk_rads_a sentinel": -7,
+          "perk_rads_a": 0,
+          "perk_rads_b sentinel": -7,
+          "perk_rads_b": 0,
+          "perk_cond sentinel": -7,
+          "perk_cond": 0
+        },
+        "fn214": {
+          "before sentinel": -7,
+          "before": 0,
+          "during sentinel": -7,
+          "during": 1
+        }
+      },
+      "rules": {
+        "effect_rate_per_second_v1": {
+          "cases": {
+            "heal_rate": {
+              "jump_0_5s": 0.28,
+              "total": 40.0,
+              "slope": 3.9997,
+              "end": 10.423493,
+              "base_change": 0.0,
+              "max_change": 0.0,
+              "fits": [
+                "rate"
+              ],
+              "model": "rate"
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "effect_duration_real_seconds_v1": {
+          "cases": {
+            "heal_rate": {
+              "end": 10.423493,
+              "record": 10,
+              "fits": [
+                "real"
+              ],
+              "model": "real"
+            },
+            "spell_cast": {
+              "end": 7.387009,
+              "record": 7,
+              "fits": [
+                "real"
+              ],
+              "model": "real"
+            }
+          },
+          "end_ratio_20_40": null,
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "effect_recover_modifier_layer_v1": {
+          "cases": {
+            "spell_cast": {
+              "layers": {
+                "value": 1.0,
+                "base": 0.0,
+                "maximum": 0.0,
+                "at": 0.41,
+                "pct_first": 1.0
+              },
+              "during": [
+                1.0,
+                1.0
+              ],
+              "after": [
+                0.0,
+                0.0
+              ],
+              "magnitude": 1.0,
+              "fits": [
+                "damage"
+              ],
+              "model": "damage"
+            },
+            "fortify": {
+              "layers": {
+                "value": 250.0,
+                "base": 0.0,
+                "maximum": 250.0,
+                "at": 0.35,
+                "pct_first": 1.0
+              },
+              "during": [
+                250.0,
+                250.0
+              ],
+              "after": null,
+              "magnitude": 250.0,
+              "fits": [
+                "modifier"
+              ],
+              "model": "modifier"
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "inconclusive"
+        },
+        "effect_instant_once_v1": {
+          "cases": {
+            "instant": {
+              "jump_0_5s": 9.0,
+              "total": 9.0,
+              "fits": [
+                "instant"
+              ],
+              "model": "instant",
+              "base_change": 0.0,
+              "max_change": 0.0
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "effect_change_damage_layer_v1": {
+          "cases": {
+            "heal_rate": {
+              "layers": {
+                "value": 40.0,
+                "base": 0.0,
+                "maximum": 0.0,
+                "at": 10.42,
+                "pct_first": 0.8
+              },
+              "above_first_maximum": -160.0,
+              "fits": [
+                "damage"
+              ],
+              "model": "damage"
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "effect_change_modifier_layer_v1": {
+          "cases": {
+            "instant": {
+              "layers": {
+                "value": 12.0,
+                "base": 0.0,
+                "maximum": 12.0,
+                "at": 0.37,
+                "pct_first": 1.0
+              },
+              "magnitude": 12.0,
+              "fits": [
+                "modifier"
+              ],
+              "model": "modifier",
+              "direction": "up"
+            },
+            "cond_add": {
+              "layers": {
+                "value": 4.0,
+                "base": 0.0,
+                "maximum": 4.0,
+                "at": 0.4,
+                "pct_first": 1.0
+              },
+              "magnitude": 4.0,
+              "fits": [
+                "modifier"
+              ],
+              "model": "modifier",
+              "direction": "up"
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "effect_detrimental_negative_v1": {
+          "cases": {},
+          "verdict": "pilot (reported)",
+          "reported": {
+            "rads": {
+              "instant": "up",
+              "cond_add": "up"
+            },
+            "addiction_odds": null
+          },
+          "verdict_if_judged": "inconclusive"
+        },
+        "effect_stack_add_v1": {
+          "cases": {},
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "inconclusive"
+        },
+        "effect_stack_refresh_v1": {
+          "cases": {},
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "inconclusive"
+        },
+        "effect_conditions_at_start_v1": {
+          "cases": {
+            "cond_add": {
+              "total": 27.01,
+              "second_at": 3.157013,
+              "perk_read": [
+                [
+                  0
+                ],
+                [
+                  1
+                ]
+              ],
+              "read_back": true,
+              "slope_before": 1.999735,
+              "slope_after": 2.99936,
+              "predictions": {
+                "at_start": 20.0,
+                "continuous": 26.842987,
+                "both_entries": 50.0,
+                "none": 0.0
+              },
+              "fits": [
+                "continuous"
+              ],
+              "model": "continuous"
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "corrected"
+        },
+        "effect_rads_cut_max_health_v1": {
+          "cases": {
+            "rads_100_full": {
+              "health": 900.0,
+              "rads": 100.0,
+              "pct": 0.9,
+              "first_full": 1000.0,
+              "predictions": {
+                "cut": 900.0,
+                "no_cut": 1000.0
+              },
+              "fits": [
+                "cut"
+              ],
+              "model": "cut"
+            },
+            "rads_100_hurt": {
+              "health": 850.0,
+              "rads": 100.0,
+              "pct": 0.85,
+              "first_full": 1000.0,
+              "predictions": {
+                "cut": 850.0,
+                "no_cut": 950.0
+              },
+              "fits": [
+                "cut"
+              ],
+              "model": "cut"
+            },
+            "rads_back": {
+              "health": 1000.0,
+              "rads": 0.0,
+              "pct": 1.0,
+              "first_full": 1000.0,
+              "predictions": {
+                "cut": 1000.0,
+                "no_cut": 1000.0
+              },
+              "fits": [
+                "cut",
+                "no_cut"
+              ],
+              "model": null
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "effect_natives_v1": {
+          "cases": {
+            "cast_has_magic_effect": {
+              "before": 0,
+              "during": [
+                1
+              ],
+              "after": [
+                0
+              ],
+              "has_spell": [
+                0
+              ],
+              "ok": true
+            },
+            "cast_not_held": {
+              "has_spell": [
+                0
+              ],
+              "ok": true
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "inconclusive"
+        },
+        "effect_addspell_constant_v1": {
+          "cases": {},
+          "verdict": "pilot (reported)",
+          "reported_archetype_34": {},
+          "verdict_if_judged": "inconclusive"
+        },
+        "effect_start_spell_lists_v1": {
+          "cases": {
+            "player": {
+              "listed_now": [
+                1
+              ],
+              "controls_now": [
+                0,
+                0
+              ],
+              "listed_after": [
+                1
+              ],
+              "controls_after": [
+                0,
+                0
+              ]
+            },
+            "npc_a": {
+              "listed_now": [
+                1,
+                1
+              ],
+              "controls_now": [
+                0,
+                0
+              ],
+              "listed_after": [
+                1,
+                1
+              ],
+              "controls_after": [
+                0,
+                0
+              ]
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "cond_fn_214_magic_effect_v1": {
+          "cases": {
+            "values": {
+              "before": 0,
+              "during": 1
+            },
+            "sentinels_read": true
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "cond_fn_264_spell_v1": {
+          "cases": {
+            "values": {
+              "before": null,
+              "held": null,
+              "removed": null
+            },
+            "sentinels_read": false
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "inconclusive"
+        },
+        "effect_model_apply_records_v1": {
+          "cases": {
+            "heal_rate": {
+              "change": 40.0,
+              "record": 40.0,
+              "act": [
+                [
+                  "1",
+                  "0",
+                  "1",
+                  "0"
+                ]
+              ],
+              "fits": [
+                "records"
+              ],
+              "model": "records"
+            },
+            "instant": {
+              "change": 9.0,
+              "record": 9.0,
+              "act": [
+                [
+                  "1",
+                  "0",
+                  "1",
+                  "0"
+                ]
+              ],
+              "fits": [
+                "records"
+              ],
+              "model": "records"
+            },
+            "spell_cast": {
+              "change": 1.0,
+              "record": 1.0,
+              "act": [
+                [
+                  "2",
+                  "1"
+                ]
+              ],
+              "fits": [
+                "records"
+              ],
+              "model": "records"
+            },
+            "fortify": {
+              "change": 250.0,
+              "record": 250.0,
+              "act": [
+                [
+                  "1",
+                  "0",
+                  "1",
+                  "0"
+                ]
+              ],
+              "fits": [
+                "records"
+              ],
+              "model": "records"
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "effect_addiction_chance_v1": {
+          "record_chance": 0.1,
+          "pilot": {
+            "doses": 15,
+            "valid": 15,
+            "held": 0,
+            "rate": 0.0,
+            "interval": [
+              0.0,
+              0.397536
+            ],
+            "consumed": 15,
+            "odds_before": [
+              -70.0,
+              -45.0,
+              -20.0,
+              5.0,
+              30.0
+            ],
+            "odds_after": [
+              -45.0,
+              -20.0,
+              5.0,
+              30.0,
+              55.0
+            ]
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "inconclusive"
+        },
+        "effect_list_record_order_v1": {
+          "verdict": "not measured",
+          "reason": "no game record has two entries whose order changes a result"
+        },
+        "reported_cell_and_death": {
+          "cases": {
+            "death_cast": {
+              "has": [
+                0,
+                1
+              ],
+              "avs": {
+                "speed": {
+                  "v": 101.0,
+                  "b": 100.0,
+                  "p": 1.01,
+                  "max": 100.0
+                }
+              },
+              "end": {
+                "lines": 6,
+                "t": 3.190979,
+                "count": 0,
+                "dead": 0
+              }
+            },
+            "death_after": {
+              "has": [
+                0
+              ],
+              "avs": {
+                "speed": {
+                  "v": 100.0,
+                  "b": 100.0,
+                  "p": 1.0,
+                  "max": 100.0
+                }
+              },
+              "end": {
+                "lines": 6,
+                "t": 3.191956,
+                "count": 0,
+                "dead": 1
+              }
+            }
+          },
+          "verdict": "reported"
+        }
+      },
+      "rules_design2_analysis": {
+        "effect_rate_per_second_v1": {
+          "cases": {
+            "heal_rate": {
+              "jump_0_5s": 0.28,
+              "total": 40.0,
+              "slope": 3.9997,
+              "end": 10.423493,
+              "base_change": 0.0,
+              "den_change": 0.0,
+              "fits": [
+                "rate"
+              ],
+              "model": "rate"
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "effect_duration_real_seconds_v1": {
+          "cases": {
+            "heal_rate": {
+              "end": 10.423493,
+              "record": 10,
+              "fits": [
+                "real"
+              ],
+              "model": "real"
+            },
+            "spell_cast": {
+              "end": 7.387009,
+              "record": 7,
+              "fits": [
+                "real"
+              ],
+              "model": "real"
+            }
+          },
+          "end_ratio_20_40": null,
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "effect_recover_modifier_layer_v1": {
+          "cases": {
+            "spell_cast": {
+              "layers": {
+                "value": 1.0,
+                "base": 0.0,
+                "den": 0.0,
+                "at": 0.41,
+                "start_above_base": 0.0,
+                "pct_first": 1.0
+              },
+              "during": [
+                1.0,
+                1.0
+              ],
+              "after": [
+                0.0,
+                0.0
+              ],
+              "magnitude": 1.0,
+              "fits": [
+                "modifier"
+              ],
+              "model": "modifier"
+            },
+            "fortify": {
+              "layers": {
+                "value": 250.0,
+                "base": 0.0,
+                "den": null,
+                "at": 0.35,
+                "start_above_base": 0.0,
+                "pct_first": 1.0
+              },
+              "during": [
+                250.0,
+                250.0
+              ],
+              "after": null,
+              "magnitude": 250.0,
+              "fits": [
+                "modifier"
+              ],
+              "model": "modifier"
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "effect_instant_once_v1": {
+          "cases": {
+            "instant": {
+              "jump_0_5s": 9.0,
+              "total": 9.0,
+              "fits": [
+                "instant"
+              ],
+              "model": "instant",
+              "base_change": 0.0,
+              "den_change": 0.0
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "effect_change_damage_layer_v1": {
+          "cases": {},
+          "verdict": "pilot (reported)",
+          "reported": {
+            "heal_rate": {
+              "value": 40.0,
+              "base": 0.0,
+              "den": 0.0,
+              "at": 10.42,
+              "start_above_base": -200.0,
+              "pct_first": 0.8
+            }
+          },
+          "verdict_if_judged": "inconclusive"
+        },
+        "effect_change_modifier_layer_v1": {
+          "cases": {
+            "instant": {
+              "layers": {
+                "value": 12.0,
+                "base": 0.0,
+                "den": null,
+                "at": 0.37,
+                "start_above_base": 0.0,
+                "pct_first": 1.0
+              },
+              "magnitude": 12.0,
+              "fits": [
+                "modifier"
+              ],
+              "model": "modifier",
+              "direction": "up"
+            },
+            "cond_add": {
+              "layers": {
+                "value": 4.0,
+                "base": 0.0,
+                "den": null,
+                "at": 0.4,
+                "start_above_base": 12.0,
+                "pct_first": 1.0
+              },
+              "magnitude": 4.0,
+              "fits": [
+                "modifier"
+              ],
+              "model": "modifier",
+              "direction": "up"
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "effect_detrimental_negative_v1": {
+          "cases": {},
+          "verdict": "pilot (reported)",
+          "reported": {
+            "rads": {
+              "instant": "up",
+              "cond_add": "up"
+            },
+            "addiction_odds": null
+          },
+          "verdict_if_judged": "inconclusive"
+        },
+        "effect_stack_add_v1": {
+          "cases": {},
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "inconclusive"
+        },
+        "effect_stack_refresh_v1": {
+          "cases": {},
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "inconclusive"
+        },
+        "effect_conditions_at_start_v1": {
+          "cases": {
+            "cond_add": {
+              "total": 27.01,
+              "second_at": 3.157013,
+              "perk_read": [
+                [
+                  0
+                ],
+                [
+                  1
+                ]
+              ],
+              "read_back": true,
+              "slope_before": 1.999735,
+              "slope_after": 2.99936,
+              "predictions": {
+                "at_start": 20.0,
+                "continuous": 26.842987,
+                "both_entries": 50.0,
+                "none": 0.0
+              },
+              "fits": [
+                "continuous"
+              ],
+              "model": "continuous"
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "corrected"
+        },
+        "effect_rads_cut_max_health_v1": {
+          "cases": {
+            "rads_100_full": {
+              "health": 900.0,
+              "rads": 100.0,
+              "pct": 0.9,
+              "first_full": 1000.0,
+              "predictions": {
+                "cut": 900.0,
+                "no_cut": 1000.0
+              },
+              "fits": [
+                "cut"
+              ],
+              "model": "cut"
+            },
+            "rads_100_hurt": {
+              "health": 850.0,
+              "rads": 100.0,
+              "pct": 0.85,
+              "first_full": 1000.0,
+              "predictions": {
+                "cut": 850.0,
+                "no_cut": 950.0
+              },
+              "fits": [
+                "cut"
+              ],
+              "model": "cut"
+            },
+            "rads_back": {
+              "health": 1000.0,
+              "rads": 0.0,
+              "pct": 1.0,
+              "first_full": 1000.0,
+              "predictions": {
+                "cut": 1000.0,
+                "no_cut": 1000.0
+              },
+              "fits": [
+                "cut",
+                "no_cut"
+              ],
+              "model": null
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "effect_natives_v1": {
+          "cases": {
+            "cast_has_magic_effect": {
+              "before": 0,
+              "during": [
+                1
+              ],
+              "after": [
+                0
+              ],
+              "has_spell": [
+                0
+              ],
+              "ok": true
+            },
+            "cast_not_held": {
+              "has_spell": [
+                0
+              ],
+              "ok": true
+            },
+            "add_remove_spell": {
+              "held": [
+                1
+              ],
+              "removed": [
+                0
+              ],
+              "ok": true
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "inconclusive"
+        },
+        "effect_addspell_constant_v1": {
+          "cases": {
+            "addspell_short": {
+              "held": [
+                0.0,
+                0.0
+              ],
+              "after": [
+                0.0,
+                0.0
+              ],
+              "end": null,
+              "removed_at": 10.198975,
+              "fits": [
+                "none"
+              ],
+              "model": "none"
+            }
+          },
+          "verdict": "pilot (reported)",
+          "reported_archetype_34": {},
+          "verdict_if_judged": "corrected"
+        },
+        "effect_start_spell_lists_v1": {
+          "cases": {
+            "player": {
+              "listed_now": [
+                1
+              ],
+              "controls_now": [
+                0,
+                0
+              ],
+              "listed_after": [
+                1
+              ],
+              "controls_after": [
+                0,
+                0
+              ]
+            },
+            "npc_a": {
+              "listed_now": [
+                1,
+                1
+              ],
+              "controls_now": [
+                0,
+                0
+              ],
+              "listed_after": [
+                1,
+                1
+              ],
+              "controls_after": [
+                0,
+                0
+              ]
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "cond_fn_214_magic_effect_v1": {
+          "cases": {
+            "values": {
+              "before": 0,
+              "during": 1
+            },
+            "sentinels_read": true
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "cond_fn_264_spell_v1": {
+          "cases": {
+            "values": {
+              "before": null,
+              "held": null,
+              "removed": null
+            },
+            "sentinels_read": false
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "inconclusive"
+        },
+        "effect_model_apply_records_v1": {
+          "cases": {
+            "heal_rate": {
+              "change": 40.0,
+              "record": 40.0,
+              "act": [
+                [
+                  "1",
+                  "0",
+                  "1",
+                  "0"
+                ]
+              ],
+              "fits": [
+                "records"
+              ],
+              "model": "records"
+            },
+            "instant": {
+              "change": 9.0,
+              "record": 9.0,
+              "act": [
+                [
+                  "1",
+                  "0",
+                  "1",
+                  "0"
+                ]
+              ],
+              "fits": [
+                "records"
+              ],
+              "model": "records"
+            },
+            "spell_cast": {
+              "change": 1.0,
+              "record": 1.0,
+              "act": [
+                [
+                  "2",
+                  "1"
+                ]
+              ],
+              "fits": [
+                "records"
+              ],
+              "model": "records"
+            },
+            "fortify": {
+              "change": 250.0,
+              "record": 250.0,
+              "act": [
+                [
+                  "1",
+                  "0",
+                  "1",
+                  "0"
+                ]
+              ],
+              "fits": [
+                "records"
+              ],
+              "model": "records"
+            }
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "confirmed"
+        },
+        "effect_addiction_chance_v1": {
+          "record_chance": 0.1,
+          "pilot": {
+            "doses": 15,
+            "valid": 15,
+            "held": 0,
+            "rate": 0.0,
+            "interval": [
+              0.0,
+              0.397536
+            ],
+            "consumed": 15,
+            "odds_before": [
+              -70.0,
+              -45.0,
+              -20.0,
+              5.0,
+              30.0
+            ],
+            "odds_after": [
+              -45.0,
+              -20.0,
+              5.0,
+              30.0,
+              55.0
+            ]
+          },
+          "verdict": "pilot (reported)",
+          "verdict_if_judged": "inconclusive"
+        },
+        "effect_list_record_order_v1": {
+          "verdict": "not measured",
+          "reason": "no game record has two entries whose order changes a result"
+        },
+        "reported_cell_and_death": {
+          "cases": {
+            "death_cast": {
+              "has": [
+                0,
+                1
+              ],
+              "avs": {
+                "speed": {
+                  "v": 101.0,
+                  "b": 100.0,
+                  "p": 1.01,
+                  "den": 100.0
+                }
+              },
+              "end": {
+                "lines": 6,
+                "t": 3.190979,
+                "count": 0,
+                "dead": 0
+              }
+            },
+            "death_after": {
+              "has": [
+                0
+              ],
+              "avs": {
+                "speed": {
+                  "v": 100.0,
+                  "b": 100.0,
+                  "p": 1.0,
+                  "den": 100.0
+                }
+              },
+              "end": {
+                "lines": 6,
+                "t": 3.191956,
+                "count": 0,
+                "dead": 1
+              }
+            }
+          },
+          "verdict": "reported"
+        }
+      }
+    },
+    "B": {
+      "design_sha256": "7cb0dcf4404fae3da0c4b721680eb8e4bcacdb52be4a3baf6758c9522d85404e",
+      "design_version": 2,
+      "probe_sha256": "8c6229072709107ac33ce15ef0b037d34a34c5212989b7dbdbdb07932ec37941",
+      "inputs_sha256": "c675bd878e13ad45c7ef1bc65b71ae9b8bd48d3cb44a6a38a6135582182ed4ad",
+      "probe_log_sha256": "c5e8fee85bbfe13763e024c7aee99bab50d243dac85c0a09d1f9fa183c072b74",
+      "probe_calls": 35,
+      "probe_answered": 35,
+      "start": {
+        "health": {
+          "v": 1000.0,
+          "b": 1000.0,
+          "p": 1.0,
+          "den": 1000.0
+        },
+        "ap": {
+          "v": 70.0,
+          "b": 70.0,
+          "p": 1.0,
+          "den": 70.0
+        },
+        "speed": {
+          "v": 100.0,
+          "b": 100.0,
+          "p": 1.0,
+          "den": 100.0
+        },
+        "poison": {
+          "v": 0.0,
+          "b": 0.0,
+          "p": 1.0,
+          "den": null
+        },
+        "perception": {
+          "v": 1.0,
+          "b": 1.0,
+          "p": 1.0,
+          "den": 1.0
+        },
+        "intelligence": {
+          "v": 1.0,
+          "b": 1.0,
+          "p": 1.0,
+          "den": 1.0
+        },
+        "charisma": {
+          "v": 1.0,
+          "b": 1.0,
+          "p": 1.0,
+          "den": 1.0
+        },
+        "strength": {
+          "v": 1.0,
+          "b": 1.0,
+          "p": 1.0,
+          "den": 1.0
+        },
+        "addiction": {
+          "v": -70.0,
+          "b": -70.0,
+          "p": 1.0,
+          "den": -70.0
+        },
+        "addictioncount": {
+          "v": 0.0,
+          "b": 0.0,
+          "p": 1.0,
+          "den": null
+        },
+        "endurance": {
+          "v": 1.0,
+          "b": 1.0,
+          "p": 1.0,
+          "den": 1.0
+        },
+        "carryweight": {
+          "v": 210.0,
+          "b": 210.0,
+          "p": 1.0,
+          "den": 210.0
+        },
+        "rads": {
+          "v": 0.0,
+          "b": 0.0,
+          "p": 1.0,
+          "den": null
+        }
+      },
+      "timescale": [
+        {
+          "case": "end",
+          "phase": "end",
+          "line": [
+            "global",
+            [
+              "20.000000"
+            ]
+          ]
+        }
+      ],
+      "globals": {
+        "perks": {
+          "perk_rads_a sentinel": -7,
+          "perk_rads_a": 0,
+          "perk_rads_b sentinel": -7,
+          "perk_rads_b": 0,
+          "perk_cond sentinel": -7,
+          "perk_cond": 0
+        }
+      },
+      "rules": {
+        "effect_rate_per_second_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_duration_real_seconds_v1": {
+          "cases": {},
+          "end_ratio_20_40": null,
+          "verdict": "inconclusive"
+        },
+        "effect_recover_modifier_layer_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_instant_once_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_change_damage_layer_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_change_modifier_layer_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_detrimental_negative_v1": {
+          "cases": {},
+          "verdict": "inconclusive",
+          "reported": {
+            "rads": {},
+            "addiction_odds": null
+          }
+        },
+        "effect_stack_add_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_stack_refresh_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_conditions_at_start_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_rads_cut_max_health_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_natives_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_addspell_constant_v1": {
+          "cases": {},
+          "verdict": "inconclusive",
+          "reported_archetype_34": {}
+        },
+        "effect_start_spell_lists_v1": {
+          "cases": {
+            "player": {
+              "listed_now": [
+                1
+              ],
+              "controls_now": [
+                0,
+                0
+              ],
+              "listed_after": [
+                1
+              ],
+              "controls_after": [
+                0,
+                0
+              ]
+            },
+            "npc_a": {
+              "listed_now": [
+                1,
+                1
+              ],
+              "controls_now": [
+                0,
+                0
+              ],
+              "listed_after": [
+                1,
+                1
+              ],
+              "controls_after": [
+                0,
+                0
+              ]
+            },
+            "npc_b": {
+              "listed_now": [
+                1,
+                1
+              ],
+              "controls_now": [
+                0
+              ],
+              "listed_after": [
+                1,
+                1
+              ],
+              "controls_after": [
+                0
+              ]
+            },
+            "npc_c": {
+              "listed_now": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "controls_now": [],
+              "listed_after": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "controls_after": []
+            },
+            "npc_d": {
+              "listed_now": [
+                1,
+                1,
+                1
+              ],
+              "controls_now": [
+                0
+              ],
+              "listed_after": [
+                1,
+                1,
+                1
+              ],
+              "controls_after": [
+                0
+              ]
+            }
+          },
+          "verdict": "confirmed"
+        },
+        "cond_fn_214_magic_effect_v1": {
+          "cases": {
+            "values": {
+              "before": null,
+              "during": null
+            },
+            "sentinels_read": false
+          },
+          "verdict": "inconclusive"
+        },
+        "cond_fn_264_spell_v1": {
+          "cases": {
+            "values": {
+              "before": null,
+              "held": null,
+              "removed": null
+            },
+            "sentinels_read": false
+          },
+          "verdict": "inconclusive"
+        },
+        "effect_model_apply_records_v1": {
+          "cases": {},
+          "verdict": "inconclusive"
+        },
+        "effect_addiction_chance_v1": {
+          "record_chance": 0.1,
+          "design": 2,
+          "tracks": {
+            "addict_control": {
+              "has": [
+                0
+              ],
+              "fs": [
+                0,
+                1
+              ],
+              "count": [
+                0.0
+              ],
+              "first_seen": 0.428513
+            },
+            "addict_walk_reads": {
+              "has": [
+                1
+              ],
+              "fs": [
+                0
+              ],
+              "count": [
+                0.0,
+                1.0
+              ],
+              "first_seen": 0.0
+            },
+            "addict_cure": {
+              "has": [
+                0
+              ],
+              "fs": [
+                -1
+              ],
+              "count": [
+                0.0,
+                1.0
+              ],
+              "first_seen": 0.0
+            }
+          },
+          "walk": {
+            "reads": {
+              "doses": 12,
+              "seen": 7,
+              "has_spell": 0,
+              "has_effect": 7,
+              "count_rise": 0
+            },
+            "rows": [
+              [
+                0,
+                0,
+                -70.0,
+                -45.0
+              ],
+              [
+                0,
+                0,
+                -45.0,
+                -20.0
+              ],
+              [
+                0,
+                0,
+                -20.0,
+                5.0
+              ],
+              [
+                0,
+                0,
+                5.0,
+                30.0
+              ],
+              [
+                0,
+                0,
+                30.0,
+                55.0
+              ],
+              [
+                0,
+                1,
+                55.0,
+                80.0
+              ],
+              [
+                0,
+                1,
+                80.0,
+                105.0
+              ],
+              [
+                0,
+                1,
+                105.0,
+                130.0
+              ],
+              [
+                0,
+                1,
+                130.0,
+                155.0
+              ],
+              [
+                0,
+                1,
+                155.0,
+                180.0
+              ],
+              [
+                0,
+                1,
+                180.0,
+                205.0
+              ],
+              [
+                0,
+                1,
+                205.0,
+                230.0
+              ]
+            ]
+          },
+          "seen_any": true,
+          "fresh": {
+            "reads": {
+              "doses": 300,
+              "seen": 0,
+              "has_spell": 0,
+              "has_effect": 0,
+              "count_rise": 0
+            },
+            "valid": 300,
+            "seen": 0,
+            "rate": 0.0,
+            "interval": [
+              0.0,
+              0.025018
+            ],
+            "odds_before": -70.0,
+            "set_back": 0
+          },
+          "cycles": {
+            "reads": {
+              "doses": 137,
+              "seen": 25,
+              "has_spell": 0,
+              "has_effect": 25,
+              "count_rise": 0
+            },
+            "cycles": 25,
+            "seen": 25,
+            "at_risk": 137,
+            "rate": 0.182482,
+            "seen_at": [
+              5,
+              6,
+              4,
+              4,
+              6,
+              4,
+              4,
+              4,
+              4,
+              4,
+              5,
+              5,
+              5,
+              5,
+              4,
+              5,
+              3,
+              5,
+              4,
+              3,
+              5,
+              5,
+              4,
+              4,
+              5
+            ],
+            "odds_after_seen": [
+              30.0,
+              55.0,
+              80.0,
+              105.0
+            ]
+          },
+          "verdict": "corrected",
+          "model": "other_chance"
+        },
+        "effect_list_record_order_v1": {
+          "verdict": "not measured",
+          "reason": "no game record has two entries whose order changes a result"
+        },
+        "reported_cell_and_death": {
+          "cases": {},
+          "verdict": "reported"
+        }
+      },
+      "after_the_run": {
+        "addiction": {
+          "by_dose": [
+            {
+              "dose": 0,
+              "odds_before": -70.0,
+              "at_risk": 25,
+              "addicted": 0,
+              "rate": 0.0
+            },
+            {
+              "dose": 1,
+              "odds_before": -45.0,
+              "at_risk": 25,
+              "addicted": 0,
+              "rate": 0.0
+            },
+            {
+              "dose": 2,
+              "odds_before": -20.0,
+              "at_risk": 25,
+              "addicted": 0,
+              "rate": 0.0
+            },
+            {
+              "dose": 3,
+              "odds_before": 5.0,
+              "at_risk": 25,
+              "addicted": 2,
+              "rate": 0.08
+            },
+            {
+              "dose": 4,
+              "odds_before": 30.0,
+              "at_risk": 23,
+              "addicted": 11,
+              "rate": 0.4783
+            },
+            {
+              "dose": 5,
+              "odds_before": 55.0,
+              "at_risk": 12,
+              "addicted": 10,
+              "rate": 0.8333
+            },
+            {
+              "dose": 6,
+              "odds_before": 80.0,
+              "at_risk": 2,
+              "addicted": 2,
+              "rate": 1.0
+            }
+          ],
+          "odds_rise_per_dose": 25.0,
+          "fitted_after_the_run": "p = min(1, max(0, odds_before / 65)), by maximum likelihood over the cycles, the walk and the fresh doses; not judged"
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "cond_fn_214_magic_effect_v1": "confirmed",
+    "cond_fn_264_spell_v1": "confirmed",
+    "effect_addiction_chance_v1": "corrected",
+    "effect_addspell_constant_v1": "corrected",
+    "effect_change_damage_layer_v1": "confirmed",
+    "effect_change_modifier_layer_v1": "confirmed",
+    "effect_conditions_at_start_v1": "corrected",
+    "effect_detrimental_negative_v1": "unexplained",
+    "effect_duration_real_seconds_v1": "confirmed",
+    "effect_instant_once_v1": "confirmed",
+    "effect_list_record_order_v1": "not measured",
+    "effect_model_apply_records_v1": "confirmed",
+    "effect_natives_v1": "confirmed",
+    "effect_rads_cut_max_health_v1": "confirmed",
+    "effect_rate_per_second_v1": "confirmed",
+    "effect_recover_modifier_layer_v1": "confirmed",
+    "effect_stack_add_v1": "confirmed",
+    "effect_stack_refresh_v1": "corrected",
+    "effect_start_spell_lists_v1": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; the pilot is reported only",
+  "evidence_sha256": {
+    "part_A/plan.json": "335dcd0c84cb903bc9a34360af76d2da67e792d4b115914c4246e72c47bdd02c",
+    "part_A/result.json": "a2a9de0670c03183e5768c45e1c898737ca832c1cf8a8e820e4424f2e26316fa",
+    "part_A/ready.json": "7f59df722d336755a32e36abe223369c1df03f87ff2f3e5bb9a6b1581fb81ba9",
+    "part_A/harness.jsonl": "031d94ee6381303011f79dbb587563b51c89862c701916bcf69ba3dcd9e933e4",
+    "part_A/analysis-ef1.json": "f633898c67f780083730554b526db1f995bcf31f222120856cfbb58c11ab3e00",
+    "part_A/probe-log.json": "4bddec256336aa7738650b4e1c014f5a7b74228c7a14102d84fe647c5713af9a",
+    "part_A/probe.log": "090dd0d4bfd1ece68e9d24feb9be3745246fc4404895a7519222a1412fad739e",
+    "part_A/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_A/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_P/plan.json": "400b362539709d21184cd02acadd85dc04d0ec79449636675576aed3129ceda1",
+    "part_P/result.json": "908233d2482c67568d37e74ac9d30b660c49519482a64d0aaa5747f708adffee",
+    "part_P/ready.json": "24dcb7e6870f2b0e9700d2e55614285aff0aa08a5fda438aff90dd8e1fe4c272",
+    "part_P/harness.jsonl": "b021eeefbbd39b9df7640c6b320a5eeb131a1784433931f34b53fd0985980ae1",
+    "part_P/analysis-ef1.json": "28b1955945e0e116d09a205d21f27a7e061f6c0fa154b697fdadb75b311252c1",
+    "part_P/analysis-ef1-design2.json": "0a98e4201602550d1fd9405c35400a8d543971657ff412cdd7bf3ed03f51f6d8",
+    "part_P/probe-log.json": "328287b1bff894e292fdbc42e80da71c494fd49551ed75053fbc6631263f60fe",
+    "part_P/probe.log": "970551e722cdf4bfab66f826f6acc1c7049d2f392532425535ac5ad630293168",
+    "part_P/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_P/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/plan.json": "8c9dec379c225e2d2b0ef77fda931995f9cbb66aa7442629c9a4955d8e356142",
+    "part_B/result.json": "4fd9b93dad68cde9566ea5821603479c04f0575b07ee232bea9c89325cbe5fcb",
+    "part_B/ready.json": "c10f7d89c80b6cd2010b9c5e7656a038787ef653b328cc2ae3835bc8e2510d5b",
+    "part_B/harness.jsonl": "f4b18a9f47c132f95bd2f6048457b8d90096ea969e5cf87190898157145b9041",
+    "part_B/analysis-ef1.json": "05325e72ce47dcde52d2179ef0dd7a3502543bf6dd77bc3e10203f3131791f42",
+    "part_B/probe-log.json": "5938ed8015d78abec8af4bf470f3d340f3c8cc4f5c5d3605af9c29fb460c025d",
+    "part_B/probe.log": "c5e8fee85bbfe13763e024c7aee99bab50d243dac85c0a09d1f9fa183c072b74",
+    "part_B/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Part A's sign verdict is unexplained because the attributes started at 1 (docs/ef1.md, design 3); part C, designed after part A, has not run."
+}

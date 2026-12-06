@@ -81,6 +81,8 @@ def build(run, platform, harness_commit, date, also=None):
         return build_dm1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "am1":
         return build_am1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "ef1":
+        return build_ef1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -874,6 +876,110 @@ def build_am1(runs, platform, harness_commit, date):
               "(part P) ran before and is reported in the run notes, not here."))
 
 
+EF1_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-ef1.json",
+                "analysis-ef1-design2.json", "probe-log.json", "probe.log", "scripts-before.json", "scripts-after.json")
+EF1_ID_KEYS = re.compile(r"(^|_)(id|ids|ref|refs|form|edid|plugin|mgef)$")
+# The part that judges each rule (docs/ef1.md); the pilot judges none.
+EF1_JUDGED_IN = {"effect_start_spell_lists_v1": "B", "effect_addiction_chance_v1": "B",
+                 "effect_list_record_order_v1": "A"}
+
+
+def _ef1_scrub(value):
+    if isinstance(value, dict):
+        return {k: _ef1_scrub(v) for k, v in value.items() if not EF1_ID_KEYS.search(k)}
+    if isinstance(value, list):
+        return [_ef1_scrub(v) for v in value]
+    return value
+
+
+def _ef1_hazard(add):
+    """After the run (reported, not judged): part B's cycles by dose, from the cycles' first addictions; the odds
+    before dose i are the fresh doses' odds after the cure plus i times the per-dose rise read in the walk."""
+    cyc, fresh, walk = add.get("cycles"), add.get("fresh"), add.get("walk")
+    if not (cyc and fresh and walk and walk.get("rows")):
+        return None
+    rise = walk["rows"][0][3] - walk["rows"][0][2]
+    seen_at = cyc["seen_at"]
+    top = max(seen_at) if seen_at else 0
+    rows = []
+    for i in range(top + 1):
+        at_risk = sum(1 for x in seen_at if x >= i) + (cyc["cycles"] - cyc["seen"])
+        k = sum(1 for x in seen_at if x == i)
+        rows.append(dict(dose=i, odds_before=fresh["odds_before"] + rise * i, at_risk=at_risk, addicted=k,
+                         rate=round(k / at_risk, 4) if at_risk else None))
+    return dict(by_dose=rows, odds_rise_per_dose=rise,
+                fitted_after_the_run="p = min(1, max(0, odds_before / 65)), by maximum likelihood over the cycles, "
+                                     "the walk and the fresh doses; not judged")
+
+
+def build_ef1(runs, platform, harness_commit, date):
+    """EF1: the pilot and parts A and B (docs/ef1.md) in one summary. Items, spells and actor values appear by the
+    private input's roles; record identifiers are left out. The pilot is reported (both its design 1 analysis and
+    design 2's analysis of the same log); each rule's verdict is the one of the part designed to judge it."""
+    parts, evidence, plugin, game = {}, {}, None, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "ef1":
+            raise ValueError("an EF1 summary takes EF1 runs only")
+        a = json.loads((run / "analysis-ef1.json").read_text())
+        if a["part"] in parts:
+            raise ValueError("two runs of the same EF1 part")
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        names = list(EF1_EVIDENCE) + sorted(c["path"] for c in json.loads((run / "result.json").read_text())["captures"]
+                                           if c["tag"] != "ready")
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in names if (run / n).is_file()}
+        e = plan["experiment"]
+        p = a.get("probe_log") or {}
+        part = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                    probe_sha256=e["probe"]["pex_sha256"], inputs_sha256=e["inputs_sha256"],
+                    probe_log_sha256=p.get("sha256"), probe_calls=p.get("calls"), probe_answered=p.get("answered"),
+                    start=a.get("start"), timescale=a.get("timescale"), globals=a.get("globals"),
+                    rules=_ef1_scrub(a.get("rules")))
+        if a["part"] == "P" and (run / "analysis-ef1-design2.json").is_file():
+            d2 = json.loads((run / "analysis-ef1-design2.json").read_text())
+            part["rules_design2_analysis"] = _ef1_scrub(d2.get("rules"))
+        if a["part"] == "B":
+            part["after_the_run"] = dict(addiction=_ef1_hazard((a.get("rules") or {}).get(
+                "effect_addiction_chance_v1", {})))
+        parts[a["part"]] = part
+    verdicts = {}
+    for name in sorted({k for x in parts.values() for k in (x["rules"] or {})}):
+        if name.startswith("reported"):
+            continue
+        judge = EF1_JUDGED_IN.get(name, "A")
+        if judge in parts:
+            verdicts[name] = parts[judge]["rules"][name].get("verdict")
+    return _short(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="EF1",
+        question="Effects of the game's own items and spells on the player: rates, instants, layers, signs, "
+                 "durations at two timescales, stacking, entry conditions, AddSpell, DispelSpell, rads against "
+                 "health, condition functions 214 and 264, start spells of placed actors, and addiction.",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_ef1.py", decision_rules="docs/ef1.md", design="tools/ef1_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts), read_outs="the probe's user log (papyrus/osp_probe.psc): EfTrack, EfSpells, "
+                                                   "EfAddict (pilot), EfDose (part B), GlobalValue, Spawn, KillSlot",
+                    effects="the game's own items consumed, spells cast, added, removed and dispelled, perks added and "
+                            "removed, by the probe; actor values, the timescale and condition functions by the console",
+                    reads="value, base and percentage every 0.05 s; HasMagicEffect, HasSpell, HasPerk; layer cases "
+                          "start restored (design 2)",
+                    tolerances="0.75 s on times, 2 on health and action-point totals, 0.01 on levels",
+                    addiction="99.9 % Clopper-Pearson interval of the fresh rate; two-proportion test, P_MIN 0.001",
+                    start="a level-1 save, each part a fresh game process, never saved"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement="A" in parts and "B" in parts,
+        status="see verdicts; the pilot is reported only",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). Part A's "
+              "sign verdict is unexplained because the attributes started at 1 (docs/ef1.md, design 3); part C, "
+              "designed after part A, has not run."))
+
+
 FORBIDDEN = (
     (re.compile(r"[A-Za-z]:\\\\|[A-Za-z]:/|/Users/|/home/|\\\\Users\\\\", re.I), "local path"),
     (re.compile(r"\b[0-9A-Fa-f]{8}\b"), "possible form id"),
@@ -913,13 +1019,13 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1 and AM1: each other part's run")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1 and EF1: each other part's run")
     verify = sub.add_parser("check")
     verify.add_argument("files", nargs="+", type=Path)
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1"):
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]
