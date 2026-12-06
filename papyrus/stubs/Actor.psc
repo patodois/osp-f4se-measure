@@ -57,3 +57,23 @@ Function StopCombat() native
 Event OnDying(Actor akKiller) native
 ; https://falloutck.uesp.net/wiki/OnDeath_-_Actor (copy 2024-03-19): "Event called when the actor finishes dying"
 Event OnDeath(Actor akKiller) native
+; For EF1 (docs/ef1.md). Listed on Actor_Script (copy 2024-12-29), one line each there; the own page's copy where named:
+; AddSpell (https://falloutck.uesp.net/wiki/AddSpell_-_Actor, copy 2024-12-29): "Adds the specified spell to this
+; actor." (no default written here, the probe passes both)
+bool Function AddSpell(Spell akSpell, bool abVerbose) native
+; RemoveSpell: "Removes the specified spell from this actor." (its own page has no Wayback Machine copy)
+bool Function RemoveSpell(Spell akSpell) native
+; HasSpell: "Checks to see if this actor has the given Spell or Shout" (its own page has no Wayback Machine copy)
+bool Function HasSpell(Form akForm) native
+; HasMagicEffect (https://falloutck.uesp.net/wiki/HasMagicEffect_-_Actor, copy 2024-09-30): "Checks to see if this
+; actor is currently being affected by the given Magic Effect."
+bool Function HasMagicEffect(MagicEffect akEffect) native
+; DispelSpell (https://falloutck.uesp.net/wiki/DispelSpell_-_Actor, copy 2024-12-29): "Will dispel all magic effects
+; from this actor that came from the given spell."
+bool Function DispelSpell(Spell akSpell) native
+; AddPerk (https://falloutck.uesp.net/wiki/AddPerk_-_Actor, copy 2024-12-09): "Adds the specified Perk to this actor."
+; (no default written here, the probe passes both)
+Function AddPerk(Perk akPerk, bool abNotify) native
+; RemovePerk (https://falloutck.uesp.net/wiki/RemovePerk_-_Actor, copy 2024-10-01): "Removes the specified perk from
+; this actor."
+Function RemovePerk(Perk akPerk) native

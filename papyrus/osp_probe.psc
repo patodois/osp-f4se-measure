@@ -33,7 +33,8 @@
 ; IsBleedingOut, StartCombat, ObjectReference.MoveTo, Disable, Weapon.Fire and a cast of the player to our second
 ; script, papyrus/osp_hits.psc (which receives the hit and death events); AM1 (docs/am1.md) adds no new native (GiveRead and
 ; PlacedMany use PlaceAtMe, AddItem, RemoveItem, GetItemCount, GetInventoryItems, GetLevel and Delete, and the
-; language's array Find).
+; language's array Find); for EF1 (docs/ef1.md) also Actor.AddSpell, RemoveSpell, HasSpell, HasMagicEffect,
+; DispelSpell, AddPerk, RemovePerk, Spell.Cast and ObjectReference.GetValuePercentage on the same actors.
 ;
 ; Reads and changes. The JUMP read-outs call only reads. AV1 also calls the four functions marked
 ; "changes the game" below: they change actor values, the player's XP or place a disabled actor, in a
@@ -44,7 +45,9 @@
 ; started again; leveled-list draws into a placed container), in a session that is never saved. DM1 adds the
 ; changes marked in its section (actors placed, equipped, set, moved, set to fight, hurt, killed and deleted; armour
 ; worn by the player; the player firing a weapon), in a session that is never saved. AM1 adds weapons given to the
-; player and to placed actors (and removed again) and actors placed and deleted, in a session that is never saved.
+; player and to placed actors (and removed again) and actors placed and deleted, in a session that is never saved EF1 adds the
+; changes marked in its section (the game's own items consumed, its spells cast, added, removed and dispelled, its perks
+; added and removed, an actor placed disabled and deleted), in a session that is never saved.
 ScriptName osp_probe
 
 Function Put(string asLog, string asText) global
@@ -1509,4 +1512,266 @@ Function PlacedMany(string asLog, string asTag, string asPlugin, int aiBaseId, i
 		i += 1
 	endwhile
 	Put(asLog, asTag + " pend " + aiCount + " " + p.GetLevel() + " " + Utility.GetCurrentRealTime())
+EndFunction
+
+; ---------------------------------------------------------------------------------------------------------
+; EF1 (docs/ef1.md): effects of the game's own items and spells on the player (or an actor in a slot of our second
+; script). The actor values read are the instance's (set by HitsAv from the private input), named by index; aiMask
+; picks them (bit i for index i, 0 to 19) and its bits from 20 up name the slot (0 the player). `X none` when the
+; instance, the slot or a form is missing.
+
+; The actor values of aMask on a: ` I:VALUE:BASE:PERCENTAGE` for each (`I:na` when the index holds none).
+string Function EfRead(Actor a, osp_hits h, int aiMask) global
+	string s = ""
+	int i = 0
+	int bit = 1
+	while i < 20
+		if (aiMask / bit) % 2 == 1
+			ActorValue av = h.Av(i)
+			if av
+				s = s + " " + i + ":" + a.GetValue(av) + ":" + a.GetBaseValue(av) + ":" + a.GetValuePercentage(av)
+			else
+				s = s + " " + i + ":na"
+			endif
+		endif
+		i += 1
+		bit *= 2
+	endwhile
+	return s
+EndFunction
+
+; Two reads of membership: `me 0|1` (HasMagicEffect of x), `xs 0|1` (HasSpell of x), `xp 0|1` (HasPerk of x) or
+; `x -1` (x none or of another kind), then `fs 0|1` (HasSpell of f) or `fs -1` (f not a spell).
+string Function EfHas(Actor a, Form f, Form x) global
+	string s = "x -1"
+	MagicEffect me = x as MagicEffect
+	Spell xs = x as Spell
+	Perk xp = x as Perk
+	if me
+		s = "me " + (a.HasMagicEffect(me) as int)
+	elseif xs
+		s = "xs " + (a.HasSpell(xs) as int)
+	elseif xp
+		s = "xp " + (a.HasPerk(xp) as int)
+	endif
+	Spell fs = f as Spell
+	if fs
+		return s + " fs " + (a.HasSpell(fs) as int)
+	endif
+	return s + " fs -1"
+EndFunction
+
+; Changes the game: one action on a, `WHAT RESULT...`:
+;   1 consume g: AddItem 1 (silent), EquipItem (silent): `1 COUNT_BEFORE COUNT_AFTER_ADD COUNT_AFTER_EQUIP`
+;   2 cast g (a spell) from a at a: `2 1`;  3 AddSpell g: `3 RETURN`;  5 RemoveSpell g: `5 RETURN`;
+;   6 AddPerk x: `6 HASPERK_AFTER`;  7 RemovePerk x: `7 HASPERK_AFTER`;  8 DispelSpell g: `8 RETURN`;
+;   9 Kill (no killer): `9 DEAD_AFTER`;  anything else: `0`.  `WHAT none` when the form is not of the kind.
+string Function EfAct(Actor a, int aiWhat, Form g, Form x) global
+	Spell s = g as Spell
+	Perk p = x as Perk
+	if aiWhat == 1
+		if !g
+			return "1 none"
+		endif
+		int c0 = a.GetItemCount(g)
+		a.AddItem(g, 1, true)
+		int c1 = a.GetItemCount(g)
+		a.EquipItem(g, false, true)
+		return "1 " + c0 + " " + c1 + " " + a.GetItemCount(g)
+	elseif aiWhat == 2 || aiWhat == 3 || aiWhat == 5 || aiWhat == 8
+		if !s
+			return "" + aiWhat + " none"
+		endif
+		if aiWhat == 2
+			s.Cast(a, a)
+			return "2 1"
+		elseif aiWhat == 3
+			return "3 " + (a.AddSpell(s, false) as int)
+		elseif aiWhat == 5
+			return "5 " + (a.RemoveSpell(s) as int)
+		endif
+		return "8 " + (a.DispelSpell(s) as int)
+	elseif aiWhat == 6 || aiWhat == 7
+		if !p
+			return "" + aiWhat + " none"
+		endif
+		if aiWhat == 6
+			a.AddPerk(p, false)
+		else
+			a.RemovePerk(p)
+		endif
+		return "" + aiWhat + " " + (a.HasPerk(p) as int)
+	elseif aiWhat == 9
+		a.Kill(None)
+		return "9 " + (a.IsDead() as int)
+	endif
+	return "0"
+EndFunction
+
+; Changes the game (EfAct): tracks an effect for aiSeconds of real time. aiHow = FIRST + 10 x SECOND + 100 x TENTHS
+; (+ 1000000: the second action acts on the extra form): the first action at once on the form aiFormId, the second
+; (0: none) TENTHS tenths of a second after the start. aiExtraId (0: none) is the extra form, read by EfHas and taken
+; by the perk actions. Writes
+;   `trkbegin T0 HAS | AVS` before the first action (EfHas, EfRead), `act N T RESULT` after each action (T from T0),
+;   `trk TA TB HAS | AVS` after every Utility.Wait(0.05) whose reads differ from the last line's, and at least every
+;       half second (TA before the reads, TB after them, from T0),
+;   `trkend LINES T COUNT DEAD` (COUNT the item count of the form, DEAD of the actor).
+Function EfTrack(string asLog, string asTag, string asPlugin, int aiFormId, int aiHow, int aiSeconds, int aiExtraId, int aiMask) global
+	osp_hits h = Hits()
+	Actor a = None
+	if h
+		a = h.Slot(aiMask / 1048576)
+	endif
+	int mask = aiMask % 1048576
+	Form f = None
+	if aiFormId > 0
+		f = Game.GetFormFromFile(aiFormId, asPlugin)
+	endif
+	Form x = None
+	if aiExtraId > 0
+		x = Game.GetFormFromFile(aiExtraId, asPlugin)
+	endif
+	if !a || (aiFormId > 0 && !f) || (aiExtraId > 0 && !x)
+		Put(asLog, asTag + " trk none")
+		return
+	endif
+	int first = aiHow % 10
+	int second = (aiHow / 10) % 10
+	float t2 = (((aiHow / 100) % 10000) as float) / 10.0
+	Form g2 = f
+	if aiHow >= 1000000
+		g2 = x
+	endif
+	float t0 = Utility.GetCurrentRealTime()
+	string last = EfRead(a, h, mask)
+	string has = EfHas(a, f, x)
+	Put(asLog, asTag + " trkbegin " + t0 + " " + has + " |" + last)
+	string act = EfAct(a, first, f, x)
+	float t = Utility.GetCurrentRealTime()
+	Put(asLog, asTag + " act 1 " + (t - t0) + " " + act)
+	bool done2 = second == 0
+	float stop = t0 + (aiSeconds as float)
+	float lastPut = t
+	int lines = 0
+	while t < stop
+		Utility.Wait(0.05)
+		t = Utility.GetCurrentRealTime()
+		if !done2 && t - t0 >= t2
+			string act2 = EfAct(a, second, g2, x)
+			Put(asLog, asTag + " act 2 " + (Utility.GetCurrentRealTime() - t0) + " " + act2)
+			done2 = true
+			t = Utility.GetCurrentRealTime()
+		endif
+		string now = EfRead(a, h, mask)
+		string hasNow = EfHas(a, f, x)
+		float tb = Utility.GetCurrentRealTime()
+		if now != last || hasNow != has || tb - lastPut >= 0.5
+			Put(asLog, asTag + " trk " + (t - t0) + " " + (tb - t0) + " " + hasNow + " |" + now)
+			last = now
+			has = hasNow
+			lastPut = tb
+			lines += 1
+		endif
+	endwhile
+	int count = 0
+	if f
+		count = a.GetItemCount(f)
+	endif
+	Put(asLog, asTag + " trkend " + lines + " " + (Utility.GetCurrentRealTime() - t0) + " " + count + " " + (a.IsDead() as int))
+EndFunction
+
+; The spells of an actor: the player (aiBaseId 0) or one actor placed initially disabled from the base aiBaseId of
+; asPlugin at the player. HasSpell of each of the spells aiS1 to aiS4 of asPlugin (0: none, written -1) at once and one
+; second later: `spells REFID 0 H1 H2 H3 H4` and `spells REFID 1 H1 H2 H3 H4`; the placed actor is deleted after.
+; Changes the game: an actor placed (disabled) and deleted.
+Function EfSpells(string asLog, string asTag, string asPlugin, int aiBaseId, int aiS1, int aiS2, int aiS3, int aiS4) global
+	Actor a = Game.GetPlayer()
+	if aiBaseId > 0
+		Form base = Game.GetFormFromFile(aiBaseId, asPlugin)
+		a = None
+		if base
+			a = Game.GetPlayer().PlaceAtMe(base, 1, false, true, false) as Actor
+		endif
+	endif
+	if !a
+		Put(asLog, asTag + " spells none")
+		return
+	endif
+	int[] ids = new int[4]
+	ids[0] = aiS1
+	ids[1] = aiS2
+	ids[2] = aiS3
+	ids[3] = aiS4
+	int pass = 0
+	while pass < 2
+		string s = ""
+		int i = 0
+		while i < 4
+			int v = -1
+			if ids[i] > 0
+				Form sp = Game.GetFormFromFile(ids[i], asPlugin)
+				if sp
+					v = a.HasSpell(sp) as int
+				else
+					v = -2
+				endif
+			endif
+			s = s + " " + v
+			i += 1
+		endwhile
+		Put(asLog, asTag + " spells " + a.GetFormID() + " " + pass + s)
+		if pass == 0
+			Utility.Wait(1.0)
+		endif
+		pass += 1
+	endwhile
+	if aiBaseId > 0
+		a.Delete()
+	endif
+EndFunction
+
+; Changes the game: aiDoses doses of the ingestible aiItemId of asPlugin consumed by the player (AddItem 1 silent,
+; EquipItem silent), one every 1.5 seconds; the addiction spell aiSpellId is read by HasSpell one second after each
+; dose. aiMode 1 (fresh): before each dose, the addiction spell is removed if held and the actor value aiAvIndex of the
+; instance restored by 10000. aiMode 2 (repeated): the spell is removed only after it was read held; the actor value
+; is never restored. `dose I HELD AV_BEFORE AV_AFTER COUNT T` per dose (HELD 0 or 1 a second after it; AV_BEFORE
+; after the fresh reset, AV_AFTER with HELD; COUNT the item count after the dose), `doseend DOSES HELDS T`.
+Function EfAddict(string asLog, string asTag, string asPlugin, int aiItemId, int aiAvIndex, int aiSpellId, int aiDoses, int aiMode) global
+	osp_hits h = Hits()
+	Actor p = Game.GetPlayer()
+	Form item = Game.GetFormFromFile(aiItemId, asPlugin)
+	Spell s = Game.GetFormFromFile(aiSpellId, asPlugin) as Spell
+	ActorValue av = None
+	if h
+		av = h.Av(aiAvIndex)
+	endif
+	if !(item && s && av)
+		Put(asLog, asTag + " dose none")
+		return
+	endif
+	int i = 0
+	int helds = 0
+	while i < aiDoses
+		if aiMode == 1
+			if p.HasSpell(s)
+				p.RemoveSpell(s)
+			endif
+			p.RestoreValue(av, 10000.0)
+		endif
+		float before = p.GetValue(av)
+		p.AddItem(item, 1, true)
+		p.EquipItem(item, false, true)
+		Utility.Wait(1.0)
+		int held = p.HasSpell(s) as int
+		Put(asLog, asTag + " dose " + i + " " + held + " " + before + " " + p.GetValue(av) + " " + p.GetItemCount(item) + " " + Utility.GetCurrentRealTime())
+		if held == 1
+			helds += 1
+			if aiMode == 2
+				p.RemoveSpell(s)
+			endif
+		endif
+		Utility.Wait(0.5)
+		i += 1
+	endwhile
+	Put(asLog, asTag + " doseend " + aiDoses + " " + helds + " " + Utility.GetCurrentRealTime())
 EndFunction
