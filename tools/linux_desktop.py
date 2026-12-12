@@ -361,8 +361,13 @@ class _Native:
         if self.display is not None:
             values = [self.ctypes.c_int() for _ in range(4)]
             xtest = bool(self.xtst.XTestQueryExtension(self.display, *(self.ctypes.byref(v) for v in values)))
+        try:
+            # Shown by --preflight: the desktop may blank its screen after a few minutes without input.
+            idle = round(self.idle_milliseconds() / 1000, 1)
+        except RuntimeError:
+            idle = None
         return dict(display=os.environ.get("DISPLAY") if self.display is not None else None,
-                    xtest=xtest, xdotool=self.xdotool)
+                    xtest=xtest, xdotool=self.xdotool, idle_seconds=idle)
 
     def capture(self, window, path):
         if not self.importer:
