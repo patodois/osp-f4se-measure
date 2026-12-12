@@ -43,7 +43,7 @@ mock every native library, subprocess and signal they do not own.
 | `tools/node_dump.py`, `scene_dump.py`, `scene3_dump.py`, `bone_proofs.py` | Offline readers of the dumps. |
 | `tools/verify_sdk.py`, `sdk-sha256.json` | The SDK pin. |
 | `tools/check_public_tree.py`, `.public-tree.cfg` | The public-tree gate. |
-| `tools/run_experiment.py`, `experiment_core.py`, `windows_desktop.py`, `snapshot_index.py` | The experiment harness ([docs/harness.md](docs/harness.md)): launch, console batches, captures, exact file restoration; the Win32 boundary. |
+| `tools/run_experiment.py`, `experiment_core.py`, `windows_desktop.py`, `linux_desktop.py`, `snapshot_index.py` | The experiment harness ([docs/harness.md](docs/harness.md)): launch, console batches, captures, exact file restoration; the Win32 boundary and the Linux (Proton, X11) boundary. |
 | `tools/e1_design.py`, `burst_validation.py`, `m1_design.py`, `analyze_e1.py`, `analyze_e2.py`, `analyze_m1.py`, `analysis_common.py`, `combat_*.py` | Experiment designs, the E1 burst proof and the analyses. |
 | `tools/av1_design.py`, `analyze_av1.py` | AV1: level, XP and actor values through the probe and the snapshots ([docs/av1.md](docs/av1.md)). |
 | `tools/it1_design.py`, `analyze_it1.py` | IT1: leveled-list draws, start inventories, the item natives and encumbrance through the probe ([docs/it1.md](docs/it1.md)). |
@@ -148,4 +148,35 @@ like the packets', happen only on explicit request from the maintainer, and its
 private inputs (record identifiers) stay under `build/`. A new experiment fixes
 its design and decision rules in a committed document before its first run, as
 [docs/m1.md](docs/m1.md) does.
+
+## Measuring on Linux under Proton
+
+The harness runs E1 on Linux under Proton (X11) with the Windows experiment
+code; [docs/harness.md](docs/harness.md#linux-under-proton) has the setup and
+the commands, and the first result matched Windows exactly
+([results/e1-linux-proton-2026-12-12.json](results/e1-linux-proton-2026-12-12.json)).
+What a measuring agent must know there:
+
+- Steam Cloud brings the account owner's saves into the prefix's `Saves/`
+  and may upload what is written there. Never open, load, copy, move or write
+  anything in `Saves/`; the test save lives in a folder of its own named by
+  `SLocalSavePath` in the prefix's `Fallout4Custom.ini`, and the harness
+  refuses `Saves` or anything inside it.
+- No app manifest of the game in the Steam library, so Steam never updates
+  it; never create one, never press Play, Install or Update, never change
+  Steam's settings.
+- The game takes the pointer into its window and confines it. Nothing may
+  depend on the pointer's position: the harness sends the title and menu
+  keys on a timer (from 15 s after the game process appears, every 5 s, at
+  most eight, Space and Return alternating, each held 0.35 s) and only logs
+  where the pointer is.
+- The way in is Space at the title prompt, Return on CONTINUE (highlighted
+  first), Return on the confirmation; the save loads about a minute after the
+  launch. Each key and fixed times until the load are captured as JPEG under
+  the run folder; read those pictures before changing the key sequence.
+- Only the harness starts the game (`proton run f4se_loader.exe`); never run
+  `proton`, `wine` or the game by hand, and end only the game PID the harness
+  recorded (`--recover` restores the files afterwards).
+- A Proton result goes to `results/EXPERIMENT-linux-proton-DATE.json` with a
+  platform naming Linux and Proton; `harness_result.py` refuses anything else.
 

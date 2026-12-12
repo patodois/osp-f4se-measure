@@ -33,7 +33,17 @@ def function(source,name):
         i+=1
     return source[match.start():i]
 
-PREFIX=r'''
+# The shims print to stdout what the plugin writes to a file. On Windows stdout starts in text mode, which turns
+# each "\n" into "\r\n": switch it to binary so the bytes are the same on every host.
+BINARY_STDOUT=r'''
+#ifdef _WIN32
+#include <cstdio>
+#include <fcntl.h>
+#include <io.h>
+static const int binary_stdout=_setmode(_fileno(stdout),_O_BINARY);
+#endif
+'''
+PREFIX=BINARY_STDOUT+r'''
 #include "osp/console.hpp"
 #include <iostream>
 #include <optional>
@@ -72,7 +82,7 @@ def bytes_for(source,compiler,stem):
     return [hashlib.sha256(r).hexdigest()for r in rows]
 
 def catalogue_bytes_for(source,compiler,stem,alias):
-    prefix=r'''
+    prefix=BINARY_STDOUT+r'''
 #include "osp/console.hpp"
 #include <iostream>
 #include <cstring>

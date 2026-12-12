@@ -10,7 +10,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | Experiment | What it measures | Private input | Platforms |
 | --- | --- | --- | --- |
 | `SMOKE` | Load, one full snapshot, quit. | none | Windows, macOS/Wine |
-| `E1` | Maximum health, action points and carry weight against level and attributes ([format](harness-results.md)). | `build/experiments/provenance.json` | Windows, macOS/Wine |
+| `E1` | Maximum health, action points and carry weight against level and attributes ([format](harness-results.md)). | `build/experiments/provenance.json` | Windows, macOS/Wine, Linux/Proton |
 | `E2` | Health lost in short combat windows at four damage resistances. | `provenance.json`, `e2.json`, `e2.sequence.txt` | Windows, macOS/Wine |
 | `M1` | Player ground speed, standing jump, camera at rest ([m1.md](m1.md)). | none | Windows only |
 | `JUMP` | A situation file as console commands (a test aid): the place and the forced stages, then read-outs ([below](#jump-a-situation-file-as-a-console-batch)). | `--situation FILE` and `--load-order FILE` under `build/` | Windows, macOS/Wine |
@@ -45,7 +45,9 @@ the game. Published results it produced: [results/README.md](../results/README.m
   the interactive user's principal; SSH sessions are refused), 120 s without
   keyboard or mouse input, no error-reporting window. macOS/Wine (Highball):
   the Accessibility permission, Windows Steam open in the same bottle, 120 s
-  of input idle.
+  of input idle. Linux/Proton: the logged-in X11 session's `DISPLAY` and
+  `XAUTHORITY`, `xdotool`, the Linux Steam client running, no app manifest of
+  the game in the Steam library, 120 s of input idle ([below](#linux-under-proton)).
 - Python 3.9+ (standard library only for the harness itself).
 
 ## Commands
@@ -148,8 +150,8 @@ instead of CONTINUE, and the run timed out on it; part A, minutes before,
 loaded normally. Return acts on the menu item under the pointer when the
 pointer rests on one (seen under Proton the same day), and a game that has
 run leaves the pointer where it held it. So on Windows the title and menu
-keys start 15 s after the game process is found and follow every 5 s, at
-most eight: Space first, then Return and Space alternating, each held
+keys follow the Linux schedule (below; the same constants): 15 s after the
+game process is found, then every 5 s, at most eight: Space first, then Return and Space alternating, each held
 0.15 s. Before each key the pointer is put (`SetCursorPos`) on a neutral
 point of the game window's client area, three quarters across and down
 (scenery to the right of and below the menu list); where it ends up
@@ -157,7 +159,141 @@ point of the game window's client area, three quarters across and down
 owned game and its window in front. After the eighth key the harness
 presses nothing more and waits for the load until the timeout, so a wrong
 menu screen is left as it is. Each key is logged (`title_key`: the key, the
-target, the pointer before and after, the front PID, the idle time).
+target, the pointer before and after, the front PID, the idle time). CF1's
+part B ran so the same evening: the first key found the pointer over the
+left of the window, moved it, and the save loaded after the sixth key.
+
+## Linux under Proton
+
+`tools/linux_desktop.py` is the boundary for the game under Proton on an X11
+session (`LINUX` in the harness); the experiment logic is the same code. It
+was written after two live sessions (2026-12-12, Ubuntu 24.04, Proton 7.0,
+DXVK 1.10.3) in which `proton run f4se_loader.exe` from the game folder reached
+the main menu with F4SE and this plugin loaded. On the same day the burst
+validation and E1 ran clean under Proton (44 of 44 points, three launches, no
+retry) and gave the Windows numbers exactly
+([e1-linux-proton-2026-12-12.json](../results/e1-linux-proton-2026-12-12.json)).
+E1 with its burst validation is the only experiment run live under Proton so
+far; the others share the code and have not been run there.
+
+| Windows | Linux |
+| --- | --- |
+| `f4se_loader.exe` started directly | `proton run f4se_loader.exe` from the game folder, with `STEAM_COMPAT_CLIENT_INSTALL_PATH`, `STEAM_COMPAT_DATA_PATH` (app 377160), `SteamAppId`, `SteamGameId`, `PROTON_LOG=1`, and `PROTON_USE_WINED3D` removed; Proton's log, the DXVK logs and state cache and the shader caches go to `build/proton/` (`--proton-logs`), never the game folder |
+| Toolhelp, `QueryFullProcessImageNameW`, `GetProcessTimes` | `/proc`: command line, `comm` (Wine sets it to `Fallout4.exe`), start time in ticks after boot; the run's `OSP_MEASURE_RUN` in the game's environment is recorded, and a process carrying another run's value is never adopted |
+| `SetForegroundWindow`, `GetForegroundWindow` | `xdotool search --onlyvisible --pid`, `windowactivate`, `getactivewindow getwindowpid` (Wine sets `_NET_WM_PID`), checked before every key |
+| `SendInput` set-1 scancodes | held X key codes through XTEST: the same physical keys (set-1 scancode plus 8 on an evdev X server); console key 49, Return 36, left Shift 50 |
+| `GetLastInputInfo` | the MIT-SCREEN-SAVER idle time |
+| a `WerFault.exe` window | a `winedbg` process (Wine's crash dialog) |
+| `WM_CLOSE`, then `TerminateProcess` | SIGTERM, then SIGKILL, of the owned PID only (as on macOS); the `proton` launcher is waited for (30 s), never signalled |
+| GDI capture to PNG | ImageMagick `import` of the game window to JPEG (quality 80), same name with `.jpg` |
+
+Linux-only guards: `--documents` (default the prefix's
+`Documents/My Games/Fallout4`) must lie inside the Proton prefix; the save
+folder follows `sLocalSavePath` as on Windows and is refused when it is
+`Saves` or inside it (Steam Cloud syncs that folder); the launch is refused
+while the Steam library holds an app manifest of the game (Steam could update
+it); the game folder's file list (sizes and times) is taken before the run and
+must be the same after the restoration. Timeouts are the Windows ones; text
+keys are held 0.1 s. M1 and IT1 part B (key holds) stay Windows-only.
+
+The load through the main menu under Proton. The first E1 attempt
+(2026-12-12) waited 300 s twice with no load: the plugin received no load
+message. Two diagnostic launches then showed that the game takes the pointer
+into its own window when it starts and confines it to part of the window (it
+could not pass screen x 785 nor go above y 167), and that the title prompt
+("press any button") is up about 20 s after the start. Both diagnostics were
+lost to a harness guard that held menu keys back over the pointer position;
+no such guard exists now. On Linux the title and menu keys start 15 s after
+the game process is found and follow every 5 s, at most eight: Space first,
+then Return and Space alternating, each held 0.35 s (a held Space passed the
+title prompt live, a held Return confirmed a menu dialog, an instantaneous
+Return did nothing). Before each key the pointer is moved towards a neutral
+point of the window (three quarters across and down, scenery to the right of
+the menu list); where it ends up is logged and never stops the key. The only
+guards are the owned game and its window in front. After the eighth key the
+harness presses nothing more and keeps capturing until the timeout, so a
+wrong menu screen is pictured rather than pressed through. Each key is
+logged (`title_key`: the key, the pointer before and after, the front PID,
+the idle time). Until the save has loaded, the game window is captured 1.5 s
+after each key (`key-NN.jpg`), at fixed times after the game process is
+found (10 s to 600 s, `load-NNNs.jpg`) and once more at a failure, before the
+game is stopped: JPEG files under the run folder's `captures/`, each logged
+(`screen_capture`) with the front PID, the idle time, the pointer and
+whether it lies over the game. After `qqq` the game's exit is awaited 30 s
+(10 s on Windows).
+
+What the screen showed in the runs that loaded (2026-12-12, window 960x540,
+borderless): an intro logo about 10 s after the start, the title
+prompt by about 20 s; a held Space leaves it for the main menu, whose first
+entry is CONTINUE (shown only when the save folder holds a save) and is
+highlighted; Return on it opens a confirmation inside the menu (Return to
+confirm, Esc to cancel), a Space there changes nothing, and Return confirms;
+the save then loads, 48 to 64 s after the launch. A run usually sends four
+to seven keys; those after the load starts land on the loading screen and do
+nothing.
+
+### Preparing a Linux machine
+
+What the runs of 2026-12-12 had in place, and why:
+
+- **An X11 session** of the logged-in user (not Wayland): the harness takes
+  its `DISPLAY` and `XAUTHORITY` (with GDM, `/run/user/UID/gdm/Xauthority`),
+  and needs `xdotool`, ImageMagick's `import` and the X libraries `libXtst`
+  (XTEST keys) and `libXss` (idle time). `tools/run_experiment.py --preflight`
+  prints what it found, the idle time and the pointer.
+- **Steam for Linux** running and logged in, with the game folder under the
+  Steam library's `steamapps/common/Fallout 4/` and its Proton prefix under
+  `steamapps/compatdata/377160/`. **No app manifest** of the game
+  (`appmanifest_377160.acf`) in the library: without one Steam does not
+  update the game, which must stay at 1.10.163; the harness refuses to launch
+  while one exists. Never create one, and never press Play or Update.
+- **F4SE 0.6.23** in the game folder and `osp_measure.dll` in
+  `Data/F4SE/Plugins/`, the same bytes as `build/osp_measure.dll`, as on
+  Windows.
+- **A save folder of your own.** Steam Cloud downloads the account's saves
+  into the prefix's `Documents/My Games/Fallout4/Saves/` and may upload what
+  is written there, so a test save must never go there and a run must never
+  load from there. Set `SLocalSavePath=SavesTesteOSP\` (any folder name of
+  your own, with the trailing backslash) under `[General]` in the prefix's
+  `Fallout4Custom.ini`; the game reads and creates that folder under Proton.
+  Put the test save and its `.f4se` co-save there. The harness follows that
+  setting and refuses `Saves` or any folder inside it. Use a save whose
+  plugin list equals the `Data` folder's plugins, so the load raises no
+  missing-content prompt.
+- **The pointer.** The game takes the X pointer into its own window and
+  confines it there; nothing needs setting, and no step depends on where the
+  pointer ends up.
+- **Idle and the screen.** The harness waits for 120 s without keyboard or
+  mouse input before a launch. A desktop that blanks its screen after a
+  shorter idle time cannot run it; the measured one blanked after 300 s, so
+  the person running it woke the screen with one pointer move, waited 120 s
+  and started the command. In the runs the harness's own keys came often
+  enough to keep the screen on. Nobody may use the machine while a run is going.
+- **Python.** The harness and analyses need only the standard library; a
+  virtual environment works if it is called by its path rather than
+  activated, so the `python3` that Proton's script finds on `PATH` stays the
+  system one.
+- Keys go by physical key code, not by the keyboard layout (the runs used a
+  Brazilian layout).
+
+The commands are the Windows ones, run from the logged-in desktop's shell
+(or with its `DISPLAY` and `XAUTHORITY` exported):
+
+```sh
+python3 tools/run_experiment.py --preflight          # trusted, idle time, pointer
+python3 tools/run_experiment.py E1 --validate-burst --dry-run   # command ends in: run f4se_loader.exe
+python3 tools/run_experiment.py --validate-burst --run-timeout 900
+python3 tools/run_experiment.py E1 --run-timeout 900
+python3 tools/harness_result.py build RUN --platform "Ubuntu 24.04 (Linux), Proton 7.0" \
+    --harness-commit COMMIT --date DATE --out results/e1-linux-proton-DATE.json
+```
+
+`harness_result.py` refuses a run made under Proton unless `--platform` names
+both Linux and Proton and the file name holds `-linux-proton-`, so such a
+result can never pass for the Windows bench. After a harness command that
+ended without its own restoration (the shell killed, the machine stopped),
+`python3 tools/run_experiment.py --recover RUN`, with no game running, puts
+back what that run wrote.
 
 ## JUMP: a situation file as a console batch
 
@@ -343,8 +479,11 @@ triggers it (the time passed or the second command) is not separated.
 `python3 tests/run_experiment_tests.py` (part of `make test`) runs every
 harness test with the native libraries, subprocesses, launches and signals
 blocked; the Windows tests replace the Win32 layer with a fake, and M1's test
-runs a whole simulated session against a fake game. It passes on macOS and on
-Windows (two POSIX-only tests are skipped there).
+runs a whole simulated session against a fake game. The Linux tests replace
+`/proc` and X11 with a fake that also plays the game, and run E1's burst
+validation, E1 itself, its analysis and its summary through the real console,
+key and ownership code. It passes on macOS and on Windows (two POSIX-only tests
+are skipped there).
 
 ## Left out of this repository
 

@@ -4,6 +4,12 @@
 F4SE_ROOT ?=
 CROSS_CXX := x86_64-w64-mingw32-g++
 HOST_CXX ?= c++
+# Python from python.org on Windows installs python.exe and py.exe, no python3.exe.
+ifeq ($(OS),Windows_NT)
+PYTHON ?= python
+else
+PYTHON ?= python3
+endif
 CPPFLAGS := -Iinclude -I"$(F4SE_ROOT)/src/f4se"
 CXXFLAGS := -std=c++17 -O2 -Wall -Wextra -Werror
 export PYTHONDONTWRITEBYTECODE := 1
@@ -17,7 +23,7 @@ verify-sdk:
 	  echo "The build only reads it; it is never downloaded by this repository and never committed." >&2; \
 	  exit 2; \
 	fi
-	python3 tools/verify_sdk.py "$(F4SE_ROOT)"
+	$(PYTHON) tools/verify_sdk.py "$(F4SE_ROOT)"
 build:
 	mkdir -p build
 build/osp_measure.dll: src/plugin.cpp src/foreign_call.S $(HEADERS) Makefile | build verify-sdk
@@ -40,26 +46,26 @@ build/scene3_unit: tests/scene3_unit.cpp $(HEADERS) | build
 build/sequencer_unit: tests/sequencer_unit.cpp $(HEADERS) | build
 	$(HOST_CXX) -Iinclude $(CXXFLAGS) -o $@ $<
 test: build/unit build/settings_unit build/console_unit build/weapon_unit build/nodes_unit build/scene_unit build/scene3_unit build/sequencer_unit
-	python3 tests/test.py ./build/unit
-	python3 tests/test_settings.py ./build/settings_unit
+	$(PYTHON) tests/test.py ./build/unit
+	$(PYTHON) tests/test_settings.py ./build/settings_unit
 	./build/console_unit
 	./build/weapon_unit
 	./build/nodes_unit > build/nodes-synthetic.jsonl
 	./build/scene_unit > build/scene-synthetic.jsonl
 	./build/scene3_unit > build/scene3-synthetic.jsonl
-	python3 -m unittest discover -s tests -p 'test_node_*.py'
-	python3 tests/test_legacy_snapshot.py $(HOST_CXX)
-	python3 tests/test_legacy_nodes.py $(HOST_CXX)
-	python3 tests/test_legacy_scene.py $(HOST_CXX)
-	python3 -m unittest discover -s tests -p 'test_compare_settings.py'
-	python3 tests/run_experiment_tests.py
-	python3 -m unittest discover -s tests -p 'test_harness_result.py'
-	python3 tests/test_packet_format.py
-	python3 tests/test_packet_analysis.py
+	$(PYTHON) -m unittest discover -s tests -p 'test_node_*.py'
+	$(PYTHON) tests/test_legacy_snapshot.py $(HOST_CXX)
+	$(PYTHON) tests/test_legacy_nodes.py $(HOST_CXX)
+	$(PYTHON) tests/test_legacy_scene.py $(HOST_CXX)
+	$(PYTHON) -m unittest discover -s tests -p 'test_compare_settings.py'
+	$(PYTHON) tests/run_experiment_tests.py
+	$(PYTHON) -m unittest discover -s tests -p 'test_harness_result.py'
+	$(PYTHON) tests/test_packet_format.py
+	$(PYTHON) tests/test_packet_analysis.py
 	./build/sequencer_unit
-	python3 tests/test_sequencer.py ./build/sequencer_unit
+	$(PYTHON) tests/test_sequencer.py ./build/sequencer_unit
 inspect: build/osp_measure.dll
-	python3 tests/inspect_pe.py build/osp_measure.dll
+	$(PYTHON) tests/inspect_pe.py build/osp_measure.dll
 build/windows_foreign.exe: tests/windows_foreign.cpp src/foreign_call.S | build
 	$(CROSS_CXX) $(CXXFLAGS) -static -Wl,--no-insert-timestamp -o $@ $^
 windows-test-build: build/windows_foreign.exe

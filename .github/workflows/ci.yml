@@ -31,7 +31,7 @@ jobs:
         run: python3 tools/check_public_tree.py
 
   # The host tests compile the plugin's headers with the runner's C++ compiler. macOS: Apple clang, the compiler
-  # the tests are developed with (GCC 16 reports a -Wmaybe-uninitialized false positive in a std::variant copy).
+  # the tests are developed with. They also pass with GCC 16.2 on Windows (MSYS2 UCRT64, python.org Python).
   host-tests:
     name: Host tests (no SDK, no game)
     runs-on: macos-latest
