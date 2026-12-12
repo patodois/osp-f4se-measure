@@ -173,21 +173,23 @@ The load through the main menu under Proton. The first E1 attempt
 message, and the X pointer rested over the game window where an earlier
 session had clicked the menu. A pointer resting there selects the menu item
 under it (seen in that session's picture), so Return opens that item instead
-of CONTINUE. So on Linux the title and menu key (Return) is held 0.35 s, the
-hold that passed the title prompt and a menu dialog live (an instantaneous
-Return did not), and it is not sent while the pointer lies over the game
-window: each attempt is logged (`title_key`, with the reason when nothing was
-sent), and the run times out rather than open another menu item. Park the
-pointer away from where the window opens before the launch; the preflight logs
-its position. Until the save has loaded, the game window is captured at fixed
-times after the game process is found (10 s to 600 s) and once more at a
-failure, before the game is stopped: JPEG files under the run folder's
-`captures/`, each logged (`screen_capture`) with the front PID, the input idle
-time, the pointer and whether it lies over the game. After `qqq` the game's
-exit is awaited 30 s (10 s on Windows). A result
-from this platform says so: `tools/harness_result.py build` refuses a Proton
-run whose `--platform` does not name Linux and Proton, or whose output file is
-not named `EXPERIMENT-linux-proton-DATE.json`.
+of CONTINUE. A second, diagnostic launch showed that the game moves the
+pointer into its own window when it starts, so the pointer cannot be kept
+out of it; that launch also stayed on the title prompt for 400 s. So on
+Linux, before each title or menu key, the harness puts the pointer on a
+neutral point of the game window (the top right, scenery only, far from the
+menu list) and checks it is there; the key is held 0.35 s, the hold that
+passed the title prompt and a menu dialog live (an instantaneous Return did
+not). The first eight keys are Return; after them Space and Return alternate
+(Space held passed the title prompt live). Each attempt is logged
+(`title_key`: the key and the pointer, or the reason nothing was sent).
+Until the save has loaded, the game window is captured 1.5 s after each of
+the first thirty keys (`key-NN.jpg`), at fixed times after the game process
+is found (10 s to 600 s, `load-NNNs.jpg`) and once more at a failure, before
+the game is stopped: JPEG files under the run folder's `captures/`, each
+logged (`screen_capture`) with the front PID, the input idle time, the
+pointer and whether it lies over the game. After `qqq` the game's exit is
+awaited 30 s (10 s on Windows).
 
 ## JUMP: a situation file as a console batch
 

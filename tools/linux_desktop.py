@@ -35,6 +35,12 @@ CRASH_DIALOGS = ("winedbg", "winedbg.exe")
 # instantaneous Return left the title prompt on screen, while Space held for
 # 0.35 s passed it and Return held for 0.35 s confirmed a menu dialog.
 MENU_HOLD = 0.35
+# Where the pointer is put, as fractions of the game window, before each title
+# or main menu key: the top right, scenery only, far from the menu list on the
+# left (live picture of the main menu, 960x540, 2026-12-12). The game itself
+# moved the pointer into its window when it started (live, 2026-12-12), so
+# keeping the pointer out of the window is not possible.
+NEUTRAL_POINT = (0.92, 0.12)
 
 _API = None
 
@@ -243,10 +249,8 @@ def pointer():
 
 
 def pointer_over_game(pid):
-    """Whether the X pointer lies over a visible window of this PID. A pointer
-    resting over the main menu selects the item under it, and Return then
-    activates that item instead of the first one (seen live under Proton,
-    2026-12-12), so menu keys are not sent while it is there."""
+    """Whether the X pointer lies over a visible window of this PID (logged
+    with each picture)."""
     native = api()
     position = native.pointer()
     if position is None:
@@ -260,6 +264,30 @@ def pointer_over_game(pid):
         if left <= x < left + width and top <= y < top + height:
             return True
     return False
+
+
+def neutral_point(pid):
+    """[x, y] on the screen of NEUTRAL_POINT in the game's window, or None."""
+    native = api()
+    windows = native.windows(pid)
+    box = native.geometry(windows[0]) if windows else None
+    if box is None:
+        return None
+    left, top, width, height = box
+    return [left + int(width * NEUTRAL_POINT[0]), top + int(height * NEUTRAL_POINT[1])]
+
+
+def park_pointer(pid):
+    """Move the pointer to the neutral point of the game window. Returns
+    (target, where the pointer is afterwards); the caller compares them."""
+    target = neutral_point(pid)
+    if target is None:
+        return None, pointer()
+    native = api()
+    if pointer() != target:
+        native.move(*target)
+        time.sleep(0.1)
+    return target, pointer()
 
 
 def screen_state(pid):
@@ -395,6 +423,9 @@ class _Native:
             return int(values["X"]), int(values["Y"])
         except (RuntimeError, KeyError, ValueError, OSError, subprocess.SubprocessError):
             return None
+
+    def move(self, x, y):
+        self._xdotool("mousemove", x, y)
 
     def geometry(self, window):
         """(left, top, width, height) of a window on the screen, or None."""

@@ -230,6 +230,7 @@ class Console:
         self.focused = False
         self.title_key = windows.SPACE if WINDOWS else linux.SPACE if LINUX else 49
         self.nudges = 0
+        self.after_key = None
         self.text_actions = 0
         self.toggled_ns = None
 
@@ -319,20 +320,33 @@ class Console:
         return True
 
     def linux_nudge(self):
-        """Under Proton the key is held longer, and it is not sent while the X
-        pointer rests over the game window, where it would select the menu item
-        under it (both seen live, 2026-12-12). Every attempt is logged."""
-        over = linux.pointer_over_game(self.game.pid) if self.game.alive() else None
-        if over is not False:
-            self.log("title_key", sent=False, reason="pointer over the game window" if over else "pointer or window unknown")
-            return False
+        """Under Proton the key is held longer, and the pointer is first put on
+        a neutral point of the game window: a pointer resting over the main
+        menu selects the item under it, and the game moves the pointer into
+        its window when it starts (both seen live, 2026-12-12). The first eight
+        keys are Return; after them Return and Space alternate (Space held
+        passed the title prompt live). Every attempt is logged, and
+        `after_key`, when set, is called after each key sent."""
         try:
-            self.action(keys=(self.title_key,), hold=linux.MENU_HOLD)
+            self.action()
+            target, where = linux.park_pointer(self.game.pid)
         except RuntimeError as error:
             self.log("title_key", sent=False, reason=str(error))
             return False
-        self.nudges += 1
-        self.log("title_key", sent=True, count=self.nudges)
+        if target is None or where != target:
+            self.log("title_key", sent=False, reason="pointer not on the neutral point", target=target, pointer=where)
+            return False
+        sent = self.nudges + 1
+        key, name = (linux.SPACE, "space") if sent > 8 and sent % 2 else (self.title_key, "return")
+        try:
+            self.action(keys=(key,), hold=linux.MENU_HOLD)
+        except RuntimeError as error:
+            self.log("title_key", sent=False, reason=str(error))
+            return False
+        self.nudges = sent
+        self.log("title_key", sent=True, count=sent, key=name, pointer=where)
+        if self.after_key:
+            self.after_key(sent)
         return True
 
     def hold(self, codes, seconds):
@@ -1295,6 +1309,13 @@ def execute(plan,args):
             write_json(run/"owned-game.json",dict(pid=game.pid,command=game.identity[0],started=game.identity[1]))
             refocused=[0.0]
             owned_at=time.monotonic();pending=list(LOAD_CAPTURE_SECONDS) if LINUX else []
+            if LINUX:
+                # What each of the first thirty menu keys did, 1.5 s after it.
+                def after_key(count):
+                    if count<=30:
+                        time.sleep(1.5)
+                        linux_capture(run/"captures","key-%02d"%count,game.pid,log,after_owned_s=round(time.monotonic()-owned_at,1))
+                console.after_key=after_key
             def loaded_while_in_front():
                 capture=index.find(loaded=("post_load_game","new_game") if from_menu else True)
                 if capture is None and pending and time.monotonic()-owned_at>=pending[0]:
