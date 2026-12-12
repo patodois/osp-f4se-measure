@@ -5,7 +5,8 @@ experiment harness, `tools/run_experiment.py` with its analysis scripts ([docs/h
 Each file gives the SHA-256 of the plugin build that ran. The E1 and E2 runs used a v8 build from the
 project's private history (`30a15d92…`); this tree's v9 source has the same snapshot and node-dump code
 (v9 adds the packet sequencer, inactive without an installed packet), so the harness can drive a build of it; that combination has not been run yet.
-The `Harness commit` column names the commit that ran, which for E1 and E2 is in that private history.
+The `Harness commit` column names the commit that ran, which for E1 and E2 is in that private history;
+the Linux E1 used the same v8 build and ran this tree's harness at `ba85fd8`.
 
  Game: Fallout 4 1.10.163.0. Script extender: F4SE 0.6.23. Each file
 holds numbers, the method, versions and SHA-256 of the private evidence only
@@ -21,6 +22,7 @@ attribute and level contributions) observed after `setlevel` and `setav`.
 | E1 | Maximum health vs level and Endurance | 80 + 5E + (L-1)(2.5 + 0.5E); 44 points, levels 1 to 50, largest residual 6e-14 | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | 88dd78a | 2026-12-05 | [e1-windows-2026-12-05.json](e1-windows-2026-12-05.json) |
 | E1 | Maximum action points vs level and Agility | 60 + 10A (no level term); largest residual 1e-13 | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | 88dd78a | 2026-12-05 | [e1-windows-2026-12-05.json](e1-windows-2026-12-05.json) |
 | E1 | Maximum carry weight vs level and Strength | 200 + 10S (no level term); largest residual 6e-14 | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | 88dd78a | 2026-12-05 | [e1-windows-2026-12-05.json](e1-windows-2026-12-05.json) |
+| E1 (Linux) | Maximum health, action points and carry weight vs level and attributes, the same 44 points on Linux under Proton | The same three formulas: 80 + 5E + (L-1)(2.5 + 0.5E), 60 + 10A, 200 + 10S. Identical to the Windows run: every fitted term and largest residual equal to the last bit (the analysis file has the same SHA-256), all 44 values on the Windows formulas exactly, the four negative controls 0 | 1.10.163.0 | 0.6.23 | Ubuntu 24.04 (Linux) under Proton 7.0 | ba85fd8 | 2026-12-12 | [e1-linux-proton-2026-12-12.json](e1-linux-proton-2026-12-12.json) |
 | E2 (conditional) | Health lost per hit from one NPC attacker vs player damage resistance R = 0, 10, 50, 100 | loss = D x (0.15 D / R)^0.365 with D = 6.6 (loss at R = 0): observed 2.8376, 1.5770, 1.2245 vs predicted 2.8376, 1.5770, 1.2245 (residuals under 5e-6); power fit exponent -0.365 over three resistances. Conditional: hits per window are not observed; the smallest repeated loss is taken as one hit | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | 88dd78a | 2026-12-05 | [e2-windows-2026-12-05.json](e2-windows-2026-12-05.json) |
 | M1 v2 | Player ground speed, forward key alone, level ground | 373.7 units/s (least-squares slope over 12 accepted segments of 1.5 to 3 s; intercept -38.3 units; largest residual 7.0 units) | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | fb5c351 | 2026-12-05 | [m1-windows-2026-12-05-v2.json](m1-windows-2026-12-05-v2.json) |
 | M1 v2 | Player ground speed, forward key after one Caps Lock tap | 92.6 units/s (16 accepted segments of 0.75 to 3 s; intercept -2.0 units; largest residual 1.3 units) | 1.10.163.0 | 0.6.23 | Windows 10 (native, no Wine) | fb5c351 | 2026-12-05 | [m1-windows-2026-12-05-v2.json](m1-windows-2026-12-05-v2.json) |

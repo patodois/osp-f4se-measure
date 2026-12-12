@@ -24,8 +24,9 @@ are indexed in [results/README.md](results/README.md): what was measured, the
 formula or numbers, game and F4SE versions, platform, date and the result
 file. Today: maximum health, action points and carry weight as functions of
 character level and the Endurance, Agility and Strength attributes (experiment
-E1, native Windows 10); health lost per hit against player damage resistance,
-the armour damage-reduction formula (experiment E2, conditional on one hit per
+E1, native Windows 10, and again on Linux under Proton with identical
+numbers); health lost per hit against player damage resistance, the armour
+damage-reduction formula (experiment E2, conditional on one hit per
 smallest loss). Each file holds numbers, method and hashes only
 ([format](docs/harness-results.md)). The experiment harness that produces them,
 `tools/run_experiment.py` with its analyses, is here: [docs/harness.md](docs/harness.md)
@@ -33,7 +34,8 @@ says what it runs, what it needs (a few private inputs name game records and
 stay with the person who measures) and what it guarantees.
 
 It supports exactly **Fallout 4 1.10.163.0** (the Steam build before the 2024
-update) with **F4SE 0.6.23**, on Windows and on a Mac through Wine.
+update) with **F4SE 0.6.23**, on Windows, on a Mac through Wine and on Linux
+through Proton.
 
 The host tests need neither the SDK nor the game: `make test`, with a C++17
 compiler and Python 3 with `numpy` and `Pillow` ([Build](#build)).
