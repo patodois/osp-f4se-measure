@@ -34,6 +34,8 @@ class FakeWin32:
         self.layouts = {0x2000: "04160409"}
         self.closes_exit = True
         self.idle = 200000
+        self.cursor_at = (5, 5)
+        self.confine = None  # (x0, y0, x1, y1): the game holding the pointer within a box
 
     def processes(self): return dict(self.table)
     def image_path(self, pid): return self.paths.get(pid) if pid in self.live else None
@@ -58,7 +60,15 @@ class FakeWin32:
     def idle_milliseconds(self): return self.idle
     def session_id(self): return 1
     def input_desktop(self): return True
-    def client_rect(self, window): return (0, 0, 2, 1)
+    def client_rect(self, window): return (0, 0, 2, 1) if window != 0x2000 else (100, 50, 1600, 900)
+    def cursor(self): return self.cursor_at
+
+    def set_cursor(self, x, y):
+        self.events.append(("cursor", x, y))
+        if self.confine:
+            x0, y0, x1, y1 = self.confine
+            x, y = min(max(x, x0), x1), min(max(y, y0), y1)
+        self.cursor_at = (x, y)
     def capture(self, rect): return 2, 1, bytes([1, 2, 3, 255, 4, 5, 6, 255])
 
 
@@ -142,6 +152,48 @@ class DesktopTests(Fake):
         with mock.patch.object(win, "bring_to_front"):
             with self.assertRaises(RuntimeError): console.execute("qqq")
         self.assertFalse([e for e in self.api.events if e[0] == "key"])
+
+    def test_menu_keys_park_the_pointer_and_alternate_space_and_return(self):
+        """CF1 part B (2026-12-12): Return opened the main menu item under the pointer. Each title or menu key now
+        goes with the pointer put on scenery first, Space first, then Return and Space alternating."""
+        game = harness.OwnedGame("synthetic", None, set(), lambda *a, **k: None)
+        game.pid, game.identity = 20, harness.process_identity(20)
+        logged = []
+        console = harness.Console(game, win.CONSOLE, lambda event, **k: logged.append((event, k)))
+        self.api.foreground = 20
+        for _ in range(4):
+            self.assertTrue(console.windows_menu_nudge())
+        keys = [code for kind, code, down in (e for e in self.api.events if e[0] == "key") if down]
+        self.assertEqual(keys, [win.SPACE, win.RETURN, win.SPACE, win.RETURN])
+        # The pointer goes to three quarters across and down the client area before every key.
+        target = (100 + 1200, 50 + 675)
+        cursors = [e for e in self.api.events if e[0] == "cursor"]
+        self.assertEqual(cursors, [("cursor",) + target] * 4)
+        order = [e[0] for e in self.api.events if e[0] in ("cursor", "key")]
+        self.assertEqual(order[:3], ["cursor", "key", "key"])
+        first = logged[0][1]
+        self.assertEqual((first["key"], first["count"], first["target"], first["pointer_before"], first["pointer_after"]),
+                         ("space", 1, target, (5, 5), target))
+        self.assertEqual(console.nudges, 4)
+        # A game that holds the pointer elsewhere does not stop the key; where it is goes to the log.
+        self.api.confine, self.api.events = (0, 0, 800, 400), []
+        self.assertTrue(console.windows_menu_nudge())
+        self.assertEqual(logged[-1][1]["pointer_after"], (800, 400))
+        self.assertEqual([e[1] for e in self.api.events if e[0] == "key" and e[2]], [win.SPACE])
+        # Not in front: no key, and the attempt is logged.
+        self.api.foreground, self.api.focus_after, self.api.events = 10, 100, []
+        self.assertFalse(console.windows_menu_nudge())
+        self.assertFalse([e for e in self.api.events if e[0] == "key"])
+        self.assertEqual(logged[-1][1]["sent"], False)
+
+    def test_menu_keys_start_at_15_s_every_5_s_and_stop_after_eight(self):
+        sent, times = 0, []
+        for t in range(0, 120):
+            if harness.menu_key_due(t, sent):
+                sent += 1; times.append(t)
+        self.assertEqual(times, [15, 20, 25, 30, 35, 40, 45, 50])
+        self.assertFalse(harness.menu_key_due(1000, 8))
+        self.assertFalse(harness.menu_key_due(14.9, 0))
 
     def test_owned_game_close_then_terminate_with_identity_checks(self):
         game = harness.OwnedGame("synthetic", None, set(), lambda *a, **k: None)

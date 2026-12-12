@@ -140,6 +140,25 @@ Win32 calls only:
 Windows timeouts are longer (SMOKE: start 120 s, work 300 s; others: start
 300 s, snapshot 60 s). Text keys are held 0.08 s, the console key 0.15 s.
 
+The load through the main menu on Windows. Until 2026-12-12 the harness
+pressed Return every 3 s, with no limit, until the save had loaded. CF1's
+part B (2026-12-12) started right after part A in the same session: the main
+menu came up with another item highlighted, Return opened it (the credits)
+instead of CONTINUE, and the run timed out on it; part A, minutes before,
+loaded normally. Return acts on the menu item under the pointer when the
+pointer rests on one (seen under Proton the same day), and a game that has
+run leaves the pointer where it held it. So on Windows the title and menu
+keys start 15 s after the game process is found and follow every 5 s, at
+most eight: Space first, then Return and Space alternating, each held
+0.15 s. Before each key the pointer is put (`SetCursorPos`) on a neutral
+point of the game window's client area, three quarters across and down
+(scenery to the right of and below the menu list); where it ends up
+(`GetCursorPos`) is logged and never stops the key. The only guards are the
+owned game and its window in front. After the eighth key the harness
+presses nothing more and waits for the load until the timeout, so a wrong
+menu screen is left as it is. Each key is logged (`title_key`: the key, the
+target, the pointer before and after, the front PID, the idle time).
+
 ## JUMP: a situation file as a console batch
 
 A situation file is the engine's format (osp-fo4, `spec/play.md`, Jumping to

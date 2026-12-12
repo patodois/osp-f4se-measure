@@ -28,6 +28,14 @@ LEFT_SHIFT = 0x2A
 LEFT_ALT = 0x38
 CAPS_LOCK = 0x3A
 STILL_ACTIVE = 259
+# Where the pointer is put, as fractions of the game window's client area, before each title or main menu key: over
+# scenery, to the right of and below the menu list. Return acts on the menu item under the pointer when the pointer
+# rests on one (CF1 part B, 2026-12-12: a run started with the pointer where the previous run's game had left it, the
+# main menu came up with another item highlighted and Return opened it instead of CONTINUE; the same seen under
+# Proton). The game may hold the pointer elsewhere: where it ends up is logged, and the key is sent whatever it is.
+NEUTRAL_POINT = (0.75, 0.75)
+# Title and main menu keys are held this long (the console key's hold, which the game has always taken).
+MENU_HOLD = 0.15
 EPOCH_AS_FILETIME = 116444736000000000
 
 _API = None
@@ -109,6 +117,25 @@ def bring_to_front(pid, attempts=10, delay=0.3):
         if native.foreground_pid() == pid:
             return
     raise RuntimeError("game window could not be brought to the front")
+
+
+def pointer():
+    """The pointer's screen position (x, y), or None when it cannot be read."""
+    return api().cursor()
+
+
+def park_pointer(pid):
+    """Try to put the pointer on the neutral point of the game window's client area. Returns (target, where the
+    pointer is afterwards); target is None when the game has no window or no client area to aim at."""
+    native = api()
+    windows = native.windows(pid)
+    rect = native.client_rect(windows[0]) if windows else None
+    if not rect or rect[2] <= 0 or rect[3] <= 0:
+        return None, native.cursor()
+    x, y, width, height = rect
+    target = (x + int(width * NEUTRAL_POINT[0]), y + int(height * NEUTRAL_POINT[1]))
+    native.set_cursor(*target)
+    return target, native.cursor()
 
 
 def press_key(code, shift=False, hold=0.08, poll=None):
@@ -345,6 +372,8 @@ class _Native:
                         ("th32ParentProcessID", D), ("pcPriClassBase", wintypes.LONG), ("dwFlags", D),
                         ("szExeFile", ctypes.c_wchar * 260)]
         self.INPUT, self.KEYBDINPUT, self.LASTINPUTINFO, self.ENTRY = INPUT, KEYBDINPUT, LASTINPUTINFO, PROCESSENTRY32W
+        self.u.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+        self.u.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
         self.u.SendInput.restype = wintypes.UINT
         self.u.SendInput.argtypes = [wintypes.UINT, ctypes.POINTER(INPUT), ctypes.c_int]
         self.u.GetLastInputInfo.argtypes = [ctypes.POINTER(LASTINPUTINFO)]
@@ -449,6 +478,16 @@ class _Native:
         event.u.ki = self.KEYBDINPUT(0, code, flags, 0, 0)
         if self.u.SendInput(1, self.ctypes.byref(event), self.ctypes.sizeof(event)) != 1:
             raise RuntimeError("SendInput refused a key event (error %d)" % self.ctypes.get_last_error())
+
+    def cursor(self):
+        point = self.wintypes.POINT()
+        if not self.u.GetCursorPos(self.ctypes.byref(point)):
+            return None
+        return (int(point.x), int(point.y))
+
+    def set_cursor(self, x, y):
+        if not self.u.SetCursorPos(int(x), int(y)):
+            raise RuntimeError("SetCursorPos refused (error %d)" % self.ctypes.get_last_error())
 
     def activate(self, window, alt_tap=False):
         if self.u.IsIconic(window):

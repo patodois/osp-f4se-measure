@@ -203,7 +203,7 @@ class Console:
         self.text_actions = 0
         self.toggled_ns = None
 
-    def action(self, command=None, toggle=False, keys=()):
+    def action(self, command=None, toggle=False, keys=(), hold=None):
         if not self.game.alive():
             raise RuntimeError("owned game is not alive")
         presses = [(int(code), False) for code in keys]
@@ -226,7 +226,7 @@ class Console:
                 raise RuntimeError("game window is not in front; no further keys sent")
             if toggle and index==len(keys):
                 self.toggled_ns=time.monotonic_ns()
-            press_key(code, shift, 0.15 if code == self.keycode else text_hold())
+            press_key(code, shift, 0.15 if code == self.keycode else hold or text_hold())
             if toggle and index==len(keys):
                 self.opened = not self.opened
                 # key_down_ns: when the toggle key went down; the world stops or
@@ -282,6 +282,34 @@ class Console:
         self.nudges += 1
         return True
 
+    def windows_menu_nudge(self):
+        """One title or main menu key on Windows, held MENU_HOLD: Space first, then Return and Space alternating
+        (Return passes the title and confirms CONTINUE and its dialog; Space passes the title). The pointer is first
+        put on a neutral point of the game window, since Return acts on the menu item under the pointer (CF1 part
+        B, 2026-12-12); where it ends up never stops the key. The guards are the owned game and its window in
+        front. Each key is logged with the pointer before and after, the front window and the idle time."""
+        try:
+            self.action()
+        except RuntimeError as error:
+            self.log("title_key", sent=False, reason=str(error))
+            return False
+        before = windows.pointer()
+        try:
+            target, after = windows.park_pointer(self.game.pid)
+        except RuntimeError as error:
+            target, after = None, repr(error)
+        sent = self.nudges + 1
+        key, name = (windows.SPACE, "space") if sent % 2 else (windows.RETURN, "return")
+        try:
+            self.action(keys=(key,), hold=windows.MENU_HOLD)
+        except RuntimeError as error:
+            self.log("title_key", sent=False, reason=str(error))
+            return False
+        self.nudges = sent
+        self.log("title_key", sent=True, count=sent, key=name, target=target, pointer_before=before,
+                 pointer_after=after, front_pid=front_pid(), idle_s=round(windows.idle_seconds(), 1))
+        return True
+
     def hold(self, codes, seconds):
         """Hold physical keys together while the console is closed (Windows).
 
@@ -318,6 +346,21 @@ KEY_CODES.update({character:(code,False) for character,code in
     (("9",25),("7",26),("8",28),("0",29),("o",31),("u",32),("i",34),("p",35),("l",37),("j",38),
      ("k",40),("n",45),("m",46),(" ",49),(".",47))})
 KEY_CODES["_"]=(27,True)
+# Windows: title and main menu keys start 15 s after the game process is found (the title prompt was up about 20 s
+# after the start in CF1's runs, 2026-12-12) and follow every 5 s, at most eight: enough to pass the title, confirm
+# CONTINUE and its dialog, few enough that a wrong menu screen is left as it is rather than pressed through. Until
+# CF1 part B the keys were Return every 3 s with no limit, and Return opened the item under the pointer.
+WINDOWS_FIRST_KEY_SECONDS=15
+WINDOWS_KEY_SPACING_SECONDS=5
+WINDOWS_MAX_MENU_KEYS=8
+
+
+def menu_key_due(elapsed, sent):
+    """Windows: whether the next title or menu key is due `elapsed` seconds after the game process was found, with
+    `sent` keys sent so far."""
+    return sent<WINDOWS_MAX_MENU_KEYS and elapsed>=WINDOWS_FIRST_KEY_SECONDS+WINDOWS_KEY_SPACING_SECONDS*sent
+
+
 def text_hold():
     """Held long enough for a slow machine sampling input once per ~17 ms frame."""
     return 0.08 if WINDOWS else 0.06
@@ -1172,14 +1215,20 @@ def execute(plan,args):
             log("launcher",pid=launcher.pid,command=plan["command"])
             bounded_poll(game.discover,args.start_timeout,"cannot prove ownership of a new Fallout4.exe process")
             write_json(run/"owned-game.json",dict(pid=game.pid,command=game.identity[0],started=game.identity[1]))
+            owned_at=time.monotonic()
             refocused=[0.0]
             def loaded_while_in_front():
                 capture=index.find(loaded=("post_load_game","new_game") if from_menu else True)
                 if capture is not None and from_menu and capture.value.get("event")!="new_game":
                     raise RuntimeError("a save was loaded, not the jump's cell from the menu; no jump command sent")
-                if capture is None and time.monotonic()-refocused[0]>=3:
+                if capture is None and time.monotonic()-refocused[0]>=(1 if WINDOWS else 3):
                     refocused[0]=time.monotonic()
-                    if console.focus(required=False) and console.title_key is not None:console.nudge()
+                    if not WINDOWS:
+                        if console.focus(required=False) and console.title_key is not None:console.nudge()
+                    elif console.focus(required=False) and console.title_key is not None:
+                        if menu_key_due(time.monotonic()-owned_at,console.nudges):
+                            console.windows_menu_nudge()
+                            if console.nudges==WINDOWS_MAX_MENU_KEYS:log("menu_keys_done",count=console.nudges)
                 return capture
             if from_menu:
                 # No capture marks a cell loaded from the menu: wait a fixed time.
