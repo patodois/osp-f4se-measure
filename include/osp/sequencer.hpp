@@ -610,8 +610,8 @@ inline Json checks_json(const std::vector<Check>& checks) {
     return a;
 }
 inline Json word_json(std::uint32_t bits) {
-    Json decimal; double v=word_value(bits); if (!std::isnan(v)) decimal=Json(v);
-    return Json::object({{"bits",hex(bits)},{"decimal",decimal}});
+    double v=word_value(bits);
+    return Json::object({{"bits",hex(bits)},{"decimal",std::isnan(v)?Json():Json(v)}});
 }
 inline Json optional_number(const std::optional<double>& v) { return v && std::isfinite(*v)?Json(*v):Json(); }
 // One row per mark. Camera and roots are the DLL's raw serializations; scan is

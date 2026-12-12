@@ -6,6 +6,10 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 using namespace osp::seq;
 static int failures=0;
@@ -387,6 +391,10 @@ static void binding() {
 static std::string read_file(const char* path) { std::ifstream f(path,std::ios::binary); std::ostringstream o; o<<f.rdbuf(); return o.str(); }
 
 int main(int argc,char** argv) {
+#ifdef _WIN32
+    // The parity modes compare bytes with Python: no "\r\n" translation, no Ctrl-Z end of input.
+    (void)_setmode(_fileno(stdin),_O_BINARY); (void)_setmode(_fileno(stdout),_O_BINARY);
+#endif
     std::string mode=argc>1?argv[1]:"";
     if (mode=="commands") {          // one verdict per stdin line, for the shared corpus
         std::string line; while (std::getline(std::cin,line)) std::cout<<(check_command(line,cell).ok?"ok":"no")<<"\n";
