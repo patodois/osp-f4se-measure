@@ -1,0 +1,1013 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "C1",
+  "question": "The value the game gives for the condition functions the engine models (in a place, in a location, sex, in a faction, faction rank, has a perk, has a keyword, dead, a global's value), read by the console's own evaluation and by the Papyrus native of the same meaning; and three of IT1's open cases: the ammunition that comes with a weapon from a leveled list, an actor whose base takes its inventory from a template, and a list whose global, chance of nothing and maximum count meet.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Ubuntu 24.04.5 LTS (Linux 6.8), Proton 7.0-6f (Wine 7.0, DXVK 1.10.3), X11",
+  "date_utc": "2026-12-12",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "ba85fd8",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_c1.py",
+    "decision_rules": "docs/c1.md",
+    "design": "tools/c1_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "C"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc) and the plugin's player snapshots",
+    "routes": "console: a scratch global set to a sentinel, then to the condition function's value (set GLOBAL to [REF.]FUNCTION PARAMETER), read by the probe; Papyrus: the native of the same meaning, called by the probe",
+    "draws": "AddItem of the list to one placed empty container, read and emptied, per case and level in one session",
+    "start": "a level-1 save, never saved; each part a fresh game process"
+  },
+  "models": {
+    "C": {
+      "lvlm_draws": [
+        {
+          "tag": "k1",
+          "case": "lvlm_case_1",
+          "level": 1,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "empty": 0,
+          "items_per_draw": {
+            "2": 200
+          },
+          "verdict": "unexplained",
+          "consistent": [],
+          "lvlm_under_it1_rules": {
+            "ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "first": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "distribution": [
+            {
+              "outcome": [
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 61,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 43,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 35,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ]
+              ],
+              "observed": 35,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  2
+                ]
+              ],
+              "observed": 26,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.2
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  2
+                ],
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.1
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  3
+                ],
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.033333
+            },
+            {
+              "outcome": [
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.2
+            },
+            {
+              "outcome": [
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  1
+                ],
+                [
+                  "n241",
+                  2
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.2
+            },
+            {
+              "outcome": [
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  2
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.1
+            },
+            {
+              "outcome": [
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  2
+                ],
+                [
+                  "n241",
+                  2
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.1
+            },
+            {
+              "outcome": [
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  3
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.033333
+            },
+            {
+              "outcome": [
+                [
+                  "i23",
+                  1
+                ],
+                [
+                  "i61",
+                  1
+                ],
+                [
+                  "n240",
+                  3
+                ],
+                [
+                  "n241",
+                  2
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.033333
+            }
+          ],
+          "added_after_the_run": {
+            "model": "each entry's chance rolled, then the first M entries that gave something kept in record order",
+            "consistent": true,
+            "p": 0.725988,
+            "reason": "chi-square 2.053 on 4 degrees of freedom"
+          }
+        },
+        {
+          "tag": "k2",
+          "case": "lvlm_case_2",
+          "level": 1,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "empty": 63,
+          "items_per_draw": {
+            "0": 63,
+            "1": 47,
+            "2": 6,
+            "3": 12,
+            "4": 16,
+            "5": 18,
+            "6": 10,
+            "7": 22,
+            "8": 6
+          },
+          "verdict": "corrected",
+          "consistent": [
+            "b10=chance_none",
+            "b10=chance_none, lvlm=cap_after",
+            "b10=chance_none, lvlg=replaces",
+            "b10=chance_none, lvlg=replaces, lvlm=cap_after",
+            "b10=chance_none_to_100",
+            "b10=chance_none_to_100, lvlm=cap_after",
+            "b10=chance_none_to_100, lvlg=replaces",
+            "b10=chance_none_to_100, lvlg=replaces, lvlm=cap_after"
+          ],
+          "lvlm_under_it1_rules": {
+            "ignored": {
+              "consistent": true,
+              "p": 0.576681
+            },
+            "pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "cap_after": {
+              "consistent": true,
+              "p": 0.576681
+            },
+            "first": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "distribution": [
+            {
+              "outcome": [],
+              "observed": 63,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 24,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n242",
+                  1
+                ]
+              ],
+              "observed": 13,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n243",
+                  3
+                ]
+              ],
+              "observed": 12,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ]
+              ],
+              "observed": 10,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n243",
+                  7
+                ]
+              ],
+              "observed": 10,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  4
+                ]
+              ],
+              "observed": 9,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n243",
+                  6
+                ]
+              ],
+              "observed": 8,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n243",
+                  4
+                ]
+              ],
+              "observed": 7,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n243",
+                  6
+                ]
+              ],
+              "observed": 5,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  6
+                ]
+              ],
+              "observed": 5,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n243",
+                  7
+                ]
+              ],
+              "observed": 4,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  3
+                ]
+              ],
+              "observed": 4,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  3
+                ]
+              ],
+              "observed": 4,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n243",
+                  4
+                ]
+              ],
+              "observed": 3,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ]
+              ],
+              "observed": 3,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  4
+                ]
+              ],
+              "observed": 3,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n243",
+                  5
+                ]
+              ],
+              "observed": 3,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ]
+              ],
+              "observed": 2,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  5
+                ]
+              ],
+              "observed": 2,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  6
+                ]
+              ],
+              "observed": 2,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n243",
+                  3
+                ]
+              ],
+              "observed": 1,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  7
+                ]
+              ],
+              "observed": 1,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  2
+                ]
+              ],
+              "observed": 1,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  7
+                ]
+              ],
+              "observed": 1,
+              "h0_probability": 0.0
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  3
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  4
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  5
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  6
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "i21",
+                  1
+                ],
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n243",
+                  7
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  3
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  4
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  5
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  6
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  1
+                ],
+                [
+                  "n242",
+                  1
+                ],
+                [
+                  "n243",
+                  7
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  2
+                ],
+                [
+                  "n243",
+                  3
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  2
+                ],
+                [
+                  "n243",
+                  4
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  2
+                ],
+                [
+                  "n243",
+                  5
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  2
+                ],
+                [
+                  "n243",
+                  6
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            },
+            {
+              "outcome": [
+                [
+                  "n241",
+                  2
+                ],
+                [
+                  "n243",
+                  7
+                ]
+              ],
+              "observed": 0,
+              "h0_probability": 0.066667
+            }
+          ],
+          "added_after_the_run": {
+            "model": "each entry's chance rolled, then the first M entries that gave something kept in record order",
+            "consistent": true,
+            "p": 0.576681,
+            "reason": "chi-square 7.583 on 9 degrees of freedom"
+          }
+        }
+      ],
+      "player": [
+        {
+          "phase": "start",
+          "level": 1
+        },
+        {
+          "phase": "end",
+          "level": 1
+        }
+      ],
+      "design_sha256": "a5ae9596873eec7cddd61379e67967a631ae2ca707e4ec4c26db6aa5f698c170",
+      "design_version": 4,
+      "probe_sha256": "a541ae3807d9b4100725d9c714ae781a766ebfd3ec5cba21cb32858017e7a9ab",
+      "inputs_sha256": "b16b255ea40f698c490d5b2ec4b51599d29e6f27dbca9b58c97be38129ea5996",
+      "probe_calls": 4,
+      "probe_answered": 4,
+      "reported_only": false
+    }
+  },
+  "verdicts": {
+    "lvlm_lvlm_case_1": "unexplained",
+    "lvlm_lvlm_case_2": "corrected"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": false,
+  "status": "see verdicts",
+  "evidence_sha256": {
+    "part_C/plan.json": "b04da8686a2e4cf2eeea9f518c01e3659dfbf4e4be4423a53ceff56c2a5589b7",
+    "part_C/result.json": "690b554dccc9bef4e4286f4553820c02e8ecbd9104f92142663d366480d91b3d",
+    "part_C/ready.json": "054b4958ea54a3d8d23a31753984a5d5863a94b0fd023597118da5c0884bcab9",
+    "part_C/harness.jsonl": "aac433ff52e5e9427027f7e355d8d796170b525eccea860c15159ccc21a68bb8",
+    "part_C/analysis-c1.json": "1f2655a6fb1c10620a86120f2267a52e0085f024666ed75e139fc55702d44205",
+    "part_C/probe-log.json": "ddbad7891b8855cbd54ad8d392f63c3a6a136f4282560645f0e0e4fe12e7b27c",
+    "part_C/probe.log": "e79213d18968e6763dd982a67e9e911d1f41b6ec0d371abb1b8170bc89074cc7",
+    "part_C/scripts-before.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_C/scripts-after.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_C/start.json": "3adb0cf9c0a2f5be84e754191f3a777e379249a2805b8361c617fe6b6457668d"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers)."
+}
