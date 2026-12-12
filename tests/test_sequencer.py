@@ -19,6 +19,8 @@ import packet_format as pf  # noqa: E402
 import osp_packet  # noqa: E402
 
 BINARY = Path(sys.argv[1] if len(sys.argv) > 1 else fx.ROOT / 'build' / 'sequencer_unit').resolve()
+if os.name == 'nt' and not BINARY.suffix:
+    BINARY = BINARY.with_suffix('.exe')  # the compiler on Windows names it sequencer_unit.exe
 CELL = 'OSPBenchCell02'
 
 
@@ -84,7 +86,7 @@ class Parity(unittest.TestCase):
             p, digest = pf.load(packet)
             with tempfile.TemporaryDirectory() as t:
                 path = Path(t) / 'plan.txt'
-                path.write_text(pf.compile_plan(p, digest))
+                path.write_bytes(pf.compile_plan(p, digest).encode('ascii'))
                 got = json.loads(native('plan', path))
             self.assertTrue(got['ok'], got)
             self.assertEqual((got['id'], got['packet_sha256'], got['bench'], got['plugins'], got['ini']),
@@ -101,17 +103,17 @@ class Parity(unittest.TestCase):
         big = fx.with_steps(fx.canary_packet(), pf.MAX_STEPS, id_length=48, plugins=246, ini=40)
         with tempfile.TemporaryDirectory() as t:
             path = Path(t) / 'plan.txt'
-            path.write_text(pf.compile_plan(top, '0' * 64))
+            path.write_bytes(pf.compile_plan(top, '0' * 64).encode('ascii'))
             got = json.loads(native('plan', path))
             self.assertTrue(got['ok'], got)
             self.assertEqual(len(got['parts']), pf.MAX_PARTS)
             self.assertNotEqual(pf.validate_packet(over), [])
-            path.write_text(pf.plan_text(over, '0' * 64))
+            path.write_bytes(pf.plan_text(over, '0' * 64).encode('ascii'))
             got = json.loads(native('plan', path))
             self.assertFalse(got['ok'])
             self.assertIn('too many parts', got['error'])
             self.assertNotEqual(pf.validate_packet(big), [])
-            path.write_text(pf.plan_text(big, '0' * 64))
+            path.write_bytes(pf.plan_text(big, '0' * 64).encode('ascii'))
             got = json.loads(native('plan', path))
             self.assertFalse(got['ok'])
             self.assertIn('too large', got['error'])
@@ -132,7 +134,7 @@ class Parity(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             for i, text in enumerate(cases):
                 path = Path(t) / ('plan%d.txt' % i)
-                path.write_text(text)
+                path.write_bytes(text.encode('ascii'))
                 self.assertFalse(json.loads(native('plan', path))['ok'], i)
 
     def test_native_run_record_is_analyzed_by_the_tool(self):
@@ -149,7 +151,7 @@ class Parity(unittest.TestCase):
                 Image.fromarray(fx.image(red)).save(folder / 'screenshots' / name)
                 raw = (folder / 'screenshots' / name).read_bytes()
                 rows.append('%s %d %s' % (name, len(raw), hashlib.sha256(raw).hexdigest()))
-            (Path(t) / 'plan.txt').write_text(pf.compile_plan(p, digest))
+            (Path(t) / 'plan.txt').write_bytes(pf.compile_plan(p, digest).encode('ascii'))
             (Path(t) / 'files.txt').write_text('\n'.join(rows) + '\n')
             (folder / 'run.json').write_bytes(native('simulate', Path(t) / 'plan.txt', Path(t) / 'files.txt'))
             run = json.loads((folder / 'run.json').read_text())

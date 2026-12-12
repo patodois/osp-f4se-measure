@@ -2,9 +2,9 @@
 """Compile the actual v6 serializer with deterministic synthetic observations."""
 from pathlib import Path
 import hashlib,json,subprocess,sys
-from test_legacy_snapshot import function
+from test_legacy_snapshot import BINARY_STDOUT,function
 ROOT=Path(__file__).resolve().parents[1]
-PREFIX=r'''
+PREFIX=BINARY_STDOUT+r'''
 #include "osp/nodes.hpp"
 #include "osp/settings.hpp"
 #include <iostream>
