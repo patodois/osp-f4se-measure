@@ -22,6 +22,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `AM1` | The ammunition that comes with a weapon (given to a container, to the player and to a placed actor, drawn from a list, and in placed actors' and containers' start inventories), and use-all lists with a maximum count whose entries may give nothing, and a list global that is not constant, in a pilot and two parts ([am1.md](am1.md)). | `build/experiments/am1.json`, `--probe` | Windows |
 | `EF1` | Effects of the game's own items and spells on the player, applied by the probe (consumed, cast, added, removed, dispelled; perks added and removed) and read by the probe and the console's condition functions: rates, instants, layers, signs, durations at two timescales, stacking, conditions at the start, AddSpell, rads against health, start spells and addiction, in a pilot and two parts (design 2 after the pilot) ([ef1.md](ef1.md)). | `build/experiments/ef1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
 | `PK1` | The game's own perks, given and taken by the probe and by the console (on the player and on a placed actor) and read by the probe and the console's condition functions: requirements, abilities (archetypes 0 and 34, held and removed), function 277, the XP reward, a consumed item's magnitude and duration, functions 1, 2, 3, 13 and 14, the order of entries, tabs run on 0, rank, damage taken and dealt and their sites, in a pilot and three parts ([pk1.md](pk1.md)). | `build/experiments/pk1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
+| `CF1` | Confirmation batch 1: functions 359, 73 and 560 with HasKeyword on the base, relative levels, and the player's energy shots, at points no earlier run read, against predictions fixed before the run ([cf1.md](cf1.md), [cf1-preregistration.md](cf1-preregistration.md)). | `build/experiments/cf1.json` (its SHA-256 pinned), `--probe` (part B: with `osp_hits.pex` beside it) | Windows |
 
 ## What a run needs
 
@@ -66,6 +67,7 @@ python3 tools/run_experiment.py DM1 --dm1-part P --probe build/probe/osp_probe.p
 python3 tools/run_experiment.py AM1 --am1-part P --probe build/probe/osp_probe.pex  # then A, then B
 python3 tools/run_experiment.py EF1 --ef1-part P --probe build/probe/osp_probe.pex  # then A, then B; osp_hits.pex beside the probe
 python3 tools/run_experiment.py PK1 --pk1-part P --probe build/probe/osp_probe.pex  # then A, B, C; osp_hits.pex beside the probe
+python3 tools/run_experiment.py CF1 --cf1-part A --probe build/probe/osp_probe.pex  # then B, osp_hits.pex beside the probe
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
@@ -224,7 +226,11 @@ probe and by the console (`player.addperk`, `player.removeperk`, and `addperk`
 or `removeperk` on the console's picked reference after `picklastref`); it
 places, equips and engages actors and fires at a placed actor as DM1 does, and
 by the console sets actor values and a global (set to `getvalue` or
-`getbasevalue`), in a session never saved. A run that starts from a save and
+`getbasevalue`), in a session never saved. CF1 ([cf1.md](cf1.md)) places
+actors at the player by the console, and by the probe disabled and deleted; sets
+the player's level and a global (set to a condition function's value) by the
+console, and in part B does what DM1's part B does, in a session never saved. A
+run that starts from a save and
 reads through the probe (all of the above but JUMP) stops at the first snapshot
 it did not ask for: a save loaded again (the player died and the game reloaded,
 as in PK1's first pilot) drops the probe's script instance and log, so nothing
