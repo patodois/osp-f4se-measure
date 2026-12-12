@@ -320,31 +320,33 @@ class Console:
         return True
 
     def linux_nudge(self):
-        """Under Proton the key is held longer, and the pointer is first put on
-        a neutral point of the game window: a pointer resting over the main
-        menu selects the item under it, and the game moves the pointer into
-        its window when it starts (both seen live, 2026-12-12). The first eight
-        keys are Return; after them Return and Space alternate (Space held
-        passed the title prompt live). Every attempt is logged, and
-        `after_key`, when set, is called after each key sent."""
+        """One title or main menu key under Proton, held 0.35 s: Space first,
+        then Return and Space alternating (Space held passed the title prompt
+        live, Return confirms the highlighted CONTINUE). The pointer is first
+        moved towards a neutral point of the game window; the game confines
+        it (live, 2026-12-12), so where it ends up never stops the key. The
+        only guards are the owned game and its window in front. Each key is
+        logged with the pointer, the front window and the idle time, and
+        `after_key`, when set, is called after it."""
         try:
             self.action()
-            target, where = linux.park_pointer(self.game.pid)
         except RuntimeError as error:
             self.log("title_key", sent=False, reason=str(error))
             return False
-        if target is None or where != target:
-            self.log("title_key", sent=False, reason="pointer not on the neutral point", target=target, pointer=where)
-            return False
+        try:
+            target, where = linux.park_pointer(self.game.pid)
+        except RuntimeError as error:
+            target, where = None, repr(error)
         sent = self.nudges + 1
-        key, name = (linux.SPACE, "space") if sent > 8 and sent % 2 else (self.title_key, "return")
+        key, name = (linux.SPACE, "space") if sent % 2 else (self.title_key, "return")
         try:
             self.action(keys=(key,), hold=linux.MENU_HOLD)
         except RuntimeError as error:
             self.log("title_key", sent=False, reason=str(error))
             return False
         self.nudges = sent
-        self.log("title_key", sent=True, count=sent, key=name, pointer=where)
+        self.log("title_key", sent=True, count=sent, key=name, target=target, pointer_before=where,
+                 **linux.screen_state(self.game.pid))
         if self.after_key:
             self.after_key(sent)
         return True
@@ -636,6 +638,13 @@ def linux_preflight(profile):
                 pointer=linux.pointer(),accessibility=permission)
 
 
+# Linux: the title prompt was up about 20 s after the start in the live
+# sessions (2026-12-12), so the first title key goes at 15 s, then one every
+# 5 s, at most eight: enough to pass the prompt and confirm CONTINUE, few
+# enough that a wrong menu screen is pictured rather than pressed through.
+LINUX_FIRST_KEY_SECONDS=15
+LINUX_KEY_SPACING_SECONDS=5
+LINUX_MAX_MENU_KEYS=8
 # Linux: seconds after the game process is found at which the game window is
 # captured while the save has not loaded yet (JPEG, run folder only).
 LOAD_CAPTURE_SECONDS=(10,20,30,45,60,75,90,120,150,180,240,300,360,420,480,540,600)
@@ -1324,9 +1333,15 @@ def execute(plan,args):
                     linux_capture(run/"captures","load-%03ds"%at,game.pid,log,after_owned_s=round(elapsed,1))
                 if capture is not None and from_menu and capture.value.get("event")!="new_game":
                     raise RuntimeError("a save was loaded, not the jump's cell from the menu; no jump command sent")
-                if capture is None and time.monotonic()-refocused[0]>=3:
+                if capture is None and time.monotonic()-refocused[0]>=(1 if LINUX else 3):
                     refocused[0]=time.monotonic()
-                    if console.focus(required=False) and console.title_key is not None:console.nudge()
+                    if not LINUX:
+                        if console.focus(required=False) and console.title_key is not None:console.nudge()
+                    elif (console.focus(required=False) and console.title_key is not None
+                          and console.nudges<LINUX_MAX_MENU_KEYS
+                          and time.monotonic()-owned_at>=LINUX_FIRST_KEY_SECONDS+LINUX_KEY_SPACING_SECONDS*console.nudges):
+                        console.nudge()
+                        if console.nudges==LINUX_MAX_MENU_KEYS:log("menu_keys_done",count=console.nudges)
                 return capture
             if from_menu:
                 # No capture marks a cell loaded from the menu: wait a fixed time.

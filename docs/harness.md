@@ -170,26 +170,29 @@ keys are held 0.1 s. M1 and IT1 part B (key holds) stay Windows-only.
 
 The load through the main menu under Proton. The first E1 attempt
 (2026-12-12) waited 300 s twice with no load: the plugin received no load
-message, and the X pointer rested over the game window where an earlier
-session had clicked the menu. A pointer resting there selects the menu item
-under it (seen in that session's picture), so Return opens that item instead
-of CONTINUE. A second, diagnostic launch showed that the game moves the
-pointer into its own window when it starts, so the pointer cannot be kept
-out of it; that launch also stayed on the title prompt for 400 s. So on
-Linux, before each title or menu key, the harness puts the pointer on a
-neutral point of the game window (the top right, scenery only, far from the
-menu list) and checks it is there; the key is held 0.35 s, the hold that
-passed the title prompt and a menu dialog live (an instantaneous Return did
-not). The first eight keys are Return; after them Space and Return alternate
-(Space held passed the title prompt live). Each attempt is logged
-(`title_key`: the key and the pointer, or the reason nothing was sent).
-Until the save has loaded, the game window is captured 1.5 s after each of
-the first thirty keys (`key-NN.jpg`), at fixed times after the game process
-is found (10 s to 600 s, `load-NNNs.jpg`) and once more at a failure, before
-the game is stopped: JPEG files under the run folder's `captures/`, each
-logged (`screen_capture`) with the front PID, the input idle time, the
-pointer and whether it lies over the game. After `qqq` the game's exit is
-awaited 30 s (10 s on Windows).
+message. Two diagnostic launches then showed that the game takes the pointer
+into its own window when it starts and confines it to part of the window (it
+could not pass screen x 785 nor go above y 167), and that the title prompt
+("press any button") is up about 20 s after the start. Both diagnostics were
+lost to a harness guard that held menu keys back over the pointer position;
+no such guard exists now. On Linux the title and menu keys start 15 s after
+the game process is found and follow every 5 s, at most eight: Space first,
+then Return and Space alternating, each held 0.35 s (a held Space passed the
+title prompt live, a held Return confirmed a menu dialog, an instantaneous
+Return did nothing). Before each key the pointer is moved towards a neutral
+point of the window (three quarters across and down, scenery to the right of
+the menu list); where it ends up is logged and never stops the key. The only
+guards are the owned game and its window in front. After the eighth key the
+harness presses nothing more and keeps capturing until the timeout, so a
+wrong menu screen is pictured rather than pressed through. Each key is
+logged (`title_key`: the key, the pointer before and after, the front PID,
+the idle time). Until the save has loaded, the game window is captured 1.5 s
+after each key (`key-NN.jpg`), at fixed times after the game process is
+found (10 s to 600 s, `load-NNNs.jpg`) and once more at a failure, before the
+game is stopped: JPEG files under the run folder's `captures/`, each logged
+(`screen_capture`) with the front PID, the idle time, the pointer and
+whether it lies over the game. After `qqq` the game's exit is awaited 30 s
+(10 s on Windows).
 
 ## JUMP: a situation file as a console batch
 

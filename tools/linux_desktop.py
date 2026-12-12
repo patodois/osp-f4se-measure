@@ -36,11 +36,12 @@ CRASH_DIALOGS = ("winedbg", "winedbg.exe")
 # 0.35 s passed it and Return held for 0.35 s confirmed a menu dialog.
 MENU_HOLD = 0.35
 # Where the pointer is put, as fractions of the game window, before each title
-# or main menu key: the top right, scenery only, far from the menu list on the
-# left (live picture of the main menu, 960x540, 2026-12-12). The game itself
-# moved the pointer into its window when it started (live, 2026-12-12), so
-# keeping the pointer out of the window is not possible.
-NEUTRAL_POINT = (0.92, 0.12)
+# or main menu key: over scenery, to the right of the menu list (live
+# pictures, 960x540, 2026-12-12). The game confines the pointer to part of its
+# window (live: it could not pass screen x 785 nor go above y 167), so this is
+# only an attempt: where the pointer ends up is logged, and the key is sent
+# whatever it is.
+NEUTRAL_POINT = (0.75, 0.75)
 
 _API = None
 
@@ -278,8 +279,9 @@ def neutral_point(pid):
 
 
 def park_pointer(pid):
-    """Move the pointer to the neutral point of the game window. Returns
-    (target, where the pointer is afterwards); the caller compares them."""
+    """Try to move the pointer to the neutral point of the game window.
+    Returns (target, where the pointer is afterwards); the game may hold it
+    elsewhere."""
     target = neutral_point(pid)
     if target is None:
         return None, pointer()

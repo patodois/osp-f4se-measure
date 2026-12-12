@@ -52,6 +52,9 @@ class FakeLinux:
         self.status = dict(display=":1", xtest=True, xdotool="/synthetic/xdotool")
         # The pointer parked in the screen's far corner; the game window where Proton opened it live.
         self.mouse, self.box, self.move_ok = (2550, 1430), (66, 32, 960, 540), True
+        # A game that confines the pointer to a screen rectangle (x0, y0, x1, y1),
+        # as the game did live under Proton (2026-12-12), or None.
+        self.confine = None
 
     def spawn(self, pid, comm, command, start, env=None, window=None):
         self.table[pid] = (comm, command); self.starts[pid] = start
@@ -79,7 +82,12 @@ class FakeLinux:
     def pointer(self): return self.mouse
     def move(self, x, y):
         self.events.append(("move", x, y))
-        if self.move_ok: self.mouse = (x, y)
+        if self.move_ok: self.mouse = self.clamp((x, y))
+
+    def clamp(self, point):
+        if self.confine is None: return point
+        x0, y0, x1, y1 = self.confine
+        return (min(max(point[0], x0), x1), min(max(point[1], y0), y1))
     def geometry(self, window): return self.box if window in self.window_of else None
 
     def activate(self, window):
@@ -252,41 +260,37 @@ class DesktopTests(Fake):
         state = lin.screen_state(20)
         self.assertEqual(state, dict(front_pid=None, idle_seconds=200.0, pointer=[315, 423], pointer_over_game=True, windows=1))
 
-    def test_menu_key_puts_the_pointer_on_the_neutral_point_and_is_held(self):
+    def test_menu_key_is_sent_wherever_the_game_holds_the_pointer(self):
         self.game()
-        self.assertEqual(lin.neutral_point(20), [66 + 883, 32 + 64])
+        self.assertEqual(lin.neutral_point(20), [66 + 720, 32 + 405])
         game = harness.OwnedGame("tok", None, set(), lambda *a, **k: None)
         game.pid, game.identity = 20, harness.process_identity(20)
         logged, after = [], []
         console = harness.Console(game, lin.CONSOLE, lambda event, **values: logged.append((event, values)))
         console.title_key, console.after_key = harness.return_key(), after.append
-        self.api.mouse = (315, 423)  # over the menu list
+        # The live confinement: not right of screen x 785, not above y 167.
+        self.api.confine, self.api.mouse = (66, 167, 785, 571), (785, 167)
         with mock.patch.object(harness.time, "sleep"), mock.patch.object(harness, "press_key") as press:
-            self.assertTrue(console.nudge())
-            press.assert_called_once_with(lin.RETURN, False, 0.35)
-            self.assertIn(("move", 949, 96), self.api.events)
-            self.assertEqual(self.api.mouse, (949, 96))
-            # The pointer cannot be moved: nothing is sent.
-            self.api.mouse, self.api.move_ok = (315, 423), False
-            self.assertFalse(console.nudge())
-            self.assertEqual(press.call_count, 1)
-            # The game cannot be brought to the front: nothing is sent.
-            self.api.move_ok, self.api.focus_ok, self.api.active = True, False, None
-            self.assertFalse(console.nudge())
-            self.assertEqual(press.call_count, 1)
-            # From the ninth key on, Space and Return alternate.
-            self.api.focus_ok, console.nudges = True, 8
             self.assertTrue(console.nudge()); self.assertTrue(console.nudge())
-            self.assertEqual(press.call_args_list[1:], [mock.call(lin.SPACE, False, 0.35), mock.call(lin.RETURN, False, 0.35)])
-        self.assertEqual(console.nudges, 10)
-        self.assertEqual(after, [1, 9, 10])
+            self.assertEqual(press.call_args_list, [mock.call(lin.SPACE, False, 0.35), mock.call(lin.RETURN, False, 0.35)])
+            # A pointer that does not move at all, even over the menu list: the key still goes.
+            self.api.move_ok, self.api.mouse = False, (315, 423)
+            self.assertTrue(console.nudge())
+            self.assertEqual(press.call_count, 3)
+            # The game not in front: nothing is sent.
+            self.api.focus_ok, self.api.active = False, None
+            self.assertFalse(console.nudge())
+            self.assertEqual(press.call_count, 3)
+        self.assertEqual((console.nudges, after), (3, [1, 2, 3]))
         keys = [v for e, v in logged if e == "title_key"]
-        self.assertEqual([(v["sent"], v.get("key")) for v in keys],
-                         [(True, "return"), (False, None), (False, None), (True, "space"), (True, "return")])
-        self.assertEqual(keys[0]["pointer"], [949, 96])
-        self.assertEqual(keys[1]["reason"], "pointer not on the neutral point")
-        self.assertIn("front", keys[2]["reason"])
+        self.assertEqual([(v["sent"], v.get("key")) for v in keys], [(True, "space"), (True, "return"), (True, "space"), (False, None)])
+        self.assertEqual((keys[0]["target"], keys[0]["pointer_before"]), ([786, 437], [785, 437]))
+        self.assertEqual(keys[2]["pointer_before"], [315, 423])
+        self.assertEqual({k for k in keys[0]}, {"sent", "count", "key", "target", "pointer_before", "front_pid",
+                                                 "idle_seconds", "pointer", "pointer_over_game", "windows"})
+        self.assertIn("front", keys[3]["reason"])
         # The console key and its text keep their own holds.
+        self.api.focus_ok = True
         with mock.patch.object(harness.time, "sleep"), mock.patch.object(harness, "press_key") as press:
             console.execute("qqq")
         self.assertEqual(press.call_args_list[0], mock.call(lin.CONSOLE, False, 0.15))
@@ -410,8 +414,9 @@ class SimulatedGame:
                 else:
                     self.loaded = True; self.snapshot("", "full", "post_load_game")
             return
-        if code == lin.SPACE and self.title is not None and not self.console:
-            self.press_title(code); return
+        if code == lin.SPACE and not self.console:
+            if self.title is not None: self.press_title(code)
+            return  # Space does nothing on the menu, a loading card or in the world
         self.test.assertTrue(self.console, "text typed while the console is closed")
         self.buffer += self.inverse[(code, self.shift)]
 
@@ -458,6 +463,8 @@ class SimulatedGame:
 
 class SimulatedSessionTests(Fake):
     def test_burst_validation_then_e1_on_linux_and_its_summary(self):
+        for name in ("LINUX_FIRST_KEY_SECONDS", "LINUX_KEY_SPACING_SECONDS"):
+            patch = mock.patch.object(harness, name, 0); patch.start(); self.addCleanup(patch.stop)
         steam, game_dir, docs, prepared, args = install(self.root)
         model = SimulatedGame(self, game_dir, docs); model.api = self.api; self.api.on_key = model.key
         owner = {p.name: p.read_bytes() for p in (docs/"Saves").iterdir()}
@@ -528,8 +535,9 @@ class SimulatedSessionTests(Fake):
 
 
 class LoadWaitTests(Fake):
-    """The wait for the save's load under Proton: pictures at fixed times and at
-    a failure, and no menu key while the pointer rests over the game."""
+    """The wait for the save's load under Proton: timed title and menu keys
+    sent wherever the game holds the pointer, pictures after each key, at
+    fixed times and at a failure."""
     def run_step(self, mouse, exit_reads=0, title_keys=()):
         steam, game_dir, docs, prepared, args = install(self.root)
         args.start_timeout = 70
@@ -538,6 +546,7 @@ class LoadWaitTests(Fake):
         def launch(command, cwd, env, stdout, stderr, **kw):
             self.api.spawn(20, "Fallout4.exe", GAME_COMMAND, int((harness.time.time() + 1) * 100),
                            {"OSP_MEASURE_RUN": env["OSP_MEASURE_RUN"]}, window=0x514)
+            self.api.mouse = self.api.clamp(self.api.mouse)  # the game takes the pointer into its region
             model.start(20)
             return mock.Mock(pid=120, poll=mock.Mock(return_value=0))
         clock = [1000.0]
@@ -559,44 +568,59 @@ class LoadWaitTests(Fake):
         events = [json.loads(line) for line in (run/"harness.jsonl").read_text().splitlines()]
         return run, events, signals, model
 
-    def test_a_pointer_that_cannot_be_moved_off_the_menu_sends_no_key_and_the_wait_is_pictured(self):
+    def key_times(self, events):
+        return [next(e["after_owned_s"] for e in events if e["event"] == "screen_capture"
+                     and Path(e["path"]).name == "key-%02d.jpg" % n)
+                for n in range(1, 1 + sum(1 for e in events if e["event"] == "title_key" and e["sent"]))]
+
+    def test_confined_pointer_over_scenery_title_takes_return(self):
+        # The live confinement; the pointer ends over scenery right of the menu list.
+        self.api.confine = (66, 167, 785, 571)
+        run, events, signals, model = self.run_step((2500, 1400), title_keys=(lin.RETURN,))
+        self.assertTrue(json.loads((run/"result.json").read_text())["success"])
+        self.assertEqual((signals, model.hovered), ([], 0))
+        self.assertEqual(model.title_presses, [lin.SPACE, lin.RETURN])
+        keys = [e for e in events if e["event"] == "title_key"]
+        self.assertEqual([(e["sent"], e["key"]) for e in keys], [(True, "space"), (True, "return"), (True, "space"), (True, "return")])
+        self.assertTrue(all(e["pointer"] == [785, 437] for e in keys))
+        times = self.key_times(events)
+        # Nothing before the prompt can be there (15 s), then one key every 5 s at most.
+        self.assertTrue(all(t >= 15 + 5 * i for i, t in enumerate(times)), times)
+
+    def test_title_that_takes_only_space_then_return_loads(self):
+        self.api.confine = (66, 167, 785, 571)
+        run, events, signals, model = self.run_step((785, 436), title_keys=(lin.SPACE,))
+        self.assertTrue(json.loads((run/"result.json").read_text())["success"])
+        self.assertEqual([e["key"] for e in events if e["event"] == "title_key"], ["space", "return"])
+
+    def test_a_pointer_that_cannot_move_is_no_reason_to_hold_keys_back(self):
+        # The bug of the second and third diagnostics: keys withheld over the pointer.
         self.api.move_ok = False
-        run, events, signals, model = self.run_step((315, 423))
+        run, events, signals, model = self.run_step((785, 436), title_keys=(lin.RETURN, lin.SPACE))
+        self.assertTrue(json.loads((run/"result.json").read_text())["success"])
+        self.assertFalse([e for e in events if e["event"] == "title_key" and not e["sent"]])
+
+    def test_pointer_held_over_the_menu_list_stops_after_eight_keys_and_is_pictured(self):
+        # Confined over the list: Return opens the hovered entry, never CONTINUE.
+        self.api.confine = (66, 167, 366, 571)
+        run, events, signals, model = self.run_step((2500, 1400), title_keys=(lin.RETURN, lin.SPACE))
         result = json.loads((run/"result.json").read_text())
         self.assertEqual(result["failure"], "TimeoutError('no successful autoload snapshot')")
         self.assertEqual(signals, [signal.SIGTERM])
-        self.assertFalse([e for e in self.api.events if e[0] == "key"])
-        self.assertEqual(model.hovered, 0)
-        keys = [e for e in events if e["event"] == "title_key"]
-        self.assertTrue(keys)
-        self.assertTrue(all(not e["sent"] and e["reason"] == "pointer not on the neutral point" for e in keys))
-        pictures = [e for e in events if e["event"] == "screen_capture"]
-        names = [Path(e["path"]).name for e in pictures]
-        self.assertEqual(names, ["load-010s.jpg", "load-020s.jpg", "load-030s.jpg", "load-045s.jpg", "load-060s.jpg", "failure.jpg"])
-        self.assertTrue(all(e["pointer_over_game"] is True and e["pointer"] == [315, 423] for e in pictures))
+        self.assertGreater(model.hovered, 0)
+        sent = [e for e in events if e["event"] == "title_key" and e["sent"]]
+        self.assertEqual(len(sent), 8)
+        self.assertEqual(sum(1 for e in events if e["event"] == "menu_keys_done"), 1)
+        self.assertEqual(len([e for e in self.api.events if e[0] == "key" and e[2]]), 8)
+        names = [Path(e["path"]).name for e in events if e["event"] == "screen_capture"]
+        self.assertTrue({"key-%02d.jpg" % n for n in range(1, 9)} <= set(names))
+        self.assertIn("load-060s.jpg", names)
+        self.assertEqual(names[-1], "failure.jpg")
         self.assertEqual(sorted(p.name for p in (run/"captures").iterdir()), sorted(names))
         self.assertTrue(all((run/"captures"/n).read_bytes().startswith(b"\xff\xd8") for n in names))
-        self.assertLess(events.index(pictures[-1]), next(i for i, e in enumerate(events) if e["event"] == "signal"))
-        self.assertEqual(next(e for e in events if e["event"] == "preflight")["pointer"], [315, 423])
-
-    def test_the_game_moving_the_pointer_over_its_menu_does_not_stop_the_load(self):
-        # Wherever the pointer is, the harness puts it on the neutral point first.
-        run, events, signals, model = self.run_step((315, 423), title_keys=(lin.RETURN, lin.SPACE))
-        self.assertTrue(json.loads((run/"result.json").read_text())["success"])
-        self.assertEqual(signals, [])
-        self.assertEqual(model.hovered, 0)
-        keys = [e for e in events if e["event"] == "title_key"]
-        self.assertEqual([(e["sent"], e["key"], e["pointer"]) for e in keys], [(True, "return", [949, 96])] * 2)
-        self.assertEqual([Path(e["path"]).name for e in events if e["event"] == "screen_capture"], ["key-01.jpg", "key-02.jpg"])
-
-    def test_a_title_prompt_that_takes_only_space_is_passed_by_the_ninth_key(self):
-        run, events, signals, model = self.run_step((2550, 1430), title_keys=(lin.SPACE,))
-        self.assertTrue(json.loads((run/"result.json").read_text())["success"])
-        self.assertEqual(model.title_presses, [lin.RETURN] * 8 + [lin.SPACE])
-        keys = [e["key"] for e in events if e["event"] == "title_key" and e["sent"]]
-        self.assertEqual(keys, ["return"] * 8 + ["space", "return"])
-        names = {Path(e["path"]).name for e in events if e["event"] == "screen_capture"}
-        self.assertTrue({"key-%02d.jpg" % n for n in range(1, 11)} <= names)
+        self.assertLess(next(i for i, e in enumerate(events) if e["event"] == "screen_capture" and e["path"].endswith("failure.jpg")),
+                        next(i for i, e in enumerate(events) if e["event"] == "signal"))
+        self.assertEqual(next(e for e in events if e["event"] == "preflight")["pointer"], [2500, 1400])
 
     def test_a_slow_exit_after_qqq_is_awaited_30_seconds(self):
         # About 15 s of the fake clock between qqq and the process's end.
