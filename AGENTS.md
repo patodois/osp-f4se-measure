@@ -43,7 +43,7 @@ mock every native library, subprocess and signal they do not own.
 | `tools/node_dump.py`, `scene_dump.py`, `scene3_dump.py`, `bone_proofs.py` | Offline readers of the dumps. |
 | `tools/verify_sdk.py`, `sdk-sha256.json` | The SDK pin. |
 | `tools/check_public_tree.py`, `.public-tree.cfg` | The public-tree gate. |
-| `tools/run_experiment.py`, `experiment_core.py`, `windows_desktop.py`, `snapshot_index.py` | The experiment harness ([docs/harness.md](docs/harness.md)): launch, console batches, captures, exact file restoration; the Win32 boundary. |
+| `tools/run_experiment.py`, `experiment_core.py`, `windows_desktop.py`, `linux_desktop.py`, `snapshot_index.py` | The experiment harness ([docs/harness.md](docs/harness.md)): launch, console batches, captures, exact file restoration; the Win32 boundary and the Linux (Proton, X11) boundary. |
 | `tools/e1_design.py`, `burst_validation.py`, `m1_design.py`, `analyze_e1.py`, `analyze_e2.py`, `analyze_m1.py`, `analysis_common.py`, `combat_*.py` | Experiment designs, the E1 burst proof and the analyses. |
 | `tools/av1_design.py`, `analyze_av1.py` | AV1: level, XP and actor values through the probe and the snapshots ([docs/av1.md](docs/av1.md)). |
 | `tools/it1_design.py`, `analyze_it1.py` | IT1: leveled-list draws, start inventories, the item natives and encumbrance through the probe ([docs/it1.md](docs/it1.md)). |

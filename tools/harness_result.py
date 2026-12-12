@@ -59,9 +59,17 @@ def _order(label):
         3 if "*" in label else 2)
 
 
+def proton_run(plan):
+    """A run made on Linux under Proton (its plan's launch profile says so)."""
+    return (plan.get("profile") or {}).get("platform") == "linux-proton"
+
+
 def build(run, platform, harness_commit, date, also=None):
     run = Path(run)
     plan = json.loads((run / "plan.json").read_text())
+    if proton_run(plan) and not ("linux" in platform.casefold() and "proton" in platform.casefold()):
+        # Never passes as the Windows bench: the platform names Linux and Proton.
+        raise ValueError("this run was made on Linux under Proton: --platform must name both")
     result = json.loads((run / "result.json").read_text())
     analysis = json.loads((run / ("analysis-" + plan["name"] + ".json")).read_text())
     ready = json.loads((run / "ready.json").read_text())
@@ -1140,6 +1148,8 @@ def main(argv=None):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]
+        if proton_run(json.loads((args.run / "plan.json").read_text())) and "-linux-proton-" not in args.out.name:
+            raise SystemExit("a run made on Linux under Proton goes to a file named EXPERIMENT-linux-proton-DATE.json")
         data = build(args.run, args.platform, args.harness_commit, args.date, also)
         errors = check(data)
         if errors:

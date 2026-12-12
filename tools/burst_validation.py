@@ -12,13 +12,23 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def ini_file(docs, name):
+    """The INI of that name; on a case-sensitive file system (Linux, where the
+    game made Fallout4.INI) the one file whose name matches without case."""
+    exact = Path(docs)/name
+    if exact.exists() or not Path(docs).is_dir():
+        return exact
+    found = [p for p in Path(docs).iterdir() if p.name.casefold() == name.casefold()]
+    return found[0] if len(found) == 1 else exact
+
+
 def context(plan, root):
     docs = Path(plan["documents"])
     source = sorted((root/"tools").glob("*.py"))
     return dict(plugin=plan["plugin_build_sha256"], save=digest(plan["save"]),
                 provenance=digest(plan["provenance_file"]), profile=plan["profile"],
                 settings_list=digest(Path(plan["game_directory"])/"Data/F4SE/Plugins/osp_measure_settings.txt"),
-                ini={name:digest(docs/name) if (docs/name).exists() else None
+                ini={name:digest(ini_file(docs,name)) if ini_file(docs,name).exists() else None
                      for name in ("Fallout4.ini","Fallout4Prefs.ini","Fallout4Custom.ini")},
                 harness={p.name:digest(p) for p in source})
 
