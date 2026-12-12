@@ -16,6 +16,7 @@ import experiment_core as core
 import cf1_design
 import analyze_cf1
 import dm1_design
+import harness_result
 import run_experiment as harness
 
 LOG = "osp_" + "0123456789abcdef" * 2
@@ -196,10 +197,13 @@ class PlanTests(unittest.TestCase):
 
 def write_run(folder, part, lines):
     steps, reads = cf1_design.steps(part, INPUTS, LOG)
-    plan = dict(name="cf1", experiment=dict(name="cf1", part=part, design_version=cf1_design.VERSION,
-                                            design_sha256=cf1_design.design_digest(), inputs=INPUTS,
-                                            inputs_sha256="2" * 64, reads=reads, probe=dict(log=LOG)))
+    plan = dict(name="cf1", plugin_installed_sha256="1" * 64,
+                experiment=dict(name="cf1", part=part, design_version=cf1_design.VERSION,
+                                design_sha256=cf1_design.design_digest(), inputs=INPUTS, inputs_sha256="2" * 64,
+                                preregistration_sha256="3" * 64, reads=reads, probe=dict(log=LOG, pex_sha256="0" * 64)))
     (folder/"plan.json").write_text(json.dumps(plan))
+    (folder/"result.json").write_text(json.dumps(dict(success=True, captures=[])))
+    (folder/"ready.json").write_text(json.dumps(dict(game=dict(version="1.10.163.0"), f4se=dict(version="0.6.23"))))
     (folder/"probe.log").write_text("\n".join(f"[12/12/2026 - 03:00:00PM] osp {l}" for l in lines) + "\n")
     return reads
 
@@ -238,6 +242,8 @@ class AnalysisTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             write_run(Path(tmp), part, lines)
             a = analyze_cf1.analyse(tmp)
+            if part == "A":
+                a["summary"] = harness_result.build_cf1([Path(tmp)], "windows", "0123abc", "2026-12-12")
             self.assertTrue((Path(tmp)/"analysis-cf1.json").is_file())
             return a
 
@@ -260,6 +266,21 @@ class AnalysisTests(unittest.TestCase):
             v = self.analyse("A", answers(reads))["verdicts"]
         for rule in (73, 560, "relative", "relative_floor"):
             self.assertEqual(v[cf1_design.RULES[rule]]["verdict"], "confirmed", rule)
+
+    def test_summary(self):
+        _, reads = cf1_design.steps("A", INPUTS, LOG)
+        a = self.analyse("A", answers(reads, own_location=False))
+        data = a["summary"]
+        self.assertEqual(harness_result.check(data), [])
+        self.assertEqual(data["verdicts"][cf1_design.RULES[359]], "inconclusive")
+        self.assertEqual(data["models"]["A"]["current_locations_reported"]["p1"]["s1"], ["another"])
+        self.assertIn("place_reads", data["models"]["A"]["rules"])
+        with tempfile.TemporaryDirectory() as tmp:
+            write_run(Path(tmp), "A", answers(reads))
+            (Path(tmp)/"result.json").write_text(json.dumps(dict(success=False, captures=[])))
+            analyze_cf1.analyse(tmp)
+            with self.assertRaisesRegex(ValueError, "not judged"):
+                harness_result.build_cf1([Path(tmp)], "windows", "0123abc", "2026-12-12")
 
     def test_part_a_refutes_and_leaves_out(self):
         _, reads = cf1_design.steps("A", INPUTS, LOG)

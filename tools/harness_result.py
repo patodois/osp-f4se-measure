@@ -85,6 +85,8 @@ def build(run, platform, harness_commit, date, also=None):
         return build_ef1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "pk1":
         return build_pk1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "cf1":
+        return build_cf1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -1091,6 +1093,97 @@ def build_pk1(runs, platform, harness_commit, date):
               "their numbers are under models.after_the_runs, reported, not judged."))
 
 
+CF1_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-cf1.json", "probe-log.json",
+                "probe.log", "scripts-before.json", "scripts-after.json")
+
+
+def _cf1_current_locations(run, plan):
+    """Reported, not judged: per place and subject, the role (own, parent, grandparent, unrelated, none or another)
+    of the current location the Papyrus route's location reads wrote, read from the run's probe log."""
+    import analyze_it1
+    e = plan["experiment"]
+    found = analyze_it1.probe_lines((run / "probe.log").read_bytes().decode("latin-1"))
+    places = {p["role"]: p for p in e["inputs"].get("places", [])}
+    out = {}
+    for r in e["reads"]:
+        if r.get("row") != 359 or r.get("route") != "papyrus":
+            continue
+        lines = found.get(r["tag"], [])
+        words = lines[0][1] if lines and lines[0][0] == "ask" else []
+        roles = {v: k for k, v in places[r["place"]]["locations"].items()}
+        at = int(words[2]) if len(words) == 3 and words[2].isdigit() else None
+        role = None if at is None else "none" if at == 0 else roles.get(at, "another")
+        out.setdefault(r["place"], {}).setdefault(r["subject"], set()).add(role)
+    return {p: {s: sorted(x, key=str) for s, x in subj.items()} for p, subj in out.items()}
+
+
+def build_cf1(runs, platform, harness_commit, date):
+    """CF1: confirmation batch 1, parts A and B (docs/cf1.md), judged against docs/cf1-preregistration.md. A part
+    whose run failed is not judged and stays out. Subjects, places, bases and weapons appear by the private input's
+    roles; record identifiers are left out."""
+    parts, evidence, plugin, game, verdicts = {}, {}, None, {}, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "cf1":
+            raise ValueError("a CF1 summary takes CF1 runs only")
+        res = json.loads((run / "result.json").read_text())
+        if res.get("success") is not True or not (run / "analysis-cf1.json").is_file():
+            raise ValueError("a failed CF1 run is not judged (docs/cf1-preregistration.md, After the run)")
+        a = json.loads((run / "analysis-cf1.json").read_text())
+        e = plan["experiment"]
+        if a["part"] in parts:
+            raise ValueError("two runs of the same CF1 part")
+        if e.get("preregistration_sha256") != a.get("preregistration_sha256"):
+            raise ValueError("the analysis and the plan name different pre-registrations")
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in CF1_EVIDENCE if (run / n).is_file()}
+        p = a.get("probe_log") or {}
+        rules = {}
+        for k, v in a["verdicts"].items():
+            if k == "cell_reads":
+                rules["place_reads"] = _no_ids(v)
+            else:
+                rules[k] = _no_ids(v)
+            if isinstance(v, dict) and "verdict" in v:
+                verdicts[k] = v["verdict"]
+        part = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                    preregistration_sha256=e["preregistration_sha256"], inputs_sha256=e["inputs_sha256"],
+                    probe_sha256=e["probe"]["pex_sha256"], probe_calls=p.get("calls"), probe_answered=p.get("answered"),
+                    rules=rules)
+        if a["part"] == "A":
+            part["current_locations_reported"] = _cf1_current_locations(run, plan)
+        parts[a["part"]] = part
+    return _short(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="CF1",
+        question="Confirmation batch 1: five rules written after C1's, AV1's and DM1's data (function 359 for the "
+                 "parent and grandparent of the current location, function 73 of -2 for an unlisted faction, "
+                 "HasKeyword on an actor base, a relative level's lower bound of 0, typed energy loss), with the "
+                 "pending floor rule of relative levels reported apart, read at points no earlier run read against "
+                 "predictions fixed before the run.",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_cf1.py", decision_rules="docs/cf1-preregistration.md",
+                     design="tools/cf1_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts),
+                    read_outs="the probe's user log (papyrus/osp_probe.psc): Ask, GlobalValue (the console's own "
+                              "evaluation set into a scratch global), Player, Placed; part B: Setv, FireAt and the "
+                              "hit counter (papyrus/osp_hits.psc)",
+                    start="a level-1 save, each part a fresh game process, never saved"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement=bool(verdicts),
+        status="see verdicts; a part whose run failed is absent",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). Every run "
+              "was made on the iMac by the Sol (the Codex agent there). current_locations_reported is not judged: "
+              "the pre-registration judges function 359 only where the subject's current location is the place's "
+              "own."))
+
+
 FORBIDDEN = (
     (re.compile(r"[A-Za-z]:\\\\|[A-Za-z]:/|/Users/|/home/|\\\\Users\\\\", re.I), "local path"),
     (re.compile(r"\b[0-9A-Fa-f]{8}\b"), "possible form id"),
@@ -1130,13 +1223,13 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1 and PK1: each other part's run")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1 and CF1: each other part's run")
     verify = sub.add_parser("check")
     verify.add_argument("files", nargs="+", type=Path)
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1"):
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]
