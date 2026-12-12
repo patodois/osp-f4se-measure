@@ -84,3 +84,14 @@ it.
 Part A: 28 probe calls, about 3 minutes of waits. Part B: 13 probe calls, about
 11 minutes of waits (56 s a 200-draw call). Each part loads the save and quits
 the game: about 25 minutes of game time for both, start and quit included.
+
+## Result (2026-12-12)
+
+Both parts ran at eda24f1 and ended well (28 of 28 and 13 of 13 probe calls
+answered): [results/cf2-windows-2026-12-12.json](../results/cf2-windows-2026-12-12.json).
+`inventory_unopened_container_sums_it1_v1` is refuted as written (5 of the 19
+judged containers differ; the reading with leveled lists is neither of the two
+fixed before the run); `inventory_weapon_ammo_direct_one_draw_am1_v1` and
+`inventory_leveled_max_count_first_gave_am1_v1` are confirmed. What the
+numbers show after the run is in the result's notes, reported, not judged; no
+rule is drawn from it here.

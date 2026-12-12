@@ -373,6 +373,27 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(p["lvlm"]["lvlm_1"]["rejects"]["first"], 1.0)
         self.assertEqual(sum(p["verdicts"].values()), 40)
 
+    def test_reported_after_the_run(self):
+        _, reads = cf2_design.steps("A", INPUTS, LOG)
+        a = self.analyse("A", part_a_lines(reads, wrong=("near_2",), drawn=False))
+        rep = a["summary"]["models"]["A"]["reported_after_the_run"]
+        self.assertEqual(rep["near_2"], dict(listed=False, weight_less_fixed=0.0, value_less_fixed=1000))
+        self.assertEqual(rep["ref_5"]["list_units"], 2)
+        self.assertEqual(rep["ref_5"]["value_less_fixed"], 0)
+        self.assertIn("reported, not judged", a["summary"]["notes"])
+
+    def test_the_committed_result(self):
+        data = json.loads((harness.ROOT/"results"/"cf2-windows-2026-12-12.json").read_text())
+        self.assertEqual(harness_result.check(data), [])
+        self.assertEqual(sorted(data["models"]), ["A", "B"])
+        for part in data["models"].values():
+            self.assertEqual(part["preregistration_sha256"], cf2_design.PREREGISTRATION_SHA256)
+            self.assertEqual(part["inputs_sha256"], cf2_design.INPUTS_SHA256)
+            self.assertEqual(part["design_sha256"], cf2_design.design_digest())
+        self.assertEqual(data["verdicts"][cf2_design.RULES["sums"]], "refuted")
+        self.assertEqual(data["verdicts"][cf2_design.RULES["direct"]], "confirmed")
+        self.assertEqual(data["verdicts"][cf2_design.RULES["first_gave"]], "confirmed")
+
     def test_failed_run_not_judged_and_no_log(self):
         _, reads = cf2_design.steps("A", INPUTS, LOG)
         with tempfile.TemporaryDirectory() as tmp:

@@ -1197,8 +1197,51 @@ def build_cf1(runs, platform, harness_commit, date):
               "hashes of each part are in its model."))
 
 
+# Part A, found after the run from the private records (reported, not judged; numbers by role, no rule drawn).
+CF2_NOTES = (
+    "Part A, after the run: every one of the 19 save-place containers was found at its record's own reference "
+    "(within 0.75 units of the record position). 14 agree exactly; near_18 differs by -0.001 in weight, within the "
+    "tolerance. Of the 5 that differ, near_11 and near_19 differ in weight only (-2.0 and -20.0; values exact), "
+    "were not listed, and each gap equals count x record weight of one consumable record they hold (20 x 0.1 and "
+    "200 x 0.1); other consumables of the same record weight counted in full in other containers. near_1, near_8 "
+    "and near_15 differ in weight and value (+23.0 and +413, +30.69 and +2959, +127.70 and +1356), are the only "
+    "three the script extender listed (forms and counts equal to the record's entries) and the only three whose "
+    "entries include armor with an object template (55 of 109, 13 of 13 and 162 of 338 entries). Causes not "
+    "checked, not assumed: per-instance armor data, a weight the game gives some consumables, state the save holds "
+    "for these containers. The 7 containers with leveled lists listed nothing; in each, the value read is the fixed "
+    "value less the record's list units (17-7, 10-17, 13-52, 85-1, 71-3, 390-3, 240-7), and the weight the fixed "
+    "weight less the same number, after a third consumable record (ref_7, 5 x 0.1) and an ammunition entry (ref_5, "
+    "0.054) counted 0. Neither pre-registered reading holds; no rule is drawn from these numbers.")
+
+
 CF2_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-cf2.json", "probe-log.json",
                 "probe.log", "scripts-before.json", "scripts-after.json")
+
+
+def _cf2_reported(run, plan):
+    """Added after part A's run (reported, not judged): per container read, whether the script extender listed its
+    forms, and the weight and value read less the pre-registered fixed sums; for a container with leveled lists, the
+    number of list units its record holds (the sum of the list entries' counts)."""
+    import analyze_cf2
+    import analyze_it1
+    e = plan["experiment"]
+    found = analyze_it1.probe_lines((run / "probe.log").read_bytes().decode("latin-1"))
+    cs = {c["role"]: c for c in e["inputs"]["containers"]}
+    out = {}
+    for r in e["reads"]:
+        if r.get("question") != "container":
+            continue
+        got = analyze_cf2.container_read(found.get(r["tag"], []))
+        if not got["answered"]:
+            out[r["container"]] = dict(answered=False)
+            continue
+        c = cs[r["container"]]
+        row = dict(listed=bool(got.get("listing")), weight_less_fixed=round(got["weight"] - r["w_fixed"], 4),
+                   value_less_fixed=got["value"] - r["v_fixed"])
+        if c.get("lists"):
+            row["list_units"] = sum(x["count"] for x in c["lists"])
+        out[r["container"]] = row
+    return out
 
 
 def build_cf2(runs, platform, harness_commit, date):
@@ -1235,6 +1278,8 @@ def build_cf2(runs, platform, harness_commit, date):
                                 probe_sha256=e["probe"]["pex_sha256"], sequence_sha256=plan.get("sequence_sha256"),
                                 probe_calls=p.get("calls"), probe_answered=p.get("answered"),
                                 player_levels=a.get("player_levels"), rules=rules)
+        if a["part"] == "A":
+            parts["A"]["reported_after_the_run"] = _cf2_reported(run, plan)
     return _short(dict(
         result_format=FORMAT, kind="harness_experiment", experiment="CF2",
         question="Confirmation batch 2: three rules written after IT1's and AM1's data (a container never opened "
@@ -1258,7 +1303,8 @@ def build_cf2(runs, platform, harness_commit, date):
         notes="Evidence files stay private with the person who measured (they hold record identifiers). Every run "
               "was made on the iMac by the Sol (the Codex agent there). A part's own harness commit is in "
               "harness.commit when the parts ran at different commits; the design, analysis and probe hashes of "
-              "each part are in its model."))
+              "each part are in its model. models.A.reported_after_the_run was added after the run: reported, "
+              "not judged." + (" " + CF2_NOTES if "A" in parts else "")))
 
 
 FORBIDDEN = (
