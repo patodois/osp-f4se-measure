@@ -66,7 +66,7 @@ inline double value(std::uint32_t w) {
 inline std::uint64_t rounded_shift(std::uint64_t m,unsigned n) {
     if(n>=64)return 0;
     if(!n)return m;
-    auto q=m>>n,rest=m&((1ull<<n)-1),half=1ull<<(n-1);
+    std::uint64_t q=m>>n,rest=m&((std::uint64_t(1)<<n)-1),half=std::uint64_t(1)<<(n-1);
     return q+(rest>half || (rest==half && (q&1)));
 }
 inline std::uint32_t rounded(double v,bool ftz) {
