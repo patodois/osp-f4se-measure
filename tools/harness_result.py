@@ -1160,8 +1160,8 @@ def build_cf1(runs, platform, harness_commit, date):
                 verdicts[k] = v["verdict"]
         part = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
                     preregistration_sha256=e["preregistration_sha256"], inputs_sha256=e["inputs_sha256"],
-                    probe_sha256=e["probe"]["pex_sha256"], probe_calls=p.get("calls"), probe_answered=p.get("answered"),
-                    rules=rules)
+                    probe_sha256=e["probe"]["pex_sha256"], sequence_sha256=plan.get("sequence_sha256"),
+                    probe_calls=p.get("calls"), probe_answered=p.get("answered"), rules=rules)
         if a["part"] == "A":
             part["current_locations_reported"] = _cf1_current_locations(run, plan)
         parts[a["part"]] = part
@@ -1189,7 +1189,10 @@ def build_cf1(runs, platform, harness_commit, date):
         notes="Evidence files stay private with the person who measured (they hold record identifiers). Every run "
               "was made on the iMac by the Sol (the Codex agent there). current_locations_reported is not judged: "
               "the pre-registration judges function 359 only where the subject's current location is the place's "
-              "own."))
+              "own. Part B's physical resistances 200 and 100 read back as set after the probe's ModValue fallback "
+              "(SetValue left the value at the base, 0); the energy resistances took SetValue. A part's own harness "
+              "commit is in harness.commit when the parts ran at different commits; the design, analysis and probe "
+              "hashes of each part are in its model."))
 
 
 FORBIDDEN = (

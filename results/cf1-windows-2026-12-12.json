@@ -11,7 +11,7 @@
   "date_utc": "2026-12-12",
   "harness": {
     "repository": "osp-f4se-measure",
-    "commit": "ae2a94c",
+    "commit": "ae2a94c (part A), 8a5b3f3 (part B)",
     "tool": "tools/run_experiment.py",
     "analysis": "tools/analyze_cf1.py",
     "decision_rules": "docs/cf1-preregistration.md",
@@ -20,7 +20,8 @@
   "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
   "method": {
     "parts": [
-      "A"
+      "A",
+      "B"
     ],
     "read_outs": "the probe's user log (papyrus/osp_probe.psc): Ask, GlobalValue (the console's own evaluation set into a scratch global), Player, Placed; part B: Setv, FireAt and the hit counter (papyrus/osp_hits.psc)",
     "start": "a level-1 save, each part a fresh game process, never saved"
@@ -32,6 +33,7 @@
       "preregistration_sha256": "250af05b665e5b59b94298e5a5b65646b5e0a9118e8bcab76fd796196dba4208",
       "inputs_sha256": "5e92b843c95f656f18126bc929375388ef5b00e33d1eacc1e3df0cb7ef34445c",
       "probe_sha256": "213df6a57c980b726de1474d865e19fa3a8606ba43ca1471971b01d2a29a6f19",
+      "sequence_sha256": "55df7370f4cc6c4ccb925f7141fcc4798d5706b3ba7f88feba9b8d3f543ae200",
       "probe_calls": 177,
       "probe_answered": 177,
       "rules": {
@@ -1861,6 +1863,300 @@
           ]
         }
       }
+    },
+    "B": {
+      "design_sha256": "989e826a1fd11b804988168c84a64a623d693c47556b02f0fdfd51775a51deaf",
+      "design_version": 1,
+      "preregistration_sha256": "250af05b665e5b59b94298e5a5b65646b5e0a9118e8bcab76fd796196dba4208",
+      "inputs_sha256": "5e92b843c95f656f18126bc929375388ef5b00e33d1eacc1e3df0cb7ef34445c",
+      "probe_sha256": "213df6a57c980b726de1474d865e19fa3a8606ba43ca1471971b01d2a29a6f19",
+      "sequence_sha256": "8a46a35703f4b339a7e1e70d3c21d85f0641bcc03c0eee05c5fa6153404e50e0",
+      "probe_calls": 71,
+      "probe_answered": 71,
+      "rules": {
+        "damage_typed_energy_dm1_v1": {
+          "verdict": "confirmed",
+          "judged": 10,
+          "tolerance": 0.005,
+          "disagree": [],
+          "points": [
+            {
+              "weapon": "energy",
+              "dr": 0,
+              "er": 2,
+              "multiplier": 0.99,
+              "shots": 8,
+              "hits": 8,
+              "set": true,
+              "classes": [
+                {
+                  "loss": 47.52,
+                  "count": 8,
+                  "low": 47.52,
+                  "high": 47.52
+                }
+              ],
+              "judged": true,
+              "predicted": [
+                47.52
+              ],
+              "factor_two_predicted": 47.52,
+              "agrees": true
+            },
+            {
+              "weapon": "energy",
+              "dr": 0,
+              "er": 25,
+              "multiplier": 0.492949,
+              "shots": 8,
+              "hits": 7,
+              "set": true,
+              "classes": [
+                {
+                  "loss": 23.6616,
+                  "count": 7,
+                  "low": 23.6616,
+                  "high": 23.6616
+                }
+              ],
+              "judged": true,
+              "predicted": [
+                23.6616
+              ],
+              "factor_two_predicted": 23.6616,
+              "agrees": true
+            },
+            {
+              "weapon": "energy",
+              "dr": 0,
+              "er": 75,
+              "multiplier": 0.330106,
+              "shots": 8,
+              "hits": 8,
+              "set": true,
+              "classes": [
+                {
+                  "loss": 15.8451,
+                  "count": 8,
+                  "low": 15.845,
+                  "high": 15.8451
+                }
+              ],
+              "judged": true,
+              "predicted": [
+                15.8451
+              ],
+              "factor_two_predicted": 15.8451,
+              "agrees": true
+            },
+            {
+              "weapon": "energy",
+              "dr": 0,
+              "er": 300,
+              "multiplier": 0.199022,
+              "shots": 8,
+              "hits": 8,
+              "set": true,
+              "classes": [
+                {
+                  "loss": 9.553,
+                  "count": 8,
+                  "low": 9.553,
+                  "high": 9.5531
+                }
+              ],
+              "judged": true,
+              "predicted": [
+                9.5531
+              ],
+              "factor_two_predicted": 9.5531,
+              "agrees": true
+            },
+            {
+              "weapon": "energy",
+              "dr": 0,
+              "er": 20000,
+              "multiplier": 0.05,
+              "shots": 8,
+              "hits": 8,
+              "set": true,
+              "classes": [
+                {
+                  "loss": 2.4,
+                  "count": 8,
+                  "low": 2.4,
+                  "high": 2.4
+                }
+              ],
+              "judged": true,
+              "predicted": [
+                2.4
+              ],
+              "factor_two_predicted": 2.4,
+              "agrees": true
+            },
+            {
+              "weapon": "energy",
+              "dr": 200,
+              "er": 0,
+              "multiplier": 1.0,
+              "shots": 8,
+              "hits": 7,
+              "set": true,
+              "classes": [
+                {
+                  "loss": 48.0,
+                  "count": 7,
+                  "low": 48.0,
+                  "high": 48.0
+                }
+              ],
+              "judged": true,
+              "predicted": [
+                48.0
+              ],
+              "factor_two_predicted": 48.0,
+              "agrees": true
+            },
+            {
+              "weapon": "energy",
+              "dr": 100,
+              "er": 25,
+              "multiplier": 0.492949,
+              "shots": 8,
+              "hits": 8,
+              "set": true,
+              "classes": [
+                {
+                  "loss": 23.6616,
+                  "count": 8,
+                  "low": 23.6616,
+                  "high": 23.6616
+                }
+              ],
+              "judged": true,
+              "predicted": [
+                23.6616
+              ],
+              "factor_two_predicted": 23.6616,
+              "agrees": true
+            },
+            {
+              "weapon": "energy_alt",
+              "dr": 0,
+              "er": 5,
+              "multiplier": 0.844811,
+              "shots": 8,
+              "hits": 8,
+              "set": true,
+              "classes": [
+                {
+                  "loss": 35.4821,
+                  "count": 8,
+                  "low": 35.482,
+                  "high": 35.4821
+                }
+              ],
+              "judged": true,
+              "predicted": [
+                35.482
+              ],
+              "factor_two_predicted": 35.482,
+              "agrees": true
+            },
+            {
+              "weapon": "energy_alt",
+              "dr": 0,
+              "er": 40,
+              "multiplier": 0.395486,
+              "shots": 8,
+              "hits": 7,
+              "set": true,
+              "classes": [
+                {
+                  "loss": 16.6104,
+                  "count": 7,
+                  "low": 16.6104,
+                  "high": 16.6105
+                }
+              ],
+              "judged": true,
+              "predicted": [
+                16.6104
+              ],
+              "factor_two_predicted": 16.6104,
+              "agrees": true
+            },
+            {
+              "weapon": "energy_alt",
+              "dr": 0,
+              "er": 150,
+              "multiplier": 0.244124,
+              "shots": 8,
+              "hits": 7,
+              "set": true,
+              "classes": [
+                {
+                  "loss": 10.2532,
+                  "count": 7,
+                  "low": 10.2532,
+                  "high": 10.2532
+                }
+              ],
+              "judged": true,
+              "predicted": [
+                10.2532
+              ],
+              "factor_two_predicted": 10.2532,
+              "agrees": true
+            }
+          ],
+          "weapons": {
+            "energy": {
+              "typed_damage": 24,
+              "reference_classes": [
+                {
+                  "loss": 48.0,
+                  "count": 8,
+                  "low": 48.0,
+                  "high": 48.0
+                }
+              ],
+              "reference_hits": 8,
+              "factor_two": {
+                "predicted": 48,
+                "agrees": true
+              }
+            },
+            "energy_alt": {
+              "typed_damage": 21,
+              "reference_classes": [
+                {
+                  "loss": 42.0,
+                  "count": 5,
+                  "low": 42.0,
+                  "high": 42.0
+                }
+              ],
+              "reference_hits": 5,
+              "factor_two": {
+                "predicted": 42,
+                "agrees": true
+              }
+            }
+          }
+        },
+        "damage_player_shot_factor_two_v1 (reported)": {
+          "energy": {
+            "predicted": 48,
+            "agrees": true
+          },
+          "energy_alt": {
+            "predicted": 42,
+            "agrees": true
+          }
+        }
+      }
     }
   },
   "verdicts": {
@@ -1868,7 +2164,8 @@
     "faction_rank_not_member_c1_v1": "confirmed",
     "keyword_base_form_own_c1_v1": "confirmed",
     "av_level_relative_zero_av1_v1": "confirmed",
-    "av_level_relative_floor_v1": "confirmed"
+    "av_level_relative_floor_v1": "confirmed",
+    "damage_typed_energy_dm1_v1": "confirmed"
   },
   "negative_controls_pass": null,
   "accepted_measurement": true,
@@ -1882,7 +2179,16 @@
     "part_A/probe-log.json": "566c7551a268bdaaec0482655f53362d29ba76356a30c88c936b1fd67b956032",
     "part_A/probe.log": "1e58e518262c9a1369c8ec6d1b237052502a61fb3b5259eb9aaedd786f49cefe",
     "part_A/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
-    "part_A/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27"
+    "part_A/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/plan.json": "8cdea05c5f4a15cf0f809f11654abbb22ae144a838ef76ef13d6a6f55245cc47",
+    "part_B/result.json": "d1b9fb0343599e572e388aaf8fba1ff079fcc44a6f668183e18d70ee913ffaf4",
+    "part_B/ready.json": "053d2b59e70c1eb60fd0c059f2c06499a3a2a12114f8504e2a0fedacaedf117d",
+    "part_B/harness.jsonl": "a795c40ffd6262e5c741aa97ac3048d5427b182364d212c7d4f632b43e64cd0e",
+    "part_B/analysis-cf1.json": "e140cdc584b20eff7e58f140bb48e60b000ea4f45733d5b2a43eca32d8f0e7f5",
+    "part_B/probe-log.json": "aa21a9d686e0deb435baa75dac76e1d367b5ea7f0c3a2d18d2571dd536ecad7e",
+    "part_B/probe.log": "068acb2381cd9370221959efd48db929a6f7b9f36bc30b04725584ac51b0424f",
+    "part_B/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27"
   },
-  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Every run was made on the iMac by the Sol (the Codex agent there). current_locations_reported is not judged: the pre-registration judges function 359 only where the subject's current location is the place's own."
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Every run was made on the iMac by the Sol (the Codex agent there). current_locations_reported is not judged: the pre-registration judges function 359 only where the subject's current location is the place's own. Part B's physical resistances 200 and 100 read back as set after the probe's ModValue fallback (SetValue left the value at the base, 0); the energy resistances took SetValue. A part's own harness commit is in harness.commit when the parts ran at different commits; the design, analysis and probe hashes of each part are in its model."
 }

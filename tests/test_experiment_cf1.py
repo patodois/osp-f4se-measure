@@ -336,6 +336,18 @@ class AnalysisTests(unittest.TestCase):
         # The physical-resistance controls: a loss that moved with it refutes the rule too.
         v = self.analyse("B", self.shot_lines(reads, off=("energy", 200, 0)))["verdicts"][cf1_design.RULES["energy"]]
         self.assertEqual(v["verdict"], "refuted")
+        # Parts A and B in one summary; a second run of a part is refused.
+        with tempfile.TemporaryDirectory() as a_dir, tempfile.TemporaryDirectory() as b_dir:
+            reads_a = cf1_design.steps("A", INPUTS, LOG)[1]
+            write_run(Path(a_dir), "A", answers(reads_a)); analyze_cf1.analyse(a_dir)
+            write_run(Path(b_dir), "B", self.shot_lines(reads)); analyze_cf1.analyse(b_dir)
+            data = harness_result.build_cf1([Path(a_dir), Path(b_dir)], "windows", "0123abc", "2026-12-12")
+            self.assertEqual(harness_result.check(data), [])
+            self.assertEqual(data["method"]["parts"], ["A", "B"])
+            self.assertEqual(data["verdicts"][cf1_design.RULES["energy"]], "confirmed")
+            self.assertTrue(any(k.startswith("part_B/") for k in data["evidence_sha256"]))
+            with self.assertRaisesRegex(ValueError, "same CF1 part"):
+                harness_result.build_cf1([Path(b_dir), Path(b_dir)], "windows", "0123abc", "2026-12-12")
         a = self.analyse("B", self.shot_lines(reads, l0={"energy": 40.0, "energy_alt": 42.0}))
         self.assertEqual(a["verdicts"][cf1_design.RULES["energy"]]["verdict"], "confirmed")
         self.assertFalse(a["verdicts"][cf1_design.RULES["factor_two"] + " (reported)"]["energy"]["agrees"])
