@@ -5,7 +5,7 @@ Fixed on 2026-12-12, before the run sheet existed and before any CF3 run. This f
 and the run sheet names the same hash. The design is [cf3.md](cf3.md).
 
 - Design: `cf3_design.VERSION` 1, no private input, `cf3_design.design_digest()` =
-  `d5ef7aa9e89d7843c98229d3ae4cf8b7d5c33aa33e27d74f517d76d273615ebf`.
+  `2dc37e95bafed6b9f4413ee8b34a65b89376e2a6fcc621ae04764e3069cfc438`.
 - Engine predictions: osp-fo4 commit `ebb70c1` (branch `confirm-3`), test
   `confirm_batch_3_directions_diagonal_eye_and_drop_fixed_before_the_run` (`crates/fo4-walk/src/tests.rs`), passing:
   with the speeds and eye height below set by the caller, the engine's controller moves at the gait's speed in the
@@ -118,15 +118,18 @@ a left Ctrl tap) and `rest_end` (after the second).
 ## Measured, not judged (analysis fixed here; an outcome is at best `observed`)
 
 - **Drop from rest.** 27 samples: `player.setpos z 80` with the console open; the console closed at once (its key
-  held 0.15 s, no pause after it) and opened again after 0, 0.03, ..., 0.24 s (three times each); a node dump. tau
-  is the harness's time from the closing console key down to the opening one down (about 0.16 to 0.40 s); fall = 80
-  - z; a sample counts when the root is more than 2 units above `rest_c`'s floor and has fallen more than 0.5. Fit
-  sqrt(2 x fall) = sqrt(g) x (tau - tau0), least squares; then one pass sets aside samples whose z residual exceeds
-  4 times the median absolute residual and 3 units, and the fit is repeated. Identified when at least 10 samples
-  over 5 delays remain and the rms z residual is at most 3 units. Simulated spread of the fitted value
-  (`cf3_design.drop_spread_simulation`, 2,000 runs, seed 1, a constant start delay of 0.02 s) at 17 to 33 ms frames:
-  5 to 8 % (one standard deviation). Candidates written now: 686.6 (the engine's placeholder) and 1122.6 (M1 design
-  1); the analysis names the ones within 5 % and the nearest.
+  held 0.15 s, no pause after it) and opened again after 0.06, 0.08, ..., 0.22 s (three times each; 0.06 s at least
+  between the key's release and its next press, so the game sees both); a node dump. tau is the harness's time from
+  the closing console key down to the opening one down (about 0.21 to 0.37 s); fall = 80 - z; a sample counts when
+  the root is more than 2 units above `rest_c`'s floor and has fallen more than 0.5. Fit sqrt(2 x fall) = sqrt(g) x
+  (tau - tau0), least squares; then one pass sets aside samples whose z residual exceeds 4 times the median absolute
+  residual and 3 units, and the fit is repeated. Identified when at least 10 samples over 5 delays remain and the
+  rms z residual is at most 3 units. Simulated spread of the fitted value (`cf3_design.drop_spread_simulation`, 2,000
+  runs, seed 1, a constant start delay of 0.02 s, 1 % of samples up to 0.15 s late): at 17 ms frames 7 to 8 % (one
+  standard deviation), at 33 ms 11 to 13 %; bias under 2 % up to 1,122.6, about -9 % at 1,400 and 33 ms (samples
+  near the floor drop out). Candidates written now: 686.6 (the engine's placeholder) and 1122.6 (M1 design 1); the
+  analysis names those within 2 standard errors of the fit (at least 1 %) and the nearest. The two candidates lie
+  63 % apart, several spreads.
 - **Jump.** 18 samples, M1's method (jump key held 0.1 s after 2 s still, the console key 0, 0.07, ..., 0.56 s after
   it came up, twice each; tau from the jump key down to the console key down, about 0.13 to 0.70 s; height over
   `rest_b`'s floor; a sample counts above 2 units). M1's free quadratic (gravity -2c, apex); and, when the drop is

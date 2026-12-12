@@ -26,7 +26,7 @@ From the level-1 test save, never saved, with M1's mechanisms (`tools/cf3_design
 4. `rest_b` (also the ground of the jumps), then 18 standing jumps: 2 s still, the jump key held 0.1 s, the console
    opened 0 to 0.56 s after the key came up (nine pauses M1 did not use, twice), a node dump in the air.
 5. `rest_c` (also the floor of the drops), then 27 drops: `player.setpos z 80` with the console open, the console
-   closed at once (no pause after its key) and opened again 0 to 0.24 s later (nine pauses, three times), a node dump
+   closed at once (no pause after its key) and opened again 0.06 to 0.22 s later (nine pauses, three times), a node dump
    in the air, 2 s to land.
 6. `rest_d`; one left Ctrl tap; 3 s; a camera dump (`sneak_rest`); the forward key at 1.5 and 2.5 s, out and back,
    before and after a Caps Lock tap (and a tap back); a second left Ctrl tap; `rest_end`; the game quits.

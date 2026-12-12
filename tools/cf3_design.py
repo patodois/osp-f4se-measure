@@ -17,7 +17,7 @@ import math
 
 VERSION = 1
 PREREGISTRATION = "docs/cf3-preregistration.md"
-PREREGISTRATION_SHA256 = "440113e9e3dd885fe5dece44179b30754d949092c744a7332de8f08d6ea7f37d"
+PREREGISTRATION_SHA256 = "2b395f88e9ed843fb33ed19647845aee15123e9f9cd6314c30013ae95ed6f193"
 PLAYER = "00000014"
 W, A, S, D = 0x11, 0x1E, 0x1F, 0x20
 SPACE, CAPS_LOCK, LEFT_CTRL = 0x39, 0x3A, 0x1D
@@ -46,10 +46,11 @@ JUMP_SETTLE_MS, JUMP_PRESS_S = 2000, 0.1
 # The drop: the player put at z = DROP_Z (the save's floor is at z 0 to 0.13 in M1's four dumps; the jumps just
 # before rise about 82 units at the same spot, so the capsule fits there), then the console closed without the
 # harness's usual pause after a console key (`quick_close`) and opened again after the delay. The sample's time runs
-# from the closing key down to the opening one: the console key's own 0.15 s hold plus the delay, about 0.16 to
-# 0.40 s, before a fall of 80 units ends.
+# from the closing key down to the opening one: the console key's own 0.15 s hold plus the delay, about 0.21 to
+# 0.37 s (a fall of 80 units at 1,122.6 units/s^2 ends after about 0.39 s). The shortest delay leaves 0.06 s (two frames or more) between the console key's release and its next press,
+# so the game sees both; a missed press would send the batch name's letters to the game as movement keys.
 DROP_Z = 80
-DROP_DELAYS = (0.0, 0.03, 0.06, 0.09, 0.12, 0.15, 0.18, 0.21, 0.24)
+DROP_DELAYS = (0.06, 0.08, 0.10, 0.12, 0.14, 0.16, 0.18, 0.20, 0.22)
 DROP_REPEATS = 3
 CONSOLE_KEY_S = 0.15      # the harness holds the console key 0.15 s (run_experiment.Console.action)
 LAND_MS = 2000

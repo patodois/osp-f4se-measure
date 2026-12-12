@@ -24,6 +24,7 @@ ROBUST = (4.0, 3.0)      # a fall sample is set aside when its residual exceeds 
 MIN_FALL, MIN_FALL_DELAYS, FALL_RMS = 10, 5, 3.0
 MIN_JUMP, MIN_JUMP_DELAYS = 8, 5
 CANDIDATE_TOLERANCE = 0.05   # a measured value "fits" a written candidate within 5 % (3 % for speeds)
+GRAVITY_FLOOR = 0.01         # the drop's gravity fits a candidate within 2 standard errors of its fit, at least 1 %
 SPEED_CANDIDATE_TOLERANCE = 0.03
 
 
@@ -256,7 +257,8 @@ def drops(design, events, dumps, scenes):
     out.update(first_fit={k: v for k, v in first.items() if k != "residuals"},
                fit={k: v for k, v in second.items() if k != "residuals"}, kept=len(kept), set_aside=len(used) - len(kept),
                identified=ok, reason=None if ok else "too few samples or delays, or rms residual over 3 units",
-               fits=fits(second["gravity"], design["candidates"]["gravity"], CANDIDATE_TOLERANCE),
+               fits=[name for name, c in design["candidates"]["gravity"].items()
+                     if abs(second["gravity"] - c) <= max(2 * (second["gravity_se"] or 0.0), GRAVITY_FLOOR * c)],
                nearest=nearest(second["gravity"], design["candidates"]["gravity"]))
     return out
 
@@ -333,6 +335,7 @@ def analyse(run):
                   segments=rows,
                   thresholds=dict(level_dz=LEVEL_DZ, pair_tolerance=PAIR_TOLERANCE, antiparallel_deg=ANTIPARALLEL_DEG,
                                   residual=RESIDUAL, airborne=AIRBORNE, robust=ROBUST, fall_rms=FALL_RMS,
+                                  gravity_fit=dict(standard_errors=2, floor=GRAVITY_FLOOR),
                                   candidate=CANDIDATE_TOLERANCE, speed_candidate=SPEED_CANDIDATE_TOLERANCE))
     write_json(run / "analysis-cf3.json", result)
     return result
