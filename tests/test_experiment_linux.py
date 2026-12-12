@@ -12,6 +12,7 @@ import contextlib
 import io
 import json
 import os
+import re
 from pathlib import Path
 import signal
 import sys
@@ -40,6 +41,13 @@ def stat_text(pid, comm, state, start):
     return " ".join(fields)
 
 
+DEVICE = 'I: Bus=0019 Vendor=0000 Product=0001 Version=0000\nN: Name="%s"\nP: Phys=%s\nS: Sysfs=%s\nH: Handlers=%s \n\n'
+DEVICES = (DEVICE % ("Power Button", "PNP0C0C/button/input0", "/devices/synthetic/input/input0", "kbd event0")
+           + DEVICE % ("Video Bus", "LNXVIDEO/video/input0", "/devices/synthetic/input/input3", "kbd event3"))
+KEYBOARD = DEVICE % ("Synthetic USB Keyboard", "usb-0000:00:14.0-1/input0", "/devices/synthetic/usb1/input/input30",
+                     "sysrq kbd leds event20")
+
+
 class FakeLinux:
     def __init__(self, steam_root):
         self.table = {1: ("systemd", "/sbin/init"),
@@ -55,6 +63,10 @@ class FakeLinux:
         # A game that confines the pointer to a screen rectangle (x0, y0, x1, y1),
         # as the game did live under Proton (2026-12-12), or None.
         self.confine = None
+        # /proc/bus/input/devices: the machine's own buttons only, as on the test machine.
+        self.input_text = DEVICES
+
+    def input_devices_text(self): return self.input_text
 
     def spawn(self, pid, comm, command, start, env=None, window=None):
         self.table[pid] = (comm, command); self.starts[pid] = start
@@ -145,6 +157,18 @@ class PureTests(unittest.TestCase):
         self.assertEqual(lin.parse_environ(b"A=1\0OSP_MEASURE_RUN=ab=c\0junk\0"), {"A": "1", "OSP_MEASURE_RUN": "ab=c"})
         self.assertEqual(lin.parse_boot_time("cpu 1 2\nbtime 1797027918\nprocesses 5\n"), 1797027918)
         with self.assertRaises(RuntimeError): lin.parse_boot_time("cpu 1\n")
+
+    def test_input_device_parser_and_identity(self):
+        devices = lin.parse_input_devices(DEVICES + KEYBOARD)
+        self.assertEqual([d["name"] for d in devices], ["Power Button", "Video Bus", "Synthetic USB Keyboard"])
+        self.assertEqual(devices[2], dict(name="Synthetic USB Keyboard", phys="usb-0000:00:14.0-1/input0",
+                                          sysfs="/devices/synthetic/usb1/input/input30",
+                                          handlers=["sysrq", "kbd", "leds", "event20"]))
+        fake = mock.Mock(input_devices_text=mock.Mock(return_value=DEVICES + KEYBOARD))
+        with mock.patch.object(lin, "api", return_value=fake):
+            listed = lin.input_devices()
+        self.assertEqual(sorted(listed), ["/devices/synthetic/input/input0", "/devices/synthetic/input/input3",
+                                                       "/devices/synthetic/usb1/input/input30"])
 
     def test_tree_listing_is_metadata_only(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -538,10 +562,14 @@ class LoadWaitTests(Fake):
     """The wait for the save's load under Proton: timed title and menu keys
     sent wherever the game holds the pointer, pictures after each key, at
     fixed times and at a failure."""
-    def run_step(self, mouse, exit_reads=0, title_keys=()):
+    def run_step(self, mouse, exit_reads=0, title_keys=(), on_key=None):
         steam, game_dir, docs, prepared, args = install(self.root)
         args.start_timeout = 70
         model = SimulatedGame(self, game_dir, docs); model.api = self.api; self.api.on_key = model.key
+        if on_key:
+            def key(code, down):
+                on_key(code, down); model.key(code, down)
+            self.api.on_key = key
         self.api.mouse, model.exit_reads, model.title_keys = mouse, exit_reads, title_keys
         def launch(command, cwd, env, stdout, stderr, **kw):
             self.api.spawn(20, "Fallout4.exe", GAME_COMMAND, int((harness.time.time() + 1) * 100),
@@ -627,6 +655,105 @@ class LoadWaitTests(Fake):
         run, events, signals, model = self.run_step((2550, 1430), exit_reads=60)
         self.assertTrue(json.loads((run/"result.json").read_text())["success"])
         self.assertEqual(signals, [])
+
+    def test_no_input_device_change_leaves_the_run_unflagged(self):
+        run, events, signals, model = self.run_step((2550, 1430))
+        result = json.loads((run/"result.json").read_text())
+        self.assertTrue(result["success"])
+        self.assertEqual((result["input_devices_watched"], result["human_input_suspected"], result["input_device_changes"]),
+                         (True, False, []))
+        self.assertEqual([d["name"] for d in next(e for e in events if e["event"] == "input_devices")["devices"]],
+                         ["Power Button", "Video Bus"])
+
+    def test_a_keyboard_plugged_in_and_out_mid_run_flags_it_and_never_stops_the_game(self):
+        # The keyboard comes with the first title key and goes with the console's
+        # first key, as on 2026-12-12 (a person at the machine during AV1 part A).
+        plugged = []
+        def plug(code, down):
+            if not down: return
+            if code == lin.SPACE and not plugged: self.api.input_text = DEVICES + KEYBOARD; plugged.append(1)
+            elif code == lin.CONSOLE: self.api.input_text = DEVICES
+        with mock.patch.object(harness.InputDeviceWatch, "INTERVAL_NS", 0):
+            run, events, signals, model = self.run_step((2550, 1430), title_keys=(lin.SPACE,), on_key=plug)
+        result = json.loads((run/"result.json").read_text())
+        self.assertTrue(result["success"], result)
+        self.assertEqual(signals, [])  # left to quit on qqq; nothing signalled
+        self.assertTrue(result["human_input_suspected"])
+        self.assertEqual([(c["change"], c["name"]) for c in result["input_device_changes"]],
+                         [("added", "Synthetic USB Keyboard"), ("removed", "Synthetic USB Keyboard")])
+        self.assertTrue(all(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", c["utc"]) for c in result["input_device_changes"]))
+        changes = [e for e in events if e["event"] in ("input_device_added", "input_device_removed")]
+        self.assertEqual([(e["event"], e["name"], e["sysfs"]) for e in changes],
+                         [("input_device_added", "Synthetic USB Keyboard", "/devices/synthetic/usb1/input/input30"),
+                          ("input_device_removed", "Synthetic USB Keyboard", "/devices/synthetic/usb1/input/input30")])
+        self.assertTrue(all(e["time_ns"] and e["utc"] for e in changes))
+        # The change is logged while the game runs, before the console's batches end.
+        index = {e["event"]: i for i, e in reversed(list(enumerate(events)))}
+        self.assertLess(index["input_device_added"], index["loaded"])
+
+    def test_a_device_change_seen_only_at_the_end_still_flags_the_run(self):
+        def plug(code, down):
+            if down and code == lin.CONSOLE: self.api.input_text = DEVICES + KEYBOARD
+        run, events, signals, model = self.run_step((2550, 1430), on_key=plug)
+        result = json.loads((run/"result.json").read_text())
+        self.assertTrue(result["success"] and result["human_input_suspected"])
+        self.assertEqual(signals, [])
+
+    def test_an_unreadable_device_list_is_logged_and_not_flagged(self):
+        self.api.input_devices_text = mock.Mock(side_effect=OSError("synthetic"))
+        run, events, signals, model = self.run_step((2550, 1430))
+        result = json.loads((run/"result.json").read_text())
+        self.assertTrue(result["success"])
+        self.assertEqual((result["input_devices_watched"], result["human_input_suspected"]), (False, False))
+        self.assertEqual(sum(1 for e in events if e["event"] == "input_device_watch_unavailable"), 1)
+
+
+class HumanInputSummaryTests(unittest.TestCase):
+    """harness_result refuses a run flagged for possible human input unless an
+    override names the reason, which the summary then carries."""
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory(); self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name)
+
+    def run_dir(self, name, flagged):
+        run = self.root/name; run.mkdir()
+        result = dict(success=True, failure=None)
+        if flagged is not None:
+            result.update(human_input_suspected=flagged, input_devices_watched=True)
+        (run/"result.json").write_text(json.dumps(result))
+        (run/"plan.json").write_text(json.dumps(dict(name="c1", profile=dict(platform="linux-proton"))))
+        return run
+
+    def test_flagged_runs_are_refused_without_a_reason(self):
+        clean, flagged, old = self.run_dir("a", False), self.run_dir("b", True), self.run_dir("c", None)
+        made = dict(result_format=1, kind="synthetic")
+        with mock.patch.object(harness_result, "_build", return_value=made) as inner:
+            for run, also in ((flagged, None), (clean, [flagged]), (clean, flagged)):
+                for reason in (None, "", "   "):
+                    with self.assertRaisesRegex(ValueError, "human_input_suspected"):
+                        harness_result.build(run, "Linux, Proton", "abc1234", "2026-12-12", also, reason)
+            inner.assert_not_called()
+            # Runs without the field (made before the watch existed) and clean runs pass unchanged.
+            self.assertNotIn("human_input_override", harness_result.build(clean, "Linux, Proton", "abc1234", "2026-12-12", [old]))
+            data = harness_result.build(clean, "Linux, Proton", "abc1234", "2026-12-12", [flagged, old],
+                                        "keyboard plugged in after the last read")
+        self.assertEqual(data["human_input_override"],
+                         dict(reason="keyboard plugged in after the last read", flagged_runs=1, runs=3))
+
+    def test_command_line_refuses_then_accepts_with_the_reason(self):
+        flagged = self.run_dir("b", True)
+        out = self.root/"c1-linux-proton-2026-12-12.json"
+        argv = ["build", str(flagged), "--platform", "Ubuntu (Linux), Proton 7.0", "--harness-commit", "abc1234",
+                "--date", "2026-12-12", "--out", str(out)]
+        made = dict(result_format=1, kind="synthetic", experiment="c1", game={}, platform="Linux, Proton",
+                    harness={}, models={}, accepted_measurement=True, evidence_sha256={})
+        with mock.patch.object(harness_result, "_build", side_effect=lambda *a: dict(made)):
+            with self.assertRaisesRegex(SystemExit, "override"):
+                harness_result.main(argv)
+            self.assertFalse(out.exists())
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(harness_result.main(argv + ["--accept-human-input", "the owner confirmed nobody typed"]), 0)
+        self.assertEqual(json.loads(out.read_text())["human_input_override"]["reason"], "the owner confirmed nobody typed")
 
 
 if __name__ == "__main__":

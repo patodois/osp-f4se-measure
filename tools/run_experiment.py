@@ -542,6 +542,52 @@ def poll(predicate, seconds, description):
     raise TimeoutError(description)
 
 
+class InputDeviceWatch:
+    """Linux: an input device plugged in or out while the game runs flags the
+    run (`human_input_suspected` in result.json), since keys from a person reach
+    the game like the harness's own. Seen live on 2026-12-12: two probe reads of
+    a run were lost while a keyboard was plugged in and out. The run is never
+    stopped for it; the summary builder refuses a flagged run unless told why."""
+    INTERVAL_NS = 1_000_000_000
+
+    def __init__(self, log):
+        self.log, self.changes, self.devices, self.next_ns, self.failed = log, [], None, 0, False
+        try:
+            self.devices = linux.input_devices()
+        except Exception as error:
+            log("input_device_watch_unavailable", error=repr(error)); return
+        log("input_devices", devices=sorted(self.devices.values(), key=lambda d: (str(d["name"]), str(d["sysfs"]))))
+
+    @property
+    def watched(self):
+        return self.devices is not None
+
+    def check(self, force=False):
+        if self.devices is None or (not force and time.monotonic_ns() < self.next_ns):
+            return
+        self.next_ns = time.monotonic_ns() + self.INTERVAL_NS
+        try:
+            now = linux.input_devices()
+        except Exception as error:
+            if not self.failed:
+                self.failed = True; self.log("input_device_read_failed", error=repr(error))
+            return
+        for change, keys, source in (("removed", sorted(set(self.devices) - set(now)), self.devices),
+                                     ("added", sorted(set(now) - set(self.devices)), now)):
+            for key in keys:
+                device, stamp = source[key], time.time_ns()
+                record = dict(change=change, name=device["name"], phys=device["phys"], sysfs=device["sysfs"],
+                              handlers=device["handlers"], time_ns=stamp,
+                              utc=time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(stamp / 1e9)) + "Z")
+                self.changes.append(record)
+                self.log("input_device_" + change, **{k: v for k, v in record.items() if k != "time_ns"})
+        self.devices = now
+
+    def result(self):
+        return dict(input_devices_watched=self.watched, human_input_suspected=bool(self.changes),
+                    input_device_changes=[{k: r[k] for k in ("change", "name", "utc")} for r in self.changes])
+
+
 def wait_for_idle(seconds=120):
     """Used between the two live validation sessions; never sends input."""
     if WINDOWS:
@@ -1235,10 +1281,15 @@ def execute(plan,args):
         environment["PATH"]=str(Path(plan["profile"]["wine"]).parent)+os.pathsep+environment.get("PATH","")
     captures=[]; failure=None;cleanup_errors=[]; deadline=time.monotonic()+args.run_timeout
     incoming_handlers={sig:signal.getsignal(sig) for sig in HANDLED_SIGNALS}
+    # Read only; a change flags the run and is logged, the game is never stopped for it.
+    devices=InputDeviceWatch(log) if LINUX else None
     def bounded_poll(predicate,timeout,description):
         remaining=deadline-time.monotonic()
         if remaining<=0:raise TimeoutError("overall experiment time limit exceeded")
-        return poll(predicate,min(timeout,remaining),description)
+        if devices is None:return poll(predicate,min(timeout,remaining),description)
+        def watched():
+            devices.check();return predicate()
+        return poll(watched,min(timeout,remaining),description)
     def record(capture,tag):
         value=capture.value
         if value.get("session_id")!=index.session:raise RuntimeError("snapshot belongs to another session")
@@ -1419,6 +1470,7 @@ def execute(plan,args):
                 waited=time.monotonic()+getattr(args,"menu_load_seconds",150)
                 loaded=None
                 while loaded is None and time.monotonic()<waited:
+                    if devices:devices.check()
                     loaded=loaded_while_in_front();time.sleep(1)
                 log("menu_load",capture=None if loaded is None else loaded.value.get("event"))
             else:
@@ -1449,6 +1501,7 @@ def execute(plan,args):
                     if s.get("commands") and UNQUOTED_SCOF.fullmatch(s["commands"][0]):
                         typed[k]=s["commands"][0]
             for i,step in enumerate(steps):
+                if devices:devices.check()
                 if time.monotonic()>deadline:raise TimeoutError("overall experiment time limit exceeded")
                 if not game.alive():raise RuntimeError("owned game exited before experiment completed")
                 if step.get("quit"):break
@@ -1562,6 +1615,7 @@ def execute(plan,args):
     finally:
         for sig in HANDLED_SIGNALS:signal.signal(sig,signal.SIG_IGN)
         try:
+            if devices:devices.check(force=True)
             try:game.stop()
             except BaseException as error:cleanup_errors.append("process cleanup: "+repr(error))
             if LINUX and launched:
@@ -1607,7 +1661,8 @@ def execute(plan,args):
             write_json(run/"result.json",dict(success=failure is None and not cleanup_errors,failure=failure,
                        cleanup_errors=cleanup_errors,captures=captures,execution_mode=plan["execution_mode"],
                        console_text_actions=console.text_actions,burst_validated=bool(proof),
-                       measurement_accepted=bool(failure is None and not cleanup_errors and not plan["validation"])))
+                       measurement_accepted=bool(failure is None and not cleanup_errors and not plan["validation"]),
+                       **(devices.result() if devices else {})))
             events.close()
         finally:
             for sig,handler in incoming_handlers.items():signal.signal(sig,handler)

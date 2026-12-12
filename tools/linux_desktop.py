@@ -120,6 +120,44 @@ def tree_listing(folder):
     return out
 
 
+def parse_input_devices(text):
+    """/proc/bus/input/devices: one record per kernel input device, with its
+    name, physical path, sysfs path (which names the device instance, so a
+    device plugged out and in again comes back under another one) and handlers."""
+    devices, current = [], {}
+    for line in text.splitlines() + [""]:
+        if not line.strip():
+            if current:
+                devices.append(current)
+            current = {}
+            continue
+        kind, _, value = line.partition(": ")
+        field = dict(N="Name=", P="Phys=", S="Sysfs=", H="Handlers=").get(kind.strip())
+        if not field or not value.startswith(field):
+            continue
+        value = value[len(field):].strip()
+        if kind.strip() == "N":
+            current["name"] = value.strip('"')
+        elif kind.strip() == "P":
+            current["phys"] = value
+        elif kind.strip() == "S":
+            current["sysfs"] = value
+        else:
+            current["handlers"] = value.split()
+    return devices
+
+
+def input_devices():
+    """{identity: record} of the kernel's input devices now: keyboards, mice,
+    pads and the machine's own buttons. Read only."""
+    out = {}
+    for device in parse_input_devices(api().input_devices_text()):
+        key = device.get("sysfs") or "%s|%s" % (device.get("name"), device.get("phys"))
+        out[key] = dict(name=device.get("name"), phys=device.get("phys"), sysfs=device.get("sysfs"),
+                        handlers=device.get("handlers", []))
+    return out
+
+
 def process_list():
     """{pid: command line, or the bracketed name when it has none}."""
     native = api()
@@ -397,6 +435,9 @@ class _Native:
 
     def ticks_per_second(self):
         return self._hz
+
+    def input_devices_text(self):
+        return Path("/proc/bus/input/devices").read_text(errors="replace")
 
     # X11
     def _xdotool(self, *arguments):

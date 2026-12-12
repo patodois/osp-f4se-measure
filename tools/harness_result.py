@@ -64,7 +64,29 @@ def proton_run(plan):
     return (plan.get("profile") or {}).get("platform") == "linux-proton"
 
 
-def build(run, platform, harness_commit, date, also=None):
+def human_input_runs(runs):
+    """The runs whose result.json says a person may have touched the machine
+    (an input device plugged in or out while the game ran)."""
+    return [Path(r) for r in runs if json.loads((Path(r) / "result.json").read_text()).get("human_input_suspected")]
+
+
+def build(run, platform, harness_commit, date, also=None, accept_human_input=None):
+    """The summary of a run (and its other parts). A run flagged for possible
+    human input is refused unless `accept_human_input` names the reason, which
+    the summary then carries."""
+    parts = [run] + ([] if also is None else [also] if isinstance(also, (str, Path)) else list(also))
+    flagged = human_input_runs(parts)
+    reason = (accept_human_input or "").strip()
+    if flagged and not reason:
+        raise ValueError("input devices changed during %d of the runs (human_input_suspected); "
+                         "build only with an override that names the reason" % len(flagged))
+    data = _build(run, platform, harness_commit, date, also)
+    if flagged:
+        data["human_input_override"] = dict(reason=reason, flagged_runs=len(flagged), runs=len(parts))
+    return data
+
+
+def _build(run, platform, harness_commit, date, also=None):
     run = Path(run)
     plan = json.loads((run / "plan.json").read_text())
     if proton_run(plan) and not ("linux" in platform.casefold() and "proton" in platform.casefold()):
@@ -1235,6 +1257,8 @@ def main(argv=None):
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
     make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1 and CF1: each other part's run")
+    make.add_argument("--accept-human-input", metavar="REASON",
+                      help="build although a run is flagged human_input_suspected; the reason goes into the summary")
     verify = sub.add_parser("check")
     verify.add_argument("files", nargs="+", type=Path)
     args = parser.parse_args(argv)
@@ -1246,7 +1270,12 @@ def main(argv=None):
             also = also[0]
         if proton_run(json.loads((args.run / "plan.json").read_text())) and "-linux-proton-" not in args.out.name:
             raise SystemExit("a run made on Linux under Proton goes to a file named EXPERIMENT-linux-proton-DATE.json")
-        data = build(args.run, args.platform, args.harness_commit, args.date, also)
+        try:
+            data = build(args.run, args.platform, args.harness_commit, args.date, also, args.accept_human_input)
+        except ValueError as error:
+            if "human_input_suspected" in str(error):
+                raise SystemExit(str(error))
+            raise
         errors = check(data)
         if errors:
             print("\n".join(errors), file=sys.stderr)
