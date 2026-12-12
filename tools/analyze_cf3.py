@@ -15,8 +15,6 @@ import math
 from pathlib import Path
 import sys
 
-import numpy as np
-
 from analyze_m1 import angle, camera, console_after, holds, load, position, LEVEL_DZ, PAIR_TOLERANCE, \
     ANTIPARALLEL_DEG, RESIDUAL, AIRBORNE
 from experiment_core import write_json
@@ -30,17 +28,13 @@ SPEED_CANDIDATE_TOLERANCE = 0.03
 
 
 def _lsq(features, outcomes):
-    a = np.array(features, dtype=float)
-    y = np.array(outcomes, dtype=float)
-    coef, *_ = np.linalg.lstsq(a, y, rcond=None)
-    r = y - a @ coef
-    dof = len(y) - a.shape[1]
-    s2 = float(r @ r) / dof if dof > 0 else float("nan")
-    try:
-        cov = s2 * np.linalg.inv(a.T @ a)
-        se = [float(math.sqrt(max(cov[i, i], 0.0))) if math.isfinite(cov[i, i]) else None for i in range(a.shape[1])]
-    except np.linalg.LinAlgError:
-        se = [None] * a.shape[1]
+    coef, inverse = cf3_design.least_squares([[float(v) for v in f] for f in features], [float(y) for y in outcomes])
+    if coef is None:
+        raise ValueError("singular fit")
+    r = [y - sum(c * v for c, v in zip(coef, f)) for f, y in zip(features, outcomes)]
+    dof = len(outcomes) - len(coef)
+    s2 = sum(e * e for e in r) / dof if dof > 0 else None
+    se = [math.sqrt(max(s2 * inverse[i][i], 0.0)) if s2 is not None else None for i in range(len(coef))]
     return [float(c) for c in coef], [float(v) for v in r], se
 
 

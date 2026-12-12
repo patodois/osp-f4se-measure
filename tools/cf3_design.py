@@ -252,17 +252,36 @@ def speed_tolerance_simulation(trials=2000, seed=0, frame=0.033, hitch=0.01, tru
     return out
 
 
+def least_squares(rows, target):
+    """Ordinary least squares in plain Python (the bench's Python has no numpy): returns the coefficients and the
+    inverse of the normal matrix (None when singular)."""
+    p = len(rows[0])
+    m = [[sum(r[i] * r[j] for r in rows) for j in range(p)] + [1.0 if i == j else 0.0 for j in range(p)]
+         + [sum(r[i] * t for r, t in zip(rows, target))] for i in range(p)]
+    for c in range(p):
+        pivot = max(range(c, p), key=lambda i: abs(m[i][c]))
+        if abs(m[pivot][c]) < 1e-12:
+            return None, None
+        m[c], m[pivot] = m[pivot], m[c]
+        f = m[c][c]
+        m[c] = [v / f for v in m[c]]
+        for i in range(p):
+            if i != c and m[i][c]:
+                g = m[i][c]
+                m[i] = [a - g * b for a, b in zip(m[i], m[c])]
+    return [m[i][-1] for i in range(p)], [m[i][p:2 * p] for i in range(p)]
+
+
 def pooled_slope(xs, ys):
     """One slope over several key sets, each with its own intercept (least squares)."""
-    import numpy as np
     rows, target = [], []
     for k, (x, y) in enumerate(zip(xs, ys)):
         for a, b in zip(x, y):
-            row = [0.0] * len(xs) + [a]
+            row = [0.0] * len(xs) + [float(a)]
             row[k] = 1.0
             rows.append(row)
-            target.append(b)
-    return float(np.linalg.lstsq(np.array(rows), np.array(target), rcond=None)[0][-1])
+            target.append(float(b))
+    return float(least_squares(rows, target)[0][-1])
 
 
 def drop_spread_simulation(gravity, trials=2000, seed=0, frame=0.033, hitch=0.01, start=0.02):

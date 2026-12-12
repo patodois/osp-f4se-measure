@@ -2,6 +2,7 @@
 """CF3 (confirmation batch 3, the player's movement): the design and its pinned pre-registration, the harness's
 refusals, and whole simulated runs against a fake game exercising each verdict."""
 import hashlib
+import importlib.util
 import json
 import math
 from pathlib import Path
@@ -79,6 +80,7 @@ class DesignTests(unittest.TestCase):
                 self.assertEqual(steps[i - 1]["commands"], ["player.setpos z 80"])
                 self.assertTrue(steps[i + 1]["scene"].startswith("d"))
 
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "the simulations need numpy (the Mac's)")
     def test_tolerances_hold_against_frame_quantisation(self):
         r = cf3_design.speed_tolerance_simulation(trials=400, seed=3, frame=0.033, hitch=0.0)
         for gait in ("walk", "run"):
@@ -90,6 +92,15 @@ class DesignTests(unittest.TestCase):
         xs = [[1, 2, 3], [1, 2, 3]]
         ys = [[10 * x + 1 for x in xs[0]], [10 * x - 7 for x in xs[1]]]
         self.assertAlmostEqual(cf3_design.pooled_slope(xs, ys), 10.0)
+
+    def test_the_plain_least_squares_gives_the_slope_and_its_standard_error(self):
+        xs, ys = [1.0, 2.0, 3.0, 4.0], [2.1, 3.9, 6.2, 7.8]
+        (c, v), res, se = analyze_cf3._lsq([[1.0, x] for x in xs], ys)
+        self.assertAlmostEqual(v, 1.94, places=10)
+        self.assertAlmostEqual(c, 0.15, places=10)
+        s2 = sum(e * e for e in res) / 2
+        self.assertAlmostEqual(se[1], math.sqrt(s2 / 5.0), places=10)
+        self.assertEqual(cf3_design.least_squares([[1.0, 1.0], [1.0, 1.0]], [1.0, 2.0]), (None, None))
 
 
 class RefusalTests(Fake):
