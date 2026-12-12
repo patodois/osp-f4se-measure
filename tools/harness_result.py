@@ -95,6 +95,8 @@ def build(run, platform, harness_commit, date, also=None):
         return build_pk1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "cf1":
         return build_cf1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "cf2":
+        return build_cf2([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -1195,6 +1197,70 @@ def build_cf1(runs, platform, harness_commit, date):
               "hashes of each part are in its model."))
 
 
+CF2_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-cf2.json", "probe-log.json",
+                "probe.log", "scripts-before.json", "scripts-after.json")
+
+
+def build_cf2(runs, platform, harness_commit, date):
+    """CF2: confirmation batch 2, parts A and B (docs/cf2.md), judged against docs/cf2-preregistration.md. A part
+    whose run failed is not judged and stays out. Containers, weapons and lists appear by the private input's roles;
+    record identifiers are left out."""
+    parts, evidence, plugin, game, verdicts = {}, {}, None, {}, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "cf2":
+            raise ValueError("a CF2 summary takes CF2 runs only")
+        res = json.loads((run / "result.json").read_text())
+        if res.get("success") is not True or not (run / "analysis-cf2.json").is_file():
+            raise ValueError("a failed CF2 run is not judged (docs/cf2-preregistration.md, After the run)")
+        a = json.loads((run / "analysis-cf2.json").read_text())
+        e = plan["experiment"]
+        if a["part"] in parts:
+            raise ValueError("two runs of the same CF2 part")
+        if e.get("preregistration_sha256") != a.get("preregistration_sha256"):
+            raise ValueError("the analysis and the plan name different pre-registrations")
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in CF2_EVIDENCE if (run / n).is_file()}
+        p = a.get("probe_log") or {}
+        rules = {k: _no_ids(v) for k, v in a["verdicts"].items()}
+        for k, v in a["verdicts"].items():
+            if isinstance(v, dict) and "verdict" in v:
+                verdicts[k] = v["verdict"]
+        parts[a["part"]] = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                                preregistration_sha256=e["preregistration_sha256"], inputs_sha256=e["inputs_sha256"],
+                                probe_sha256=e["probe"]["pex_sha256"], sequence_sha256=plan.get("sequence_sha256"),
+                                probe_calls=p.get("calls"), probe_answered=p.get("answered"),
+                                player_levels=a.get("player_levels"), rules=rules)
+    return _short(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="CF2",
+        question="Confirmation batch 2: three rules written after IT1's and AM1's data (a container never opened "
+                 "holds its record's fixed sums, with containers holding leveled lists read apart; a weapon given "
+                 "directly brings one draw of its ammunition list a unit; a use-all list with a maximum count keeps "
+                 "the first entries that gave), read at points no earlier run read against predictions fixed "
+                 "before the run.",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_cf2.py", decision_rules="docs/cf2-preregistration.md",
+                     design="tools/cf2_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts),
+                    read_outs="the probe's user log (papyrus/osp_probe.psc): InventoryNear and Inventory (part A), "
+                              "Draws (part B), Player",
+                    start="a level-1 save, each part a fresh game process, never saved"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement=bool(verdicts),
+        status="see verdicts; a part whose run failed is absent",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). Every run "
+              "was made on the iMac by the Sol (the Codex agent there). A part's own harness commit is in "
+              "harness.commit when the parts ran at different commits; the design, analysis and probe hashes of "
+              "each part are in its model."))
+
+
 FORBIDDEN = (
     (re.compile(r"[A-Za-z]:\\\\|[A-Za-z]:/|/Users/|/home/|\\\\Users\\\\", re.I), "local path"),
     (re.compile(r"\b[0-9A-Fa-f]{8}\b"), "possible form id"),
@@ -1234,13 +1300,13 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1 and CF1: each other part's run")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1 and CF2: each other part's run")
     verify = sub.add_parser("check")
     verify.add_argument("files", nargs="+", type=Path)
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1"):
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]
