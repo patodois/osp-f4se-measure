@@ -183,7 +183,8 @@ its position. Until the save has loaded, the game window is captured at fixed
 times after the game process is found (10 s to 600 s) and once more at a
 failure, before the game is stopped: JPEG files under the run folder's
 `captures/`, each logged (`screen_capture`) with the front PID, the input idle
-time, the pointer and whether it lies over the game. A result
+time, the pointer and whether it lies over the game. After `qqq` the game's
+exit is awaited 30 s (10 s on Windows). A result
 from this platform says so: `tools/harness_result.py build` refuses a Proton
 run whose `--platform` does not name Linux and Proton, or whose output file is
 not named `EXPERIMENT-linux-proton-DATE.json`.

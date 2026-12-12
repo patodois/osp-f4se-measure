@@ -48,7 +48,7 @@ class FakeLinux:
         self.starts = {1: 1, 100: 500, 101: 600}
         self.envs, self.zombies = {}, set()
         self.window_of, self.active, self.focus_ok = {}, None, True
-        self.idle, self.events, self.on_key = 200000, [], None
+        self.idle, self.events, self.on_key, self.on_stat = 200000, [], None, None
         self.status = dict(display=":1", xtest=True, xdotool="/synthetic/xdotool")
         # The pointer parked in the screen's far corner; the game window where Proton opened it live.
         self.mouse, self.box = (2550, 1430), (66, 32, 960, 540)
@@ -67,7 +67,9 @@ class FakeLinux:
     def pids(self): return sorted(self.table)
     def cmdline(self, pid): return self.table[pid][1] if pid in self.table and pid not in self.zombies else None
     def comm(self, pid): return self.table[pid][0] if pid in self.table else None
-    def stat(self, pid): return ("Z" if pid in self.zombies else "S", self.starts[pid]) if pid in self.table else None
+    def stat(self, pid):
+        if self.on_stat: self.on_stat(pid)
+        return ("Z" if pid in self.zombies else "S", self.starts[pid]) if pid in self.table else None
     def environ(self, pid): return self.envs.get(pid) if pid in self.table else None
     def boot_time(self): return 0
     def ticks_per_second(self): return 100
@@ -365,7 +367,7 @@ class SimulatedGame:
     def __init__(self, test, game_dir, docs):
         self.test, self.game_dir, self.out = test, game_dir, docs/"F4SE/osp-measure"
         self.inverse = {value: key for key, value in lin.KEY_CODES.items()}
-        self.sessions, self.launches = 0, []
+        self.sessions, self.launches, self.exit_reads = 0, [], 0
 
     def start(self, pid):
         self.pid, self.session, self.sequence = pid, "session%d" % self.sessions, 0
@@ -394,7 +396,13 @@ class SimulatedGame:
 
     def run(self, text):
         if text == "qqq":
-            self.api.end(self.pid); return
+            if not self.exit_reads:
+                self.api.end(self.pid); return
+            def exiting(pid, left=[self.exit_reads]):
+                # Wine takes a while to take the process down after the window closes.
+                left[0] -= 1
+                if left[0] <= 0: self.api.on_stat = None; self.api.end(self.pid)
+            self.api.on_stat = exiting; return
         verb, name = text.split()
         self.test.assertEqual(verb, "bat")
         for line in (self.game_dir/(name + ".txt")).read_bytes().decode("ascii").split("\r\n"):
@@ -496,11 +504,11 @@ class SimulatedSessionTests(Fake):
 class LoadWaitTests(Fake):
     """The wait for the save's load under Proton: pictures at fixed times and at
     a failure, and no menu key while the pointer rests over the game."""
-    def run_step(self, mouse):
+    def run_step(self, mouse, exit_reads=0):
         steam, game_dir, docs, prepared, args = install(self.root)
         args.start_timeout = 70
         model = SimulatedGame(self, game_dir, docs); model.api = self.api; self.api.on_key = model.key
-        self.api.mouse = mouse
+        self.api.mouse, model.exit_reads = mouse, exit_reads
         def launch(command, cwd, env, stdout, stderr, **kw):
             self.api.spawn(20, "Fallout4.exe", GAME_COMMAND, int((harness.time.time() + 1) * 100),
                            {"OSP_MEASURE_RUN": env["OSP_MEASURE_RUN"]}, window=0x514)
@@ -552,6 +560,12 @@ class LoadWaitTests(Fake):
         self.assertEqual([e["sent"] for e in events if e["event"] == "title_key"], [True])
         self.assertFalse([e for e in events if e["event"].startswith("screen_capture")])
         self.assertFalse((run/"captures").exists())
+
+    def test_a_slow_exit_after_qqq_is_awaited_30_seconds(self):
+        # About 15 s of the fake clock between qqq and the process's end.
+        run, events, signals, model = self.run_step((2550, 1430), exit_reads=60)
+        self.assertTrue(json.loads((run/"result.json").read_text())["success"])
+        self.assertEqual(signals, [])
 
 
 if __name__ == "__main__":

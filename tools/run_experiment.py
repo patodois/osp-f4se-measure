@@ -1446,7 +1446,8 @@ def execute(plan,args):
                             if proof and initial_projection(value,provenance["actor_values"])!=proof["ready_player"]:
                                 raise RuntimeError("initial player observations differ from burst validation; revalidate")
             console.execute("qqq")
-            bounded_poll(lambda:not game.alive(),10,"qqq did not exit the owned game")
+            # Wine takes the game's processes down after the window closes: 30 s on Linux.
+            bounded_poll(lambda:not game.alive(),30 if LINUX else 10,"qqq did not exit the owned game")
             index.assert_no_extra()
     except BaseException as error:
         failure=repr(error);log("failure",error=failure)
