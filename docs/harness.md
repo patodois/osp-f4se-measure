@@ -23,6 +23,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `EF1` | Effects of the game's own items and spells on the player, applied by the probe (consumed, cast, added, removed, dispelled; perks added and removed) and read by the probe and the console's condition functions: rates, instants, layers, signs, durations at two timescales, stacking, conditions at the start, AddSpell, rads against health, start spells and addiction, in a pilot and two parts (design 2 after the pilot) ([ef1.md](ef1.md)). | `build/experiments/ef1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
 | `PK1` | The game's own perks, given and taken by the probe and by the console (on the player and on a placed actor) and read by the probe and the console's condition functions: requirements, abilities (archetypes 0 and 34, held and removed), function 277, the XP reward, a consumed item's magnitude and duration, functions 1, 2, 3, 13 and 14, the order of entries, tabs run on 0, rank, damage taken and dealt and their sites, in a pilot and three parts ([pk1.md](pk1.md)). | `build/experiments/pk1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
 | `CF1` | Confirmation batch 1: functions 359, 73 and 560 with HasKeyword on the base, relative levels, and the player's energy shots, at points no earlier run read, against predictions fixed before the run ([cf1.md](cf1.md), [cf1-preregistration.md](cf1-preregistration.md)). | `build/experiments/cf1.json` (its SHA-256 pinned), `--probe` (part B: with `osp_hits.pex` beside it) | Windows |
+| `CF3` | Confirmation batch 3: the walk and run ground speeds in four key directions and the camera at rest, predicted from M1 at new points; the drop from rest, the jump, the start of a hold, a diagonal and sneaking measured with their analysis fixed first ([cf3.md](cf3.md), [cf3-preregistration.md](cf3-preregistration.md)). The drops close the console without the usual pause after its key (`quick_close`). | none (the pre-registration's SHA-256 pinned) | Windows |
 
 ## What a run needs
 
@@ -70,6 +71,7 @@ python3 tools/run_experiment.py AM1 --am1-part P --probe build/probe/osp_probe.p
 python3 tools/run_experiment.py EF1 --ef1-part P --probe build/probe/osp_probe.pex  # then A, then B; osp_hits.pex beside the probe
 python3 tools/run_experiment.py PK1 --pk1-part P --probe build/probe/osp_probe.pex  # then A, B, C; osp_hits.pex beside the probe
 python3 tools/run_experiment.py CF1 --cf1-part A --probe build/probe/osp_probe.pex  # then B, osp_hits.pex beside the probe
+python3 tools/run_experiment.py CF3
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```

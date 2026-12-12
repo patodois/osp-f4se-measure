@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Experiment harness for Fallout 4 1.10.163 with F4SE 0.6.23 and this plugin.
 
-Runs SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1 and CF1 (docs/harness.md) on native Windows,
+Runs SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1 and CF3 (docs/harness.md) on native Windows,
 SMOKE, E1, E2 and JUMP on macOS under Wine (Highball), and the same on Linux under Proton (X11). --dry-run
 performs no writes, launch, UI or signals. A person starts it; it never saves the game."""
 import argparse
@@ -234,7 +234,7 @@ class Console:
         self.text_actions = 0
         self.toggled_ns = None
 
-    def action(self, command=None, toggle=False, keys=(), hold=None):
+    def action(self, command=None, toggle=False, keys=(), hold=None, pause=True):
         if not self.game.alive():
             raise RuntimeError("owned game is not alive")
         presses = [(int(code), False) for code in keys]
@@ -264,7 +264,8 @@ class Console:
                 # key_down_ns: when the toggle key went down; the world stops or
                 # resumes on the game's next frame after it.
                 self.log("console_open" if self.opened else "console_closed",key_down_ns=self.toggled_ns)
-                time.sleep(console_open_pause())  # the console needs a moment before it takes text
+                if pause:
+                    time.sleep(console_open_pause())  # the console needs a moment before it takes text
 
     def bring_to_front(self):
         """Activate the game through AppKit; verified by the caller before typing."""
@@ -402,9 +403,14 @@ class Console:
         self.text_actions += 1
         self.log("console_command", command=command)
 
-    def close(self):
+    def close(self, pause=True):
+        """Close the console. Without the pause (CF3's drops) the next step follows the console key at once: the
+        world runs only from that key to the next console key, which nothing types into."""
         if self.opened:
-            self.action(toggle=True)
+            if pause:
+                self.action(toggle=True)
+            else:
+                self.action(toggle=True, pause=False)
 
 
 # Physical key codes of the ANSI layout for the characters the harness types.
@@ -793,6 +799,25 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         steps=motion_steps(design)
         experiment=dict(name=name,design=design,snapshot_count=1,scene_count=sum("scene" in s for s in steps))
         sequence=json.dumps(design,sort_keys=True)
+    elif name=="cf3":
+        # Confirmation batch 3 (docs/cf3.md): M1's speeds and camera at rest
+        # predicted at new points, the drop and the jump measured; the
+        # pre-registration's SHA-256 is pinned in cf3_design.py and checked
+        # here, before anything is launched. No private input: no record is named.
+        if not WINDOWS:raise ValueError("CF3 holds movement keys through the native Windows boundary only")
+        import cf3_design
+        prereg=(ROOT/cf3_design.PREREGISTRATION).read_bytes()
+        if hashlib.sha256(prereg).hexdigest()!=cf3_design.PREREGISTRATION_SHA256:
+            raise ValueError("CF3: "+cf3_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
+        design=cf3_design.make_design()
+        if design["sha256"]!=cf3_design.design_digest(design):raise ValueError("CF3: the design does not match its digest")
+        steps=cf3_design.steps(design)
+        for step in steps:
+            for line in step.get("commands",()):validate_command(line)
+        experiment=dict(name=name,design=design,design_version=cf3_design.VERSION,design_sha256=design["sha256"],
+                        preregistration_sha256=cf3_design.PREREGISTRATION_SHA256,snapshot_count=1,
+                        scene_count=sum("scene" in s for s in steps))
+        sequence=json.dumps(design,sort_keys=True)
     elif name=="jump":
         # A situation file (tools/situation.py) as console batches: the cell
         # load alone, the forced changes, the read-outs; the console output
@@ -1041,8 +1066,8 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         steps=parse_sequence(sequence)
         if not any("tag" in step for step in steps):raise ValueError("experiment has no snapshots")
         experiment["snapshot_count"]=1+sum("tag" in step for step in steps)
-    if any("hold" in s for s in steps) and name not in ("m1","it1"):raise ValueError("key holds are M1 and IT1 only")
-    if any("scene" in s for s in steps) and name not in ("m1","jump","it1"):raise ValueError("scene dumps are M1, JUMP and IT1 only")
+    if any("hold" in s for s in steps) and name not in ("m1","it1","cf3"):raise ValueError("key holds are M1, IT1 and CF3 only")
+    if any("scene" in s for s in steps) and name not in ("m1","jump","it1","cf3"):raise ValueError("scene dumps are M1, JUMP, IT1 and CF3 only")
     batch="osp_"+token
     if any(c in save.stem for c in '\r\n";'):
         raise ValueError("unsafe save filename for console load")
@@ -1212,7 +1237,7 @@ def execute(plan,args):
         events.flush()
     log('preflight',**preflight)
     write_json(run/"plan.json",plan)
-    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1") else json.loads(Path(plan["provenance_file"]).read_text())
+    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf3") else json.loads(Path(plan["provenance_file"]).read_text())
     write_json(run/"provenance.json",provenance)
     transaction=FileTransaction(journal)
     saves=Path(plan.get("saves_directory") or Path(plan["documents"])/"Saves")
@@ -1281,8 +1306,8 @@ def execute(plan,args):
     caps_before=None
     launched=[]
     try:
-        if WINDOWS and plan["name"]=="m1" and plan["experiment"]["design"].get("toggle"):
-            # M1 v2 taps Caps Lock in the game twice; the lock is put back after the run.
+        if WINDOWS and plan["name"] in ("m1","cf3") and plan["experiment"]["design"].get("toggle"):
+            # M1 v2 and CF3 tap Caps Lock in the game; the lock is put back after the run.
             caps_before=windows.caps_lock_on();log("caps_lock_before",on=caps_before)
         if isinstance(getattr(args,"input_source",None),str) and args.input_source:
             # The console key did not open under the Brazilian input source in any
@@ -1456,14 +1481,16 @@ def execute(plan,args):
                     console.close()
                     screen_capture(run/(step["screenshot"]+".png"),game.pid)
                     log("screenshot",name=step["screenshot"]);continue
-                if plan["name"] in PROBE_EXPERIMENTS and plan["name"]!="jump" and not step.get("wait_ms"):
+                if (plan["name"] in PROBE_EXPERIMENTS and plan["name"]!="jump" or plan["name"]=="cf3") and not step.get("wait_ms"):
                     # A save loaded again mid-run (the player died and the game reloaded it, as in PK1's first pilot):
                     # the probe's script instance and log are gone, so every later read is lost. Stop at once and say so.
                     extra=index.unexpected()
                     if extra:raise RuntimeError("the game loaded a save during the run (the player died and the game reloaded, or a load): "+extra.name+"; stopped before step "+str(i)+", nothing more sent")
                 if "wait_ms" in step:
-                    console.close();began=time.monotonic_ns();time.sleep(step["wait_ms"]/1000)
-                    log("wait",step=i,requested_ms=step["wait_ms"],actual_ms=(time.monotonic_ns()-began)/1e6)
+                    quick=step.get("quick_close") is True and plan["name"]=="cf3"
+                    console.close(pause=not quick);began=time.monotonic_ns();time.sleep(step["wait_ms"]/1000)
+                    log("wait",step=i,requested_ms=step["wait_ms"],actual_ms=(time.monotonic_ns()-began)/1e6,
+                        **({"quick_close":True} if quick else {}))
                     continue
                 if "hold" in step:
                     # The world runs only while the console is closed; the keys
@@ -1618,7 +1645,7 @@ def execute(plan,args):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AV1","C1","CF1","DM1","E1","E2","EF1","IT1","JUMP","M1","PK1","SMOKE"))
+    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AV1","C1","CF1","CF3","DM1","E1","E2","EF1","IT1","JUMP","M1","PK1","SMOKE"))
     parser.add_argument("--dry-run",action="store_true")
     parser.add_argument("--preflight",action="store_true")
     parser.add_argument("--validate-burst",action="store_true")
@@ -1684,7 +1711,7 @@ def main(argv=None):
         if args.validate_burst:
             if args.experiment not in (None,"E1"):raise ValueError("--validate-burst is only for E1")
             args.experiment="E1"
-        if not args.experiment:parser.error("choose SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1 or --preflight")
+        if not args.experiment:parser.error("choose SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF3 or --preflight")
         if args.experiment=="JUMP":
             if args.situation is None or not args.situation.resolve().is_relative_to((ROOT/"build").resolve()):
                 raise ValueError("JUMP needs --situation FILE under build/ (a situation file names records)")
@@ -1785,6 +1812,9 @@ def main(argv=None):
                     # CF1 likewise: its verdicts stand only for a run that ended well.
                     if plan["name"] in ("pk1","cf1") and (failed.run/"probe.log").is_file():
                         subprocess.run([sys.executable,str(ROOT/"tools"/("analyze_"+plan["name"]+".py")),str(failed.run)],check=False)
+                    # CF3: a run that stops after the judged blocks keeps their dumps (docs/cf3-preregistration.md).
+                    if plan["name"]=="cf3" and (failed.run/"plan.json").is_file():
+                        subprocess.run([sys.executable,str(ROOT/"tools"/"analyze_cf3.py"),str(failed.run)],check=False)
                     raise
                 if args.validate_burst:
                     print("Waiting for 120 seconds HID inactivity before the fresh burst session",flush=True)
