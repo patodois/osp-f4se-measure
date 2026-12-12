@@ -31,6 +31,10 @@ CONSOLE = 0x29 + EVDEV_OFFSET
 LEFT_SHIFT = 0x2A + EVDEV_OFFSET
 # Wine's crash dialog runs as its own process.
 CRASH_DIALOGS = ("winedbg", "winedbg.exe")
+# How long a title or main menu key is held. Live under Proton (2026-12-12) an
+# instantaneous Return left the title prompt on screen, while Space held for
+# 0.35 s passed it and Return held for 0.35 s confirmed a menu dialog.
+MENU_HOLD = 0.35
 
 _API = None
 
@@ -73,6 +77,16 @@ def parse_environ(raw):
         if sep and key:
             result[key.decode("utf-8", "replace")] = value.decode("utf-8", "replace")
     return result
+
+
+def parse_shell(text):
+    """KEY=VALUE lines, as xdotool prints them with --shell."""
+    values = {}
+    for line in text.splitlines():
+        key, equals, value = line.partition("=")
+        if equals:
+            values[key.strip()] = value.strip()
+    return values
 
 
 def parse_boot_time(text):
@@ -222,6 +236,44 @@ def idle_seconds():
     return api().idle_milliseconds() / 1000
 
 
+def pointer():
+    """[x, y] of the X pointer on the screen, or None."""
+    position = api().pointer()
+    return list(position) if position else None
+
+
+def pointer_over_game(pid):
+    """Whether the X pointer lies over a visible window of this PID. A pointer
+    resting over the main menu selects the item under it, and Return then
+    activates that item instead of the first one (seen live under Proton,
+    2026-12-12), so menu keys are not sent while it is there."""
+    native = api()
+    position = native.pointer()
+    if position is None:
+        return None
+    x, y = position
+    for window in native.windows(pid):
+        box = native.geometry(window)
+        if box is None:
+            return None
+        left, top, width, height = box
+        if left <= x < left + width and top <= y < top + height:
+            return True
+    return False
+
+
+def screen_state(pid):
+    """What the desktop shows the game: front PID, input idle time, pointer and
+    whether it is over the game. Recorded with each capture under Proton."""
+    native = api()
+    try:
+        idle = round(native.idle_milliseconds() / 1000, 1)
+    except RuntimeError:
+        idle = None
+    return dict(front_pid=native.active_window_pid(), idle_seconds=idle, pointer=pointer(),
+                pointer_over_game=pointer_over_game(pid), windows=len(native.windows(pid)))
+
+
 def interactive_status():
     """Keys reach the game only on the logged-in X11 display: DISPLAY (and its
     XAUTHORITY) of that session, the XTEST extension, and xdotool."""
@@ -336,6 +388,23 @@ class _Native:
     def activate(self, window):
         self._xdotool("windowactivate", window)
 
+    def pointer(self):
+        try:
+            result = self._xdotool("getmouselocation", "--shell")
+            values = parse_shell(result.stdout) if result.returncode == 0 else {}
+            return int(values["X"]), int(values["Y"])
+        except (RuntimeError, KeyError, ValueError, OSError, subprocess.SubprocessError):
+            return None
+
+    def geometry(self, window):
+        """(left, top, width, height) of a window on the screen, or None."""
+        try:
+            result = self._xdotool("getwindowgeometry", "--shell", window)
+            values = parse_shell(result.stdout) if result.returncode == 0 else {}
+            return tuple(int(values[k]) for k in ("X", "Y", "WIDTH", "HEIGHT"))
+        except (RuntimeError, KeyError, ValueError, OSError, subprocess.SubprocessError):
+            return None
+
     def key(self, code, down):
         if self.display is None:
             raise RuntimeError("no X display for key events")
@@ -367,7 +436,7 @@ class _Native:
         except RuntimeError:
             idle = None
         return dict(display=os.environ.get("DISPLAY") if self.display is not None else None,
-                    xtest=xtest, xdotool=self.xdotool, idle_seconds=idle)
+                    xtest=xtest, xdotool=self.xdotool, idle_seconds=idle, pointer=self.pointer())
 
     def capture(self, window, path):
         if not self.importer:

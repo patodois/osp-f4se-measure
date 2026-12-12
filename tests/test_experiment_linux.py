@@ -50,6 +50,8 @@ class FakeLinux:
         self.window_of, self.active, self.focus_ok = {}, None, True
         self.idle, self.events, self.on_key = 200000, [], None
         self.status = dict(display=":1", xtest=True, xdotool="/synthetic/xdotool")
+        # The pointer parked in the screen's far corner; the game window where Proton opened it live.
+        self.mouse, self.box = (2550, 1430), (66, 32, 960, 540)
 
     def spawn(self, pid, comm, command, start, env=None, window=None):
         self.table[pid] = (comm, command); self.starts[pid] = start
@@ -71,6 +73,9 @@ class FakeLinux:
     def ticks_per_second(self): return 100
     def active_window_pid(self): return self.window_of.get(self.active)
     def windows(self, pid): return [w for w, p in self.window_of.items() if p == pid]
+
+    def pointer(self): return self.mouse
+    def geometry(self, window): return self.box if window in self.window_of else None
 
     def activate(self, window):
         self.events.append(("activate", window))
@@ -112,6 +117,12 @@ class PureTests(unittest.TestCase):
         self.assertEqual(lin.KEY_CODES["."], (60, False))
         self.assertEqual(len(lin.keystrokes("bat osp_0123456789abcdef_s12")), 28)
         with self.assertRaises(ValueError): lin.keystrokes("bat;")
+
+    def test_shell_parser(self):
+        self.assertEqual(lin.parse_shell("X=315\nY=423\nSCREEN=0\nWINDOW=4194311\n"),
+                         dict(X="315", Y="423", SCREEN="0", WINDOW="4194311"))
+        self.assertEqual(lin.parse_shell("junk\n"), {})
+        self.assertEqual(lin.MENU_HOLD, 0.35)
 
     def test_proc_parsers(self):
         self.assertEqual(lin.parse_stat(stat_text(7, "Fallout4.exe", "S", 123456)), ("S", 123456))
@@ -223,6 +234,46 @@ class DesktopTests(Fake):
         self.api.status = dict(display=":1", xtest=True, xdotool=None)
         self.assertFalse(harness.accessibility_status()["trusted"])
 
+    def test_pointer_over_the_game_window(self):
+        self.game()
+        self.assertIs(lin.pointer_over_game(20), False)
+        for mouse, over in (((315, 423), True), ((66, 32), True), ((1026, 300), False), ((300, 572), False)):
+            with self.subTest(mouse=mouse):
+                self.api.mouse = mouse
+                self.assertIs(lin.pointer_over_game(20), over)
+        self.api.mouse = None
+        self.assertIsNone(lin.pointer_over_game(20))
+        self.api.mouse = (315, 423)
+        state = lin.screen_state(20)
+        self.assertEqual(state, dict(front_pid=None, idle_seconds=200.0, pointer=[315, 423], pointer_over_game=True, windows=1))
+
+    def test_menu_key_is_held_and_never_sent_with_the_pointer_over_the_game(self):
+        self.game()
+        game = harness.OwnedGame("tok", None, set(), lambda *a, **k: None)
+        game.pid, game.identity = 20, harness.process_identity(20)
+        logged = []
+        console = harness.Console(game, lin.CONSOLE, lambda event, **values: logged.append((event, values)))
+        console.title_key = harness.return_key()
+        with mock.patch.object(harness.time, "sleep"), mock.patch.object(harness, "press_key") as press:
+            self.assertTrue(console.nudge())
+            press.assert_called_once_with(lin.RETURN, False, 0.35)
+            self.api.mouse = (315, 423)
+            self.assertFalse(console.nudge())
+            self.assertEqual(press.call_count, 1)
+            self.api.mouse = (2550, 1430); self.api.focus_ok, self.api.active = False, None
+            self.assertFalse(console.nudge())
+            self.assertEqual(press.call_count, 1)
+        self.assertEqual(console.nudges, 1)
+        self.assertEqual([(e, v["sent"]) for e, v in logged], [("title_key", True), ("title_key", False), ("title_key", False)])
+        self.assertEqual(logged[1][1]["reason"], "pointer over the game window")
+        self.assertIn("front", logged[2][1]["reason"])
+        # The console key and its text keep their own holds.
+        with mock.patch.object(harness.time, "sleep"), mock.patch.object(harness, "press_key") as press:
+            self.api.focus_ok = True
+            console.execute("qqq")
+        self.assertEqual(press.call_args_list[0], mock.call(lin.CONSOLE, False, 0.15))
+        self.assertEqual(press.call_args_list[1], mock.call(lin.KEY_CODES["q"][0], False, 0.1))
+
     def test_capture_writes_a_jpeg_of_the_game_window(self):
         self.game()
         harness.screen_capture(self.root/"shot.png", 20)
@@ -319,7 +370,7 @@ class SimulatedGame:
     def start(self, pid):
         self.pid, self.session, self.sequence = pid, "session%d" % self.sessions, 0
         self.sessions += 1
-        self.loaded = self.console = self.shift = False
+        self.loaded = self.console = self.shift = False; self.hovered = 0
         self.buffer, self.level, self.attributes = "", 1, dict.fromkeys(ROLES, 1)
 
     def key(self, code, down):
@@ -332,7 +383,11 @@ class SimulatedGame:
             if self.console:
                 self.run(self.buffer); self.buffer = ""
             elif not self.loaded:
-                self.loaded = True; self.snapshot("", "full", "post_load_game")
+                (x, y), (left, top, width, height) = self.api.mouse, self.api.box
+                if left <= x < left + width and top <= y < top + height:
+                    self.hovered += 1  # the menu item under the pointer, never CONTINUE
+                else:
+                    self.loaded = True; self.snapshot("", "full", "post_load_game")
             return
         self.test.assertTrue(self.console, "text typed while the console is closed")
         self.buffer += self.inverse[(code, self.shift)]
@@ -435,6 +490,68 @@ class SimulatedSessionTests(Fake):
             harness_result.main(["build", str(runs[2]), "--platform", "Ubuntu 24.04 (Linux), Proton 7.0",
                                  "--harness-commit", "abc1234", "--date", "2026-12-12",
                                  "--out", str(self.root/"e1-windows-2026-12-12.json")])
+
+
+
+class LoadWaitTests(Fake):
+    """The wait for the save's load under Proton: pictures at fixed times and at
+    a failure, and no menu key while the pointer rests over the game."""
+    def run_step(self, mouse):
+        steam, game_dir, docs, prepared, args = install(self.root)
+        args.start_timeout = 70
+        model = SimulatedGame(self, game_dir, docs); model.api = self.api; self.api.on_key = model.key
+        self.api.mouse = mouse
+        def launch(command, cwd, env, stdout, stderr, **kw):
+            self.api.spawn(20, "Fallout4.exe", GAME_COMMAND, int((harness.time.time() + 1) * 100),
+                           {"OSP_MEASURE_RUN": env["OSP_MEASURE_RUN"]}, window=0x514)
+            model.start(20)
+            return mock.Mock(pid=120, poll=mock.Mock(return_value=0))
+        clock = [1000.0]
+        def monotonic():
+            clock[0] += 0.25; return clock[0]
+        signals = []
+        def kill(pid, sig):
+            signals.append(sig); self.api.end(pid)
+        run = None
+        with mock.patch.object(harness.subprocess, "Popen", side_effect=launch), \
+             mock.patch.object(harness.signal, "signal"), mock.patch.object(harness.time, "sleep"), \
+             mock.patch.object(harness.time, "monotonic", side_effect=monotonic), \
+             mock.patch.object(harness.os, "kill", side_effect=kill):
+            plan = harness.prepare_plan(args, validation=True, mode="step"); plan["plugin_matches"] = True
+            try:
+                run = harness.execute(plan, args)
+            except harness.ExperimentFailed as failed:
+                run = failed.run
+        events = [json.loads(line) for line in (run/"harness.jsonl").read_text().splitlines()]
+        return run, events, signals, model
+
+    def test_pointer_over_the_game_sends_no_menu_key_and_the_wait_is_pictured(self):
+        run, events, signals, model = self.run_step((315, 423))
+        result = json.loads((run/"result.json").read_text())
+        self.assertEqual(result["failure"], "TimeoutError('no successful autoload snapshot')")
+        self.assertEqual(signals, [signal.SIGTERM])
+        self.assertFalse([e for e in self.api.events if e[0] == "key"])
+        self.assertEqual(model.hovered, 0)
+        keys = [e for e in events if e["event"] == "title_key"]
+        self.assertTrue(keys)
+        self.assertTrue(all(not e["sent"] and e["reason"] == "pointer over the game window" for e in keys))
+        pictures = [e for e in events if e["event"] == "screen_capture"]
+        names = [Path(e["path"]).name for e in pictures]
+        self.assertEqual(names, ["load-010s.jpg", "load-020s.jpg", "load-030s.jpg", "load-045s.jpg", "load-060s.jpg", "failure.jpg"])
+        self.assertTrue(all(e["pointer_over_game"] is True and e["pointer"] == [315, 423] for e in pictures))
+        self.assertEqual(sorted(p.name for p in (run/"captures").iterdir()), sorted(names))
+        self.assertTrue(all((run/"captures"/n).read_bytes().startswith(b"\xff\xd8") for n in names))
+        self.assertLess(events.index(pictures[-1]), next(i for i, e in enumerate(events) if e["event"] == "signal"))
+        self.assertEqual(next(e for e in events if e["event"] == "preflight")["pointer"], [315, 423])
+
+    def test_pointer_away_loads_by_the_held_return_without_pictures(self):
+        run, events, signals, model = self.run_step((2550, 1430))
+        self.assertTrue(json.loads((run/"result.json").read_text())["success"])
+        self.assertEqual(signals, [])
+        self.assertEqual(model.hovered, 0)
+        self.assertEqual([e["sent"] for e in events if e["event"] == "title_key"], [True])
+        self.assertFalse([e for e in events if e["event"].startswith("screen_capture")])
+        self.assertFalse((run/"captures").exists())
 
 
 if __name__ == "__main__":

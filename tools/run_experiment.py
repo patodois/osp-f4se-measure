@@ -233,7 +233,7 @@ class Console:
         self.text_actions = 0
         self.toggled_ns = None
 
-    def action(self, command=None, toggle=False, keys=()):
+    def action(self, command=None, toggle=False, keys=(), hold=None):
         if not self.game.alive():
             raise RuntimeError("owned game is not alive")
         presses = [(int(code), False) for code in keys]
@@ -256,7 +256,8 @@ class Console:
                 raise RuntimeError("game window is not in front; no further keys sent")
             if toggle and index==len(keys):
                 self.toggled_ns=time.monotonic_ns()
-            press_key(code, shift, 0.15 if code == self.keycode else text_hold())
+            press_key(code, shift, hold if hold is not None and index < len(keys) else
+                      0.15 if code == self.keycode else text_hold())
             if toggle and index==len(keys):
                 self.opened = not self.opened
                 # key_down_ns: when the toggle key went down; the world stops or
@@ -308,11 +309,30 @@ class Console:
     def nudge(self):
         # Return passes the title prompt and confirms CONTINUE in menu mode.
         # No text is sent until a successful load is observed.
+        if LINUX:
+            return self.linux_nudge()
         try:
             self.action(keys=(self.title_key,))
         except RuntimeError:
             return False
         self.nudges += 1
+        return True
+
+    def linux_nudge(self):
+        """Under Proton the key is held longer, and it is not sent while the X
+        pointer rests over the game window, where it would select the menu item
+        under it (both seen live, 2026-12-12). Every attempt is logged."""
+        over = linux.pointer_over_game(self.game.pid) if self.game.alive() else None
+        if over is not False:
+            self.log("title_key", sent=False, reason="pointer over the game window" if over else "pointer or window unknown")
+            return False
+        try:
+            self.action(keys=(self.title_key,), hold=linux.MENU_HOLD)
+        except RuntimeError as error:
+            self.log("title_key", sent=False, reason=str(error))
+            return False
+        self.nudges += 1
+        self.log("title_key", sent=True, count=self.nudges)
         return True
 
     def hold(self, codes, seconds):
@@ -599,7 +619,23 @@ def linux_preflight(profile):
     if idle<120:raise RuntimeError('less than 120 seconds without keyboard/mouse input; no launch')
     if linux.error_report_windows():raise RuntimeError('a Wine crash dialog is open; no launch')
     return dict(processes=processes,steam=steam,idle_seconds=idle,front_pid=linux.front_pid(),
-                accessibility=permission)
+                pointer=linux.pointer(),accessibility=permission)
+
+
+# Linux: seconds after the game process is found at which the game window is
+# captured while the save has not loaded yet (JPEG, run folder only).
+LOAD_CAPTURE_SECONDS=(10,20,30,45,60,75,90,120,150,180,240,300,360,420,480,540,600)
+
+
+def linux_capture(folder,name,pid,log,**fields):
+    """Linux: a JPEG of the game window (or of the screen when it has none),
+    logged with what the desktop showed. A failed picture never ends a run."""
+    try:
+        Path(folder).mkdir(exist_ok=True)
+        path=linux.capture(Path(folder)/name,pid)
+        log("screen_capture",path=str(path),**fields,**linux.screen_state(pid))
+    except Exception as error:
+        log("screen_capture_failed",name=name,error=repr(error))
 
 
 def _given_path(args,name):
@@ -1258,8 +1294,13 @@ def execute(plan,args):
             bounded_poll(game.discover,args.start_timeout,"cannot prove ownership of a new Fallout4.exe process")
             write_json(run/"owned-game.json",dict(pid=game.pid,command=game.identity[0],started=game.identity[1]))
             refocused=[0.0]
+            owned_at=time.monotonic();pending=list(LOAD_CAPTURE_SECONDS) if LINUX else []
             def loaded_while_in_front():
                 capture=index.find(loaded=("post_load_game","new_game") if from_menu else True)
+                if capture is None and pending and time.monotonic()-owned_at>=pending[0]:
+                    elapsed=time.monotonic()-owned_at
+                    while pending and elapsed>=pending[0]:at=pending.pop(0)
+                    linux_capture(run/"captures","load-%03ds"%at,game.pid,log,after_owned_s=round(elapsed,1))
                 if capture is not None and from_menu and capture.value.get("event")!="new_game":
                     raise RuntimeError("a save was loaded, not the jump's cell from the menu; no jump command sent")
                 if capture is None and time.monotonic()-refocused[0]>=3:
@@ -1409,6 +1450,7 @@ def execute(plan,args):
             index.assert_no_extra()
     except BaseException as error:
         failure=repr(error);log("failure",error=failure)
+        if LINUX and game.alive():linux_capture(run/"captures","failure",game.pid,log)
     finally:
         for sig in HANDLED_SIGNALS:signal.signal(sig,signal.SIG_IGN)
         try:

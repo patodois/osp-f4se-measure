@@ -166,7 +166,24 @@ folder follows `sLocalSavePath` as on Windows and is refused when it is
 while the Steam library holds an app manifest of the game (Steam could update
 it); the game folder's file list (sizes and times) is taken before the run and
 must be the same after the restoration. Timeouts are the Windows ones; text
-keys are held 0.1 s. M1 and IT1 part B (key holds) stay Windows-only. A result
+keys are held 0.1 s. M1 and IT1 part B (key holds) stay Windows-only.
+
+The load through the main menu under Proton. The first E1 attempt
+(2026-12-12) waited 300 s twice with no load: the plugin received no load
+message, and the X pointer rested over the game window where an earlier
+session had clicked the menu. A pointer resting there selects the menu item
+under it (seen in that session's picture), so Return opens that item instead
+of CONTINUE. So on Linux the title and menu key (Return) is held 0.35 s, the
+hold that passed the title prompt and a menu dialog live (an instantaneous
+Return did not), and it is not sent while the pointer lies over the game
+window: each attempt is logged (`title_key`, with the reason when nothing was
+sent), and the run times out rather than open another menu item. Park the
+pointer away from where the window opens before the launch; the preflight logs
+its position. Until the save has loaded, the game window is captured at fixed
+times after the game process is found (10 s to 600 s) and once more at a
+failure, before the game is stopped: JPEG files under the run folder's
+`captures/`, each logged (`screen_capture`) with the front PID, the input idle
+time, the pointer and whether it lies over the game. A result
 from this platform says so: `tools/harness_result.py build` refuses a Proton
 run whose `--platform` does not name Linux and Proton, or whose output file is
 not named `EXPERIMENT-linux-proton-DATE.json`.
