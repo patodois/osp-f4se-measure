@@ -177,8 +177,10 @@ the main menu with F4SE and this plugin loaded. On the same day the burst
 validation and E1 ran clean under Proton (44 of 44 points, three launches, no
 retry) and gave the Windows numbers exactly
 ([e1-linux-proton-2026-12-12.json](../results/e1-linux-proton-2026-12-12.json)).
-E1 with its burst validation is the only experiment run live under Proton so
-far; the others share the code and have not been run there.
+E2, AV1 parts A and B, C1 part C, AM1 part B and PK1 part A followed on
+2026-12-12 and 13; what they did and did not establish is in
+[results/README.md](../results/README.md). The other experiments and parts
+share the code and have not been run there yet.
 
 | Windows | Linux |
 | --- | --- |
@@ -199,6 +201,21 @@ while the Steam library holds an app manifest of the game (Steam could update
 it); the game folder's file list (sizes and times) is taken before the run and
 must be the same after the restoration. Timeouts are the Windows ones; text
 keys are held 0.1 s. M1 and IT1 part B (key holds) stay Windows-only.
+
+Input devices: keys a person types reach the game like the harness's own, and
+the X idle time cannot tell them apart (XTEST input resets it too). The kernel's
+input device list (`/proc/bus/input/devices`, read only) is taken at the start
+(`input_devices` in `harness.jsonl`) and read again at most once a second while
+the harness waits, before each step and at the end. Each device plugged in or
+out logs `input_device_added` or `input_device_removed` with its name, physical
+and sysfs paths and the UTC time, and `result.json` gets
+`human_input_suspected: true` with the list of changes
+(`input_device_changes`; `input_devices_watched` says whether the list could be
+read). The run goes on and the game is never stopped for it; a keyboard left
+plugged in for the whole run is listed at the start but not flagged.
+`harness_result.py build` refuses a flagged run, or a set of parts with one
+flagged, unless `--accept-human-input REASON` names why the numbers still hold;
+the reason goes into the summary as `human_input_override`.
 
 The load through the main menu under Proton. The first E1 attempt
 (2026-12-12) waited 300 s twice with no load: the plugin received no load

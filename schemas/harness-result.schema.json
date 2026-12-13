@@ -22,6 +22,7 @@
     "negative_controls_pass": {"type": ["boolean", "null"]},
     "accepted_measurement": {"type": "boolean"},
     "evidence_sha256": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
-    "notes": {"type": "string"}
+    "notes": {"type": "string"},
+    "human_input_override": {"type": "object", "required": ["reason", "flagged_runs", "runs"], "properties": {"reason": {"type": "string", "minLength": 1}, "flagged_runs": {"type": "integer", "minimum": 1}, "runs": {"type": "integer", "minimum": 1}}}
   }
 }
