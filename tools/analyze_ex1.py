@@ -873,6 +873,31 @@ def part_lvl(found, reads, inputs):
                                               outcome=_outcome(judged, D.MIN["lvl_cases"], wrong))}
 
 
+def part_efs(found, reads, inputs):
+    """EFS (design 16): each row's HasMagicEffect, read back from the scratch global, against the engine's start state
+    (1 for an effect of a start spell's entry without conditions, 0 for a control in none of the actor's start
+    spells). A row is judged when the global no longer holds the sentinel. supports when every judged row agrees and
+    at least the minimum of each kind was judged; contradicts when any disagrees; otherwise open."""
+    out = dict(judged=0, wrong=0, unanswered=0, has_judged=0, controls_judged=0, wrong_rows=[], at={})
+    for r in reads:
+        if r.get("question") != "efs":
+            continue
+        w = line(found, r, "global")
+        v = _nums(w[:1], 1) if w and w != ["none"] else None
+        if v is None or abs(v[0] - r["sentinel"]) < 1e-6:
+            out["unanswered"] += 1
+            continue
+        out["judged"] += 1
+        out["has_judged" if r["expect"] else "controls_judged"] += 1
+        a = out["at"].setdefault(r["at"], dict(judged=0, wrong=0)); a["judged"] += 1
+        if round(v[0]) != r["expect"]:
+            out["wrong"] += 1; a["wrong"] += 1
+            out["wrong_rows"].append(dict(role=r["role"], expect=r["expect"], read=v[0], at=r["at"]))
+    enough = out["has_judged"] >= D.MIN["efs_has"] and out["controls_judged"] >= D.MIN["efs_controls"]
+    out["outcome"] = "contradicts" if out["wrong"] else "supports" if enough else "open"
+    return {"effect_start_effects_v1": out}
+
+
 def _am_rule(verdict):
     return {"confirmed": "supports", "corrected": "contradicts", "unexplained": "contradicts"}.get(verdict, "open")
 
@@ -1095,7 +1120,7 @@ def analyse(run):
         result["rules"] = dict(B2R=part_b2, B3R=part_b3, B1T=part_b1, B1U=part_b1, AQR=part_aqr,
                                XGC=part_xgc, B2X=part_b2x, B2L=part_b2l, AQC=part_aqc,
                                APR=part_apr, B4C=part_b4c, MLT=part_mlt, MLR=part_mlt, QSR=part_qsr,
-                               SAS=part_sas, INV=part_inv, LVL=part_lvl, AMD=part_amd, AMO=part_amo, GRD=part_grd, GRU=part_grd)[part](found, reads, inputs)
+                               SAS=part_sas, INV=part_inv, LVL=part_lvl, AMD=part_amd, AMO=part_amo, EFS=part_efs, GRD=part_grd, GRU=part_grd)[part](found, reads, inputs)
         if part in ("B1T", "B1U", "B2L", "MLT", "MLR", "GRD", "GRU", "SAS"):
             result["health"] = health(found, reads)
     write_json(run / "analysis-ex1.json", result)
