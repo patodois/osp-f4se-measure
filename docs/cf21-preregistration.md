@@ -1,7 +1,7 @@
-# CF21 pre-registration (design version 3: parts E, L and S)
+# CF21 pre-registration (design version 4: parts E, L, S and M)
 
-Fixed before any run, with the design (`tools/cf21_design.py`, design version 3, design digest `def969ca1d2903dd5c3efc4caab493862c2174cc2ac9632f0dbd441dc5927c37`), the analysis
-(`tools/analyze_cf21.py`) and the private input (`build/experiments/cf21.json`, SHA-256 `20eeeb4746b5b7a1f09ece39c603e25fb0a8f8f2e1754bc655e28359ab2b28c5`). Original code is MIT
+Fixed before any run, with the design (`tools/cf21_design.py`, design version 4, design digest `7e99aea876cb4d2bce96fa8236f453f0c949f1a7a2f64d429ee13392b7b87050`), the analysis
+(`tools/analyze_cf21.py`) and the private input (`build/experiments/cf21.json`, SHA-256 `3bbfb7dfb0c3f13a1cf6ee7bf96cddd8153393f59b4f2f959fd9c3c8e0f9f4dc`). Original code is MIT
 OR Apache-2.0. One run per part from the level-1 test save, never saved. On Linux under Proton an outcome is
 `observed`, labelled by platform, and no registry status changes; native Windows decides, with this file unchanged.
 The probe is compiled from the commit that holds this file and pinned by its SHA-256 in each run's sheet.
@@ -125,3 +125,54 @@ other scripts call before the read (the chosen chains call it only on activation
 
 Expected time: one launch of about 10 minutes on Windows (66 probe calls, 11 console batches at 8 s, the
 300 s launch).
+
+## Part M: the rotation after a script's MoveTo
+
+Rules, as the engine's timeline uses them (the run's reading gives a moved reference's place, not its rotation):
+
+- `timeline_move_stored_rotation_v1`: a reference that is not an actor, moved by the run, keeps its stored rotation.
+- `timeline_actor_stored_rotation_v1`: an actor moved by the run keeps its facing.
+- `timeline_actor_target_rotation_v1`: an actor moved by the run faces as the placed reference at its new place (the
+  move's target) does.
+
+`ObjectReference.MoveTo` takes an argument asking for the target's rotation (true unless the script passes false);
+CF20's part K saw one reference on Linux take the target's rotation with it and keep its own without. The rules do not
+name the argument, so each is judged over both values and reported by value.
+
+Points, chosen by our own reader of the first master, the moved references none named by an earlier input:
+
+- References: one interior cell with no placed actor; 16 unscripted references (no script on the reference or its
+  base, no enable parent, no link, no scale, not initially disabled; kinds 2 ACTI, 3 CONT, 2 FURN, 3 MISC, 2 MSTT, 4 STAT), each with its own target, a placed
+  reference of the same cell whose stored rotation differs from the moved one's by 20 degrees or more on an axis; all
+  distinct. Alternately with the target's rotation asked (match 1) and without (match 0): 8 and 8.
+- Actors: part E's 9 placed actors (not new points: EX1 chose them for another question), each in its cell, with two
+  targets, the nearest placed unscripted references whose stored Z rotation differs from the actor's by 20 degrees or
+  more and from each other's.
+
+Procedure: the references' cell loaded (120 s and the plugin's snapshot), the player's pose (the harness stops the run
+at once when it does not answer), Angle of each moved reference and each target, then each MoveRef in the input's
+order, 8 s after each. Per actor: its cell loaded, the player's pose, Angle of the actor and its two targets, MoveRef
+onto the first target with match 0, then onto the second with match 1, 8 s after each. MoveRef writes the moved
+reference's pose right before the move, right after it, and one second of game time later.
+
+Decision rules (tolerance 0.5 degrees on rotations, 2 units on positions):
+
+- A move is judged when MoveRef answered for its reference and the player's pose after the cell's load names that
+  cell. It kept its rotation when its rotation right after equals the one right before (every axis for a reference, the
+  Z axis for an actor); it took the target's when equal to the target's as read in the run (as stored when that read did
+  not answer).
+- `timeline_move_stored_rotation_v1` (references) and `timeline_actor_stored_rotation_v1` (actors): **supports** when
+  every judged move kept its rotation, with at least 6 judged for each match value; **contradicts** when one did not;
+  **open** otherwise.
+- `timeline_actor_target_rotation_v1`: the same with took.
+- Each rule's outcome is also given for each match value alone (supports with at least 6 judged moves of that value).
+- Reported, never judged: whether the moved reference stood on the target's position, whether its rotation one second
+  later still equals the one right after, the target's rotation as read against its record, the summary counts.
+
+What each outcome means: on Linux `observed`; native Windows decides with these points. An outcome split by the match
+value means a rule needs the call's argument, which the timeline's reading does not record; the registry decides how
+to use it. Stays open in any case: SetPosition and SetAngle, moves to another space, actors walking by a package,
+references with physics after the second read.
+
+Expected time: one launch of about 43 minutes on Windows (105 probe calls, 10 loads at 120 s, 72 console
+batches at 8 s, the 300 s launch).

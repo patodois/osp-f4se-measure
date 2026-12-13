@@ -20,6 +20,13 @@ Part S: `pex_auto_state_inherited_v1`. A row is judged when ScriptState found it
 agrees when the state read equals the expected one, case ignored (the ancestor's auto state for an inherited row, the
 script's own for an own row, the empty name for a row with none). `supports` when every judged row agrees with at least
 MIN_ROWS inherited rows and MIN_ROWS controls judged, `contradicts` when any judged row disagrees, `open` otherwise.
+
+Part M: each MoveRef is judged when it answered and its cell landed. It kept its rotation when its rotation right after
+the move is within TOL of its rotation right before (every axis for a reference, the Z axis for an actor); it took the
+target's when within TOL of the target's as read in the run (the record's when that read did not answer).
+`timeline_move_stored_rotation_v1` (references) and `timeline_actor_stored_rotation_v1` (actors): `supports` when every
+judged move kept its rotation with at least MIN_MOVES judged for each match value, `contradicts` when one did not,
+`open` otherwise. `timeline_actor_target_rotation_v1`: the same with took. Each is also reported by match value.
 Writes analysis-cf21.json in the run folder; rows appear by role only."""
 import hashlib
 import json
@@ -35,6 +42,13 @@ RULE_E = "effect_start_effects_v1"
 RULES_L = ("vm_lock_state_v1", "walk_door_lock_record_closed_v1", "vm_lock_state_event_v1")
 MIN_DOORS = 3
 RULE_S = "pex_auto_state_inherited_v1"
+RULES_M = ("timeline_move_stored_rotation_v1", "timeline_actor_stored_rotation_v1", "timeline_actor_target_rotation_v1")
+AXES = ("ax", "ay", "az")
+
+
+def angle_diff(a, b):
+    d = abs(a - b) % 360.0
+    return min(d, 360.0 - d)
 
 
 def parsed(found, tag):
@@ -183,6 +197,57 @@ def part_s(found, reads):
                 disagreeing=[x["role"] for x in judged if not x["agrees"]]), v
 
 
+def part_m(found, reads, inputs):
+    landed = landed_cells(found, reads)
+    m = inputs["m"]
+    record = {r["role"]: r["target"]["rot"] for r in m["rows"]}
+    record.update({f"{a['role']}.{n}": x["target"]["rot"] for a in m["actors"] for n, x in enumerate(a["moves"])})
+    seen = {}
+    for r in reads:
+        if r["question"] == "angle" and r["what"] == "target":
+            p = parsed(found, r["tag"])
+            seen[r["role"]] = p if p and p.get("found") else None
+    moves = []
+    for r in reads:
+        if r["question"] != "moveref":
+            continue
+        p = parsed(found, r["tag"])
+        row = dict(role=r["role"], actor=r["actor"], match=r["match"])
+        if p is None or not p.get("found"):
+            row.update(judged=False, why="no answer" if p is None else "not found")
+        elif not landed.get(r["cell"]):
+            row.update(judged=False, why="cell not landed")
+        else:
+            t = seen.get(r["role"])
+            trot = [t[c] for c in AXES] if t else record[r["role"]]
+            axes = ("az",) if r["actor"] else AXES
+            kept = max(angle_diff(p["after"][c], p["before"][c]) for c in axes)
+            took = max(angle_diff(p["after"][c], trot[AXES.index(c)]) for c in axes)
+            row.update(judged=True, kept=kept <= D.TOL["angle"], took=took <= D.TOL["angle"], kept_by=round(kept, 3),
+                       took_by=round(took, 3), target_from="run" if t else "record",
+                       at_target=bool(t) and max(abs(p["after"][c] - t[c]) for c in ("x", "y", "z")) <= D.TOL["pos"],
+                       later_kept=max(angle_diff(p["later"][c], p["after"][c]) for c in axes) <= D.TOL["angle"])
+        moves.append(row)
+    def verdict(rows, key):
+        j = [x for x in rows if x["judged"]]
+        enough = all(sum(1 for x in j if x["match"] == mt) >= D.MIN_MOVES for mt in (0, 1))
+        by = {str(mt): outcome([x[key] for x in j if x["match"] == mt], sum(1 for x in j if x["match"] == mt)
+                               >= D.MIN_MOVES) for mt in (0, 1)}
+        return outcome([x[key] for x in j], enough), by
+    refs = [x for x in moves if not x["actor"]]
+    acts = [x for x in moves if x["actor"]]
+    v, by = {}, {}
+    for rule, rows, key in zip(RULES_M, (refs, acts, acts), ("kept", "kept", "took")):
+        v[rule], by[rule] = verdict(rows, key)
+    count = lambda rows, mt, key: sum(1 for x in rows if x["judged"] and x["match"] == mt and x[key])
+    summary = {f"{who}:{mt}": dict(judged=sum(1 for x in rows if x["judged"] and x["match"] == mt),
+                                   kept=count(rows, mt, "kept"), took=count(rows, mt, "took"))
+               for who, rows in (("references", refs), ("actors", acts)) for mt in (0, 1)}
+    return dict(moves=moves, by_match=by, summary=summary,
+                disagreeing={rule: [x["role"] for x in rows if x["judged"] and not x[key]]
+                             for rule, rows, key in zip(RULES_M, (refs, acts, acts), ("kept", "kept", "took"))}), v
+
+
 def parsed_running(found, tag):
     lines = found.get(tag)
     if not lines or not lines[0][1]:
@@ -216,9 +281,12 @@ def analyse(run):
     elif e["part"] == "L":
         detail, verdicts = part_l(found, reads, text)
         result.update(l=detail, verdicts=verdicts)
-    else:
+    elif e["part"] == "S":
         detail, verdicts = part_s(found, reads)
         result.update(s=detail, verdicts=verdicts)
+    else:
+        detail, verdicts = part_m(found, reads, e["inputs"])
+        result.update(m=detail, verdicts=verdicts)
     write_json(run / "analysis-cf21.json", result)
     return result
 
@@ -228,7 +296,7 @@ def main(argv):
         raise SystemExit("usage: analyze_cf21.py RUN")
     a = analyse(argv[0])
     p = a.get("probe_log") or {}
-    d = a.get("e") or a.get("l") or a.get("s") or {}
+    d = a.get("e") or a.get("l") or a.get("s") or a.get("m") or {}
     print(f"CF21 part {a['part']}: {p.get('answered')} of {p.get('calls')} probe calls answered; cells landed "
           f"{d.get('cells_landed')} of {d.get('cells')}; {a['verdicts']}")
     return 0

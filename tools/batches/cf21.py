@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
-"""CF21's declaration (docs/batches.md). Confirmation batch 21 (docs/cf21.md), design version 3: part E,
-`effect_start_effects_v1` read with the probe's revision 3 HasEffect, part L, the lock rules, and part S, the auto state. Its rows and decisions are fixed in
+"""CF21's declaration (docs/batches.md). Confirmation batch 21 (docs/cf21.md), design version 4: part E,
+`effect_start_effects_v1` read with the probe's revision 3 HasEffect, part L, the lock rules, part S, the auto state, and part M, the rotation after a move. Its rows and decisions are fixed in
 docs/cf21-preregistration.md, whose SHA-256 and the private input's (build/experiments/cf21.json) are pinned in
 cf21_design.py and checked by the harness before anything is launched. A Linux run is an observation labelled by
 platform; native Windows decides.
@@ -28,7 +28,7 @@ def build_result(runs, platform, harness_commit, date):
     ready = json.loads((run / "ready.json").read_text())
     g, f = ready.get("game", {}), ready.get("f4se", {})
     p = a.get("probe_log") or {}
-    d = a.get("e") or a.get("l") or a.get("s") or {}
+    d = a.get("e") or a.get("l") or a.get("s") or a.get("m") or {}
     part = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
                 preregistration_sha256=e["preregistration_sha256"], inputs_sha256=e["inputs_sha256"],
                 probe_sha256=e["probe"]["pex_sha256"], sequence_sha256=plan.get("sequence_sha256"),
@@ -45,7 +45,10 @@ def build_result(runs, platform, harness_commit, date):
                   if e["part"] == "E" else "Confirmation batch 21, part L: lock state at first load and after a script's "
                   "Lock, and its lock events (vm_lock_state_v1, walk_door_lock_record_closed_v1, vm_lock_state_event_v1)."
                   if e["part"] == "L" else "Confirmation batch 21, part S: whether a script that declares no auto state "
-                  "starts in its nearest ancestor's (pex_auto_state_inherited_v1), read with the probe's ScriptState."),
+                  "starts in its nearest ancestor's (pex_auto_state_inherited_v1), read with the probe's ScriptState."
+                  if e["part"] == "S" else "Confirmation batch 21, part M: the rotation of a reference and of an actor "
+                  "after a script's MoveTo, with and without the target's rotation asked (timeline_move_stored_rotation_v1, "
+                  "timeline_actor_stored_rotation_v1, timeline_actor_target_rotation_v1)."),
         game=dict(version=g.get("runtime_version") or g.get("version"),
                   f4se_version=f.get("version") if isinstance(f, dict) else None),
         platform=platform, date_utc=date,
@@ -66,10 +69,10 @@ def build_result(runs, platform, harness_commit, date):
 BATCH = dict(
     name="cf21",
     design="cf21_design",
-    parts=("E", "L", "S"),
-    part_help="CF21: part E (effect_start_effects_v1 with HasEffect), L (the lock rules) or S (the auto state); design version 3; docs/cf21.md",
+    parts=("E", "L", "S", "M"),
+    part_help="CF21: part E (effect_start_effects_v1 with HasEffect), L (the lock rules), S (the auto state) or M (the rotation after MoveTo); design version 4; docs/cf21.md",
     hits_parts=("L",),
     build_result=build_result,
-    measures="Confirmation batch 21, parts E, L and S: magic effects at the start with the probe's HasEffect; lock state and lock events; inherited auto states",
+    measures="Confirmation batch 21, parts E, L, S and M: magic effects at the start with the probe's HasEffect; lock state and lock events; inherited auto states; rotation after MoveTo",
     run_line="python3 tools/run_experiment.py CF21 --part E --probe build/probe/osp_probe.pex",
 )
