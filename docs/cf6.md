@@ -1,6 +1,6 @@
 # CF6: confirmation batch 6
 
-Original code is MIT OR Apache-2.0. Status: design, fixed before the first run together with its predictions,
+Original code is MIT OR Apache-2.0. Status: run once (Result below); design fixed before the first run together with its predictions,
 analysis and decision criteria in [cf6-preregistration.md](cf6-preregistration.md). That file's SHA-256 is pinned in
 `tools/cf6_design.py` (`PREREGISTRATION_SHA256`) with the private input's (`INPUTS_SHA256`), and the harness refuses
 to prepare a CF6 plan when either file differs. Both parts run on native Windows through the probe
@@ -46,3 +46,22 @@ From the level-1 save, never saved, the player never moved:
 
 Part A: 77 probe calls, 55 batches, about 14 minutes. Part B: 37 probe calls, about 13 minutes with the console
 overhead per batch. With the run sheet's smoke run, under 45 minutes of game.
+
+## Result (2026-12-13, Windows)
+
+Both parts ran once on the iMac through the session kit, 77 of 77 and 37 of 37 probe calls answered;
+[results/cf6-windows-2026-12-13.json](../results/cf6-windows-2026-12-13.json). Judged by the analysis pinned for the
+run (its SHA-256 is in the result file); a recount from the raw logs gave the same analysis files byte for byte.
+
+- `perk_entry_rank_v1`: confirmed, 7 of 7 points (27.30 to 32.50 over a control of 26, only the current rank's entry).
+- `perk_remove_one_takes_all_cf6_v1`: confirmed (26.0 after one removal at rank 5 and at rank 2).
+- `inventory_container_draw_kept_in_run_cf6_v1`: confirmed, 4 of 4.
+- `inventory_container_listing_fixed_cf6_v1`, `inventory_container_template_drawn_per_reference_cf6_v1` and
+  `inventory_container_fixed_only_copies_cf6_v1`: inconclusive. Every copy was placed and answered, but a
+  reference placed during the run has the 0xFF index, which Papyrus prints as a negative number, and the parse
+  taken from CF2 (where only the plugins' own references were read) accepted digits only: no copy counted as found.
+
+After the run (reported, not judged): `tools/analyze_cf6.py` now reads a found ID as 32 unsigned bits and counts a
+copy only with the 0xFF index (`found_id`; a test fails without it). With that parse and the same criteria the three
+readings come out as predicted: listing equal at 30 of 30, 8 distinct totals among 8 copies for each judged
+templated base, the control's copies at the record's sums. They are not verdicts; CF7 confirms them at new points.
