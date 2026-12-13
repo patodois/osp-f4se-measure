@@ -68,9 +68,9 @@ def inputs():
     pts0 = [dict(box="b0", kind=k, xyz=find(b0, k, [b1]), order="xyz") for k in ("no-unrot", "no-neg", "fire")]
     pts0.append(dict(box="b1", kind="center", xyz=list(b1["pos"]), order="xyz"))
     pts1 = [dict(box="b2", kind=k, xyz=find(b2, k), order="xyz") for k in ("no-unrot", "no-neg", "fire")]
-    L = [[F, 0x90], [C, 0x91], [C, 0x92], [F, 0x93]]
+    L = [[F, 0x90], [C, 0x91], [C, 0x92], [F, 0x93], [F, 0x94]]
     moves = [dict(role=f"m{n}", target=ref(f"t{n}", 90 + n, pos=(5000.0 * n, 0.0, 0.0)), location=L[n],
-                  points=[pts0, pts1, [], []][n]) for n in range(4)]
+                  points=[pts0, pts1, [], [], []][n]) for n in range(5)]
     recv = [quest("r0", 10, [100, 200], 1, stage=200, setup=100, move=3, edge="enter", location=L[3],
                   receiver="quest", alias=None),
             quest("r1", 11, [10, 20], 1, stage=20, setup=10, move=3, edge="enter", location=L[3], receiver="quest",
@@ -87,7 +87,8 @@ def inputs():
     for n in range(12):
         running = n >= 8
         q = quest(f"a{n}", 20 + n, [0, 10], int(running), startup=[10] if n in (4, 5) else [], kind=
-                  "running" if running else "stopped", stage=5, via="script" if n % 2 else "console")
+                  "running" if running else "stopped", stage=5, via="script" if n % 2 else "console",
+                  event=int(n in (2, 3, 6, 7)))
         absent.append(q)
     parents = [ref("p0", 40, C, start=1), ref("p1", 41, C, start=1)]
     children = [ref(f"c{n}", 50 + n, C, parent=f"p{n % 2}", bits=0, own=1, start=1) for n in range(7)]
@@ -191,6 +192,8 @@ def model_lines(flip=(), fail_gate=(), absent_off=(), stray=0.0, inputs=INPUTS, 
             out.append(f"{t} stageset 0 0 0 1 0 0 1 12.5")
         elif f == "StartQuest":
             out.append(f"{t} start 0 -1 1 1 0")
+        elif f == "Values":
+            out.append(f"{t} values 100000 100000 1")
         else:
             raise AssertionError(f)
     return out
@@ -204,8 +207,9 @@ class DesignTests(unittest.TestCase):
         self.assertFalse(D.safety(steps, "A", INPUTS))
         self.assertEqual({r["function"] for r in reads},
                          {"Player", "Running", "Stage", "StageDone", "QuestState", "StartQuest", "AliasRef",
-                          "AliasCollection", "StageSet", "RefInfo", "Ask"})
-        self.assertEqual(sum(c.startswith("player.moveto") for c in commands), 4)
+                          "AliasCollection", "StageSet", "RefInfo", "Ask", "Values"})
+        self.assertEqual(sum(c.startswith("player.moveto") for c in commands), 5)
+        self.assertIn(f"player.setav Health {D.CELL_HEALTH}", commands)
         for c in commands:
             experiment_core.validate_command(c)
         harness.check_early_steps(steps)
@@ -219,9 +223,15 @@ class DesignTests(unittest.TestCase):
         tag = {r["tag"]: r for r in reads}
         answered = [s["assert_answered"] for s in steps if "assert_answered" in s]
         moved = [s["assert_moved"] for s in steps if "assert_moved" in s]
-        self.assertEqual(len(answered), 1)
+        # version 2: the known case, then the player's position after each move but the first (a reloaded save
+        # loses the probe's log, so it goes unanswered and the run stops)
+        self.assertEqual(len(answered), 1 + D.MOVES - 1)
         self.assertEqual({tag[t]["function"] for t in answered[0]["tags"]},
                          {"Player", "Running", "Stage", "StageDone", "QuestState"})
+        self.assertEqual([[tag[t]["phase"] for t in a["tags"]] for a in answered[1:]],
+                         [[f"m{n}"] for n in range(1, D.MOVES)])
+        vitals = [r for r in reads if r["function"] == "Values"]
+        self.assertEqual({r["phase"] for r in vitals}, {f"m{n}" for n in range(D.MOVES)} | {"end"})
         self.assertEqual(len(moved), 1)
         self.assertEqual(tag[moved[0]["start"]]["phase"], "start")
         self.assertEqual(tag[moved[0]["tag"]]["phase"], "m0")
@@ -246,7 +256,9 @@ class DesignTests(unittest.TestCase):
                   'cgf "osp_probe.StartQuest" "%s" "k1" "Fallout4.esm" 2069 1 6 1' % LOG,
                   'cgf "osp_probe.Kill" "%s" "k1" "Fallout4.esm" 9999' % LOG,
                   'cgf "osp_probe.Ask" "%s" "k1" "player" "Fallout4.esm" 0 "faction" 5' % LOG,
-                  "player.moveto 00001234", "setstage 00000714 10", "player.setpos x 1.00", "00001040.kill"):
+                  'cgf "osp_probe.Values" "%s" "k1" "player" 0 "Fallout4.esm" 1000' % LOG,
+                  "player.moveto 00001234", "setstage 00000714 10", "player.setpos x 1.00", "00001040.kill",
+                  "player.setav Health 5000"):
             bad = json.loads(json.dumps(steps))
             bad[0]["commands"] = [c]
             self.assertTrue(D.safety(bad, "A", INPUTS), c)
@@ -269,7 +281,9 @@ class DesignTests(unittest.TestCase):
                                                                         i["moves"][0]["points"][2]["xyz"][1], 900.0]),
                        lambda i: i["moves"][0]["points"][3].update(xyz=[4000.0, -2200.0, 100.0]),
                        lambda i: i["moves"][0]["points"][0].update(order="xxz"),
-                       lambda i: i.update(moves=i["moves"][:3]),
+                       lambda i: i.update(moves=i["moves"][:4]),
+                       lambda i: i["absent"][0].update(event=2),
+                       lambda i: [q.update(event=0) for q in i["absent"]],
                        lambda i: i["xesp"]["children"][1].update(role="c0"),
                        lambda i: i["plugins"].update({F: 1}),
                        lambda i: i.update(health_av=1)):
@@ -345,6 +359,28 @@ class PlanTests(unittest.TestCase):
         self.assertEqual((b.label, b.parts, b.design), ("CF19", ("A",), "cf19_design"))
         self.assertIn("--part A", b.run_line)
 
+    def test_a_reloaded_run_is_published_failed(self):
+        import batches.cf19 as decl
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            write_run(run, model_lines())
+            analyze_cf19.analyse(run)
+            plan = json.loads((run/"plan.json").read_text())
+            plan["experiment"].update(design_sha256=D.design_digest(), probe=dict(log=LOG, pex_sha256="0" * 64))
+            plan.update(plugin_installed_sha256="3" * 64, sequence_sha256="4" * 64)
+            (run/"plan.json").write_text(json.dumps(plan))
+            (run/"ready.json").write_text(json.dumps(dict(game=dict(version="1.10.163.0"), f4se=dict(version="0.6.23"))))
+            (run/"result.json").write_text(json.dumps(dict(success=False, failure="the game loaded a save during the "
+                                                                                  "run (index 3)")))
+            out = decl.build_result([run], "windows", "0" * 7, "2026-12-13")
+            self.assertFalse(out["accepted_measurement"])
+            self.assertEqual(set(out["verdicts"].values()), {"not judged (a failed run)"})
+            self.assertIn("rules_if_judged", out["models"]["A"])
+            self.assertTrue(out["status"].startswith("a failed run, not judged"))
+            (run/"result.json").write_text(json.dumps(dict(success=False, failure="timeout")))
+            with self.assertRaises(ValueError):
+                decl.build_result([run], "windows", "0" * 7, "2026-12-13")
+
 
 class AnalysisTests(unittest.TestCase):
     def verdicts(self, a):
@@ -363,6 +399,18 @@ class AnalysisTests(unittest.TestCase):
         self.assertTrue(rep["collection"]["equal"])
         self.assertEqual(rep["box_control"]["done"], 1)
         self.assertEqual(len(rep["starts"]), 2)
+        # version 2: the stopped quests by event and route; the player's health and radiation at every place
+        self.assertEqual(rep["absent_event_route"],
+                         {f"event {e} {v}": dict(judged=2, agree=2, running_after=2)
+                          for e in (0, 1) for v in ("console", "script")})
+        self.assertEqual(set(rep["vitals"]), {f"m{n}" for n in range(D.MOVES)} | {"end"})
+        self.assertEqual(rep["vitals"]["m3"]["health"], dict(value=100000.0, base=100000.0, pct=1.0))
+
+    def test_an_event_cell_is_reported_apart(self):
+        a = analyse(model_lines(absent_off={"absent:a2"}))
+        cells = a["reported"]["absent_event_route"]
+        self.assertEqual(cells["event 1 console"], dict(judged=2, agree=1, running_after=1))
+        self.assertEqual(cells["event 0 console"]["agree"], 2)
 
     def test_disagreements_refute(self):
         a = analyse(model_lines(flip=("box:b0:fire", "box:b2:no-neg", "location:r0", "location:r4",

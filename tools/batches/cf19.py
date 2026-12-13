@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """CF19's declaration (docs/batches.md). Confirmation batch 19 (docs/cf19.md): trigger boxes read by where the player
-is placed, stages the records do not hold set by the console and by a script's call, the location change event on four
+is placed, stages the records do not hold set by the console and by a script's call, the location change event on the
 moves, children whose own flag agrees with their chain, and reference aliases filled from a location's special
 references, predicted before this run in docs/cf19-preregistration.md, whose SHA-256 and the private input's
 (build/experiments/cf19.json) are pinned in cf19_design.py and checked by the harness before anything is launched.
@@ -51,6 +51,7 @@ def build_result(runs, platform, harness_commit, date):
                 probe_calls=p.get("calls"), probe_answered=p.get("answered"), rules=a["verdicts"],
                 reported=a["reported"])
     verdicts = {rule: x["verdict"] for rule, x in a["verdicts"].items()}
+    v1 = e["design_version"] == 1
     if failed:
         # A run the game reloaded is published as a failed run: the analysis's verdicts are kept as what it would
         # have said, none is judged (docs/cf19-preregistration.md).
@@ -61,9 +62,9 @@ def build_result(runs, platform, harness_commit, date):
     return _cf4_words(dict(
         result_format=FORMAT, kind="harness_experiment", experiment="CF19",
         question="Confirmation batch 19: trigger boxes turned about z read by where the player is placed, stages the "
-                 "records do not hold set by the console and by a script's call, the location change event on four "
-                 "moves, children whose own flag agrees with their chain, and reference aliases filled from a "
-                 "location's special references, on Windows.",
+                 "records do not hold set by the console and by a script's call, the location change event on "
+                 f"{'four' if v1 else 'five'} moves, children whose own flag agrees with their chain, and reference "
+                 "aliases filled from a location's special references, on Windows.",
         game=dict(version=g.get("runtime_version") or g.get("version"),
                   f4se_version=f.get("version") if isinstance(f, dict) else None),
         platform=platform, date_utc=date,
@@ -72,9 +73,11 @@ def build_result(runs, platform, harness_commit, date):
                      design="tools/cf19_design.py"),
         plugin_dll_sha256=plan["plugin_installed_sha256"],
         method=dict(parts=["A"], read_outs="the probe's user log (papyrus/osp_probe.psc): QuestState, Stage, "
-                    "StageDone, Running, StageSet, StartQuest, AliasRef, AliasCollection, RefInfo, Ask and Player",
-                    start="the level-1 save, one fresh game process, never saved; four moves by the console, the "
-                          "player placed by setpos at the first two places"),
+                    "StageDone, Running, StageSet, StartQuest, AliasRef, AliasCollection, RefInfo, "
+                    + ("Ask and Player" if v1 else "Ask, Player and Values"),
+                    start="the level-1 save, one fresh game process, never saved; " + (
+                        "four moves by the console, the player placed by setpos at the first two places" if v1 else
+                        "five moves by the console, the player placed by setpos at the first and fourth places")),
         models=dict(A=part), verdicts=verdicts, negative_controls_pass=None,
         accepted_measurement=bool(verdicts) and not failed,
         status=("a failed run, not judged: the game loaded a save during the run, so every read after it was lost "
@@ -92,7 +95,7 @@ BATCH = dict(
     part_help="CF19: part A (trigger boxes, absent stages, location changes, child flags, location aliases); docs/cf19.md",
     build_result=build_result,
     measures=("Confirmation batch 19: trigger boxes turned about z, stages the records do not hold set by the console "
-              "and by a script, the location change event on four moves, child flags agreeing with their chain, "
+              "and by a script, the location change event on each move, child flags agreeing with their chain, "
               "reference aliases filled from a location's special references"),
     run_line="python3 tools/run_experiment.py CF19 --part A --probe build/probe/osp_probe.pex",
 )

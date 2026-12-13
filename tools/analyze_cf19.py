@@ -37,6 +37,12 @@ def items(found, read):
             return None
         return dict(before=int(w[0]), stopped=int(w[1]), started=int(w[2]),
                     refs=len(_lines(found, read, "startref")))
+    if f == "Values":
+        w = _line(found, read, "values")
+        try:
+            return dict(zip(("value", "base", "pct"), [float(x) for x in w])) if w and len(w) == 3 else None
+        except ValueError:
+            return None
     return analyze_cf16.items(found, read)
 
 
@@ -111,7 +117,7 @@ def absent_cases(found, reads, gate, trusted):
         (rb, b), (ra, a) = p.get("before", (None, None)), p.get("after", (None, None))
         kind, via = (rb or ra)["kind"], (rb or ra)["via"]
         call = p.get("call")
-        row = dict(kind=kind, via=via, judged=b is not None and a is not None and gate[case])
+        row = dict(kind=kind, via=via, event=(rb or ra).get("event"), judged=b is not None and a is not None and gate[case])
         if via == "script":
             row["call"] = None if call is None else dict(set=call["set"], called=call["called"],
                                                          stage_changed=call["stage"] != call["stage_before"],
@@ -156,7 +162,7 @@ def analyse(run):
     plan = json.loads((run / "plan.json").read_text())
     e = plan["experiment"]
     result = dict(method="probe user log (papyrus/osp_probe.psc): QuestState, Stage, StageDone, Running, StageSet, "
-                  "StartQuest, AliasRef, AliasCollection, RefInfo, Ask location and Player after console setstage, "
+                  "StartQuest, AliasRef, AliasCollection, RefInfo, Ask location, Player and Values after console setstage, "
                   "disable, enable, moveto and setpos; predictions and decision criteria in "
                   "docs/cf19-preregistration.md",
                   part=e["part"], design_sha256=e["design_sha256"], design_version=e["design_version"],
@@ -194,6 +200,22 @@ def analyse(run):
                        unanswered=sum(c["gated"] and not c["answered"] for c in cs.values()), disagreeing=bad,
                        verdict=_protocol(len(judged), len(bad), key))
     # reported: the script's SetStage answer, the one-row separation, the collection, the box control
+    # version 2: the stopped quests by event (a story manager event in the record) and route, judged and agreeing
+    cells = defaultdict(lambda: dict(judged=0, agree=0, running_after=0))
+    for c in ab.values():
+        if c["kind"] == "stopped" and c["judged"]:
+            cell = cells[f"event {c['event']} {c['via']}"]
+            cell["judged"] += 1
+            cell["agree"] += bool(c["agree"])
+            cell["running_after"] += c["after"]["running"] == 1
+    rep["absent_event_route"] = {k: cells[k] for k in sorted(cells)}
+    # version 2: the player's health and radiation at every place (Values: value, base, share)
+    vit = defaultdict(dict)
+    for r in reads:
+        if r.get("question") == "vitals":
+            got = items(found, r)
+            vit[r["phase"]][r["item"]] = got
+    rep["vitals"] = dict(vit)
     rep["stageset_answer"] = dict(Counter(f"{c['kind']} set {c['call']['set']}" if c.get("call") else
                                           f"{c['kind']} unanswered" for c in ab.values() if c["via"] == "script"))
     sep = []

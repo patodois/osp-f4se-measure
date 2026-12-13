@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """CF19 (docs/cf19.md): confirmation batch 19. Trigger boxes read by where the player stands, stages the records do not
 hold set by the console and by a script's call, the location change event delivered to quests and quest aliases on
-four moves, children whose own flag agrees with their enable chain, and reference aliases filled from a location's
+the moves, children whose own flag agrees with their enable chain, and reference aliases filled from a location's
 special references (the added list ACSR, and the one-row fill by start state and flag 0x80). The predictions and
 criteria are fixed in docs/cf19-preregistration.md, whose SHA-256 is pinned here (PREREGISTRATION_SHA256) with the
 private input's (INPUTS_SHA256); the harness refuses to prepare a CF19 plan when either differs. Records, places and
@@ -11,11 +11,18 @@ One part, one launch (A), from the level-1 save, never saved. At the save's plac
 QuestState against revision 1's reads, an early check: the run stops when that block is not answered); the alias reads
 (three start-safe quests started by the probe first); stages the records do not hold, half by the console's
 `setstage`, half by the probe's StageSet (the script's SetStage with its return value); the receivers' prerequisite
-stages set by the console; enable parents enabled and disabled again with their children read. Then four moves by the
-console (120 seconds, then the plugin's snapshot; the first followed by an early check that the player moved): to two
+stages set by the console; enable parents enabled and disabled again with their children read. Then moves by the
+console (120 seconds, then the plugin's snapshot; the first followed by an early check that the player moved) to
 places with trigger boxes, where the player is placed by `setpos` at points that tell the engine's box from the
-unturned box and from the opposite turn; then two more places whose locations the receivers name. No new plugin,
+unturned box and from the opposite turn, and to places whose locations the receivers name. No new plugin,
 probe function or console verb.
+
+Version 2 (after version 1's run, which the player's death by radiation ended at the third move): the add-on place
+moved last among the places read and followed by a fifth move out of it (the receivers that leave its location fire
+there); the player's health raised to CELL_HEALTH before each move and read with the radiation at every place; an early
+check after each move's first block (the run stops when the player's position is not answered: a reloaded save loses
+the probe's log); the second box's points at heights the player stands at; stopped quests with a story manager event
+in their record and without one under both routes (docs/cf19-preregistration.md, version 2).
 
 `steps(part, inputs, log)` returns the harness steps and the reads (one dict per probe call, keyed by its tag). A read
 carries what it judges: `judge` items (rule, case, item, value) and `gate` items (case, item, comparison, value) that a
@@ -30,11 +37,11 @@ import cf7_design
 from experiment_core import parse_sequence
 from situation import probe_command
 
-VERSION = 1
+VERSION = 2
 PARTS = ("A",)
 PREREGISTRATION = "docs/cf19-preregistration.md"
-PREREGISTRATION_SHA256 = "143ffd0e0a002ee8b745d6bc076ae3b4a8c4b917369ba337fd985d456f888d3a"
-INPUTS_SHA256 = "6f1300f6c60b5c64ad8c8d6effa39938f209b24b79aee016698cd8ba2a6382b0"
+PREREGISTRATION_SHA256 = "d4db00e4b969742cceda8a2c0bd711164dda4a241c57bbf658c23d81ca00abfd"
+INPUTS_SHA256 = "8581d5b2d648f0740688b2b456339fecabe35c830380e7eea942cab70b9e7316"
 PLUGINS = cf7_design.PLUGINS
 BLOCK = 8
 WAIT_AFTER_OPEN = 2000
@@ -48,7 +55,10 @@ WAIT_AT_POINT = 5000         # CF16's: after `setpos`, before the reads
 WAIT_AT_END = 10000
 EARLY_TIMEOUT_MS = 60000     # CF17's: how long an early check waits for the probe's lines
 MOVED_MIN = 1000.0           # the first move's early check: the player's read at least this far from the start's
-CELL_HEALTH = 5000           # DM1's: the player's health raised before the moves (no god mode)
+CELL_HEALTH = 100000         # the player's health raised before the moves (no god mode); version 1's 5000 died of
+                             # radiation after about six minutes at and after the add-on place
+MOVES = 5                    # version 2: four places and one move out of the last
+RADS_AV = 0x2E1              # read with the health at every place (reported)
 POS_TOL = 16.0               # the player's read xy against the point the design placed it at (setpos is exact)
 CAPSULE = 48.0               # assumed bound of the player's horizontal reach about its read position (judged margins)
 BATCH_COST_S = 8             # the console's cost per batch on Windows (measured 7.3 s)
@@ -61,8 +71,8 @@ MIN = dict(box=5, absent=6, location=5, agree=12, added=6, one_row=8)
 REFUTE_AT = dict(box=2, absent=2, location=2, agree=2, added=2, one_row=2)
 # Rules of the batch's scope with no judged case here, with the reason (fixed before the design).
 DROPPED = dict(
-    world_trigger_sphere_v1="both sphere triggers free of earlier inputs sit in exterior places a fifth move would "
-                            "reach; the launch keeps four",
+    world_trigger_sphere_v1="both sphere triggers free of earlier inputs sit in exterior places a further move would "
+                            "reach; the launch keeps five moves",
     world_trigger_point_v1="the floor under each box is not read offline, so the design cannot place the player's "
                            "reference point outside a box while its body crosses it; the judged points need the read "
                            "height inside the box's height, where the point and body readings agree",
@@ -72,7 +82,7 @@ DROPPED = dict(
     quest_collection_alias_location_rows_v2="one collection alias filled from a location with added rows is free of "
                                             "earlier inputs; it is read and reported, not judged")
 SAFE = ("open", "mark", "player", "refinfo", "ask", "stage", "stagedone", "running", "queststate", "aliasref",
-        "aliascollection", "stageset", "startquest")
+        "aliascollection", "stageset", "startquest", "values")
 TOGGLE = re.compile(r"([0-9a-f]{8})\.(disable|enable)")
 ROLE = re.compile(r"[a-z][a-z0-9]{0,15}")
 PROBE_CALL = cf7_design.PROBE_CALL
@@ -83,11 +93,12 @@ def design_digest():
     """SHA-256 of the fixed design (constants only, no records)."""
     text = json.dumps(dict(version=VERSION, parts=PARTS, block=BLOCK, waits=[WAIT_AFTER_OPEN, WAIT_AFTER_LOAD,
         WAIT_AFTER_CONSOLE, WAIT_AFTER_TOGGLE, WAIT_AFTER_SET, WAIT_AFTER_START, WAIT_AT_POINT, WAIT_AT_END],
-        load_gate=LOAD_GATE, early=[EARLY_TIMEOUT_MS, MOVED_MIN], cell_health=CELL_HEALTH,
+        load_gate=LOAD_GATE, early=[EARLY_TIMEOUT_MS, MOVED_MIN], cell_health=CELL_HEALTH, moves=MOVES, rads=RADS_AV,
         tolerances=[POS_TOL, CAPSULE], rules=RULES, dropped=sorted(DROPPED), minimums=MIN, refute_at=REFUTE_AT,
         safe=SAFE, points=POINT_KINDS,
         routes=["console setstage, disable, enable, moveto, setpos; probe StageSet, StartQuest, QuestState, Stage, "
-                "StageDone, Running, AliasRef, AliasCollection, RefInfo, Ask location, Player"]), sort_keys=True)
+                "StageDone, Running, AliasRef, AliasCollection, RefInfo, Ask location, Player, Values"],
+        absent_cells="event x route over the stopped quests"), sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -225,10 +236,15 @@ def check_inputs(inputs):
             raise ValueError(f"cf19.json: {q['role']}: its kind, its route and a stage its record does not hold")
         if (q["kind"] == "running") != bool(q["start_game"]):
             raise ValueError(f"cf19.json: {q['role']}: a running quest is start-game enabled, a stopped one is not")
+        if q.get("event") not in (0, 1):
+            raise ValueError(f"cf19.json: {q['role']}: whether its record names a story manager event (0 or 1)")
         _stage(q["stage"], q["role"])
         kinds[q["kind"]] += 1
     if kinds["stopped"] < 4 or kinds["running"] < 2:
         raise ValueError("cf19.json: at least four stopped and two running quests for the absent stages")
+    cells = {(q["event"], q["via"]) for q in i["absent"] if q["kind"] == "stopped"}
+    if len(cells) != 4:
+        raise ValueError("cf19.json: stopped quests in each cell of event (0, 1) x route (console, script)")
     x = i.get("xesp") or {}
     roles = set()
     for p in x.get("parents") or []:
@@ -265,8 +281,8 @@ def check_inputs(inputs):
                 type(s.get("count")) is not int or not 1 <= s["count"] <= 10:
             raise ValueError(f"cf19.json: {s.get('role')}: the start's alias span (at most ten)")
     moves = i.get("moves") or []
-    if len(moves) != 4:
-        raise ValueError("cf19.json: four moves")
+    if len(moves) != MOVES:
+        raise ValueError(f"cf19.json: {MOVES} moves")
     for m in moves:
         _row(m.get("target"), "move target")
         if m.get("location") is not None:
@@ -402,7 +418,7 @@ def phase_absent(b):
     Q = i["absent"]
     for q in Q:
         case = "absent:" + q["role"]
-        b.qs(q, q["stage"], absent=case, side="before", kind=q["kind"], via=q["via"],
+        b.qs(q, q["stage"], absent=case, side="before", kind=q["kind"], via=q["via"], event=q["event"],
              gate=[G(case, "running", int(q["kind"] == "running")), G(case, "done", 0)])
     b.flush()
     console = [f"setstage {rform(i, q)} {q['stage']}" for q in Q if q["via"] == "console"]
@@ -413,9 +429,9 @@ def phase_absent(b):
     b.flush(WAIT_AFTER_SET)
     for q in Q:
         case = "absent:" + q["role"]
-        b.qs(q, q["stage"], absent=case, side="after", kind=q["kind"], via=q["via"])
+        b.qs(q, q["stage"], absent=case, side="after", kind=q["kind"], via=q["via"], event=q["event"])
         for s in q["startup"] if q["kind"] == "stopped" else []:
-            b.qs(q, s, absent=case, side="startup", kind=q["kind"], via=q["via"])
+            b.qs(q, s, absent=case, side="startup", kind=q["kind"], via=q["via"], event=q["event"])
     b.flush()
 
 
@@ -479,6 +495,10 @@ def phase_move(b, n, start_tag):
     if n == 0:
         b.read("RefInfo", ["Fallout4.esm", PLAYER_REF], question="pref", phase=m["role"], expect_ref=PLAYER_REF)
         b.check(assert_moved=dict(start=start_tag, tag=tag, min_units=MOVED_MIN, timeout_ms=EARLY_TIMEOUT_MS))
+    else:
+        # version 2: a reloaded save loses the probe's log, so the position is not answered and the run stops here
+        b.check(assert_answered=dict(tags=[tag], timeout_ms=EARLY_TIMEOUT_MS))
+    vitals(b, m["role"])
     gates = []
     for r in i["receivers"]:
         case = "location:" + r["role"]
@@ -498,6 +518,12 @@ def phase_move(b, n, start_tag):
     b.flush()
     if m.get("points"):
         _points(b, m)
+
+
+def vitals(b, phase):
+    """The player's health and radiation (Values: value, base, share), reported."""
+    for name, av in (("health", b.inputs["health_av"]), ("rads", RADS_AV)):
+        b.read("Values", ["player", 0, "Fallout4.esm", av], question="vitals", item=name, phase=phase)
 
 
 def _points(b, m):
@@ -599,9 +625,12 @@ def safety(step_list, part="A", inputs=None):
                 out.append(f"step {n}: {f} of a quest, stage or span the input does not list")
             elif f == "ask" and not re.fullmatch(r' "player" "[a-z0-9_.]+" 0 "location" [0-9]+', rest):
                 out.append(f"step {n}: Ask other than a read of the player's location")
+            elif f == "values" and rest not in (f' "player" 0 "fallout4.esm" {i.get("health_av")}',
+                                                f' "player" 0 "fallout4.esm" {RADS_AV}'):
+                out.append(f"step {n}: Values other than the player's health or radiation")
     loads = [n for n, st in enumerate(step_list) for c in st.get("commands", []) if c.casefold().startswith("player.moveto")]
-    if len(loads) > 4:
-        out.append("more than four moves")
+    if len(loads) > MOVES:
+        out.append(f"more than {MOVES} moves")
     return out
 
 
@@ -632,6 +661,7 @@ def steps(part, inputs, log):
     b.text += [probe_command("Open", log, "open"), f"wait {WAIT_AFTER_OPEN}", "snapshot start"]
     part_a(b)
     b.where("end")
+    vitals(b, "end")
     b.flush(WAIT_AT_END)
     b.text.append("qqq")
     st = assemble(b.text)
