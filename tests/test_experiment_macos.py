@@ -405,13 +405,13 @@ class OwnInputTests(unittest.TestCase):
         self.burst(1000, None)
         self.assertEqual(self.person(1100, 98.0), 100.0)
 
-    def test_off_and_on_other_platforms_nothing_is_written(self):
+    def test_off_and_on_linux_nothing_is_written(self):
         with mock.patch.object(h, "OWN_INPUT_LEDGER", None):
             self.assertIsNone(h.own_input_begin()); h.own_input_end(dict(chain_start=1, idle_before_chain=1))
             self.assertEqual(h.person_idle_seconds(5.0), 5.0)
-        for flag in ("WINDOWS", "LINUX"):
-            with mock.patch.object(h, flag, True):
-                self.assertIsNone(h.own_input_begin())
+        # Linux keeps no ledger; Windows keeps its own on the input tick (test_experiment_windows.py).
+        with mock.patch.object(h, "LINUX", True):
+            self.assertIsNone(h.own_input_begin())
         self.assertFalse(h.OWN_INPUT_LEDGER.exists())
 
     def test_console_keys_and_the_pointer_park_are_bursts(self):

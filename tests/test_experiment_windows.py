@@ -34,6 +34,7 @@ class FakeWin32:
         self.layouts = {0x2000: "04160409"}
         self.closes_exit = True
         self.idle = 200000
+        self.tick = 10_000_000  # GetTickCount; the last input is idle milliseconds before it
         self.cursor_at = (5, 5)
         self.confine = None  # (x0, y0, x1, y1): the game holding the pointer within a box
 
@@ -58,6 +59,7 @@ class FakeWin32:
         self.events.append(("terminate", pid)); self.live.discard(pid)
     def layout(self, window): return self.layouts.get(window)
     def idle_milliseconds(self): return self.idle
+    def input_ticks(self): return (self.tick - self.idle) & 0xffffffff, self.tick & 0xffffffff
     def session_id(self): return 1
     def input_desktop(self): return True
     def client_rect(self, window): return (0, 0, 2, 1) if window != 0x2000 else (100, 50, 1600, 900)
@@ -293,3 +295,83 @@ class PlanTests(Fake):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WindowsOwnInputTests(Fake):
+    """SendInput moves GetLastInputInfo's dwTime like a person's keys; the ledger counts the harness's own bursts
+    out only while dwTime has not moved since the last one, so a person at the machine still holds a launch back."""
+    def setUp(self):
+        super().setUp()
+        self.directory = tempfile.TemporaryDirectory(); self.addCleanup(self.directory.cleanup)
+        for patch in (mock.patch.object(harness, "OWN_INPUT_LEDGER", Path(self.directory.name)/"build"/"own-input.json"),
+                      mock.patch.object(harness.time, "sleep")):
+            patch.start(); self.addCleanup(patch.stop)
+
+    def burst(self, wall, tick, idle_before, length=2.0):
+        """A burst starting at `wall` (s) and `tick` (ms) after idle_before seconds without input; its last event
+        is its end."""
+        self.api.tick, self.api.idle = tick, int(idle_before * 1000)
+        with mock.patch.object(harness.time, "time", return_value=wall):
+            chain = harness.own_input_begin()
+        self.api.tick, self.api.idle = tick + int(length * 1000), 0
+        with mock.patch.object(harness.time, "time", return_value=wall + length):
+            harness.own_input_end(chain)
+        return chain
+
+    def person(self, wall, tick, idle):
+        self.api.tick, self.api.idle = tick, int(idle * 1000)
+        with mock.patch.object(harness.time, "time", return_value=wall):
+            return harness.person_idle_seconds()
+
+    def test_own_keys_do_not_count_and_a_person_does(self):
+        self.burst(1000, 5_000_000, 300.0)               # 300 s without input before the first burst
+        self.burst(1010, 5_010_000, 8.0)                 # dwTime unchanged since: the same chain
+        ledger = json.loads(harness.OWN_INPUT_LEDGER.read_text())
+        self.assertEqual((ledger["platform"], ledger["chain_start_tick"], ledger["last_tick"]),
+                         ("windows", 5_000_000, 5_012_000))
+        self.assertEqual(self.person(1100, 5_100_000, 88.0), 400.0)
+        self.assertEqual(self.person(1100, 5_100_000, 20.0), 20.0)      # someone after the last burst
+        self.burst(1200, 5_200_000, 3.0)                 # someone 3 s before this burst: a new chain
+        self.assertEqual(self.person(1300, 5_300_000, 98.0), 103.0)
+
+    def test_an_event_of_the_burst_still_in_flight_is_its_own_and_later_input_is_not(self):
+        self.burst(1000, 5_000_000, 300.0)
+        # dwTime 0.2 s after the tick read at the burst's end: still the burst's (OWN_INPUT_TICK_SLACK_MS)
+        self.assertEqual(self.person(1100, 5_100_000, 97.8), 400.0)
+        self.assertEqual(self.person(1100, 5_100_000, 97.7), 97.7)
+
+    def test_a_reboot_a_wrapped_tick_a_clock_jump_or_a_broken_ledger_give_dwtime(self):
+        self.assertEqual(self.person(1100, 5_100_000, 30.0), 30.0)     # no ledger
+        self.burst(1000, 5_000_000, 300.0)
+        self.assertEqual(self.person(1100, 4_000, 4.0), 4.0)           # the tick restarted
+        self.assertEqual(self.person(1500, 5_100_000, 98.0), 98.0)     # wall clock and tick disagree
+        for text in ("{", "[]", json.dumps(dict(platform="windows", chain_start=1, idle_before_chain=1, last_own=2,
+                                                chain_start_tick=1.5, last_tick=2))):
+            harness.OWN_INPUT_LEDGER.write_text(text)
+            self.assertEqual(self.person(1100, 5_100_000, 30.0), 30.0)
+        with mock.patch.object(self.api, "input_ticks", side_effect=RuntimeError("cannot establish input inactivity")):
+            self.assertIsNone(harness.person_idle_seconds())
+            self.assertIsNone(harness.own_input_begin())
+
+    def test_the_launch_guard_counts_only_a_person(self):
+        self.api.live.discard(20); self.api.table.pop(20)
+        self.burst(1000, 5_000_000, 300.0)
+        self.api.tick, self.api.idle = 5_032_000, 30_000                # 30 s after the harness's last key
+        with mock.patch.object(harness.time, "time", return_value=1032):
+            got = harness.launch_preflight({})
+        self.assertEqual((got["idle_seconds"], got["person_idle_seconds"]), (30.0, 332.0))
+        self.api.tick, self.api.idle = 5_032_000, 5_000                 # a person 5 s ago
+        with mock.patch.object(harness.time, "time", return_value=1032), \
+                self.assertRaisesRegex(RuntimeError, "120 seconds"):
+            harness.launch_preflight({})
+
+    def test_holds_the_pointer_park_and_console_keys_are_bursts(self):
+        console = harness.Console(mock.Mock(pid=20, alive=mock.Mock(return_value=True)), 50, mock.Mock())
+        self.api.foreground = 20
+        clock = iter(range(1000, 1100))
+        with mock.patch.object(harness.time, "time", side_effect=lambda: next(clock)):
+            console.hold((0x11,), 0.1)
+        ledger = json.loads(harness.OWN_INPUT_LEDGER.read_text())
+        self.assertEqual(ledger["platform"], "windows")
+        self.assertEqual(ledger["idle_before_chain"], 200.0)
+

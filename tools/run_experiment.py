@@ -192,6 +192,21 @@ def mac_park_pointer(pid):
 OWN_INPUT_LEDGER = ROOT/"build"/"own-input.json"  # None turns the ledger off (the test suite does)
 OWN_INPUT_TOLERANCE = 1.5  # seconds
 
+# Windows: the harness's keys go through SendInput and move GetLastInputInfo's
+# dwTime like a person's; nothing in that call tells them apart (a low-level
+# keyboard hook sees an injected flag, but only while it runs, for every key a
+# person types too, which the harness does not do). The ledger works as on
+# macOS, on the input tick itself: right after a burst (and a short settle) the
+# harness reads dwTime, the tick of the burst's last event. While dwTime has not
+# moved since (OWN_INPUT_TICK_SLACK_MS for an event of the burst still being
+# processed then), no input of any kind came after the burst, so the time since
+# the chain started plus the idle time read then is a person's idle time. Any
+# later input, a tick that wrapped, a reboot (the tick and the wall clock
+# disagree) or a broken ledger give dwTime's own idle time.
+OWN_INPUT_TICK_SLACK_MS = 250
+OWN_INPUT_SETTLE = 0.05  # seconds
+WINDOWS_TICK_KEYS = ("chain_start_tick", "last_tick")
+
 
 def read_own_input():
     if OWN_INPUT_LEDGER is None:
@@ -207,10 +222,37 @@ def read_own_input():
     return data
 
 
-def own_input_begin():
-    """macOS, right before the harness posts its own input: the chain this burst belongs to."""
-    if WINDOWS or LINUX or OWN_INPUT_LEDGER is None:
+def windows_ledger_holds(ledger, last_input, now_tick, now):
+    """Windows: the ledger accounts for every input up to now (see OWN_INPUT_TICK_SLACK_MS)."""
+    if not ledger or ledger.get("platform") != "windows" or \
+            not all(type(ledger.get(k)) is int for k in WINDOWS_TICK_KEYS):
+        return False
+    start, last = ledger["chain_start_tick"], ledger["last_tick"]
+    if not (last <= last_input <= now_tick and start <= now_tick) or last_input - last > OWN_INPUT_TICK_SLACK_MS:
+        return False
+    return abs((now - ledger["last_own"]) - (now_tick - last) / 1000) <= OWN_INPUT_TOLERANCE
+
+
+def windows_ticks():
+    try:
+        return windows.input_ticks()
+    except (RuntimeError, OSError, AttributeError, ValueError):
         return None
+
+
+def own_input_begin():
+    """macOS and Windows, right before the harness sends its own input: the chain this burst belongs to."""
+    if LINUX or OWN_INPUT_LEDGER is None:
+        return None
+    if WINDOWS:
+        ticks = windows_ticks()
+        if ticks is None:
+            return None
+        (last_input, now_tick), now, ledger = ticks, time.time(), read_own_input()
+        if windows_ledger_holds(ledger, last_input, now_tick, now):
+            return {k: ledger[k] for k in ("platform", "chain_start", "chain_start_tick", "idle_before_chain")}
+        return dict(platform="windows", chain_start=now, chain_start_tick=now_tick,
+                    idle_before_chain=((now_tick - last_input) & 0xffffffff) / 1000)
     idle, now, ledger = mac_idle_seconds(), time.time(), read_own_input()
     if idle is not None and ledger and now >= ledger["last_own"] and \
             abs(idle - (now - ledger["last_own"])) <= OWN_INPUT_TOLERANCE:
@@ -219,10 +261,17 @@ def own_input_begin():
 
 
 def own_input_end(chain):
-    """macOS, right after the burst: its end time. A ledger that cannot be written only costs the next wait."""
+    """macOS and Windows, right after the burst: its end time (Windows: and the tick of its last event). A ledger that
+    cannot be written only costs the next wait."""
     if chain is None or OWN_INPUT_LEDGER is None:
         return
     data = dict(chain, last_own=time.time())
+    if chain.get("platform") == "windows":
+        time.sleep(OWN_INPUT_SETTLE)
+        ticks = windows_ticks()
+        if ticks is None:
+            return
+        data = dict(chain, last_own=time.time(), last_tick=ticks[0])
     try:
         OWN_INPUT_LEDGER.parent.mkdir(parents=True, exist_ok=True)
         temporary = OWN_INPUT_LEDGER.with_name(OWN_INPUT_LEDGER.name + ".tmp")
@@ -232,9 +281,26 @@ def own_input_end(chain):
         pass
 
 
+def windows_person_idle_seconds():
+    """Windows: seconds without input from anyone but this harness, never more than the ledger proves; dwTime's
+    own idle time when the ledger does not account for the last input. None when GetLastInputInfo fails."""
+    ticks = windows_ticks()
+    if ticks is None:
+        return None
+    (last_input, now_tick), now = ticks, time.time()
+    idle = ((now_tick - last_input) & 0xffffffff) / 1000
+    ledger = read_own_input()
+    if windows_ledger_holds(ledger, last_input, now_tick, now):
+        return round(max(idle, (now_tick - ledger["chain_start_tick"]) / 1000 + ledger["idle_before_chain"]), 1)
+    return idle
+
+
 def person_idle_seconds(idle=None):
     """macOS: seconds without input from anyone but this harness (see OWN_INPUT_LEDGER), never more than the
-    ledger proves; HIDIdleTime itself when the ledger does not match it. None when HIDIdleTime is unknown."""
+    ledger proves; HIDIdleTime itself when the ledger does not match it. None when HIDIdleTime is unknown.
+    Windows: windows_person_idle_seconds."""
+    if WINDOWS:
+        return windows_person_idle_seconds()
     idle = mac_idle_seconds() if idle is None else idle
     if idle is None:
         return None
@@ -539,10 +605,13 @@ class Console:
             self.log("title_key", sent=False, reason=str(error))
             return False
         before = windows.pointer()
+        chain = own_input_begin()
         try:
             target, after = windows.park_pointer(self.game.pid)
         except RuntimeError as error:
             target, after = None, repr(error)
+        finally:
+            own_input_end(chain)
         sent = self.nudges + 1
         key, name = (windows.SPACE, "space") if sent % 2 else (windows.RETURN, "return")
         try:
@@ -638,7 +707,11 @@ class Console:
             if front_pid() != self.game.pid:
                 raise RuntimeError("game window left the front during a hold")
         in_front()
-        return windows.hold_keys(codes, seconds, in_front)
+        chain = own_input_begin()
+        try:
+            return windows.hold_keys(codes, seconds, in_front)
+        finally:
+            own_input_end(chain)
 
     def execute(self, command):
         self.action(command, toggle=not self.opened)
@@ -840,7 +913,8 @@ def wait_for_idle(seconds=120):
     """Used between the two live validation sessions; never sends input."""
     if WINDOWS:
         while True:
-            idle=windows.idle_seconds()
+            idle=person_idle_seconds()
+            if idle is None:raise RuntimeError("cannot establish input inactivity; no launch")
             if idle>=seconds:
                 if windows.error_report_windows():
                     raise RuntimeError("Windows error reporting window blocks the next session; no launch")
@@ -941,9 +1015,11 @@ def windows_preflight(profile):
     steam=[pid for pid,command in processes.items() if executable_name(command)=='steam.exe']
     if not steam:raise RuntimeError('Steam must already be running; no launch')
     idle=windows.idle_seconds()
-    if idle<120:raise RuntimeError('less than 120 seconds without keyboard/mouse input; no launch')
+    # The harness's own keys of an earlier run do not count (person_idle_seconds); a person's input does.
+    person=person_idle_seconds()
+    if person is None or person<120:raise RuntimeError('less than 120 seconds without keyboard/mouse input; no launch')
     if windows.error_report_windows():raise RuntimeError('Windows error reporting window open; no launch')
-    return dict(processes=processes,steam=steam,idle_seconds=idle,front_pid=windows.front_pid(),
+    return dict(processes=processes,steam=steam,idle_seconds=idle,person_idle_seconds=person,front_pid=windows.front_pid(),
                 accessibility=permission)
 
 
@@ -2138,7 +2214,10 @@ def execute(plan,args):
             if caps_before is not None:
                 try:
                     if windows.caps_lock_on()!=caps_before:
-                        windows.tap_caps_lock();log("caps_lock_restored")
+                        chain=own_input_begin()
+                        try:windows.tap_caps_lock()
+                        finally:own_input_end(chain)
+                        log("caps_lock_restored")
                     if windows.caps_lock_on()!=caps_before:cleanup_errors.append("Caps Lock state differs from the start")
                 except BaseException as error:cleanup_errors.append("Caps Lock restoration: "+repr(error))
             if previous_source:
@@ -2229,6 +2308,9 @@ def main(argv=None):
                 status["idle_seconds"]=mac_idle_seconds()
                 # Without this harness's own keys of earlier runs (what the launch guard uses).
                 status["person_idle_seconds"]=person_idle_seconds(status["idle_seconds"]) if status["idle_seconds"] is not None else None
+            elif WINDOWS:
+                status["idle_seconds"]=windows.idle_seconds()
+                status["person_idle_seconds"]=person_idle_seconds()
             print(json.dumps(status,indent=2))
             return 0 if status["trusted"] and status.get("screen_capture",True) else 1
         if args.recover:
