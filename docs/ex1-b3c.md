@@ -1,0 +1,62 @@
+# EX1 protocol B3C: quest aliases at the save, set globals, toggled enable parents (parts AQR and XGC)
+
+Design 3, written before any run of AQR or XGC. Design digest `b4d2032c9169b599598b8d159a22611afc9bf856511c6aae62471a21c260f6b0`; private input SHA-256 `8f8208b1c142a516a5fdcc4894e812e4a3a46443e155f4bfc10a292ff1dadbd2`.
+Outcome at best `observed`, labelled by platform; no registry status changes from these runs. A rule an outcome
+supports goes to a Windows confirmation with its own pre-registration.
+
+## Rules
+
+| Rule | Part | Read as |
+|---|---|---|
+| `quest_alias_location_ref_v1` | AQR | a reference alias filled from a forced location by a ref type holds the reference the location's special reference list names for that type, when exactly one row does |
+| `quest_alias_location_ref_placed_v1` | AQR | when the list holds no row of the type: the one placed reference of a cell of that location carrying the type, else none |
+| `quest_alias_location_ref_distinct_v1` | AQR | rows naming one reference count once (several rows, one reference: that reference; several references: none) |
+| `quest_alias_unique_actor_ref_v1` | AQR | an alias filled by a unique actor holds the one placed actor of that base, else none |
+| `vm_global_runtime_value_v1` | XGC | after the script sets a global, GetValue answers the value set |
+| `xesp_script_change_propagates_v1` | XGC | after the console disables (enables) an enable parent, its child is disabled exactly when the parent's new state, inverted by bit 0, is disabled |
+
+`xesp_child_flag_agrees_chain_v1` is not covered: B3's children carry no own initially-disabled flag (it stays open).
+
+## Aliases, chosen before the run
+
+From the first master's quests that start with the game (quest flag bit 0), every reference alias with no forced
+reference, sorted by the four fills above: 179 under the first, 1 under the second, 134 under the third, 562 under
+the fourth (none has alias conditions). Selected: 15 of the first, the 1 of the second, 15 of the third (12
+predicting a reference, 3 none), 15 of the fourth (12 predicting a placed actor, 3 none), spread over different
+quests; quests or locations a DLC overrides left out. Predictions were made with our own record reader and every
+record used (alias block, location list, predicted reference, its cell's location) was re-read through the
+engine's record printer: 46 of 46 agree (23 list rows of the third kind lie past the printer's 64-byte window and
+were checked by size, the visible bytes and the predicted reference's own ref types).
+
+## Procedure
+
+AQR (reads only, at the save's place, first part of a CHAIN): AliasRef of each alias, which answers the quest's
+running flag and stage and the alias's reference.
+
+XGC (last part of a CHAIN, it changes the game): for each of B3's 16 non-constant globals, SetGlobal to its stored
+value (whole part) plus 7, then GlobalValue. Then the console disables each of B3's 17 enable parents (closed-list
+command `FORMID.disable`, one reference by its eight-digit form ID, no argument), 3 s, and RefInfo of each parent
+and each of its 19 children; then the console enables the 17 parents, 3 s, and the same reads. The save is never
+written.
+
+## Decision rules
+
+- An alias is judged when its quest reads running. It agrees when the reference read is the predicted one (or no
+  reference when none is predicted).
+- A global is judged when GlobalValue answers after the set; it agrees within 1e-3 + 1e-5 x value of the value set.
+- A child read is judged when its parent read in the same state is in the commanded state (disabled after the
+  disable, enabled after the enable; otherwise counted as "parent not toggled"). It agrees when its disabled flag
+  equals the parent's read state, inverted when bit 0 is set.
+- Each rule: **contradicts** when at least 2 judged cases disagree; **supports** when none disagrees and at least
+  the minimum was judged (location-list rule 6, the other alias rules 4, globals 12, child reads 20); **open**
+  otherwise. The second alias rule has one case and stays open by design.
+
+## What each outcome means
+
+The same outcome in two launches on one platform is reported as `observed` on that platform; nothing changes the
+registry. Disagreements name the alias rule and counts only. A quest script may set an alias itself at the start
+("no run set its fill" in the rules): such an alias reads against the rule and is reported, not excused.
+
+## Expected time
+
+AQR: 48 probe calls, about 2.5 minutes of waits. XGC: 110 probe calls and 2 console steps, about 5.5 minutes.

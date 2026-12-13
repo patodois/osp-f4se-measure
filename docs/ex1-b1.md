@@ -1,8 +1,9 @@
 # EX1 protocol B1: the land under the player (parts B1T and B1U)
 
-Design 2, written after the first macOS session and before any run of design 2. Design digest `2becf75342270b95f00c8f04a4fb9deb58e1a185ada8874f81f3831b228771c6`
+Design 2, written after the first macOS session and before any run of design 2. Design 3 adds parts AQR and XGC (protocol B3C); the pins below changed for that, this part is unchanged.
+Design digest `b4d2032c9169b599598b8d159a22611afc9bf856511c6aae62471a21c260f6b0`
 (`tools/ex1_design.py`, `design_digest()`); private input SHA-256
-`3d45e077add169db92be30dd393f6217c3631de259d89a8bd203b5c572ad93cc` (`build/experiments/ex1.json`). Outcome at best
+`8f8208b1c142a516a5fdcc4894e812e4a3a46443e155f4bfc10a292ff1dadbd2` (`build/experiments/ex1.json`). Outcome at best
 `observed`, labelled by platform (macOS under Wine); no registry status changes from this run.
 
 ## Rules

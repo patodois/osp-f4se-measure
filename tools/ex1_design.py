@@ -36,18 +36,19 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 2
-PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U")
-READ_ONLY_PARTS = ("B2R", "B3R")
+VERSION = 3
+PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC")
+READ_ONLY_PARTS = ("B2R", "B3R", "AQR")
 # The four protocols, fixed before any session sheet existed (path, SHA-256).
 PROTOCOLS = {
-    "b1": ("docs/ex1-b1.md", "95e68acd3a6882c8b304c9e5d2c8530b542e1f23105a79167c089407f35e133b"),
-    "b2": ("docs/ex1-b2.md", "a5c246fde6edfc9ca34c5491267e02ccfda265ee9f736e025086abdde87620b7"),
-    "b3": ("docs/ex1-b3.md", "2e14cd6bf52be9c191a427457eba19c385c397be25617654ac8520f6e48bbe80"),
-    "b6": ("docs/ex1-b6.md", "d4ced38545f112d9330570ece8ae89a1e8b71e98b4c5053c54d099cea0135d56"),
+    "b1": ("docs/ex1-b1.md", "0360ba52bcd578478c733b2379284410e72cf7f00dbd37e337fcfa4d1bf439c9"),
+    "b2": ("docs/ex1-b2.md", "330aa04719c54b80124e793c89020ca93165ce9f3e453b630812f038d55d3001"),
+    "b3": ("docs/ex1-b3.md", "79c1f087fe00920422e46fbaf553ba994417e6080b6a45f550e5e8a5ce113ded"),
+    "b6": ("docs/ex1-b6.md", "9091c1f9d9d14513f4d29ec7a8c6206c566fa55b04cb193ef3bc60853e7eeb76"),
+    "b3c": ("docs/ex1-b3c.md", "eeb6ea8d4ae418458cffd314afbfc1a4b88a82e56b5f14991b39f33d164b2e65"),
 }
 # The private input build/experiments/ex1.json, fixed with the protocols (each names its SHA-256).
-INPUTS_SHA256 = "3d45e077add169db92be30dd393f6217c3631de259d89a8bd203b5c572ad93cc"
+INPUTS_SHA256 = "8f8208b1c142a516a5fdcc4894e812e4a3a46443e155f4bfc10a292ff1dadbd2"
 PLAYER_REF = 0x14
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load
@@ -67,14 +68,22 @@ GLOBAL_ABS, GLOBAL_REL = 1e-3, 1e-5
 WEIGHT_ABS, WEIGHT_REL = 0.01, 1e-5
 MIN = dict(land_points=6, land_vertices=12, land_quads=12, borders=6, flags=12, flag_class=6, xesp=14, xesp_separating=4,
            xesp_opposite=2, globals=20, positions=12, actors=4, av_pairs=20, attributes=24, containers=4,
-           entry_loads=5, entry_reads=30, chance_trials=20)
+           entry_loads=5, entry_reads=30, chance_trials=20, alias_one_row=6, alias_other=4, global_sets=12,
+           toggles=20)
 CHANCE_Z = 2.576            # the two-sided 99% band of a binomial fraction (normal approximation)
 LAND_CANDIDATES = ("swne", "nwse", "units4", "units16", "north", "east", "colfirst", "stream", "spacing124")
-SAFE_FUNCTIONS = ("open", "player", "mark", "ask", "refinfo", "globalvalue", "level", "values", "inventory", "holds")
+SAFE_FUNCTIONS = ("open", "player", "mark", "ask", "refinfo", "globalvalue", "level", "values", "inventory", "holds",
+                  "aliasref", "setglobal")
+GLOBAL_STEP = 7             # XGC: each non-constant global is set to its stored value (whole part) plus this
+ALIAS_RULES = {1: "quest_alias_location_ref_v1", 2: "quest_alias_location_ref_placed_v1",
+               3: "quest_alias_location_ref_distinct_v1", 4: "quest_alias_unique_actor_ref_v1"}
+TOGGLE = re.compile(r"[0-9a-f]{8}\.(disable|enable)")
 SAFE_ASK = ("sex", "keyword", "cell")
 PLUGINS = ("Fallout4.esm", "DLCRobot.esm", "DLCworkshop01.esm", "DLCCoast.esm", "DLCworkshop02.esm",
            "DLCworkshop03.esm", "DLCNukaWorld.esm")
 RULES = dict(
+    b3c=("quest_alias_location_ref_v1", "quest_alias_location_ref_placed_v1", "quest_alias_location_ref_distinct_v1",
+         "quest_alias_unique_actor_ref_v1", "xesp_script_change_propagates_v1", "vm_global_runtime_value_v1"),
     b1=("land_vhgt_row_accumulation_v1", "land_vhgt_units_8_v1", "land_grid_origin_southwest_v1",
         "land_grid_spacing_128_v1", "land_quad_diagonal_sw_ne_v1", "land_quad_diagonal_nw_se_v1",
         "play_cast_settles_on_ground_v1", "world_cell_natives_v1", "world_placed_position_v1"),
@@ -227,7 +236,20 @@ def check_inputs(inputs, part):
     if not EDID.fullmatch(inputs.get("health", "")):
         raise ValueError("ex1.json: health names the health actor value for the console")
     _ident(inputs.get("health_av"), "health_av")
-    return dict(B2R=check_b2, B3R=check_b3, B6S=check_b6, B1T=check_b1, B1U=check_b1)[part](inputs)
+    return dict(B2R=check_b2, B3R=check_b3, B6S=check_b6, B1T=check_b1, B1U=check_b1, AQR=check_aqr,
+                XGC=check_b3)[part](inputs)
+
+
+def check_aqr(inputs):
+    rows = inputs.get("aqr") or []
+    _roles(rows, "aliases")
+    for a in rows:
+        _ident(a.get("quest"), a["role"])
+        if type(a.get("alias")) is not int or not 0 <= a["alias"] < 1 << 16 or a.get("rule") not in ALIAS_RULES:
+            raise ValueError(f"ex1.json: {a['role']}: an alias ID and a rule 1 to 4")
+        if a.get("predict") != 0:
+            _ident(a.get("predict"), a["role"])
+    return inputs
 
 
 def check_b3(inputs):
@@ -398,6 +420,38 @@ def part_b3(b):
     b.flush()
 
 
+def part_aqr(b):
+    """Read only: each selected reference alias of a quest that starts with the game, through AliasRef (the quest's
+    running flag and stage come in the same line; an alias of a quest not running is not judged)."""
+    i = b.inputs
+    for a in i["aqr"]:
+        b.call("AliasRef", [b.plugin, a["quest"], a["alias"]], question="alias", role=a["role"], rule=a["rule"],
+               expect_ref=load_order_id(i, a["predict"]) if a["predict"] else 0)
+    b.flush()
+
+
+def part_xgc(b):
+    """The changing part (last of a CHAIN): B3's non-constant globals set through the probe and read back; then
+    every enable parent of B3 disabled by the console and parents and children read, then enabled and read."""
+    i, s = b.inputs, b.inputs["b3r"]
+    for g in s["globals"]:
+        if not g["constant"]:
+            new = int(g["fltv"]) + GLOBAL_STEP
+            b.call("SetGlobal", [b.plugin, g["id"], new], question="setglobal", role=g["role"], fltv=g["fltv"], new=new)
+            b.call("GlobalValue", [b.plugin, g["id"]], question="global_after", role=g["role"], new=new)
+    b.flush()
+    parents = sorted({x["parent"] for x in s["xesp"]})
+    for state in ("disable", "enable"):
+        b.console(*[f"{load_order_id(i, p):08x}.{state}" for p in parents])
+        for x in s["xesp"]:
+            b.call("RefInfo", [b.plugin, x["parent"]], question="toggled_parent", role=x["role"], state=state,
+                   expect_ref=load_order_id(i, x["parent"]))
+            b.call("RefInfo", [b.plugin, x["ref"]], question="toggled_child", role=x["role"], state=state,
+                   expect_ref=load_order_id(i, x["ref"]), opposite=x["opposite"], own_flag=x["own_flag"],
+                   parent_flag=x["parent_flag"])
+        b.flush()
+
+
 def part_b2(b):
     i, s = b.inputs, b.inputs["b2r"]
     p = s["player"]
@@ -505,20 +559,33 @@ def safety(step_list, inputs=None):
                 if low[4:] not in cocs:
                     out.append(f"step {n}: a cell load the input does not list")
                 continue
+            if TOGGLE.fullmatch(low):
+                refs = {f"{load_order_id(i, x['parent']):08x}" for x in (i.get("b3r") or {}).get("xesp", [])}
+                if low.split(".")[0] not in refs:
+                    out.append(f"step {n}: a disable or enable of a reference that is not one of B3's enable parents")
+                continue
             m = PROBE_CALL.fullmatch(low)
             if not m:
                 out.append(f"step {n}: a console command that is not allowed: {c.split(' ')[0]}")
             elif m.group(1) not in SAFE_FUNCTIONS:
                 out.append(f"step {n}: probe function {m.group(1)} is not on the safe list")
+            elif m.group(1) == "setglobal" and not _xgc_global(m.group(2), i):
+                out.append(f"step {n}: a global set that is not one of B3's non-constant globals")
             elif m.group(1) == "ask" and not any(f'"{w}"' in m.group(2) for w in SAFE_ASK):
                 out.append(f"step {n}: an Ask that is not a sex, keyword or cell read")
     return out
 
 
+def _xgc_global(args, inputs):
+    m = re.search(r'"fallout4\.esm" (\d+) (-?\d+)$', args)
+    ok = {g["id"] for g in (inputs.get("b3r") or {}).get("globals", []) if not g["constant"]}
+    return bool(m) and int(m.group(1)) in ok
+
+
 def moves(step_list):
     """Whether the steps load a cell or set a position (a CHAIN part that does may only come last)."""
-    return any(c.casefold().startswith(("coc ", "player.setpos ", "player.setav ")) for s in step_list
-               for c in s.get("commands", []))
+    return any(c.casefold().startswith(("coc ", "player.setpos ", "player.setav ")) or TOGGLE.fullmatch(c.casefold())
+               or '"osp_probe.setglobal"' in c.casefold() for s in step_list for c in s.get("commands", []))
 
 
 def steps(part, inputs, log):
@@ -530,7 +597,8 @@ def steps(part, inputs, log):
     b.text += [probe_command("Open", log, "open"), f"wait {WAIT_AFTER_OPEN}", "snapshot start"]
     b.call("Player", [], question="where", phase="start")
     b.flush()
-    dict(B2R=part_b2, B3R=part_b3, B6S=part_b6, B1T=part_b1, B1U=lambda x: part_b1(x, reverse=True))[part](b)
+    dict(B2R=part_b2, B3R=part_b3, B6S=part_b6, B1T=part_b1, B1U=lambda x: part_b1(x, reverse=True), AQR=part_aqr,
+         XGC=part_xgc)[part](b)
     b.call("Player", [], question="where", phase="end")
     b.flush(WAIT_AT_END)
     b.text.append("snapshot end")

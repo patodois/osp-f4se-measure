@@ -68,6 +68,8 @@ def make_inputs():
         p["role"] = f"p{n:03d}"
     return dict(
         plugins={"Fallout4.esm": 0}, plugin="Fallout4.esm", health="Health", health_av=0x700,
+        aqr=[dict(role=f"a{n:02d}", quest=0x5000 + n // 2, alias=n % 7, rule=r, predict=0 if n in (9, 14) else 0x6000 + n)
+             for n, r in enumerate([1] * 7 + [2] + [3] * 4 + [4] * 4)],
         b3r=dict(
             flag_refs=[dict(role=f"f{n:02d}", ref=0x1000 + n, flag=int(n < 8), pos=[n * 10.0, 5.0, -2.5]) for n in range(16)],
             xesp=[dict(role=f"x{n:02d}", ref=0x2000 + n, parent=0x3000 + n, parent_flag=pf, opposite=op, own_flag=0,
@@ -108,6 +110,19 @@ class DesignTests(unittest.TestCase):
             moves = D.moves(st)
             self.assertEqual(moves, part not in D.READ_ONLY_PARTS, part)
             self.assertEqual(launch_share.read_only(st) == [], part in D.READ_ONLY_PARTS, part)
+
+    def test_disable_and_enable_are_closed(self):
+        core.validate_command("0012abcd.disable"); core.validate_command("0012abcd.enable")
+        for bad in ("player.disable", "0012abcd.disable 1", "disable", "12abcd.enable", "0012abcd.markfordelete"):
+            with self.assertRaises(ValueError, msg=bad):
+                core.validate_command(bad)
+        st, _ = D.steps("XGC", INPUTS, LOG)
+        cmds = [c for s in st for c in s.get("commands", [])]
+        self.assertEqual(sum(c.endswith(".disable") for c in cmds), len({x["parent"] for x in INPUTS["b3r"]["xesp"]}))
+        bad = [dict(commands=["00009999.disable"])]
+        self.assertTrue(D.safety(bad, INPUTS))
+        bad = [dict(commands=['cgf "osp_probe.SetGlobal" "osp_' + "0" * 32 + '" "k1" "Fallout4.esm" 1234567 8'])]
+        self.assertTrue(D.safety(bad, INPUTS))
 
     def test_land_candidates(self):
         c = INPUTS["b1t"]["cells"][0]
@@ -346,12 +361,66 @@ def b6_lines(reads, inputs, level=2, present=(True, False)):
     return out
 
 
+def aqr_lines(reads, wrong=(), stopped=()):
+    out = []
+    for r in reads:
+        if r.get("question") == "alias":
+            run = "0" if r["role"] in stopped else "1"
+            ref = r["expect_ref"] + (1 if r["role"] in wrong else 0)
+            text = "0" if ref == 0 else f"{ref} 77 88 0 1 1.0 2.0 3.0"
+            out.append(f"{r['tag']} aliasref {run} 10 {text}")
+    return out
+
+
+def xgc_lines(reads, stuck=(), wrong=()):
+    out, state = [], {}
+    for r in reads:
+        t, q = r["tag"], r.get("question")
+        if q == "setglobal":
+            out.append(f"{t} setglobal {r['fltv']} {r['new']}")
+        elif q == "global_after":
+            out.append(f"{t} global {r['new'] + (1 if r['role'] in wrong else 0)}")
+        elif q == "toggled_parent":
+            d = int(r["state"] == "disable") if r["role"] not in stuck else 0
+            state[r["role"]] = d
+            out.append(f"{t} ref {r['expect_ref']} 1 2 {d} 0 0 0 0")
+        elif q == "toggled_child":
+            d = int(state[r["role"]] != bool(r["opposite"])) ^ (1 if r["role"] in wrong else 0)
+            out.append(f"{t} ref {r['expect_ref']} 1 2 {d} 0 0 0 0")
+    return out
+
+
 class AnalysisTests(unittest.TestCase):
     def run_part(self, part, make):
         with tempfile.TemporaryDirectory() as d:
             _, reads = D.steps(part, INPUTS, LOG)
             write_run(Path(d), part, make(reads))
             return A.analyse(d)
+
+    def test_aqr(self):
+        a = self.run_part("AQR", aqr_lines)["rules"]
+        self.assertEqual(a["quest_alias_location_ref_v1"]["outcome"], "supports")
+        self.assertEqual(a["quest_alias_location_ref_placed_v1"]["outcome"], "open")
+        self.assertEqual(a["quest_alias_location_ref_distinct_v1"]["outcome"], "supports")
+        self.assertEqual(a["quest_alias_unique_actor_ref_v1"]["outcome"], "supports")
+        self.assertEqual(a["quest_alias_location_ref_distinct_v1"]["predicted_empty"], 1)
+        b = self.run_part("AQR", lambda r: aqr_lines(r, wrong=("a12", "a13")))["rules"]
+        self.assertEqual(b["quest_alias_unique_actor_ref_v1"]["outcome"], "contradicts")
+        c = self.run_part("AQR", lambda r: aqr_lines(r, stopped=("a00", "a01")))["rules"]
+        self.assertEqual(c["quest_alias_location_ref_v1"]["running"], 5)
+        self.assertEqual(c["quest_alias_location_ref_v1"]["outcome"], "open")
+
+    def test_xgc(self):
+        a = self.run_part("XGC", xgc_lines)["rules"]
+        self.assertEqual(a["vm_global_runtime_value_v1"]["outcome"], "supports")
+        self.assertEqual(a["vm_global_runtime_value_v1"]["before_is_stored"], 16)
+        self.assertEqual(a["xesp_script_change_propagates_v1"]["outcome"], "supports")
+        self.assertEqual(a["xesp_script_change_propagates_v1"]["judged"], 40)
+        b = self.run_part("XGC", lambda r: xgc_lines(r, wrong=("x00", "g10")))["rules"]
+        self.assertEqual(b["xesp_script_change_propagates_v1"]["outcome"], "contradicts")
+        self.assertEqual(b["vm_global_runtime_value_v1"]["disagree"], 1)
+        c = self.run_part("XGC", lambda r: xgc_lines(r, stuck=("x01",)))["rules"]
+        self.assertEqual(c["xesp_script_change_propagates_v1"]["parent_not_toggled"], 1)
 
     def test_b3_supports_and_contradicts(self):
         a = self.run_part("B3R", b3_lines)["rules"]
@@ -382,6 +451,10 @@ class AnalysisTests(unittest.TestCase):
         lost = [p["role"] for p in INPUTS["b1t"]["points"] if p["kind"] == "quad"][:2]
         c = self.run_part("B1T", lambda r: b1_lines(r, INPUTS, lost=lost))["rules"]
         self.assertEqual(c["play_cast_settles_on_ground_v1"]["outcome"], "contradicts")
+        # a vertex that agrees with no candidate leaves the vertex rules open (protocol B1), not contradicted
+        odd = [p["role"] for p in INPUTS["b1t"]["points"] if p["kind"] == "vertex"][:1]
+        d = self.run_part("B1T", lambda r: b1_lines(r, INPUTS, lost=odd))["rules"]
+        self.assertEqual(d["land_vhgt_units_8_v1"]["outcome"], "open")
         h = self.run_part("B1T", lambda r: b1_lines(r, INPUTS, lost=lost))["health"]
         self.assertEqual((h["answered"], h["under_full"]), (h["reads"], 2))
         self.assertAlmostEqual(h["lowest_fraction"], 0.9981)

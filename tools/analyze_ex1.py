@@ -219,6 +219,76 @@ def part_b2(found, reads, inputs):
 
 # ---------------------------------------------------------------------------------------------------- B6S
 
+def _judge(n, wrong, minimum):
+    """The B3C protocol's outcome: contradicts when at least two judged cases disagree; supports when none does and
+    enough were judged; open otherwise."""
+    return "contradicts" if wrong >= 2 else "supports" if not wrong and n >= minimum else "open"
+
+
+def part_aqr(found, reads, inputs):
+    rows = defaultdict(lambda: dict(read=0, running=0, agree=0, disagree=0, read_empty=0, predicted_empty=0))
+    for r in reads:
+        if r.get("question") != "alias":
+            continue
+        rule = D.ALIAS_RULES[r["rule"]]
+        row = rows[rule]
+        w = line(found, r, "aliasref")
+        if not w or w == ["none"] or len(w) < 3 or w[0] not in ("0", "1"):
+            continue
+        row["read"] += 1
+        if w[0] != "1":
+            continue
+        row["running"] += 1
+        ref = ref_words(w[2:]) if w[2:] != ["0"] else None
+        got = ref["form"] if ref else 0
+        row["read_empty"] += got == 0
+        row["predicted_empty"] += r["expect_ref"] == 0
+        if got == r["expect_ref"]:
+            row["agree"] += 1
+        else:
+            row["disagree"] += 1
+    out = {}
+    for k, rule in D.ALIAS_RULES.items():
+        row = dict(rows[rule])
+        minimum = D.MIN["alias_one_row"] if k == 1 else D.MIN["alias_other"]
+        row["outcome"] = _judge(row["running"], row["disagree"], minimum)
+        out[rule] = row
+    return out
+
+
+def part_xgc(found, reads, inputs):
+    sets = dict(judged=0, agree=0, disagree=0, before_is_stored=0)
+    parents, toggles = {}, dict(judged=0, agree=0, disagree=0, parent_not_toggled=0)
+    for r in reads:
+        q = r.get("question")
+        if q == "setglobal":
+            v = _nums(line(found, r, "setglobal") or [], 2)
+            if v is not None:
+                sets["before_is_stored"] += abs(v[0] - r["fltv"]) <= D.GLOBAL_ABS + D.GLOBAL_REL * abs(r["fltv"])
+        elif q == "global_after":
+            v = _nums(line(found, r, "global") or [], 1)
+            if v is not None:
+                sets["judged"] += 1
+                ok = abs(v[0] - r["new"]) <= D.GLOBAL_ABS + D.GLOBAL_REL * abs(r["new"])
+                sets["agree" if ok else "disagree"] += 1
+        elif q == "toggled_parent":
+            w = ref_words(line(found, r, "ref"))
+            parents[(r["role"], r["state"])] = None if w is None or w["form"] != r["expect_ref"] else w["disabled"]
+        elif q == "toggled_child":
+            w = ref_words(line(found, r, "ref"))
+            p = parents.get((r["role"], r["state"]))
+            if w is None or w["form"] != r["expect_ref"] or p is None:
+                continue
+            if p != (r["state"] == "disable"):
+                toggles["parent_not_toggled"] += 1
+                continue
+            toggles["judged"] += 1
+            toggles["agree" if w["disabled"] == (p != bool(r["opposite"])) else "disagree"] += 1
+    sets["outcome"] = _judge(sets["judged"], sets["disagree"], D.MIN["global_sets"])
+    toggles["outcome"] = _judge(toggles["judged"], toggles["disagree"], D.MIN["toggles"])
+    return {"vm_global_runtime_value_v1": sets, "xesp_script_change_propagates_v1": toggles}
+
+
 def health(found, reads):
     """The player's health reads (design 2): recorded, never judged. Counts, the lowest percentage, and how many
     reads were under full health."""
@@ -370,8 +440,12 @@ def part_b1(found, reads, inputs):
         judged = [p for p in pts if p["kind"] == kind and _sep(p["c"], key, alts)]
         ok = sum(1 for p in judged if _agrees(p["c"][key], p["z"]))
         alt = sum(1 for p in judged if not _agrees(p["c"][key], p["z"]) and any(_agrees(p["c"][a], p["z"]) for a in alts))
-        out[rule] = dict(judged=len(judged), agree=ok, alternative=alt, neither=len(judged) - ok - alt,
-                         outcome=_outcome(len(judged), D.MIN["land_points"], len(judged) - ok, alternative=alt))
+        # protocol B1: contradicts only through an alternative (at least 2, more than agree); a point that agrees
+        # with no candidate leaves the rule open, never contradicted (design 1 and 2 code sent it to the rule
+        # without alternatives, a mismatch with the protocol fixed in design 3)
+        oc = ("contradicts" if alt >= 2 and alt > ok else "supports" if ok == len(judged) and len(judged) >= D.MIN["land_points"]
+              else "open")
+        out[rule] = dict(judged=len(judged), agree=ok, alternative=alt, neither=len(judged) - ok - alt, outcome=oc)
     ground = [p for p in pts if min(p["c"]["swne"], p["c"]["nwse"]) - D.Z_TOL <= p["z"] <= max(p["c"]["swne"], p["c"]["nwse"]) + D.Z_TOL]
     far = [p for p in pts if p["z"] > max(p["c"]["swne"], p["c"]["nwse"]) + 32 or p["z"] < min(p["c"]["swne"], p["c"]["nwse"]) - 64]
     out["play_cast_settles_on_ground_v1"] = dict(judged=len(pts), on_ground=len(ground), outside_band=len(far),
@@ -408,7 +482,8 @@ def analyse(run):
     if part == "B6S":
         result["sample"] = part_b6(found, reads, inputs)
     else:
-        result["rules"] = dict(B2R=part_b2, B3R=part_b3, B1T=part_b1, B1U=part_b1)[part](found, reads, inputs)
+        result["rules"] = dict(B2R=part_b2, B3R=part_b3, B1T=part_b1, B1U=part_b1, AQR=part_aqr,
+                               XGC=part_xgc)[part](found, reads, inputs)
         if part in ("B1T", "B1U"):
             result["health"] = health(found, reads)
     write_json(run / "analysis-ex1.json", result)

@@ -26,6 +26,14 @@ only read, so they lead a CHAIN launch (`tools/launch_share.py`, `ex1` is chaina
 cell. Each protocol is fixed before any run; its SHA-256 and the private input's are pinned in
 `tools/ex1_design.py` (`PROTOCOLS`, `INPUTS_SHA256`) and checked by the harness before launch.
 
+| `AQR` | at the save's place: 46 reference aliases of quests that start with the game (AliasRef) | yes | 4 ([ex1-b3c.md](ex1-b3c.md)) |
+| `XGC` | B3's 16 non-constant globals set and read back; B3's 17 enable parents disabled then enabled by the console, parents and children read | no (last of a CHAIN) | 2 ([ex1-b3c.md](ex1-b3c.md)) |
+
+Design 3 adds `AQR` and `XGC` and one closed-list change: the console verbs `disable` and `enable`, accepted only as
+`FORMID.disable` or `FORMID.enable` with an eight-digit form ID and no argument (`tools/experiment_core.py`); the
+design's safety check further limits them to B3's enable parents. It also aligns B1's analysis with protocol B1: a
+point that agrees with no candidate leaves a rule open (design 1 and 2 code counted it against the rule).
+
 ## Where each part runs
 
 - Linux bench: `B2R` + `B6S` (B2 and B6). B6 needs about ten separate loads and the Linux bench has the longest record

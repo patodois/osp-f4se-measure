@@ -369,9 +369,13 @@ def validate_command(command):
     allowed = {"setlevel", "setav", "modav", "forceav", "restoreav", "damageav", "coc", "placeatme", "picklastref",
                "removeallitems", "additem", "equipitem", "startcombat", "stopcombat", "ospsnap", "ospnodes", "qqq",
                "getisid", "getav", "getcombatstate", "getdistance", "getincell", "moveto", "getequipped",
-               "getpos", "setpos", "getangle", "setangle"}
+               "getpos", "setpos", "getangle", "setangle", "disable", "enable"}
     if verb not in allowed:
         raise ValueError("command is outside the no-save experiment allowlist: " + verb)
+    if verb in ("disable", "enable") and not re.fullmatch(r"[0-9a-f]{8}\.(disable|enable)", command.casefold()):
+        # EX1 part XGC only: one placed reference named by its eight-digit form ID, no argument (no fade flag, no
+        # selected reference, never the player); the design names which references (tools/ex1_design.py).
+        raise ValueError("disable and enable take one reference by its eight-digit form ID and no argument")
     if verb in ("ospsnap", "ospnodes") and command.split() != [verb]:
         # The plugin's commands take no console arguments (docs/format.md, docs/node-dump.md).
         raise ValueError("ospsnap and ospnodes take no arguments")
