@@ -2,7 +2,7 @@
 """CF21 (docs/cf21.md): confirmation batch 21, the pending rules the probe's revision 3 reaches (docs/probe-reads.md),
 first on Linux under Proton (observations, labelled by platform), then on native Windows, which decides. Design
 version 1 is part E; the parts for the lock state, the script state and the move's rotation follow in later design
-versions. Each part is one launch from the level-1 test save, never saved. Rules, rows and decisions are fixed in
+versions. Design version 2 adds part L. Each part is one launch from the level-1 test save, never saved. Rules, rows and decisions are fixed in
 docs/cf21-preregistration.md, pinned here by its SHA-256 with the private input's (`cf21.json`, never this file).
 
 - E, `effect_start_effects_v1`: an actor's active magic effects at the start are those of its start spells' entries
@@ -11,6 +11,11 @@ docs/cf21-preregistration.md, pinned here by its SHA-256 with the private input'
   the first does not answer); then the player's health raised and, per cell in the rows' order, the health restored,
   the console's load, the wait and the plugin's snapshot, the player's pose (Angle names the cell) and that cell's
   rows. The player's health and level are read at the end.
+- L, `vm_lock_state_v1`, `walk_door_lock_record_closed_v1` (its record half) and `vm_lock_state_event_v1`: per cell
+  (an interior with no placed actor), the console's load, the wait and the plugin's snapshot, the player's pose, then
+  LockState of the cell's listed containers and doors, with and without a lock record, as first loaded. In the first
+  cell our second script is attached to the player and armed, registered for the lock events of four containers
+  (LockWatch), and each is locked and unlocked by script (LockSet) in the input's order, each change read.
 """
 import hashlib
 import json
@@ -21,30 +26,31 @@ import cf7_design
 from experiment_core import parse_sequence
 from situation import probe_command
 
-VERSION = 1
-PARTS = ("E",)
+VERSION = 2
+PARTS = ("E", "L")
 PREREGISTRATION = "docs/cf21-preregistration.md"
-PREREGISTRATION_SHA256 = "5f35b23ae64d8964e108b568db729d7614e806070e431a670ebec387144da3a2"
-INPUTS_SHA256 = "41394eae4162744f4a63d1c651d128834e328a80438b2c95b74cf2d98e018443"
+PREREGISTRATION_SHA256 = "9c67230c33217acf895ed1f9a5b5600d1ec83dfb1ce86a58a92c0d0b2f195f3c"
+INPUTS_SHA256 = "310ee4d7a309c27636643f76c29927a2c7b888c40bb7ba6043186978171e18c9"
 PLUGIN = "Fallout4.esm"
 BLOCK = 8
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_CONSOLE = 3000
 WAIT_AFTER_LOAD = 120000     # CF9 version 2's, as CF16's and CF20's: a cell load, then the plugin's snapshot
 WAIT_AT_END = 10000
+WAIT_AFTER_LOCK = 5000       # CF20's: a lock change, then time for the game's event to reach our script
 BATCH_COST_S = 8
 LAUNCH_S = 300
 CELL_HEALTH = 5000           # EX1's: the player's health base while cells with actors load
 PLAYER_ID = 20
 MIN_ROWS = 8                 # each of effects and controls judged, for `supports` (EX1 EFS's)
-SAFE = ("open", "mark", "player", "angle", "haseffect", "values")
+SAFE = ("open", "mark", "player", "angle", "haseffect", "values", "lockstate", "lockwatch", "hitsarm")
 PROBE_CALL = cf7_design.PROBE_CALL
 EDID = re.compile(r"[A-Za-z0-9_]{1,64}")
 
 
 def design_digest():
     text = json.dumps(dict(version=VERSION, parts=PARTS, block=BLOCK, waits=[WAIT_AFTER_OPEN, WAIT_AFTER_CONSOLE,
-        WAIT_AFTER_LOAD, WAIT_AT_END], cost=[BATCH_COST_S, LAUNCH_S], health=CELL_HEALTH, min_rows=MIN_ROWS,
+        WAIT_AFTER_LOAD, WAIT_AT_END, WAIT_AFTER_LOCK], cost=[BATCH_COST_S, LAUNCH_S], health=CELL_HEALTH, min_rows=MIN_ROWS,
         safe=SAFE), sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
@@ -54,6 +60,7 @@ def check_inputs(inputs):
         raise ValueError("cf21.json: the first master at load order 0")
     if not EDID.fullmatch(inputs.get("health") or ""):
         raise ValueError("cf21.json: the health actor value's name")
+    check_l(inputs.get("l"))
     rows = (inputs.get("e") or {}).get("rows")
     if not rows:
         raise ValueError("cf21.json: part E's rows")
@@ -71,6 +78,30 @@ def check_inputs(inputs):
             raise ValueError(f"cf21.json: {r['role']} needs its reference, its cell and the cell's editor ID")
     if rows[0]["at"] != "save":
         raise ValueError("cf21.json: the first row is the player's (the early stop)")
+
+
+def check_l(l):
+    if not isinstance(l, dict) or not l.get("cells"):
+        raise ValueError("cf21.json: part L's cells")
+    roles, sets = set(), 0
+    for c in l["cells"]:
+        if not (isinstance(c.get("cell"), int) and EDID.fullmatch(c.get("coc") or "") and c.get("refs")):
+            raise ValueError("cf21.json: an L cell needs its ID, its editor ID and its references")
+        mine = {}
+        for r in c["refs"]:
+            if r.get("role") in roles or not re.fullmatch(r"[a-z][0-9]{2}", r.get("role", "")) or not isinstance(r.get("id"), int) \
+                    or r.get("kind") not in ("CONT", "DOOR") or not (r.get("lock") is None or 0 <= r["lock"] <= 255):
+                raise ValueError("cf21.json: an L reference has a unique role, an ID, its kind and its record's lock level")
+            roles.add(r["role"])
+            mine[r["role"]] = r
+        for x in c.get("sets") or []:
+            r = mine.get(x.get("role"))
+            if r is None or r["kind"] != "CONT" or x.get("seq") not in ([0, 1], [1, 0]) or \
+                    x["seq"][0] != (1 if r["lock"] is None else 0):
+                raise ValueError("cf21.json: a LockSet target is a container of its cell, changed away from its record and back")
+            sets += 1
+    if sets and l["cells"][0].get("sets") != [x for c in l["cells"] for x in c.get("sets") or []]:
+        raise ValueError("cf21.json: the LockSet targets are in the first cell")
 
 
 class _Builder(cf7_design._Builder):
@@ -126,14 +157,48 @@ def part_e(b):
     b.read("Player", [], question="level", at="end")
 
 
+def part_l(b):
+    cells = b.inputs["l"]["cells"]
+    b.read("Player", [], question="level", at="start")
+    b.flush()
+    for c in cells:
+        b.load(f"coc {c['coc']}")
+        b.read("Angle", ["player", 0], question="landed", cell=c["cell"])
+        for r in c["refs"]:
+            b.read("LockState", [PLUGIN, r["id"]], question="lockstate", role=r["role"], kind=r["kind"],
+                   record_lock=r["lock"], cell=c["cell"])
+        b.flush()
+        if c.get("sets"):
+            b.console("player.aps osp_hits", wait=WAIT_AFTER_OPEN)
+            b.call("HitsArm", [], question="arm")
+            b.flush()
+            ids = {r["role"]: r["id"] for r in c["refs"]}
+            for x in c["sets"]:
+                b.read("LockWatch", [PLUGIN, ids[x["role"]]], question="lockwatch", role=x["role"])
+            b.flush()
+            for x in c["sets"]:
+                for n, lock in enumerate(x["seq"]):
+                    b.call("LockSet", [PLUGIN, ids[x["role"]], lock], question="lockset", role=x["role"], lock=lock,
+                           step=n, ref=ids[x["role"]])
+                    b.flush(WAIT_AFTER_LOCK)
+    b.read("Player", [], question="level", at="end")
+
+
 def safety(step_list, part="E", inputs=None):
     """Every console command is the plugin's snapshot, `qqq`, a probe call on the safe list, the player's health set
     to CELL_HEALTH or restored, or a load of a cell the input names."""
     i = inputs or {}
     h = (i.get("health") or "health").casefold()
     rows = (i.get("e") or {}).get("rows") or []
-    allowed = {"ospsnap", "qqq", f"player.setav {h} {CELL_HEALTH}", f"player.restoreav {h} 1000000"} | {
-        f"coc {r['coc']}".casefold() for r in rows if r.get("at") == "cell"}
+    lcells = (i.get("l") or {}).get("cells") or []
+    if part == "E":
+        allowed = {"ospsnap", "qqq", f"player.setav {h} {CELL_HEALTH}", f"player.restoreav {h} 1000000"} | {
+            f"coc {r['coc']}".casefold() for r in rows if r.get("at") == "cell"}
+        locks = set()
+    else:
+        allowed = {"ospsnap", "qqq", "player.aps osp_hits"} | {f"coc {c['coc']}".casefold() for c in lcells}
+        ids = {r["role"]: r["id"] for c in lcells for r in c["refs"]}
+        locks = {f' "{PLUGIN.casefold()}" {ids[x["role"]]} {n}' for c in lcells for x in c.get("sets") or [] for n in x["seq"]}
     out = []
     for n, st in enumerate(step_list):
         for c in st.get("commands", []):
@@ -143,7 +208,10 @@ def safety(step_list, part="E", inputs=None):
             m = PROBE_CALL.fullmatch(low)
             if not m:
                 out.append(f"step {n}: a console command that is not allowed: {c.split(' ')[0]}")
-            elif m.group(1) not in SAFE:
+            elif m.group(1) == "lockset":
+                if m.group(2) not in locks:
+                    out.append(f"step {n}: LockSet of a reference or a lock the input does not list")
+            elif m.group(1) not in SAFE or (part == "E" and m.group(1) in ("lockstate", "lockwatch", "hitsarm")):
                 out.append(f"step {n}: probe function {m.group(1)} is not on the safe list")
     return out
 
@@ -151,11 +219,11 @@ def safety(step_list, part="E", inputs=None):
 def steps(part, inputs, log):
     """(steps, reads) of the part; refuses a design that safety() does not pass."""
     if part not in PARTS:
-        raise ValueError("CF21 part is E (design version 1)")
+        raise ValueError("CF21 part is E or L (design version 2)")
     check_inputs(inputs)
     b = _Builder(inputs, log)
     b.text += [probe_command("Open", log, "open"), f"wait {WAIT_AFTER_OPEN}", "snapshot start"]
-    part_e(b)
+    part_e(b) if part == "E" else part_l(b)
     b.flush(WAIT_AT_END)
     b.text.append("qqq")
     st, seg = [], []

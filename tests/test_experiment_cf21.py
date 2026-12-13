@@ -24,7 +24,16 @@ for n in range(9):
     for j, (m, x) in enumerate(((0xC001, 1), (0xC002, 0))):
         ROWS.append(dict(role=f"e{2 + 2 * n + j:02d}", at="cell", cell=0xA000 + n, coc=f"OspCell{n:02d}", ref=0xB000 + n,
                          mgef=m, expect=x))
-INPUTS = dict(plugin="Fallout4.esm", plugins={"Fallout4.esm": 0}, health="Health", e=dict(rows=ROWS))
+LREFS = ([dict(role=f"c{n:02d}", id=0xD000 + n, kind="CONT", lock=25 * (n % 4), pos=[0, 0, 0]) for n in range(9)]
+         + [dict(role=f"o{n:02d}", id=0xD100 + n, kind="CONT", lock=None, pos=[0, 0, 0]) for n in range(8)]
+         + [dict(role="d00", id=0xD200, kind="DOOR", lock=50, pos=[0, 0, 0])])
+LCELLS = [dict(cell=0xE000, coc="OspLockCell00", refs=LREFS,
+               sets=[dict(role="c00", seq=[0, 1]), dict(role="c01", seq=[0, 1]), dict(role="o00", seq=[1, 0]),
+                     dict(role="o01", seq=[1, 0])])]
+LCELLS += [dict(cell=0xE001 + n, coc=f"OspLockCell{n + 1:02d}", sets=[],
+                refs=[dict(role=f"d{n + 1}0", id=0xD300 + n, kind="DOOR", lock=100, pos=[0, 0, 0]),
+                      dict(role=f"p{n + 1}0", id=0xD400 + n, kind="DOOR", lock=None, pos=[0, 0, 0])]) for n in range(3)]
+INPUTS = dict(plugin="Fallout4.esm", plugins={"Fallout4.esm": 0}, health="Health", e=dict(rows=ROWS), l=dict(cells=LCELLS))
 
 
 def copy():
@@ -50,11 +59,38 @@ def lines(flip=(), dead=(), astray=(), silent=()):
     return out
 
 
-def analyse(text_lines):
+def l_lines(wrong=(), no_event=(), astray=()):
+    _, reads = D.steps("L", INPUTS, LOG)
+    out, state = [], {}
+    for r in reads:
+        t, q = r["tag"], r["question"]
+        if q == "level":
+            out.append(f"{t} player 1 2 3 0 0 0 1")
+        elif q == "landed":
+            out.append(f"{t} angle 20 {0x9999 if r['cell'] in astray else r['cell']} 1 2 3 0 0 90 1")
+        elif q == "lockstate":
+            locked = (r["record_lock"] is not None) ^ (r["role"] in wrong)
+            state[r["role"]] = locked
+            out.append(f"{t} lockstate 1 {int(locked)} {r['record_lock'] or 0} 0 1")
+        elif q == "arm":
+            out.append(f"{t} hitsarm 1")
+        elif q == "lockwatch":
+            out.append(f"{t} lockwatch 1 0 0 0 1 1")
+        elif q == "lockset":
+            before = state[r["role"]]
+            after = bool(r["lock"]) ^ (f"{r['role']}:{r['step']}" in wrong)
+            state[r["role"]] = after
+            out.append(f"{t} lockset 1 {int(before)} 0 0 1 1 {int(after)} 0 0 1")
+            if f"{r['role']}:{r['step']}" not in no_event:
+                out.append(f"ev lock {len(out)} 12.5 {r['ref']} {int(after)} 0")
+    return out
+
+
+def analyse(text_lines, part="E"):
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        st, reads = D.steps("E", INPUTS, LOG)
-        plan = dict(name="cf21", experiment=dict(name="cf21", part="E", design_version=D.VERSION,
+        st, reads = D.steps(part, INPUTS, LOG)
+        plan = dict(name="cf21", experiment=dict(name="cf21", part=part, design_version=D.VERSION,
                     design_sha256=D.design_digest(), preregistration_sha256=D.PREREGISTRATION_SHA256, inputs=INPUTS,
                     inputs_sha256="2" * 64, reads=reads, probe=dict(log=LOG, pex_sha256="0" * 64)))
         (tmp/"plan.json").write_text(json.dumps(plan))
@@ -143,7 +179,60 @@ class DesignTests(unittest.TestCase):
 
     def test_declaration(self):
         b = batch_registry.batches()["cf21"]
-        self.assertEqual((b.label, b.parts, b.hits_parts, b.design), ("CF21", ("E",), (), "cf21_design"))
+        self.assertEqual((b.label, b.parts, b.hits_parts, b.design), ("CF21", ("E", "L"), ("L",), "cf21_design"))
+
+
+class PartLTests(unittest.TestCase):
+    def test_commands_and_safety(self):
+        st, reads = D.steps("L", INPUTS, LOG)
+        cmds = [c for s in st for c in s.get("commands", [])]
+        for c in cmds:
+            core.validate_command(c)
+        self.assertEqual(D.safety(st, "L", INPUTS), [])
+        self.assertEqual(sum(c.startswith("coc ") for c in cmds), 4)
+        sets = [c for c in cmds if "osp_probe.LockSet" in c]
+        self.assertEqual(len(sets), 8)
+        # every LockState read of the first cell comes before our script is attached and before any LockSet
+        first_set = next(n for n, c in enumerate(cmds) if "LockSet" in c or c == "player.aps osp_hits")
+        self.assertEqual(sum("osp_probe.LockState" in c for c in cmds[:first_set]), len(LREFS))
+        bad = json.loads(json.dumps(st))
+        k = next(n for n, s in enumerate(bad) if s.get("commands"))
+        for c in (f'cgf "osp_probe.LockSet" "{LOG}" "x" "Fallout4.esm" {0xD002} 1',
+                  f'cgf "osp_probe.LockSet" "{LOG}" "x" "Fallout4.esm" {0xD200} 0', "coc OspCell00"):
+            bad[k]["commands"] = [c]
+            self.assertTrue(D.safety(bad, "L", INPUTS), c)
+        e_steps, _ = D.steps("E", INPUTS, LOG)
+        e_steps[1]["commands"] = [f'cgf "osp_probe.LockState" "{LOG}" "x" "Fallout4.esm" 1']
+        self.assertTrue(D.safety(e_steps, "E", INPUTS))
+
+    def test_input_checks(self):
+        for change in (lambda l: l["cells"][0]["sets"].append(dict(role="d00", seq=[0, 1])),
+                       lambda l: l["cells"][0]["sets"].append(dict(role="c02", seq=[1, 0])),
+                       lambda l: l["cells"][1]["sets"].append(dict(role="o00", seq=[1, 0])),
+                       lambda l: l["cells"][0]["refs"][1].update(role="c00"),
+                       lambda l: l["cells"][0]["refs"][0].update(lock=300)):
+            bad = copy()
+            change(bad["l"])
+            with self.assertRaises(ValueError):
+                D.steps("L", bad, LOG)
+
+    def test_known_answers_support(self):
+        a = analyse(l_lines(), "L")
+        self.assertEqual(a["verdicts"], {"vm_lock_state_v1": "supports", "walk_door_lock_record_closed_v1": "supports",
+                                         "vm_lock_state_event_v1": "supports"})
+        self.assertEqual((a["l"]["judged_with_lock"], a["l"]["judged_without_lock"]), (13, 11))
+
+    def test_breaks(self):
+        a = analyse(l_lines(wrong=("o03",)), "L")
+        self.assertEqual(a["verdicts"]["vm_lock_state_v1"], "contradicts")
+        a = analyse(l_lines(wrong=("d10",)), "L")
+        self.assertEqual(a["verdicts"]["walk_door_lock_record_closed_v1"], "contradicts")
+        a = analyse(l_lines(wrong=("c00:0",)), "L")
+        self.assertEqual(a["verdicts"]["vm_lock_state_v1"], "contradicts")
+        a = analyse(l_lines(no_event=("o01:1",)), "L")
+        self.assertEqual(a["verdicts"]["vm_lock_state_event_v1"], "contradicts")
+        a = analyse(l_lines(astray=(0xE001, 0xE002)), "L")
+        self.assertEqual(a["verdicts"]["walk_door_lock_record_closed_v1"], "open")   # 2 locked doors judged, under 3
 
 
 class AnalysisTests(unittest.TestCase):
