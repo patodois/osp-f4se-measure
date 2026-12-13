@@ -629,7 +629,7 @@ def cell_gate(text, inputs, reads):
             if kind != "running" or words != ["0"]:
                 bad.append(f"{r['role']}: running {words}")
         elif q == "global":
-            if kind != "global" or _number(words[0]) != float(GLOBAL_DEFAULTS[r["role"]]):
+            if kind != "global" or _number(words[0]) != float(inputs.get("global_defaults", GLOBAL_DEFAULTS)[r["role"]]):
                 bad.append(f"{r['role']}: global {words}")
     if (inputs.get("lab", 1) == 2 or inputs.get("rest_gate")) and (len(z) != 2 or None in z or any(abs(v - FLOOR_TOP) > REST_TOLERANCE for v in z)
                                       or abs(z[0] - z[1]) >= STILL_TOLERANCE):

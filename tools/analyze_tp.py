@@ -326,6 +326,16 @@ def analyse(run):
                   probe_log=dict(calls=len(asked), answered=len(asked & set(own))),
                   cell=cell(run, plan, own, reads),
                   papyrus_events=[[k] + w for s, t, k, w in lines if s == "papyrus" and t == "ev"])
+    if part == "T":
+        import analyze_tt
+        own, events = analyze_tt.attribute(lines, reads)
+        result["probe_log"]["answered"] = len(asked & set(own))
+        result["cell"] = cell(run, plan, own, reads)
+        result["talk"] = analyze_tt.analyse(run, plan, own, events)
+        if not result["cell"]["passed"]:
+            result["void"] = True
+        write_json(run / "analysis-tp.json", result)
+        return result
     if part == "W":
         import analyze_tw
         result["walk"] = analyze_tw.analyse(run, plan, own)
@@ -548,6 +558,10 @@ def main(argv):
     if a["part"] == "W":
         import analyze_tw
         print(f"{head}; {analyze_tw.summary(a)}")
+        return 0
+    if a["part"] == "T":
+        import analyze_tt
+        print(f"{head}; {analyze_tt.summary(a)}")
         return 0
     if a["part"] == "0":
         acts = {k: v["result"] for k, v in a["activations"].items()}

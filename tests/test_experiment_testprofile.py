@@ -802,6 +802,25 @@ class TestProfileRunTests(Fake):
         with self.assertRaises(ValueError):
             harness.prepare_plan(args)                    # the walk gym has no part 0
 
+    def test_the_talk_stage_prepares_part_t_only(self):
+        import test_experiment_talkstage as talk
+        import tt_design
+        plugin, digest, case_digest = talk.write_stage(self.repo/"build"/"talk")
+        (self.repo/"build"/"probe"/"test"/"osp_ts_frag_high.pex").write_bytes(b"synthetic")
+        protocol = b"synthetic talk stage protocol"
+        (self.repo/tt_design.PROTOCOL).write_bytes(protocol)
+        for p in (mock.patch.object(tt_design, "PLUGIN_SHA256", digest), mock.patch.object(tt_design, "CASE_SHA256", case_digest),
+                  mock.patch.object(tt_design, "PROTOCOL_SHA256", hashlib.sha256(protocol).hexdigest())):
+            p.start(); self.addCleanup(p.stop)
+        args = self.args("T"); args.test_plugin, args.test_plugin_sha256 = plugin, digest
+        plan = harness.prepare_plan(args)
+        e = plan["experiment"]
+        self.assertEqual((e["part"], e["design_sha256"], e["inputs"]["design"]), ("T", tt_design.design_digest(), "tt"))
+        self.assertEqual(plan["test_profile"]["plugins"][0]["writer_commit"], tt_design.WRITER_COMMIT)
+        args = self.args("W"); args.test_plugin, args.test_plugin_sha256 = plugin, digest
+        with self.assertRaises(ValueError):
+            harness.prepare_plan(args)
+
     def test_a_tp0_run_installs_for_the_run_only_and_says_test_profile(self):
         run, seen = self.run_tp()
         result = json.loads((run/"result.json").read_text())

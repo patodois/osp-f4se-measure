@@ -61,3 +61,7 @@ batch included).
   The cell check, then where the player comes to rest when placed by the console over steps, ramps, slabs, dips,
   a curb, beside a wall, over the door's line and over the boxes (one written disabled, one disabled and enabled
   again at run time), against our walk model's predictions; no movement key. First measurements only.
+- **tp-7** (the talk stage, [tp7-protocol.md](tp7-protocol.md), part T): a third test plugin of ours, alone in its
+  run. A smoke: the actor of ours there and loaded, its hello, the scene that begins with its quest, the timers
+  scene, and the greeting picked between quests of priorities 90 and 10, driven by the probe and console
+  placements only; the choice scene waits for a menu-input step the harness does not have.
