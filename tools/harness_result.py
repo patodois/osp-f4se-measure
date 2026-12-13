@@ -158,6 +158,10 @@ def _build(run, platform, harness_commit, date, also=None):
         return build_cf4([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "cf5":
         return build_cf5([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "cf6":
+        return build_cf6([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "cf7":
+        return build_cf7([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -1631,6 +1635,199 @@ def build_cf5(runs, platform, harness_commit, date):
               "was added after the run: reported, not judged. " + CF5_NOTES))
 
 
+CF6_JUDGED_ANALYSIS_SHA256 = "0f5e00756d724e52474989ef13114f35dc8e4c505a81336406e773da03191190"   # pinned for the run
+CF6_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.log", "analysis-cf6.json")
+CF6_NOTES = (
+    "After the run (reported, not judged). Part B's copies: every reference placed during the run printed its form "
+    "ID as a negative number (the 0xFF index read as a signed 32-bit integer), and the pinned analysis parsed found "
+    "IDs with a digits-only test taken from CF2, where only references of the plugins stood; so all 27 copies read "
+    "as not found, the three rules resting on them lacked valid reads and stayed inconclusive. The copies were "
+    "placed and answered (27 of 27). Read again with the parse repaired (tools/analyze_cf6.py found_id, a copy "
+    "counted only with the 0xFF index), the same criteria give: the listing equal to the record at 30 of 30 judged "
+    "reads; the two judged templated bases drew per reference (8 distinct totals among 8 copies each); the "
+    "fixed-only base gave the record's sums at 5 of 5; the third templated base, reported only, gave 8 copies equal "
+    "to its standing reference. These readings are not verdicts; CF7 confirms them at new points.")
+
+
+def _cf6_after(run):
+    """CF6 part B read again from the raw probe log with the repaired found-ID parse (reported, never judged)."""
+    import analyze_cf6
+    plan = json.loads((run / "plan.json").read_text())
+    e = plan["experiment"]
+    found = analyze_cf6.probe_lines((run / "probe.log").read_bytes().decode("latin-1"))
+    _, V = analyze_cf6.part_b(found, e["reads"], e["inputs"])
+    out = {}
+    for rule, x in V.items():
+        row = dict(reading=x["verdict"], judged=x["judged"], needed=x["needed"])
+        if "cases" in x and rule == analyze_cf6.D.RULES["copies"]:
+            row["copies"] = {r: dict(valid=c["valid"], distinct=c["distinct"], reading=c["reading"],
+                                     judged=c["judged"]) for r, c in x["cases"].items()}
+        out[rule] = row
+    return dict(analysis_sha256=digest(Path(analyze_cf6.__file__)), readings=out)
+
+
+def build_cf6(runs, platform, harness_commit, date):
+    """CF6: confirmation batch 6, parts A and B (docs/cf6.md), judged against docs/cf6-preregistration.md by the
+    analysis pinned there. A part whose run failed is not judged and stays out. Containers appear by role."""
+    parts, evidence, plugin, game, verdicts, after = {}, {}, None, {}, {}, None
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "cf6":
+            raise ValueError("a CF6 summary takes CF6 runs only")
+        res = json.loads((run / "result.json").read_text())
+        if res.get("success") is not True or not (run / "analysis-cf6.json").is_file():
+            raise ValueError("a failed CF6 run is not judged (docs/cf6-preregistration.md, After the run)")
+        a = json.loads((run / "analysis-cf6.json").read_text())
+        e = plan["experiment"]
+        if a["part"] in parts:
+            raise ValueError("two runs of the same CF6 part")
+        if e.get("preregistration_sha256") != a.get("preregistration_sha256"):
+            raise ValueError("the analysis and the plan name different pre-registrations")
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in CF6_EVIDENCE if (run / n).is_file()}
+        p = a.get("probe_log") or {}
+        common = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                      preregistration_sha256=e["preregistration_sha256"], inputs_sha256=e["inputs_sha256"],
+                      probe_sha256=e["probe"]["pex_sha256"], sequence_sha256=plan.get("sequence_sha256"),
+                      probe_calls=p.get("calls"), probe_answered=p.get("answered"))
+        v = a["verdicts"]
+        for rule, x in v.items():
+            verdicts[rule] = x["verdict"]
+        if a["part"] == "A":
+            points = {k: dict(reads=x["losses"], hits=x["hits"], point=x["value"], skip=x["skip"])
+                      for k, x in a["points"].items()}
+            rules = {}
+            for rule, x in v.items():
+                rules[rule] = {k: y for k, y in x.items() if k != "cases"}
+                rules[rule]["cases"] = {c: dict(observed=d.get("observed"), predictions=d.get("predictions"),
+                                                fits=d.get("fits"), skip=d.get("skip"))
+                                        for c, d in x.get("cases", {}).items()}
+            parts["A"] = dict(common, control=a["control"], controls_reported=a["controls_reported"],
+                              points=points, rules=rules)
+        else:
+            keep = ("container", "question", "phase", "copy", "answered", "found_own", "valid", "weight", "value",
+                    "w_fixed", "v_fixed", "excess_weight", "excess_value", "listed", "listing_equals_record")
+            rows = [{k: r.get(k) for k in keep} for r in a["reads"]]
+            for r in rows:
+                r["role"] = r.pop("container")
+            rules = {}
+            for rule, x in v.items():
+                rules[rule] = {k: y for k, y in x.items() if k not in ("cases", "disagree")}
+                rules[rule]["disagree"] = len(x.get("disagree") or [])
+                if "cases" in x:
+                    rules[rule]["cases"] = {c: {k: y for k, y in d.items() if k != "reads"}
+                                            for c, d in x["cases"].items()}
+            parts["B"] = dict(common, reads=rows, rules=rules)
+            after = _cf6_after(run)
+    return _cf4_words(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="CF6",
+        question="Confirmation batch 6: the perk entry's rank rule confirmed at a new perk (each rank sets its own "
+                 "value, read on five ranks given one by one and on two given by the console), one removal of a "
+                 "ranked perk (the whole perk goes), and four readings on containers with leveled lists: totals "
+                 "kept within a run, the listing fixed by the record, one draw per placed reference, and a "
+                 "fixed-only base as the control.",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_cf6.py", decision_rules="docs/cf6-preregistration.md",
+                     design="tools/cf6_design.py", judged_analysis_sha256=CF6_JUDGED_ANALYSIS_SHA256),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts),
+                    read_outs="the probe's user log (papyrus/osp_probe.psc): part A, PK1's hit route with five shots "
+                              "per point; part B, InventoryNear where each container stands and InventoryPlaced on "
+                              "copies of its base",
+                    start="a level-1 save, each part a fresh game process, never saved"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement=bool(verdicts),
+        status="see verdicts; a part whose run failed is absent",
+        reported_after_run=after,
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). Both runs "
+              "were made on the iMac by the Sol (the Codex agent there) through the session kit. The text below "
+              "was added after the run: reported, not judged. " + CF6_NOTES))
+
+
+CF7_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.log", "analysis-cf7.json")
+CF7_NOTES = (
+    "After the run (reported, not judged). The refuted listing: in every one of the 24 templated copies each record "
+    "entry was listed at its record count; the copies of n1 and n3 listed besides them ammunition forms the record "
+    "does not hold (3 in every n1 copy, 1 in every n3 copy), one for each weapon of those bases with an ammunition "
+    "list (WEAP LNAM; the five other weapons have none), each of the kind its list gives and at a count within its list's "
+    "range in 32 of 32 cases (ranges 6 to 11, 3 to 7, exactly 100, 5 to 9; read 7 to 11, 3 to 7, 100, 5 to 9), "
+    "different between copies where the range allows: one draw of the weapon's list, as the engine's supported AM1 "
+    "rule for a weapon a container record holds says. n2, whose weapon also has a list (3 to 7 of the ammunition the "
+    "record already holds at 50), listed 50 and nothing else in 8 of 8 copies: no draw, against that rule. The "
+    "reading, not the analysis, is wrong: it left out the weapons' ammunition lists. CF6's bases held armor only, "
+    "where the reading held. The draw per reference: n2, with no added ammunition, read 5 distinct totals among 8, "
+    "so its confirmation does not rest on the ammunition counts.")
+
+
+def build_cf7(runs, platform, harness_commit, date):
+    """CF7: confirmation batch 7, parts A and B (docs/cf7.md), judged against docs/cf7-preregistration.md by the
+    analysis pinned there. A part whose run failed is not judged and stays out. Records appear by role only."""
+    parts, evidence, plugin, game, verdicts = {}, {}, None, {}, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "cf7":
+            raise ValueError("a CF7 summary takes CF7 runs only")
+        res = json.loads((run / "result.json").read_text())
+        if res.get("success") is not True or not (run / "analysis-cf7.json").is_file():
+            raise ValueError("a failed CF7 run is not judged (docs/cf7-preregistration.md, What any outcome does)")
+        a = json.loads((run / "analysis-cf7.json").read_text())
+        e = plan["experiment"]
+        if a["part"] in parts:
+            raise ValueError("two runs of the same CF7 part")
+        if e.get("preregistration_sha256") != a.get("preregistration_sha256"):
+            raise ValueError("the analysis and the plan name different pre-registrations")
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in CF7_EVIDENCE if (run / n).is_file()}
+        p = a.get("probe_log") or {}
+        common = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                      preregistration_sha256=e["preregistration_sha256"], inputs_sha256=e["inputs_sha256"],
+                      probe_sha256=e["probe"]["pex_sha256"], sequence_sha256=plan.get("sequence_sha256"),
+                      probe_calls=p.get("calls"), probe_answered=p.get("answered"))
+        for rule, x in a["verdicts"].items():
+            verdicts[rule] = x["verdict"]
+        if a["part"] == "A":
+            parts["A"] = dict(common, rules=a["verdicts"], reported=a["reported"])
+        else:
+            keep = ("container", "copy", "answered", "found_own", "valid", "weight", "value", "w_fixed", "v_fixed",
+                    "excess_weight", "excess_value", "listed", "listing_equals_record")
+            rows = [{k: r.get(k) for k in keep} for r in a["reads"]]
+            for r in rows:
+                r["role"] = r.pop("container")
+            parts["B"] = dict(common, reads=rows, rules=a["verdicts"])
+    return _cf4_words(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="CF7",
+        question="Confirmation batch 7: nine rules an exploration supported on macOS (initial enable flags, "
+                 "enable-parent chains, a global's stored value, a placed reference's position) read at new points "
+                 "on Windows, and three container readings judged for the first time on placed copies of new bases "
+                 "(the listing fixed by the record, one draw per placed reference, a fixed-only base's sums).",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_cf7.py", decision_rules="docs/cf7-preregistration.md",
+                     design="tools/cf7_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts),
+                    read_outs="the probe's user log (papyrus/osp_probe.psc): part A, RefInfo and GlobalValue at the "
+                              "save's place; part B, InventoryPlaced on copies of each base",
+                    start="a level-1 save, each part a fresh game process, never saved"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement=bool(verdicts),
+        status="see verdicts; a part whose run failed is absent",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). Both runs "
+              "were made on the iMac by the Sol (the Codex agent there) through the session kit. Records appear by "
+              "role only. The text below was added after the run: reported, not judged. " + CF7_NOTES))
+
+
 def _cf3_after(analysis):
     """CF3, reported after the run (never judged): fits of the measured part that the pre-registration did not fix,
     read from the analysis's own samples, so that what the drop and the jump support can be stated plainly."""
@@ -1877,7 +2074,7 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4 and CF5: each other part's run (CF3 has one run)")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5 and CF6: each other part's run (CF3 has one run)")
     make.add_argument("--accept-human-input", metavar="REASON",
                       help="build although a run is flagged human_input_suspected; the reason goes into the summary")
     verify = sub.add_parser("check")
@@ -1885,7 +2082,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4", "cf5"):
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4", "cf5", "cf6", "cf7"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]

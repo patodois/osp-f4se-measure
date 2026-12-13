@@ -1,0 +1,1114 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF6",
+  "question": "Confirmation batch 6: the perk entry's rank rule confirmed at a new perk (each rank sets its own value, read on five ranks given one by one and on two given by the console), one removal of a ranked perk (the whole perk goes), and four readings on containers with leveled lists: totals kept within a run, the listing fixed by the record, one draw per placed reference, and a fixed-only base as the control.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "955ba9e",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf6.py",
+    "decision_rules": "docs/cf6-preregistration.md",
+    "design": "tools/cf6_design.py",
+    "judged_analysis_sha256": "0f5e00756d724e52474989ef13114f35dc8e4c505a81336406e773da03191190"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A",
+      "B"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): part A, PK1's hit route with five shots per point; part B, InventoryNear where each container stands and InventoryPlaced on copies of its base",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "f8f07018a18efb506b58a1592c7d76ddac69aa60b9948b9d210667785691186c",
+      "design_version": 1,
+      "preregistration_sha256": "27bd9421f6907e22823be279710a223e9a052ac2079cbcdd91ab0bd850236a39",
+      "inputs_sha256": "934f616e6decaf3c734f093f39e2eee11e851335e6c6d5db3f8d75e61111ffaa",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "e8ca668705e2489768cec3b4960da44133ff9841048a8168456f2d4dd7a68213",
+      "probe_calls": 77,
+      "probe_answered": 77,
+      "control": 26.0,
+      "controls_reported": {
+        "control_after_takes": {
+          "observed": 26.0,
+          "skip": null,
+          "agrees": true
+        },
+        "control_end": {
+          "observed": 26.0,
+          "skip": null,
+          "agrees": true
+        }
+      },
+      "points": {
+        "control_start": {
+          "reads": [
+            26.0,
+            26.0,
+            26.0,
+            26.0,
+            26.0
+          ],
+          "hits": 5,
+          "point": 26.0,
+          "skip": null
+        },
+        "rank_1": {
+          "reads": [
+            27.2998,
+            27.2998,
+            27.3008,
+            27.2998,
+            27.2998
+          ],
+          "hits": 5,
+          "point": 27.299805,
+          "skip": null
+        },
+        "rank_2": {
+          "reads": [
+            28.5996,
+            28.6006,
+            28.5996,
+            28.6006,
+            28.5996
+          ],
+          "hits": 5,
+          "point": 28.59961,
+          "skip": null
+        },
+        "rank_3": {
+          "reads": [
+            29.9004,
+            29.8994,
+            29.9004,
+            29.8994,
+            29.9004
+          ],
+          "hits": 5,
+          "point": 29.90039,
+          "skip": null
+        },
+        "rank_4": {
+          "reads": [
+            0.0,
+            31.2002,
+            31.2002,
+            31.1992,
+            0.0
+          ],
+          "hits": 3,
+          "point": 31.200195,
+          "skip": null
+        },
+        "rank_5": {
+          "reads": [
+            0.0,
+            32.5,
+            0.0,
+            32.5,
+            0.0
+          ],
+          "hits": 2,
+          "point": 32.5,
+          "skip": null
+        },
+        "rank_removed_once": {
+          "reads": [
+            26.0,
+            0.0,
+            26.0,
+            0.0,
+            26.0
+          ],
+          "hits": 3,
+          "point": 26.0,
+          "skip": null
+        },
+        "control_after_takes": {
+          "reads": [
+            0.0,
+            26.0,
+            26.0,
+            26.0,
+            26.0
+          ],
+          "hits": 4,
+          "point": 26.0,
+          "skip": null
+        },
+        "rank_console_1": {
+          "reads": [
+            0.0,
+            27.3008,
+            27.2998,
+            27.2998,
+            27.2998
+          ],
+          "hits": 4,
+          "point": 27.299805,
+          "skip": null
+        },
+        "rank_console_2": {
+          "reads": [
+            28.6006,
+            28.5996,
+            0.0,
+            28.5996,
+            0.0
+          ],
+          "hits": 3,
+          "point": 28.59961,
+          "skip": null
+        },
+        "rank_console_removed_once": {
+          "reads": [
+            26.0,
+            0.0,
+            26.0,
+            0.0,
+            26.0
+          ],
+          "hits": 3,
+          "point": 26.0,
+          "skip": null
+        },
+        "control_end": {
+          "reads": [
+            26.0,
+            26.0,
+            26.0,
+            26.0,
+            26.0
+          ],
+          "hits": 5,
+          "point": 26.0,
+          "skip": null
+        }
+      },
+      "rules": {
+        "perk_entry_rank_v1": {
+          "engine": "equal",
+          "verdict": "confirmed",
+          "judged": 7,
+          "needed": 5,
+          "refuted_by": [],
+          "alternatives_rejected_by": {
+            "same": [
+              "rank_2",
+              "rank_3",
+              "rank_4",
+              "rank_5",
+              "rank_console_2"
+            ],
+            "cumulative": [
+              "rank_2",
+              "rank_3",
+              "rank_4",
+              "rank_5",
+              "rank_console_2"
+            ],
+            "none": [
+              "rank_1",
+              "rank_2",
+              "rank_3",
+              "rank_4",
+              "rank_5",
+              "rank_console_1",
+              "rank_console_2"
+            ]
+          },
+          "cases": {
+            "rank_1": {
+              "observed": 27.299805,
+              "predictions": {
+                "equal": 27.3,
+                "same": 27.3,
+                "cumulative": 27.3,
+                "none": 26.0
+              },
+              "fits": [
+                "cumulative",
+                "equal",
+                "same"
+              ],
+              "skip": null
+            },
+            "rank_2": {
+              "observed": 28.59961,
+              "predictions": {
+                "equal": 28.6,
+                "same": 27.3,
+                "cumulative": 30.03,
+                "none": 26.0
+              },
+              "fits": [
+                "equal"
+              ],
+              "skip": null
+            },
+            "rank_3": {
+              "observed": 29.90039,
+              "predictions": {
+                "equal": 29.9,
+                "same": 27.3,
+                "cumulative": 34.5345,
+                "none": 26.0
+              },
+              "fits": [
+                "equal"
+              ],
+              "skip": null
+            },
+            "rank_4": {
+              "observed": 31.200195,
+              "predictions": {
+                "equal": 31.2,
+                "same": 27.3,
+                "cumulative": 41.4414,
+                "none": 26.0
+              },
+              "fits": [
+                "equal"
+              ],
+              "skip": null
+            },
+            "rank_5": {
+              "observed": 32.5,
+              "predictions": {
+                "equal": 32.5,
+                "same": 27.3,
+                "cumulative": 51.8017,
+                "none": 26.0
+              },
+              "fits": [
+                "equal"
+              ],
+              "skip": null
+            },
+            "rank_console_1": {
+              "observed": 27.299805,
+              "predictions": {
+                "equal": 27.3,
+                "same": 27.3,
+                "cumulative": 27.3,
+                "none": 26.0
+              },
+              "fits": [
+                "cumulative",
+                "equal",
+                "same"
+              ],
+              "skip": null
+            },
+            "rank_console_2": {
+              "observed": 28.59961,
+              "predictions": {
+                "equal": 28.6,
+                "same": 27.3,
+                "cumulative": 30.03,
+                "none": 26.0
+              },
+              "fits": [
+                "equal"
+              ],
+              "skip": null
+            }
+          }
+        },
+        "perk_remove_one_takes_all_cf6_v1": {
+          "predicted": "gone",
+          "reading": "gone",
+          "verdict": "confirmed",
+          "cases": {
+            "rank_removed_once": {
+              "observed": 26.0,
+              "predictions": {
+                "gone": 26.0,
+                "rank_down": 31.2
+              },
+              "fits": [
+                "gone"
+              ],
+              "skip": null
+            },
+            "rank_console_removed_once": {
+              "observed": 26.0,
+              "predictions": {
+                "gone": 26.0,
+                "rank_down": 27.3
+              },
+              "fits": [
+                "gone"
+              ],
+              "skip": null
+            }
+          }
+        }
+      }
+    },
+    "B": {
+      "design_sha256": "f8f07018a18efb506b58a1592c7d76ddac69aa60b9948b9d210667785691186c",
+      "design_version": 1,
+      "preregistration_sha256": "27bd9421f6907e22823be279710a223e9a052ac2079cbcdd91ab0bd850236a39",
+      "inputs_sha256": "934f616e6decaf3c734f093f39e2eee11e851335e6c6d5db3f8d75e61111ffaa",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "49222dd3a8501db1c7b552f181fa059e1f73cf1fe506c640912c0826dd715ce6",
+      "probe_calls": 37,
+      "probe_answered": 37,
+      "reads": [
+        {
+          "question": "stand",
+          "phase": "start",
+          "copy": null,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 131.69,
+          "value": 4252,
+          "w_fixed": 101.0,
+          "v_fixed": 1297,
+          "excess_weight": 30.69,
+          "excess_value": 2955,
+          "listed": 13,
+          "listing_equals_record": true,
+          "role": "t1"
+        },
+        {
+          "question": "stand",
+          "phase": "start",
+          "copy": null,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 1592.9697,
+          "value": 15187,
+          "w_fixed": 1432.2,
+          "v_fixed": 13360,
+          "excess_weight": 160.7697,
+          "excess_value": 1827,
+          "listed": 338,
+          "listing_equals_record": true,
+          "role": "t2"
+        },
+        {
+          "question": "stand",
+          "phase": "start",
+          "copy": null,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 1093.6001,
+          "value": 6526,
+          "w_fixed": 1070.6,
+          "v_fixed": 6113,
+          "excess_weight": 23.0001,
+          "excess_value": 413,
+          "listed": 109,
+          "listing_equals_record": true,
+          "role": "t3"
+        },
+        {
+          "question": "stand",
+          "phase": "start",
+          "copy": null,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 13.75,
+          "value": 76,
+          "w_fixed": 13.75,
+          "v_fixed": 76,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": 0,
+          "listing_equals_record": null,
+          "role": "f1"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 0,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 135.94,
+          "value": 4306,
+          "w_fixed": 101.0,
+          "v_fixed": 1297,
+          "excess_weight": 34.94,
+          "excess_value": 3009,
+          "listed": 13,
+          "listing_equals_record": true,
+          "role": "t1"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 1,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 148.23,
+          "value": 4429,
+          "w_fixed": 101.0,
+          "v_fixed": 1297,
+          "excess_weight": 47.23,
+          "excess_value": 3132,
+          "listed": 13,
+          "listing_equals_record": true,
+          "role": "t1"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 2,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 136.39,
+          "value": 4292,
+          "w_fixed": 101.0,
+          "v_fixed": 1297,
+          "excess_weight": 35.39,
+          "excess_value": 2995,
+          "listed": 13,
+          "listing_equals_record": true,
+          "role": "t1"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 3,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 134.55,
+          "value": 4295,
+          "w_fixed": 101.0,
+          "v_fixed": 1297,
+          "excess_weight": 33.55,
+          "excess_value": 2998,
+          "listed": 13,
+          "listing_equals_record": true,
+          "role": "t1"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 4,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 127.24,
+          "value": 4178,
+          "w_fixed": 101.0,
+          "v_fixed": 1297,
+          "excess_weight": 26.24,
+          "excess_value": 2881,
+          "listed": 13,
+          "listing_equals_record": true,
+          "role": "t1"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 5,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 129.8,
+          "value": 4235,
+          "w_fixed": 101.0,
+          "v_fixed": 1297,
+          "excess_weight": 28.8,
+          "excess_value": 2938,
+          "listed": 13,
+          "listing_equals_record": true,
+          "role": "t1"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 6,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 135.53,
+          "value": 4289,
+          "w_fixed": 101.0,
+          "v_fixed": 1297,
+          "excess_weight": 34.53,
+          "excess_value": 2992,
+          "listed": 13,
+          "listing_equals_record": true,
+          "role": "t1"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 7,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 126.35,
+          "value": 4211,
+          "w_fixed": 101.0,
+          "v_fixed": 1297,
+          "excess_weight": 25.35,
+          "excess_value": 2914,
+          "listed": 13,
+          "listing_equals_record": true,
+          "role": "t1"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 0,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1596.0198,
+          "value": 15083,
+          "w_fixed": 1432.2,
+          "v_fixed": 13360,
+          "excess_weight": 163.8198,
+          "excess_value": 1723,
+          "listed": 338,
+          "listing_equals_record": true,
+          "role": "t2"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 1,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1620.1096,
+          "value": 15380,
+          "w_fixed": 1432.2,
+          "v_fixed": 13360,
+          "excess_weight": 187.9096,
+          "excess_value": 2020,
+          "listed": 338,
+          "listing_equals_record": true,
+          "role": "t2"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 2,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1598.9597,
+          "value": 15307,
+          "w_fixed": 1432.2,
+          "v_fixed": 13360,
+          "excess_weight": 166.7597,
+          "excess_value": 1947,
+          "listed": 338,
+          "listing_equals_record": true,
+          "role": "t2"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 3,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1586.5596,
+          "value": 15088,
+          "w_fixed": 1432.2,
+          "v_fixed": 13360,
+          "excess_weight": 154.3596,
+          "excess_value": 1728,
+          "listed": 338,
+          "listing_equals_record": true,
+          "role": "t2"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 4,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1561.8297,
+          "value": 14627,
+          "w_fixed": 1432.2,
+          "v_fixed": 13360,
+          "excess_weight": 129.6297,
+          "excess_value": 1267,
+          "listed": 338,
+          "listing_equals_record": true,
+          "role": "t2"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 5,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1608.3499,
+          "value": 15300,
+          "w_fixed": 1432.2,
+          "v_fixed": 13360,
+          "excess_weight": 176.1499,
+          "excess_value": 1940,
+          "listed": 338,
+          "listing_equals_record": true,
+          "role": "t2"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 6,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1594.8596,
+          "value": 15124,
+          "w_fixed": 1432.2,
+          "v_fixed": 13360,
+          "excess_weight": 162.6596,
+          "excess_value": 1764,
+          "listed": 338,
+          "listing_equals_record": true,
+          "role": "t2"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 7,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1590.0997,
+          "value": 15051,
+          "w_fixed": 1432.2,
+          "v_fixed": 13360,
+          "excess_weight": 157.8997,
+          "excess_value": 1691,
+          "listed": 338,
+          "listing_equals_record": true,
+          "role": "t2"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 0,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1093.6001,
+          "value": 6526,
+          "w_fixed": 1070.6,
+          "v_fixed": 6113,
+          "excess_weight": 23.0001,
+          "excess_value": 413,
+          "listed": 109,
+          "listing_equals_record": true,
+          "role": "t3"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 1,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1093.6001,
+          "value": 6526,
+          "w_fixed": 1070.6,
+          "v_fixed": 6113,
+          "excess_weight": 23.0001,
+          "excess_value": 413,
+          "listed": 109,
+          "listing_equals_record": true,
+          "role": "t3"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 2,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1093.6001,
+          "value": 6526,
+          "w_fixed": 1070.6,
+          "v_fixed": 6113,
+          "excess_weight": 23.0001,
+          "excess_value": 413,
+          "listed": 109,
+          "listing_equals_record": true,
+          "role": "t3"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 3,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1093.6001,
+          "value": 6526,
+          "w_fixed": 1070.6,
+          "v_fixed": 6113,
+          "excess_weight": 23.0001,
+          "excess_value": 413,
+          "listed": 109,
+          "listing_equals_record": true,
+          "role": "t3"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 4,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1093.6001,
+          "value": 6526,
+          "w_fixed": 1070.6,
+          "v_fixed": 6113,
+          "excess_weight": 23.0001,
+          "excess_value": 413,
+          "listed": 109,
+          "listing_equals_record": true,
+          "role": "t3"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 5,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1093.6001,
+          "value": 6526,
+          "w_fixed": 1070.6,
+          "v_fixed": 6113,
+          "excess_weight": 23.0001,
+          "excess_value": 413,
+          "listed": 109,
+          "listing_equals_record": true,
+          "role": "t3"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 6,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1093.6001,
+          "value": 6526,
+          "w_fixed": 1070.6,
+          "v_fixed": 6113,
+          "excess_weight": 23.0001,
+          "excess_value": 413,
+          "listed": 109,
+          "listing_equals_record": true,
+          "role": "t3"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 7,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 1093.6001,
+          "value": 6526,
+          "w_fixed": 1070.6,
+          "v_fixed": 6113,
+          "excess_weight": 23.0001,
+          "excess_value": 413,
+          "listed": 109,
+          "listing_equals_record": true,
+          "role": "t3"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 0,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 13.75,
+          "value": 76,
+          "w_fixed": 13.75,
+          "v_fixed": 76,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": 0,
+          "listing_equals_record": null,
+          "role": "f1"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 1,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 13.75,
+          "value": 76,
+          "w_fixed": 13.75,
+          "v_fixed": 76,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": 0,
+          "listing_equals_record": null,
+          "role": "f1"
+        },
+        {
+          "question": "copy",
+          "phase": null,
+          "copy": 2,
+          "answered": true,
+          "found_own": false,
+          "valid": false,
+          "weight": 13.75,
+          "value": 76,
+          "w_fixed": 13.75,
+          "v_fixed": 76,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": 0,
+          "listing_equals_record": null,
+          "role": "f1"
+        },
+        {
+          "question": "stand",
+          "phase": "end",
+          "copy": null,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 131.69,
+          "value": 4252,
+          "w_fixed": 101.0,
+          "v_fixed": 1297,
+          "excess_weight": 30.69,
+          "excess_value": 2955,
+          "listed": 13,
+          "listing_equals_record": true,
+          "role": "t1"
+        },
+        {
+          "question": "stand",
+          "phase": "end",
+          "copy": null,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 1592.9697,
+          "value": 15187,
+          "w_fixed": 1432.2,
+          "v_fixed": 13360,
+          "excess_weight": 160.7697,
+          "excess_value": 1827,
+          "listed": 338,
+          "listing_equals_record": true,
+          "role": "t2"
+        },
+        {
+          "question": "stand",
+          "phase": "end",
+          "copy": null,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 1093.6001,
+          "value": 6526,
+          "w_fixed": 1070.6,
+          "v_fixed": 6113,
+          "excess_weight": 23.0001,
+          "excess_value": 413,
+          "listed": 109,
+          "listing_equals_record": true,
+          "role": "t3"
+        },
+        {
+          "question": "stand",
+          "phase": "end",
+          "copy": null,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 13.75,
+          "value": 76,
+          "w_fixed": 13.75,
+          "v_fixed": 76,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": 0,
+          "listing_equals_record": null,
+          "role": "f1"
+        }
+      ],
+      "rules": {
+        "inventory_container_draw_kept_in_run_cf6_v1": {
+          "verdict": "confirmed",
+          "judged": 4,
+          "needed": 3,
+          "disagree": 0,
+          "cases": {
+            "t1": {
+              "judged": true,
+              "agrees": true
+            },
+            "t2": {
+              "judged": true,
+              "agrees": true
+            },
+            "t3": {
+              "judged": true,
+              "agrees": true
+            },
+            "f1": {
+              "judged": true,
+              "agrees": true
+            }
+          }
+        },
+        "inventory_container_listing_fixed_cf6_v1": {
+          "verdict": "inconclusive",
+          "judged": 6,
+          "needed": 10,
+          "unlisted": 0,
+          "disagree": 0
+        },
+        "inventory_container_template_drawn_per_reference_cf6_v1": {
+          "predicted": "per_reference",
+          "verdict": "inconclusive",
+          "judged": 0,
+          "needed": 2,
+          "reported": [
+            "t3"
+          ],
+          "disagree": 0,
+          "cases": {
+            "t1": {
+              "valid": 0,
+              "distinct": 0,
+              "judged": false,
+              "reading": null,
+              "excess_weight": [],
+              "excess_value": []
+            },
+            "t2": {
+              "valid": 0,
+              "distinct": 0,
+              "judged": false,
+              "reading": null,
+              "excess_weight": [],
+              "excess_value": []
+            },
+            "t3": {
+              "valid": 0,
+              "distinct": 0,
+              "judged": false,
+              "reading": null,
+              "excess_weight": [],
+              "excess_value": []
+            }
+          }
+        },
+        "inventory_container_fixed_only_copies_cf6_v1": {
+          "verdict": "inconclusive",
+          "judged": 2,
+          "needed": 4,
+          "disagree": 0
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "perk_entry_rank_v1": "confirmed",
+    "perk_remove_one_takes_all_cf6_v1": "confirmed",
+    "inventory_container_draw_kept_in_run_cf6_v1": "confirmed",
+    "inventory_container_listing_fixed_cf6_v1": "inconclusive",
+    "inventory_container_template_drawn_per_reference_cf6_v1": "inconclusive",
+    "inventory_container_fixed_only_copies_cf6_v1": "inconclusive"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; a part whose run failed is absent",
+  "reported_after_run": {
+    "analysis_sha256": "882b4d40c9a37543087491eef55cc5c370bc9879dc30a237da730db6d3f23d49",
+    "readings": {
+      "inventory_container_draw_kept_in_run_cf6_v1": {
+        "reading": "confirmed",
+        "judged": 4,
+        "needed": 3
+      },
+      "inventory_container_listing_fixed_cf6_v1": {
+        "reading": "confirmed",
+        "judged": 30,
+        "needed": 10
+      },
+      "inventory_container_template_drawn_per_reference_cf6_v1": {
+        "reading": "confirmed",
+        "judged": 2,
+        "needed": 2,
+        "copies": {
+          "t1": {
+            "valid": 8,
+            "distinct": 8,
+            "reading": "per_reference",
+            "judged": true
+          },
+          "t2": {
+            "valid": 8,
+            "distinct": 8,
+            "reading": "per_reference",
+            "judged": true
+          },
+          "t3": {
+            "valid": 8,
+            "distinct": 1,
+            "reading": "per_base",
+            "judged": false
+          }
+        }
+      },
+      "inventory_container_fixed_only_copies_cf6_v1": {
+        "reading": "confirmed",
+        "judged": 5,
+        "needed": 4
+      }
+    }
+  },
+  "evidence_sha256": {
+    "part_A/plan.json": "f6a378f546c94835fc1f7ec42ede232fd024be8e48ff2c70d1fed97617a559bb",
+    "part_A/result.json": "9078b026a5f415cd0e1de0f1e073839012fabc191443c9ba726e3ddbe5cedd68",
+    "part_A/ready.json": "7a3d86c8ea5b0b54fdb086920030036bb511f324f06fa067167f888e16e8c7d2",
+    "part_A/harness.jsonl": "f7751d1ff0ab5cfaa9e49d768fb1ad9ddb527a68613778c80fd03b2f281dcf8d",
+    "part_A/probe.log": "5d9d39e2e6883d6bc230d5be09bb341d74e30b46ba460f1fd908014500b31646",
+    "part_A/analysis-cf6.json": "e9ec003d29e702068a5d3b9ef7e4c58d4dd58a28eebb0ffc74ddeec832de9413",
+    "part_B/plan.json": "30839680b49288b71506d398e4fcea016b351c11d0949a9b5813fc0d7c83206f",
+    "part_B/result.json": "b8c60e801709b61d11d51fd883629bd00922e476fb0de757c5cdc22cd144a7f7",
+    "part_B/ready.json": "1f68d564033ceab2345f9a8bad745fa9a1885041ea5df4ba661231e3b164c8fe",
+    "part_B/harness.jsonl": "67755a410777fc9caeb4e6e2d8bf9abcbdc442cd01ef586a46563aadf5ad48f7",
+    "part_B/probe.log": "a833af24fd1218e403df41cc749f9f825bf057a347f6d09b666e3c1adbdf183c",
+    "part_B/analysis-cf6.json": "ccccd7fa84b38faf6990a0c3529c4258384ff981b9f76a88e66e4068e41a7cf9"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Both runs were made on the iMac by the Sol (the Codex agent there) through the session kit. The text below was added after the run: reported, not judged. After the run (reported, not judged). Part B's copies: every reference placed during the run printed its form ID as a negative number (the 0xFF index read as a signed 32-bit integer), and the pinned analysis parsed found IDs with a digits-only test taken from CF2, where only references of the plugins stood; so all 27 copies read as not found, the three rules resting on them lacked valid reads and stayed inconclusive. The copies were placed and answered (27 of 27). Read again with the parse repaired (tools/analyze_cf6.py found_id, a copy counted only with the 0xFF index), the same criteria give: the listing equal to the record at 30 of 30 judged reads; the two judged templated bases drew per reference (8 distinct totals among 8 copies each); the fixed-only base gave the record's sums at 5 of 5; the third templated base, reported only, gave 8 copies equal to its standing reference. These readings are not verdicts; CF7 confirms them at new points."
+}

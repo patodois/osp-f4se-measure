@@ -6,6 +6,7 @@ within a run, the listing fixed by the record, the templated part drawn per plac
 control. Names stay out: containers and cases by role. usage: analyze_cf6.py RUN"""
 import hashlib
 import json
+import re
 from pathlib import Path
 import statistics
 import sys
@@ -140,6 +141,17 @@ def analyse_a(run_dir, plan):
 
 # ---------------------------------------------------------------------------------------------------- part B
 
+def found_id(lines):
+    """The form ID on a `found` line as 32 unsigned bits. A reference placed during the run has the 0xFF index,
+    which Papyrus prints as a negative number; CF2's container_read takes digits only and so read every placed copy
+    in CF6 part B as not found. Repaired after that run: the run's verdicts stay those of the pinned analysis, and
+    this reading is reported, not judged (docs/cf6.md)."""
+    for kind, words in lines:
+        if kind == "found" and words and re.fullmatch(r"-?[0-9]+", words[0]):
+            return int(words[0]) & 0xFFFFFFFF
+    return None
+
+
 def same_totals(a, b):
     return abs(a["weight"] - b["weight"]) <= WEIGHT_TOL and a["value"] == b["value"]
 
@@ -152,13 +164,14 @@ def part_b(found, reads, inputs):
             continue
         c = by_role[r["container"]]
         x = container_read(found.get(r["tag"], []))
+        x["found"] = found_id(found.get(r["tag"], []))
         row = dict(container=r["container"], question=r["question"], phase=r.get("phase"), copy=r.get("copy"),
                    answered=x["answered"], w_fixed=r["w_fixed"], v_fixed=r["v_fixed"])
         if r["question"] == "stand":
             want = (inputs["plugins"][c["plugin"]] << 24) | c["ref"]
             row["found_own"] = x["found"] == want
         else:
-            row["found_own"] = x["found"] is not None
+            row["found_own"] = x["found"] is not None and x["found"] >> 24 == 0xFF   # placed in the run
         if x["answered"]:
             row.update(weight=x["weight"], value=x["value"], excess_weight=round(x["weight"] - r["w_fixed"], 4),
                        excess_value=x["value"] - r["v_fixed"])

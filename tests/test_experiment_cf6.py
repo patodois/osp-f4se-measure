@@ -209,7 +209,12 @@ class PartATests(unittest.TestCase):
 
 # ---------------------------------------------------------------------------------------------------- part B
 
-def lines_b(drawn=True, kept=True, listing_ok=True, control_ok=True):
+def signed(x):
+    """A form ID as Papyrus prints it: a 32-bit signed integer."""
+    return x - (1 << 32) if x >= 1 << 31 else x
+
+
+def lines_b(drawn=True, kept=True, listing_ok=True, control_ok=True, copy_index=0xFF):
     steps, reads = D.steps("B", INPUTS, LOG)
     by = {c["role"]: c for c in INPUTS["containers"]}
     lines = []
@@ -226,7 +231,8 @@ def lines_b(drawn=True, kept=True, listing_ok=True, control_ok=True):
             extra_w, extra_v = (3.0 + (k if drawn else 0), 100 + 10 * (k if drawn else 0))
         if not control_ok and c["role"] == "f1" and r["question"] == "copy":
             extra_w = 1.0
-        ref = (PLUGINS[c["plugin"]] << 24) | c["ref"] if q == "stand" else 0x0FF00000 + len(lines)
+        # a copy placed in the run: the 0xFF index, which Papyrus writes signed
+        ref = (PLUGINS[c["plugin"]] << 24) | c["ref"] if q == "stand" else signed((copy_index << 24) + 0x800 + len(lines))
         lines.append(f"{t} found {ref} 1.0 2.0 3.0")
         ent = D.entries_by_form(INPUTS, c) if templated else {}
         if not listing_ok and q == "copy" and templated:
@@ -250,6 +256,13 @@ class PartBTests(unittest.TestCase):
         self.assertEqual(analyse("B", lines_b(kept=False))["verdicts"][D.RULES["kept"]]["verdict"], "refuted")
         self.assertEqual(analyse("B", lines_b(listing_ok=False))["verdicts"][D.RULES["listing"]]["verdict"], "refuted")
         self.assertEqual(analyse("B", lines_b(control_ok=False))["verdicts"][D.RULES["control"]]["verdict"], "refuted")
+
+    def test_a_copy_is_found_by_its_placed_index(self):
+        # CF6 part B: every copy printed a negative ID and the digits-only parse took it for not found
+        self.assertEqual(analyze_cf6.found_id([("found", ["-16772168", "1.0", "2.0", "3.0"])]), 0xFF0013B8)
+        v = analyse("B", lines_b(copy_index=0x01))["verdicts"]
+        self.assertEqual(v[D.RULES["copies"]]["verdict"], "inconclusive")
+        self.assertEqual(v[D.RULES["control"]]["judged"], 2)
 
 
 if __name__ == "__main__":
