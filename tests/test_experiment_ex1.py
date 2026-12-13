@@ -115,6 +115,10 @@ def make_inputs():
             dict(role=f"t{n:02d}", ref=0xE000 + n, cell=0xE100 + n, xlcn=0xE200 + n if n % 2 == 0 else None,
                  interior=n < 8, pos=[100.0 * n, 50.0, 10.0]) for n in range(16)]),
         qsr=[dict(role=f"q{n:02d}", quest=0xF000 + n, flagged=n < 40) for n in range(56)],
+        inv=dict(natives=dict(holder=0xF800, misc=0xF801, armour_a=0xF802, armour_b=0xF803, armour_unheld=0xF804,
+                              weapon_a=0xF805, weapon_b=0xF806),
+                 weights=[dict(role=f"w{n}", item=0xF810 + n, kind=("MISC", "ARMO", "ALCH")[n % 3], weight=0.5 * (n + 1),
+                               count=n + 1) for n in range(6)]),
         sas=dict(coc="CellSa", coc_cell=0xF700, coc_square=[3, 5],
                  actors=[dict(role=f"d{n}", ref=0xF710 + n, dead_flag=False) for n in range(44)]
                  + [dict(role=f"f{n}", ref=0xF760 + n, dead_flag=True) for n in range(3)],
@@ -568,6 +572,35 @@ def qsr_lines(reads, stopped=(), controls_running=()):
     return out
 
 
+def inv_lines(reads, wrong_step=None, heavy=(), short=()):
+    import analyze_it1 as I
+    code = dict(untracked=-2, none=0, player=20, C=777)
+    def enc(st):
+        return " ".join(str(code[st[k]] if k == "container" else st[k]) for k in I.FIELDS)
+    out, have, weight = [], {}, 10.0
+    for r in reads:
+        q = r.get("question")
+        if q == "natives":
+            st = {k: 0 for k in I.FIELDS}; st["container"] = "untracked"
+            steps = range(0, 12) if r["call"] == "items" else [I.EQUIP_START] + list(range(12, 26))
+            for k in steps:
+                if k in I.STEPS:
+                    st = I.STEPS[k][2](st)
+                if k == wrong_step:
+                    st = dict(st, a_worn=1 - st["a_worn"])
+                out.append(f"{r['tag']} native {k} {enc(st)} {enc(st)}")
+        elif q == "i_inv":
+            if r["at"] not in ("start", "natives"):
+                w = next(x for x in INPUTS["inv"]["weights"] if x["role"] == r["at"])
+                weight += w["count"] * w["weight"] + (1.0 if w["role"] in heavy else 0)
+            out.append(f"{r['tag']} inventory 1 {weight} 100 0")
+        elif q == "i_holds":
+            w = next(x for x in INPUTS["inv"]["weights"] if x["role"] == r["role"])
+            n = 2 if r["at"] == "start" else 2 + w["count"] - (1 if w["role"] in short else 0)
+            out.append(f"{r['tag']} holds {n} 0")
+    return out
+
+
 def sas_lines(reads, dead=(), unloaded=(), player=(3, 5)):
     out = []
     for r in reads:
@@ -691,6 +724,23 @@ class AnalysisTests(unittest.TestCase):
         st, reads = D.steps("QSR", INPUTS, LOG)
         self.assertFalse(D.moves(st))
         self.assertEqual(sum(r.get("question") == "q_running" for r in reads), 56)
+
+    def test_inv(self):
+        a = self.run_part("INV", inv_lines)["rules"]
+        self.assertEqual([a[k]["outcome"] for k in D.RULES["inv"]], ["supports"] * 4)
+        self.assertEqual(a["inventory_carried_weight_v1"]["judged"], 6)
+        b = self.run_part("INV", lambda r: inv_lines(r, wrong_step=13, heavy=("w2",), short=("w4",)))["rules"]
+        self.assertEqual(b["inventory_equip_natives_v1"]["outcome"], "contradicts")
+        self.assertEqual(b["inventory_item_natives_v1"]["outcome"], "supports")
+        self.assertEqual(b["inventory_carried_weight_v1"]["outcome"], "contradicts")
+        self.assertEqual(b["inventory_set_by_caller_v1"]["outcome"], "contradicts")
+        st, reads = D.steps("INV", INPUTS, LOG)
+        self.assertEqual(sum(1 for x in st for c in x.get("commands", []) if c.startswith("player.additem ")), 6)
+        k = next(k for k, x in enumerate(st) if "assert_answered" in x)
+        self.assertLess(sum(x.get("wait_ms", 0) for x in st[:k]), 120000)   # within the first two minutes of waits
+        bad = json.loads(json.dumps(INPUTS)); bad["inv"]["weights"][0]["item"] = 0xF801
+        with self.assertRaisesRegex(ValueError, "none of the natives"):
+            D.steps("INV", bad, LOG)
 
     def test_sas(self):
         a = self.run_part("SAS", sas_lines)["rules"]

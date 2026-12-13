@@ -36,26 +36,27 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 12
+VERSION = 13
 PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L", "AQC", "APR", "B6M", "B4C", "MLT", "MLR",
-         "QSR", "GRD", "GRU", "SAS")
+         "QSR", "GRD", "GRU", "SAS", "INV")
 READ_ONLY_PARTS = ("B2R", "B3R", "AQR", "B2X", "AQC", "APR", "QSR")
 # The four protocols, fixed before any session sheet existed (path, SHA-256).
 PROTOCOLS = {
-    "b1": ("docs/ex1-b1.md", "a25f03e7a1683e405d36b5721d78153bffcbb85ed776fec291ea875a20bcc555"),
-    "b2": ("docs/ex1-b2.md", "7efb32529d121717018532551a9a6aeffe895f08e190b77a96bd32834daf2fef"),
-    "b3": ("docs/ex1-b3.md", "a2aff96d768a5fd99866287ffcffd5dfbaa4ac5791c09a62913e65b8f4d9b111"),
-    "b6": ("docs/ex1-b6.md", "a8221d20989cb1888bba2b8c7f5eb4bc6ab5a3a1b2a768328b14dd931eaf8320"),
-    "b4c": ("docs/ex1-b4c.md", "fe35bf8bf66d026aadf125d59b9ec74b2fc38ee36376554510c43db389af5e8e"),
-    "b6m": ("docs/ex1-b6m.md", "3fde4b99bdc1fa6884edee0248836976c1c12ceb6fca0baaa11b7ab10af1b09d"),
-    "b2x": ("docs/ex1-b2x.md", "843db5284870fd45d74161c00e5d46b860f5acc1539897f81492e19572c308fd"),
-    "mlt": ("docs/ex1-mlt.md", "5f73d0193c9bd77f9f7840a71e0c79965270872695f78ed8e0396d5360c6634b"),
-    "b3c": ("docs/ex1-b3c.md", "191e869a2fa4728fa004e915258a172c1ba0de015d5d75aaa47a4fe8742bcfa2"),
-    "grd": ("docs/ex1-grd.md", "5ad798dccb3abcc1509ecf13d81bbeada15c101bc8f9524f0ef6be22e814d2b5"),
-    "sas": ("docs/ex1-sas.md", "d15a167ca664e3aa9dd772ace52731ebf8ab5b871674bf033400a4d131242b0b"),
+    "b1": ("docs/ex1-b1.md", "1e822ac2e328567e19d911c6305c8a992f9c7b5100e6d7d9ee20e5b81ca2acb2"),
+    "b2": ("docs/ex1-b2.md", "0f2d6b96a8b4e9f8d24aed7454f1002bbf7fd99e93c434ff7340162016c80636"),
+    "b3": ("docs/ex1-b3.md", "cac96c0c245c03aafea2e44bba59c5c661e8a72a73fe7001ea769cf7b408b9aa"),
+    "b6": ("docs/ex1-b6.md", "37c9cb72ee11061ece7bc6018e7a7d0f762b738afb42b6fa88ffaffc3946e3af"),
+    "b4c": ("docs/ex1-b4c.md", "f07ad33fe3480b030ce24811ab42fdb505e1c5d1c6638fa5a472a18c415ae62a"),
+    "b6m": ("docs/ex1-b6m.md", "a1577626a1af1c69b6013e0a94ef7b2916f27bdebcd674270485a60f88742caf"),
+    "b2x": ("docs/ex1-b2x.md", "d167790c08c041131f9dbf0b719fa4680e358b08e2289a2ec7b8f56410ecb2f0"),
+    "mlt": ("docs/ex1-mlt.md", "a3210d2a92fa580f191640b7b2c05d2c05da6cfd6d8f398c305a20c5a7edde24"),
+    "b3c": ("docs/ex1-b3c.md", "68dbddc6e72c50a8eaea05ccc940dfb2b547f542994194169447a5f95869e6fb"),
+    "grd": ("docs/ex1-grd.md", "a8b2d3af04e8abf1ad50a9904936c0eed337a568505bd89be811791deb1a861b"),
+    "inv": ("docs/ex1-inv.md", "82344269acf1e9b20c1fd30b1a055cf03cd084c82e130dafd9e80bf82c4e6372"),
+    "sas": ("docs/ex1-sas.md", "831dc8e698507b7137d36531b2f2ed079ad378e5c863fc06171c20b3e6ac3171"),
 }
 # The private input build/experiments/ex1.json, fixed with the protocols (each names its SHA-256).
-INPUTS_SHA256 = "816c09c8fb7f9f228520cfafb932344c9f03bad0aad99b10b64c750c242c395d"
+INPUTS_SHA256 = "3eac6af38ac3cb17f4f81758d24296c0c64eab37be499658d4b0857d60566dc4"
 PLAYER_REF = 0x14
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load (design 7 and before; design 8: LOAD_WAITS)
@@ -85,7 +86,7 @@ MIN = dict(land_points=6, land_vertices=12, land_quads=12, borders=6, flags=12, 
            entry_loads=5, entry_reads=30, chance_trials=20, alias_one_row=6, alias_other=4, global_sets=12,
            toggles=20, b2x_attributes=12, b2x_clear_attributes=7, b2x_actors=6, b2l_actors=4, b2l_carried=2,
            collections=8, actor_positions=12, cond_47=6, cond_56=8, cond_58=8, cond_59=8, cond_72=4, cond_14=9, mlt_targets=12, loc_cells=8,
-           start_quests=30, start_alive=40, start_persistent_in=20, grid_stops=8, grid_near=4, grid_far=4, grid_reads=60, persistent_reads=20, persistent_in=6)
+           start_quests=30, start_alive=40, start_persistent_in=20, inv_weights=5, grid_stops=8, grid_near=4, grid_far=4, grid_reads=60, persistent_reads=20, persistent_in=6)
 GRID_CANDIDATES = (1, 2, 3, 4)   # design 9: the load window's half-width in squares the grid rule's caller names
 SQUARE = 4096.0
 HOP_MAX = 3        # design 11: squares between two console positions of the player on GRD's way to its row
@@ -128,7 +129,12 @@ RULES = dict(
     b6=("npc_leveled_entry_seeded_pick_v1", "npc_leveled_item_chance_none_seeded_v1"),
     grd=("quest_start_game_enabled_v1", "world_load_exterior_grid_v1", "world_persistent_refs_drawn_in_square_v1"),
     sas=("damage_alive_at_start_v1", "world_persistent_refs_drawn_in_square_v1"),
+    inv=("inventory_item_natives_v1", "inventory_equip_natives_v1", "inventory_carried_weight_v1",
+         "inventory_set_by_caller_v1"),
 )
+NATIVE_ROLES = ("misc", "armour_a", "armour_b", "armour_unheld", "weapon_a", "weapon_b")
+WAIT_AFTER_NATIVES = 60000   # IT1's (120 s for its two calls), per call
+WEIGHT_KINDS = ("MISC", "KEYM", "BOOK", "NOTE", "AMMO", "ARMO", "ALCH")
 ROLE = re.compile(r"[a-z][a-z0-9_]{0,31}")
 EDID = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,99}")
 PROBE_CALL = re.compile(r'cgf "osp_probe\.([a-z]+)" "osp_[0-9a-f]{32}"(.*)')
@@ -272,7 +278,7 @@ def check_inputs(inputs, part):
     _ident(inputs.get("health_av"), "health_av")
     return dict(B2R=check_b2, B3R=check_b3, B6S=check_b6, B1T=check_b1, B1U=check_b1, AQR=check_aqr,
                 XGC=check_b3, B2X=check_b2x, B2L=check_b2, AQC=check_aqc, APR=check_apr,
-                B6M=lambda x: check_b6(x, "b6m"), B4C=check_b4c, MLT=check_mlt, MLR=check_mlt, QSR=check_qsr, SAS=check_sas,
+                B6M=lambda x: check_b6(x, "b6m"), B4C=check_b4c, MLT=check_mlt, MLR=check_mlt, QSR=check_qsr, SAS=check_sas, INV=check_inv,
                 GRD=check_grd, GRU=check_grd)[part](inputs)
 
 
@@ -336,6 +342,25 @@ def check_sas(inputs):
             sum(p["kind"] == "in" and not p["disabled"] for p in pers) < MIN["start_persistent_in"] or \
             len({x["ref"] for x in actors + pers}) != len(actors + pers):
         raise ValueError("ex1.json: SAS names distinct references, at least the minimum of each kind")
+    return inputs
+
+
+def check_inv(inputs):
+    """Design 13: IT1's natives (a container base and six items) and weight rows (an item of a kind whose weight the
+    rule reads, its record weight and the count the console adds)."""
+    s = inputs.get("inv") or {}
+    n, rows = s.get("natives") or {}, s.get("weights") or []
+    for r in ("holder",) + NATIVE_ROLES:
+        _ident(n.get(r), f"INV's natives {r}")
+    _roles(rows, "INV weight rows")
+    for w in rows:
+        _ident(w.get("item"), w["role"])
+        if w.get("kind") not in WEIGHT_KINDS or not _number(w.get("weight")) or not w["weight"] > 0 or \
+                type(w.get("count")) is not int or not 1 <= w["count"] <= 10:
+            raise ValueError(f"ex1.json: {w['role']}: a kind the weight rule reads, its weight and a count of 1 to 10")
+    items = [w["item"] for w in rows]
+    if len(rows) < MIN["inv_weights"] or len(set(items)) != len(items) or set(items) & {n[r] for r in NATIVE_ROLES}:
+        raise ValueError("ex1.json: INV names distinct weight items, none of the natives' items, at least the minimum")
     return inputs
 
 
@@ -891,6 +916,31 @@ def part_sas(b):
     b.flush()
 
 
+def part_inv(b):
+    """Design 13, at the save's place. The player's inventory and each weight row's count read (the run stops at once
+    when this first block does not answer); IT1's natives in two calls (a container placed at the player and its and
+    the player's counts through AddItem, RemoveItem, RemoveAllItems, Drop and DropObject; armours and weapons equipped
+    and unequipped on the player; every test item removed at the end); the player's inventory again; then per weight
+    row the console adds its count to the player, and the row's count and the player's inventory are read."""
+    i, s = b.inputs, b.inputs["inv"]
+    n = s["natives"]
+    first = [b.call("Inventory", ["player", 0], question="i_inv", at="start")]
+    for w in s["weights"]:
+        first.append(b.call("Holds", ["player", 0, b.plugin, w["item"]], question="i_holds", role=w["role"], at="start"))
+    b.assert_answered(first)
+    b.call("NativesItems", [b.plugin, n["holder"], n["misc"]], question="natives", call="items")
+    b.flush(WAIT_AFTER_NATIVES)
+    b.call("NativesEquip", [b.plugin] + [n[r] for r in NATIVE_ROLES[1:]], question="natives", call="equip")
+    b.flush(WAIT_AFTER_NATIVES)
+    b.call("Inventory", ["player", 0], question="i_inv", at="natives")
+    b.flush()
+    for w in s["weights"]:
+        b.console(f"player.additem {load_order_id(i, w['item']):08x} {w['count']}")
+        b.call("Holds", ["player", 0, b.plugin, w["item"]], question="i_holds", role=w["role"], at="added")
+        b.call("Inventory", ["player", 0], question="i_inv", at=w["role"])
+        b.flush()
+
+
 def part_grd(b, reverse=False):
     """Last of a CHAIN (it moves the player). Design 11: the console's load of B1's first cell (its 3 x 3 block holds no
     placed actor), then the player set by the console (z, x, y, z) at most 3 squares at a time along the way the input
@@ -977,6 +1027,11 @@ def safety(step_list, inputs=None):
             low = c.casefold()
             if low in allowed or SETPOS.fullmatch(low):
                 continue
+            if low.startswith("player.additem "):
+                adds = {f"player.additem {load_order_id(i, w['item']):08x} {w['count']}" for w in (i.get("inv") or {}).get("weights", [])}
+                if low not in adds:
+                    out.append(f"step {n}: an item added that is not one of INV's weight rows")
+                continue
             if low.startswith("set "):
                 if low not in b4c_commands(i):
                     out.append(f"step {n}: a set that is not one of B4C's scratch reads")
@@ -1000,6 +1055,12 @@ def safety(step_list, inputs=None):
             m = PROBE_CALL.fullmatch(low)
             if not m:
                 out.append(f"step {n}: a console command that is not allowed: {c.split(' ')[0]}")
+            elif m.group(1) in ("nativesitems", "nativesequip"):
+                nat = (i.get("inv") or {}).get("natives") or {}
+                want = ([nat.get("holder"), nat.get("misc")] if m.group(1) == "nativesitems"
+                        else [nat.get(r) for r in NATIVE_ROLES[1:]])
+                if not nat or not m.group(2).strip().endswith(" ".join(str(x) for x in want)):
+                    out.append(f"step {n}: a natives call that is not INV's")
             elif m.group(1) not in SAFE_FUNCTIONS:
                 out.append(f"step {n}: probe function {m.group(1)} is not on the safe list")
             elif m.group(1) == "setglobal" and not _xgc_global(m.group(2), i):
@@ -1017,7 +1078,8 @@ def _xgc_global(args, inputs):
 
 def moves(step_list):
     """Whether the steps load a cell or set a position (a CHAIN part that does may only come last)."""
-    return any(c.casefold().startswith(("coc ", "player.setpos ", "player.setav ", "player.moveto ", "set ")) or TOGGLE.fullmatch(c.casefold())
+    return any(c.casefold().startswith(("coc ", "player.setpos ", "player.setav ", "player.moveto ", "set ", "player.additem "))
+               or TOGGLE.fullmatch(c.casefold())
                or '"osp_probe.setglobal"' in c.casefold() for s in step_list for c in s.get("commands", []))
 
 
@@ -1036,7 +1098,7 @@ def steps(part, inputs, log, platform="macos"):
     dict(B2R=part_b2, B3R=part_b3, B6S=part_b6, B1T=part_b1, B1U=lambda x: part_b1(x, reverse=True), AQR=part_aqr,
          XGC=part_xgc, B2X=part_b2x, B2L=part_b2l, AQC=part_aqc, APR=part_apr,
          B6M=lambda x: part_b6(x, "b6m"), B4C=part_b4c, MLT=part_mlt, MLR=lambda x: part_mlt(x, reverse=True),
-         QSR=part_qsr, SAS=part_sas, GRD=part_grd, GRU=lambda x: part_grd(x, reverse=True))[part](b)
+         QSR=part_qsr, SAS=part_sas, INV=part_inv, GRD=part_grd, GRU=lambda x: part_grd(x, reverse=True))[part](b)
     b.call("Player", [], question="where", phase="end")
     b.flush(WAIT_AT_END)
     b.text.append("snapshot end")

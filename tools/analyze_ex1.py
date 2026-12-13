@@ -838,6 +838,63 @@ def part_sas(found, reads, inputs):
     return {"damage_alive_at_start_v1": alive, "world_persistent_refs_drawn_in_square_v1": pers}
 
 
+ITEM_NATIVES = ("AddItem", "RemoveItem", "RemoveAllItems", "GetContainer")
+EQUIP_NATIVES = ("EquipItem", "UnequipItem")
+
+
+def part_inv(found, reads, inputs):
+    """INV (design 13). The natives judged step by step by IT1's analysis (tools/analyze_it1.py, natives): a native
+    is confirmed when each of its steps agrees with the engine's rules. Item natives: supports when AddItem,
+    RemoveItem, RemoveAllItems and GetContainer are all confirmed, contradicts when any is corrected; Drop and
+    DropObject (the public wiki's words, no engine rule) are reported. Equip natives: the same over EquipItem and
+    UnequipItem. Carried weight: each weight row's change of the player's GetInventoryWeight against count x record
+    weight. Set by caller (additem half): each row's count after the console's additem against its count before plus
+    the count added."""
+    import analyze_it1
+    nat = analyze_it1.natives(found, reads)
+    verdicts = nat.get("verdicts") or {}
+    def natives_rule(names):
+        got = {k: verdicts.get(k) for k in names}
+        outcome = ("contradicts" if any(v == "corrected" for v in got.values()) else
+                   "supports" if all(v == "confirmed" for v in got.values()) else "open")
+        return dict(verdicts=got, outcome=outcome)
+    out = {"inventory_item_natives_v1": dict(natives_rule(ITEM_NATIVES), reported={k: verdicts.get(k) for k in ("Drop", "DropObject")}),
+           "inventory_equip_natives_v1": natives_rule(EQUIP_NATIVES)}
+    rows = {w["role"]: w for w in inputs["inv"]["weights"]}
+    inv, holds = {}, {}
+    for r in reads:
+        if r.get("question") == "i_inv":
+            got = inventory(line(found, r, "inventory"))
+            inv[r["at"]] = got[1] if got else None
+        elif r.get("question") == "i_holds":
+            v = line(found, r, "holds")
+            holds[(r["role"], r["at"])] = int(v[0]) if v and INTEGER.fullmatch(v[0]) else None
+    weight = dict(judged=0, wrong=0, unanswered=0, rows=[])
+    setc = dict(judged=0, wrong=0, unanswered=0)
+    prev = inv.get("natives")
+    for role, w in rows.items():
+        now = inv.get(role)
+        if prev is None or now is None:
+            weight["unanswered"] += 1
+        else:
+            want = w["count"] * w["weight"]
+            ok = abs((now - prev) - want) <= max(D.WEIGHT_ABS, D.WEIGHT_REL * abs(now))
+            weight["judged"] += 1; weight["wrong"] += not ok
+            weight["rows"].append(dict(role=role, kind=w["kind"], change=round(now - prev, 4), want=round(want, 4)))
+        prev = now
+        a, b = holds.get((role, "start")), holds.get((role, "added"))
+        if a is None or b is None:
+            setc["unanswered"] += 1
+        else:
+            setc["judged"] += 1; setc["wrong"] += b != a + w["count"]
+    weight["outcome"] = _outcome(weight["judged"], D.MIN["inv_weights"], weight["wrong"])
+    setc["outcome"] = _outcome(setc["judged"], D.MIN["inv_weights"], setc["wrong"])
+    setc["note"] = "the additem half only: removeitem is not on the closed command list"
+    out["inventory_carried_weight_v1"], out["inventory_set_by_caller_v1"] = weight, setc
+    out["natives_read"] = nat.get("read")
+    return out
+
+
 def _grid_state(words, kind):
     """1 drawn, 0 not drawn (a temporary reference not found counts as not drawn), None unanswered."""
     if words is None:
@@ -952,7 +1009,7 @@ def analyse(run):
         result["rules"] = dict(B2R=part_b2, B3R=part_b3, B1T=part_b1, B1U=part_b1, AQR=part_aqr,
                                XGC=part_xgc, B2X=part_b2x, B2L=part_b2l, AQC=part_aqc,
                                APR=part_apr, B4C=part_b4c, MLT=part_mlt, MLR=part_mlt, QSR=part_qsr,
-                               SAS=part_sas, GRD=part_grd, GRU=part_grd)[part](found, reads, inputs)
+                               SAS=part_sas, INV=part_inv, GRD=part_grd, GRU=part_grd)[part](found, reads, inputs)
         if part in ("B1T", "B1U", "B2L", "MLT", "MLR", "GRD", "GRU", "SAS"):
             result["health"] = health(found, reads)
     write_json(run / "analysis-ex1.json", result)

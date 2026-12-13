@@ -1,5 +1,7 @@
 # EX1 protocol SAS: the start state read in one launch (part SAS)
 
+Design 13, written before any run of design 13: part INV is added (protocol INV) and the private input gains its rows (SHA-256 `3eac6af38ac3cb17f4f81758d24296c0c64eab37be499658d4b0857d60566dc4`); this part's reads, rules and decisions are unchanged; design digest `7772dc28d118e28946079a6aa1f275666cfb834fa94f4b168ea521a386592dcb`.
+
 Design 12, written before any run of design 12. Design digest `63ab1606dc421394976358020d619c09e5698c8d1dbe27504a11a4a2749ef1a5`; private input SHA-256 `816c09c8fb7f9f228520cfafb932344c9f03bad0aad99b10b64c750c242c395d`. Linux under
 Proton only (the coordinator's order of 13/12: no macOS or Windows runs of this part). Outcome at best `observed`,
 labelled by platform; no registry status changes from these runs. A rule an outcome supports goes to a Windows
