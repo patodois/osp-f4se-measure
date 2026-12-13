@@ -2054,6 +2054,7 @@ def _tp_rooms(c):
     rooms = {}
     for role, v in c["cells"].items():
         rooms["room_" + role[-1]] = dict(outcome=v["outcome"], visits=v["visits"], swims=v.get("swims"),
+                                         visit_outcomes=[x["outcome"] for x in c["visits"] if x["cell"] == role],
                                          min_z=[_tp_number(z) for z in v["min_z"]], floors_3d_all=v["floors_3d_all"],
                                          interior=v["inside"], attached=v["attached"])
     out = dict(rooms=rooms, scripts_void=len(c.get("scripts_logged", [])))

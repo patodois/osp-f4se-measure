@@ -89,6 +89,11 @@ batch included).
 - **tp-9** (the cell check plugin version 2, [tp9-protocol.md](tp9-protocol.md), part C): tp-8 refuted the water
   height and found the floor's 3D loaded; four cells with the walk gym's cell record, varying the floor's extent, the
   entry point and the entry marker's place in the order; the cause read from which cells do not rest.
+  Ran clean ([TPC](../results/tpc-test-profile-2026-12-13-v2.json)): no cell rests, F included (no rest on its
+  second visit; its first is void, the count of its 81 floor references' 3D taking 21 s, so the last samples came
+  after the next cell's load). Inconclusive by the rule fixed before the run; read without that visit, every cell
+  fails, the pattern of `other_geometry` (exploratory). The gym's room record and floor do not hold the player here,
+  while the walk gym's plugin does.
 - **tp-10** (the quest lab version 4, [tp10-protocol.md](tp10-protocol.md)): version 3's records in the walk gym's
   room, where tp-5 read the player at rest; parts 0 and 2 with the player's position and height gated again (revision
   5), G13 at a second stage reading its own quest's stage ([== 50, < 50, none]) and G14 again.
