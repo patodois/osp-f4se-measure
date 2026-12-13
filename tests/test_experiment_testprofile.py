@@ -728,8 +728,8 @@ class TestProfileRunTests(Fake):
                          test_plugin=self.plugin, test_plugin_sha256=self.digest, test_plugin_index=1,
                          plugins_txt=self.listing, tp_part=part, probe=self.probe, expect_player=None)
 
-    def run_tp(self, wrong_kind=None, crash=False, game_rewrites_list=True):
-        args = self.args()
+    def run_tp(self, wrong_kind=None, crash=False, game_rewrites_list=True, args=None, log=None, loaded=(PLUGIN,)):
+        args = self.args() if args is None else args
         plan = harness.prepare_plan(args); plan["plugin_matches"] = True
         self.assertTrue(Path(plan["run_directory"]).name.startswith("T-tp-"))
         self.assertEqual(plan["local_save_path"], "OSPTestSaves")
@@ -737,7 +737,7 @@ class TestProfileRunTests(Fake):
         out = self.docs/"F4SE/osp-measure"; counters = dict(snap=1)
         seen = {}
         catalogue = ["cgf", "coc", "aps", "setstage", "startquest", "ospsnap", "qqq"]
-        log_text = simulated_log(reads, inputs, wrong_kind=wrong_kind).splitlines()
+        log_text = (simulated_log(reads, inputs, wrong_kind=wrong_kind) if log is None else log(reads, inputs)).splitlines()
         by_tag = {}
         for line in log_text:
             by_tag.setdefault(line.split(" osp ")[1].split()[0], []).append(line)
@@ -752,8 +752,8 @@ class TestProfileRunTests(Fake):
             def stop(self): self.alive_now = False
 
         def snapshot(sequence, tag, mode, event="console_snapshot"):
-            items = [dict(name="Base.esm", kind="full", mod_index=0, record_flags_hex="00000001"),
-                     dict(name=PLUGIN, kind="full", mod_index=1, record_flags_hex="00000000")]
+            items = [dict(name="Base.esm", kind="full", mod_index=0, record_flags_hex="00000001")] + [
+                dict(name=name, kind="full", mod_index=1 + n, record_flags_hex="00000000") for n, name in enumerate(loaded)]
             value = dict(session_id="synthetic", sequence=sequence, tag=tag, event=event, schema_version=4,
                          capture_mode=mode, player=dict(level=1), capabilities=dict(light_capture=True),
                          console_commands=catalogue, plugins=dict(complete=True, items=items))
@@ -892,6 +892,52 @@ class TestProfileRunTests(Fake):
         self.assert_as_found(run)
         a = analyze_tp.analyse(run)
         self.assertTrue(a["cell"]["passed"], a["cell"])
+
+    def test_the_bisection_installs_six_plugins_for_the_run_only(self):
+        import test_experiment_cellcheck as cc
+        import tc_design
+        plugin, digest, patches = cc.write_v3(self.repo/"build"/"tp")
+        protocol = b"synthetic bisection protocol"
+        (self.repo/tc_design.V3_PROTOCOL).write_bytes(protocol)
+        for p in patches + [mock.patch.object(tc_design, "V3_PROTOCOL_SHA256", hashlib.sha256(protocol).hexdigest())]:
+            p.start(); self.addCleanup(p.stop)
+        args = self.args("B"); args.test_plugin, args.test_plugin_sha256 = plugin, digest
+        plan = harness.prepare_plan(args)
+        e, test = plan["experiment"], plan["test_profile"]
+        self.assertEqual((e["part"], e["design_version"], e["design_sha256"]), ("B", 3, tc_design.v3_digest()))
+        self.assertEqual([p["file"] for p in test["plugins"]], list(cc.V3_FILES))
+        self.assertEqual([Path(p).name for p in test["plugin_paths"]], list(cc.V3_FILES))
+        self.assertEqual([s["script"] for s in test["scripts"]], ["osp_tplog"])
+        self.assertEqual(test["mod_index"], 1)
+        self.assertNotIn("plugin_paths", json.dumps(test["plugins"]))
+        run, seen = self.run_tp(args=args, log=lambda r, i: "".join("[12/13/2026 - 01:00:00AM] " + l + "\n" for l in cc.v3_log(i, r).splitlines()), loaded=cc.V3_FILES)
+        result = json.loads((run/"result.json").read_text())
+        self.assertTrue(result["success"], result)
+        self.assertEqual([p["file"] for p in result["test_plugins"]], list(cc.V3_FILES))
+        self.assertEqual(seen["data"], sorted(["Base.esm", "Scripts"] + list(cc.V3_FILES)))
+        self.assertEqual(seen["scripts"], ["Other.pex", "osp_hits.pex", "osp_probe.pex", "osp_tplog.pex"])
+        self.assertEqual(seen["list"], ORIGINAL_LIST + b"".join(b"*" + f.encode() + b"\r\n" for f in cc.V3_FILES))
+        self.assert_as_found(run)
+        a = analyze_tp.analyse(run)
+        self.assertTrue(a["cell"]["passed"], a["cell"])
+        self.assertEqual(a["bisection"]["cause"]["reading"], "no_row_fails")
+        self.assertEqual(a["bisection"]["run"]["loose_scripts"], 1)
+
+    def test_the_bisection_stops_on_a_row_out_of_its_place(self):
+        import test_experiment_cellcheck as cc
+        import tc_design
+        plugin, digest, patches = cc.write_v3(self.repo/"build"/"tp")
+        protocol = b"synthetic bisection protocol"
+        (self.repo/tc_design.V3_PROTOCOL).write_bytes(protocol)
+        for p in patches + [mock.patch.object(tc_design, "V3_PROTOCOL_SHA256", hashlib.sha256(protocol).hexdigest())]:
+            p.start(); self.addCleanup(p.stop)
+        args = self.args("B"); args.test_plugin, args.test_plugin_sha256 = plugin, digest
+        # The load order is checked before any change is sent: a row out of its place stops the run.
+        run, _ = self.run_tp(args=args, log=lambda r, i: "".join("[12/13/2026 - 01:00:00AM] " + l + "\n" for l in cc.v3_log(i, r).splitlines()), loaded=cc.V3_FILES[1:] + cc.V3_FILES[:1])
+        result = json.loads((run/"result.json").read_text())
+        self.assertFalse(result["success"])
+        self.assertIn("load order is not the expected one", result["failure"])
+        self.assert_as_found(run)
 
     def test_a_failed_cell_check_stops_the_run_and_puts_everything_back(self):
         run, _ = self.run_tp(wrong_kind="r_floor")

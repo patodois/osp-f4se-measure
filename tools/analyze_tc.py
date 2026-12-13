@@ -158,3 +158,134 @@ def summary(a):
     parts = [f"{r[-1].upper()} {c[r]['outcome']}/swim {short(c[r]['swims'])}" for r in C.CELLS]
     w = a["cellcheck"]["water_height"]
     return "; ".join(parts) + f"; water height cause: {w.get('reading', w['verdict'])}"
+
+
+# ------------------------------------------------------------------------------------------- version 3 (tp-11)
+
+def _line_order(run):
+    """Each tag's first line's place in the run's user log (the probe writes its lines in the order it runs)."""
+    path = Path(run) / "probe.log"
+    order = {}
+    for n, (tag, _, _) in enumerate(D.log_lines(path.read_text(errors="replace")) if path.is_file() else []):
+        order.setdefault(tag, n)
+    return order
+
+
+def visit_v3(n, label, inputs, reads, own, order):
+    """One visit by docs/tp11-protocol.md: void when a read is missing, the entry marker is not the row's, the player
+    is not in the row's room by the Ask before or after the trace (both taken before the next room's load), the
+    trace's line is not before the Ask after it, or the two Player reads are not at the entry point in x and y; else
+    holds when every height is within V3_HOLD of the floor's top, fails when any is below V3_FAIL, else unclear."""
+    room = inputs["rooms"][label]
+    base = room["mod_index"] << 24
+    mine = [r for r in reads if r.get("visit") == n]
+
+    def first(question, phase=None):
+        r = next((r for r in mine if r["question"] == question and r.get("phase") == phase), None)
+        return (r, own[r["tag"]][0]) if r and r["tag"] in own else (r, None)
+
+    problems, z = [], []
+    stand = []
+    for phase in ("first", "second"):
+        _, l = first("stand", phase)
+        v = _numbers(l[1:4]) if l and l[0] == "player" and len(l) >= 4 else None
+        if v is None or None in v:
+            problems.append(f"no {phase} Player read")
+            continue
+        stand.append(v)
+        z.append(v[2])
+        if any(abs(a - e) > D.POSITION_TOLERANCE for a, e in zip(v[:2], C.V3_ENTRY[:2])):
+            problems.append(f"the player is not at the entry point ({phase} read)")
+    _, e = first("entry")
+    if not e or e[0] != "ref" or len(e) != 9:
+        problems.append("the entry marker was not read")
+    else:
+        pos = _numbers(e[6:9])
+        if int(e[1]) & 0xFFFFFFFF != base | room["entry_id"] or int(e[3]) & 0xFFFFFFFF != base | room["cell_id"]:
+            problems.append("the entry marker is not the row's")
+        elif None in pos or any(abs(a - b) > D.POSITION_TOLERANCE for a, b in zip(pos, C.V3_ENTRY)):
+            problems.append("the entry marker is not at the entry point")
+    rooms = {}
+    for phase in ("before", "after"):
+        r, l = first("room", phase)
+        ok = bool(l) and l[0] == "ask" and len(l) == 4 and l[2] == "1" and int(l[3]) & 0xFFFFFFFF == base | room["cell_id"]
+        rooms[phase] = ok
+        if not ok:
+            problems.append(f"not in the row's room ({phase} the trace)")
+    tr, s = first("settle")
+    settle = None
+    if s and s[0] == "settle" and len(s) >= 14:
+        v = _numbers(s[1:14])
+        settle = dict(z=v[2:10], start=v[0:2], end=v[10:12], seconds=v[12])
+        if None in settle["z"]:
+            problems.append("a trace height is missing")
+        else:
+            z += settle["z"]
+        after, _ = first("room", "after")
+        if after is None or order.get(tr["tag"], 1 << 30) > order.get(after["tag"], -1):
+            problems.append("the trace's line is not before the room read after it")
+    else:
+        problems.append("no Settle trace")
+    out = dict(visit=n, room=label, stand=stand, trace=settle, in_room=rooms, problems=problems,
+               min_z=min(z) if z else None, max_z=max(z) if z else None)
+    if problems:
+        out["outcome"] = "void"
+    elif all(abs(h - C.REST["top"]) <= C.V3_HOLD for h in z):
+        out["outcome"] = "holds"
+    elif any(h < C.V3_FAIL for h in z):
+        out["outcome"] = "fails"
+    else:
+        out["outcome"] = "unclear"
+    return out
+
+
+def rows_v3(visits):
+    """Each row's outcome by its visit; the walk gym's second visit is row `P0_again`."""
+    out = {}
+    for v in visits:
+        key = v["room"] if v["room"] not in out else v["room"] + "_again"
+        out[key] = dict(outcome=v["outcome"], min_z=v["min_z"], max_z=v["max_z"], visit=v["visit"])
+    return out
+
+
+def decide_v3(rows):
+    """docs/tp11-protocol.md: the control first (P0 fails: the run; P0 holds and its second visit fails: drift), then
+    the first row in table order that does not hold: fails names its change, void or unclear is inconclusive; every
+    row holding: no_row_fails."""
+    outcomes = {k: v["outcome"] for k, v in rows.items()}
+    p0, again = outcomes.get("P0"), outcomes.get("P0_again")
+    if p0 == "fails" or (p0 == "holds" and again == "fails"):
+        return dict(verdict="observed", reading="run" if p0 == "fails" else "drift", outcomes=outcomes)
+    if p0 != "holds" or again != "holds":
+        return dict(verdict="inconclusive", why=f"the control: P0 {p0}, again {again}", outcomes=outcomes)
+    for label in C.V3_CAUSES:
+        o = outcomes.get(label)
+        if o == "holds":
+            continue
+        if o == "fails":
+            return dict(verdict="observed", reading=C.V3_CAUSES[label], row=label, outcomes=outcomes)
+        return dict(verdict="inconclusive", why=f"{label} {o} before any row fails", outcomes=outcomes)
+    return dict(verdict="observed", reading="no_row_fails", outcomes=outcomes)
+
+
+def analyse_v3(run, plan, own):
+    inputs, reads = plan["experiment"]["inputs"], plan["experiment"]["reads"]
+    order = _line_order(run)
+    visits = [visit_v3(n, label, inputs, reads, own, order) for n, label in enumerate(inputs["visits"])]
+    rows = rows_v3(visits)
+    test = plan.get("test_profile") or {}
+    probe = plan["experiment"].get("probe") or {}
+    # The run's own variables (DIAGNOSIS-2: tp-5 had one loose test script and an older probe), for the P0 branch.
+    run_record = dict(probe_pex_sha256=probe.get("pex_sha256"), loose_scripts=len(test.get("scripts", [])),
+                      loose_script_names=sorted(s["script"] for s in test.get("scripts", [])),
+                      plugins=len(inputs["plugins"]))
+    return dict(version=C.V3_VERSION, visits=visits, rows=rows, cause=decide_v3(rows), prediction="undecided",
+                run=run_record, profile="test")
+
+
+def summary_v3(a):
+    b = a["bisection"]
+    rows = "; ".join(f"{k} {v['outcome']} (min z {v['min_z']})" for k, v in b["rows"].items())
+    w = b["cause"]
+    return (f"{rows}; cause: {w.get('reading', w['verdict'])} (predicted undecided); probe "
+            f"{(b['run']['probe_pex_sha256'] or '')[:8]}, loose scripts {b['run']['loose_scripts']}")

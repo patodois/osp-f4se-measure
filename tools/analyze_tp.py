@@ -80,11 +80,16 @@ def cell(run, plan, own, reads):
     bad, complete = ([], True) if inputs.get("design") == "tc" else D.cell_gate(text, inputs, reads)
     ready = json.loads((Path(run) / "ready.json").read_text()) if (Path(run) / "ready.json").is_file() else {}
     items = ready.get("plugins", {}).get("items", [])
-    ours = [p for p in items if str(p.get("name", "")).casefold() == inputs["plugin"].casefold()]
-    index = ours[0].get("mod_index") if ours else None
-    last = bool(items) and bool(ours) and items[-1] is ours[0]
-    if index != inputs["mod_index"] or not last:
-        bad.append(f"the plugin's index {index} (expected {inputs['mod_index']}, last {last})")
+    # Several test plugins (the bisection, docs/tp11-protocol.md): each at its own index, the last one loaded last.
+    rows = inputs.get("plugins") or [dict(file=inputs["plugin"], mod_index=inputs["mod_index"])]
+    for n, row in enumerate(rows):
+        ours = [p for p in items if str(p.get("name", "")).casefold() == row["file"].casefold()]
+        found = ours[0].get("mod_index") if ours else None
+        last = bool(items) and bool(ours) and items[-1] is ours[0]
+        if n == 0:
+            index = found
+        if found != row["mod_index"] or last != (n == len(rows) - 1):
+            bad.append(f"the plugin's index {found} (expected {row['mod_index']}, last {last})")
     z = [D._number(l[3]) for r in reads if r["question"] == "stand"
          for l in own.get(r["tag"], [])[:1] if l[0] == "player" and len(l) >= 4]
     if plan["experiment"]["part"] in D.TP1_PARTS and plan["experiment"].get("design_version", 1) < 2 and complete and (
@@ -92,7 +97,7 @@ def cell(run, plan, own, reads):
         bad.append(f"the player's height moved: {z} (version 1's rule)")   # a version 1 run keeps its own rule
     return dict(passed=complete and not bad, complete=complete, mismatches=bad, plugin_index=index,
                 design_version=plan["experiment"].get("design_version", 1),
-                plugin_last=last, forms=sum(r["question"] == "formkind" for r in reads), stand_z=z,
+                plugin_last=last, plugins=len(rows), forms=sum(r["question"] == "formkind" for r in reads), stand_z=z,
                 stand=[l[1:4] for r in reads if r["question"] == "stand" for l in own.get(r["tag"], [])[:1]],
                 traces=[l[1:] for r in reads if r["question"] == "trace" for l in own.get(r["tag"], [])[:1]])
 
@@ -337,6 +342,14 @@ def analyse(run):
         result["talk"] = analyze_tt.analyse(run, plan, own, events)
         if not result["cell"]["passed"]:
             result["void"] = True
+        write_json(run / "analysis-tp.json", result)
+        return result
+    if part == "B":
+        import analyze_tc
+        result["bisection"] = analyze_tc.analyse_v3(run, plan, own)
+        problems = [f"{v['room']} visit {v['visit']}: {m}" for v in result["bisection"]["visits"] for m in v["problems"]]
+        result["cell"] = dict(result["cell"], passed=result["cell"]["passed"] and not problems,
+                              mismatches=result["cell"]["mismatches"] + problems, mode="report")
         write_json(run / "analysis-tp.json", result)
         return result
     if part == "C":
@@ -608,6 +621,10 @@ def main(argv):
     if a["part"] == "C":
         import analyze_tc
         print(f"{head}; {analyze_tc.summary(a)}")
+        return 0
+    if a["part"] == "B":
+        import analyze_tc
+        print(f"{head}; {analyze_tc.summary_v3(a)}")
         return 0
     if a["part"] == "W":
         import analyze_tw

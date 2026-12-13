@@ -97,3 +97,7 @@ batch included).
 - **tp-10** (the quest lab version 4, [tp10-protocol.md](tp10-protocol.md)): version 3's records in the walk gym's
   room, where tp-5 read the player at rest; parts 0 and 2 with the player's position and height gated again (revision
   5), G13 at a second stage reading its own quest's stage ([== 50, < 50, none]) and G14 again.
+- **tp-11** (the bisection, [tp11-protocol.md](tp11-protocol.md), part B): six single-room test plugins loaded
+  together, from the walk gym (the control, entered first and last) one change at a time to tp-9's room F; the first
+  row that does not hold names the change, by a rule fixed before the run. No diagnostic script of ours and no 3D
+  count; the player's room read by the probe before and after the trace.
