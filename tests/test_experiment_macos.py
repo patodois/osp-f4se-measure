@@ -7,6 +7,7 @@ import contextlib
 import io
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import types
@@ -326,6 +327,38 @@ class LaunchTests(unittest.TestCase):
                           result["cleanup_errors"])
             self.assertEqual((docs/"Saves/owner.fos").read_bytes(), b"changed by someone else")
             self.assertEqual(core.save_inventory(docs/TEST_SAVES)["synthetic.fos"]["size"], 9)
+
+
+class BottleTests(unittest.TestCase):
+    """Highball's "Open Steam" shows Steam in ps as a bare Windows path with no environment: the bottle is
+    proved by lsof (working directory or an open file), read only, for that one PID."""
+    def check(self, ps, cwd, files):
+        calls = []
+        def run(command, **kw):
+            calls.append(command)
+            if command[0] == "/bin/ps":
+                return types.SimpleNamespace(returncode=0, stdout=ps)
+            out = cwd if "cwd" in command else files
+            if isinstance(out, Exception):
+                raise out
+            return types.SimpleNamespace(returncode=0 if out else 1, stdout=out)
+        with mock.patch.object(h.subprocess, "run", side_effect=run):
+            return h.in_bottle(52307, "/b/Games"), calls
+
+    def test_bare_windows_path_is_proved_by_lsof_of_that_pid(self):
+        bare = "C:\\Program Files (x86)\\Steam\\steam.exe\n"
+        found, calls = self.check(bare, "p52307\nfcwd\nn/b/Games/drive_c/Program Files (x86)/Steam\n", "")
+        self.assertTrue(found)
+        self.assertEqual(calls[1], ["/usr/sbin/lsof", "-a", "-p", "52307", "-d", "cwd", "-Fn"])
+        self.assertTrue(self.check(bare, "p52307\nfcwd\nn/\n", "p52307\nn/b/Games/drive_c/windows/system32/x.dll\n")[0])
+        for cwd, files in (("p52307\nfcwd\nn/\n", "p52307\nn/b/GamesOther/drive_c/x\nn/engine/wine\n"),
+                           ("", ""), (subprocess.TimeoutExpired("lsof", 20), "")):
+            with self.subTest(cwd=cwd):
+                self.assertFalse(self.check(bare, cwd, files)[0])
+
+    def test_ps_evidence_needs_no_lsof(self):
+        found, calls = self.check("/b/Games/drive_c/Steam/steam.exe\n", AssertionError("lsof"), AssertionError("lsof"))
+        self.assertTrue(found); self.assertEqual(len(calls), 1)
 
 
 class ResultPlatformTests(unittest.TestCase):

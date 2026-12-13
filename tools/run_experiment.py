@@ -242,12 +242,24 @@ def launch_token(pid, token):
 
 
 def in_bottle(pid, bottle):
-    # Observed live on Highball/Wine 10: ps shows no environment for Wine processes,
-    # so WINEPREFIX cannot be read back. Windows Steam is started by its Unix path
-    # inside the bottle; accept that path, or a WINEPREFIX when one is visible.
+    """Whether a process runs in the bottle, read only: its Unix path inside the
+    bottle or a visible WINEPREFIX in ps; else (Highball's "Open Steam" starts
+    Steam as a bare Windows path, no environment shown, observed 2026-12-12) its
+    working directory or an open file inside the bottle, by lsof of that one PID."""
     p = subprocess.run(["/bin/ps", "eww", "-p", str(pid), "-o", "command="], text=True, capture_output=True)
-    return p.returncode == 0 and (re.search(r"(?:^|\s)WINEPREFIX="+re.escape(str(bottle))+r"(?=\s|$)",p.stdout) is not None or
-                                  str(bottle) + "/drive_c/" in p.stdout)
+    if p.returncode == 0 and (re.search(r"(?:^|\s)WINEPREFIX="+re.escape(str(bottle))+r"(?=\s|$)",p.stdout) is not None or
+                              str(bottle) + "/drive_c/" in p.stdout):
+        return True
+    inside = "n" + str(bottle).rstrip("/") + "/"
+    for command in (["/usr/sbin/lsof", "-a", "-p", str(pid), "-d", "cwd", "-Fn"], ["/usr/sbin/lsof", "-p", str(pid), "-Fn"]):
+        try:
+            q = subprocess.run(command, text=True, capture_output=True, timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            return False
+        # lsof exits 1 when one of several files is unreadable; the names it printed still count.
+        if any(line.startswith(inside) for line in q.stdout.splitlines()):
+            return True
+    return False
 
 
 def executable_name(command):
