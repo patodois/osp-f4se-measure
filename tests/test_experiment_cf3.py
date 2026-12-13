@@ -321,6 +321,20 @@ class SimulatedRunTests(Fake):
             self.assertEqual(sum(1 for e in events if e.get("event") == "wait" and e.get("quick_close")), 27)
             self.assertIn("caps_lock_before", [e["event"] for e in events])
 
+    def test_the_public_summary_passes_the_checker(self):
+        import harness_result
+        with tempfile.TemporaryDirectory() as directory:
+            run, a, _ = self.run_cf3(Path(directory), SimulatedGame())
+            summary = harness_result.build(run, "synthetic", "abc1234", "2026-12-13")
+            self.assertEqual(harness_result.check(summary), [])
+            self.assertEqual(summary["experiment"], "CF3")
+            self.assertEqual(set(summary["verdicts"].values()), {"confirmed"})
+            self.assertAlmostEqual(summary["models"]["speeds"]["run"]["pooled_speed"], RUN, places=3)
+            after = summary["models"]["reported_after_the_run"]
+            self.assertAlmostEqual(after["drop_with_a_starting_velocity"]["gravity"], 900.0, places=2)
+            self.assertIn("rest_end.scene.json", summary["evidence_sha256"])
+            self.assertNotIn("00000014", json.dumps(summary))
+
     def test_the_engine_placeholders_are_refuted(self):
         with tempfile.TemporaryDirectory() as directory:
             run, a, _ = self.run_cf3(Path(directory), SimulatedGame(walk=100.0, run=350.0, eye=120.0, gravity=686.6))
