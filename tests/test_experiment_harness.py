@@ -16,6 +16,8 @@ import experiment_core as core
 import run_experiment as harness
 from e1_design import ROLES
 
+# macOS: the test save folder the fixture's runs name with --local-save-path.
+TEST_SAVES="SavesTesteOSP"
 
 class FileTests(unittest.TestCase):
     def test_ini_encoding_duplicates_and_unrelated_bytes(self):
@@ -136,8 +138,11 @@ class HarnessTests(unittest.TestCase):
         loader=game/"f4se_loader.exe";loader.write_bytes(b"synthetic")
         (highball/"logs").mkdir()
         (highball/"logs/test-f4se_loader.exe.log").write_text(f"# gin synthetic bottle=Test renderer=dxvk\n# wine {loader}\n# sync=none (bottle asks msync) winver=win10 dpi=96\n")
-        docs=root/"Documents";(docs/"Saves").mkdir(parents=True)
-        (docs/"Saves/synthetic.fos").write_bytes(b"synthetic")
+        # macOS: the owner's own saves stay in Saves and are never loaded; the
+        # test save is in a folder of its own named by --local-save-path.
+        docs=root/"Documents";(docs/"Saves").mkdir(parents=True);(docs/TEST_SAVES).mkdir()
+        (docs/"Saves/owner.fos").write_bytes(b"owner")
+        (docs/TEST_SAVES/"synthetic.fos").write_bytes(b"synthetic")
         (docs/"Fallout4Prefs.ini").write_bytes(b"[AudioMenu]\r\nfAudioMasterVolume=1\r\n")
         prepared=root/"prepared";prepared.mkdir()
         (prepared/"e1.json").write_text(json.dumps({"name":"e1","sequence":"e1.txt","provenance":"provenance.json"}))
@@ -152,21 +157,26 @@ class HarnessTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()) as stdout, \
                  mock.patch.object(harness,"process_list",side_effect=AssertionError("process call in dry-run")), \
                  mock.patch.object(harness.subprocess,"Popen",side_effect=AssertionError("launch in dry-run")):
-                self.assertEqual(harness.main(["E1","--dry-run","--highball",str(highball),"--documents",str(docs),"--prepared",str(prepared)]),0)
+                self.assertEqual(harness.main(["E1","--dry-run","--highball",str(highball),"--documents",str(docs),"--prepared",str(prepared),
+                                               "--local-save-path",TEST_SAVES]),0)
             display=json.loads(stdout.getvalue())
             self.assertTrue(display["dry_run"])
             self.assertEqual(display["snapshot_count"],45)
             self.assertEqual(display["console_text_actions"],3)
             self.assertEqual(display["wait_ms"],0)
+            self.assertEqual((display["local_save_path"],Path(display["save"]).parent.name),(TEST_SAVES,TEST_SAVES))
+            self.assertEqual(display["profile"]["platform"],"macos-wine")
             self.assertEqual(before,{str(p):p.read_bytes() for p in root.rglob('*') if p.is_file()})
 
     def test_launch_failure_restores_all_external_files(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);highball,docs,prepared=self.fixture(root)
             args=mock.Mock(highball=highball,documents=docs,experiment="E1",design="minimal",prepared=prepared,
-                           output=root/"runs",console_keycode=50,start_timeout=0.1,snapshot_timeout=0.1,run_timeout=1)
+                           output=root/"runs",console_keycode=50,start_timeout=0.1,snapshot_timeout=0.1,run_timeout=1,
+                           local_save_path=TEST_SAVES)
             plan=harness.prepare_plan(args,validation=True);plan["plugin_matches"]=True
-            prefs=(docs/"Fallout4Prefs.ini").read_bytes();saves=core.save_inventory(docs/"Saves")
+            prefs=(docs/"Fallout4Prefs.ini").read_bytes();saves=core.save_inventory(docs/TEST_SAVES)
+            owner=core.save_inventory(docs/"Saves")
             with mock.patch.object(harness,"launch_preflight",return_value=dict(processes={1:'steam.exe'})), \
                  mock.patch.object(harness,"require_accessibility"), \
                  mock.patch.object(harness,"process_list",return_value={1:"/synthetic/steam.exe"}), \
@@ -176,7 +186,8 @@ class HarnessTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):harness.execute(plan,args)
             self.assertEqual((docs/"Fallout4Prefs.ini").read_bytes(),prefs)
             self.assertFalse((docs/"Fallout4Custom.ini").exists())
-            self.assertEqual(saves,core.save_inventory(docs/"Saves"))
+            self.assertEqual(saves,core.save_inventory(docs/TEST_SAVES))
+            self.assertEqual(owner,core.save_inventory(docs/"Saves"))
             self.assertEqual([p.name for p in Path(plan["game_directory"]).iterdir()],["f4se_loader.exe"])
             self.assertTrue(json.loads((Path(plan["run_directory"])/"originals/journal.json").read_text())["restored"])
 
@@ -184,7 +195,8 @@ class HarnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);highball,docs,prepared=self.fixture(root)
             args=mock.Mock(highball=highball,documents=docs,experiment="E1",design="minimal",prepared=prepared,
-                           output=root/"runs",console_keycode=50,start_timeout=.1,snapshot_timeout=.1,run_timeout=1)
+                           output=root/"runs",console_keycode=50,start_timeout=.1,snapshot_timeout=.1,run_timeout=1,
+                           local_save_path=TEST_SAVES)
             plan=harness.prepare_plan(args,validation=True);plan["plugin_matches"]=True
             before=(docs/"Fallout4Prefs.ini").read_bytes()
             class Game:

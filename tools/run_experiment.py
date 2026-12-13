@@ -3,7 +3,7 @@
 """Experiment harness for Fallout 4 1.10.163 with F4SE 0.6.23 and this plugin.
 
 Runs SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF3 and CF4 (docs/harness.md) on native Windows,
-SMOKE, E1, E2 and JUMP on macOS under Wine (Highball), and the same on Linux under Proton (X11). --dry-run
+and all but M1, CF3 and IT1 part B (key holds) on macOS under Wine (Highball) and on Linux under Proton (X11). --dry-run
 performs no writes, launch, UI or signals. A person starts it; it never saves the game."""
 import argparse
 import ctypes
@@ -43,13 +43,28 @@ LINUX_DOCUMENTS = (LINUX_STEAM/"steamapps/compatdata"/LINUX_APP_ID/
                    "pfx/drive_c/users/steamuser/Documents/My Games/Fallout4")
 HANDLED_SIGNALS = tuple(getattr(signal, name) for name in ("SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK")
                         if hasattr(signal, name))
+# macOS under Wine (Highball) is the boundary when neither of the above holds:
+# ps, AppKit and System Events, held CGEvent virtual key codes, ioreg,
+# screencapture. Space and Return of the ANSI layout; the menu keys are held as
+# long as under Proton, where a held Space passed the title prompt and a held
+# Return confirmed a menu dialog (2026-12-12).
+MAC_SPACE = 49
+MAC_RETURN = 36
+MAC_MENU_HOLD = 0.35
+CORE_GRAPHICS = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics"
+CORE_FOUNDATION = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
+
+
+def macos():
+    """The macOS desktop boundary (the game under Wine in Highball): neither Windows nor Linux."""
+    return not WINDOWS and not LINUX
 
 
 UNQUOTED_SCOF = re.compile(r"scof osp_[0-9a-f]{32}_console\.txt")
 
 
 def return_key():
-    return windows.RETURN if WINDOWS else linux.RETURN if LINUX else 36
+    return windows.RETURN if WINDOWS else linux.RETURN if LINUX else MAC_RETURN
 
 
 def key_codes():
@@ -57,15 +72,119 @@ def key_codes():
 
 
 def screen_capture(path, pid=None):
-    """Harness-owned screenshot: the game's client area on Windows, the screen on macOS,
-    the game window as JPEG (same name, .jpg) on Linux."""
+    """Harness-owned screenshot: the game's client area on Windows, the game window as JPEG
+    (same name, .jpg) on Linux and on macOS."""
     if WINDOWS:
         windows.capture(str(path), pid)
         return
     if LINUX:
         linux.capture(str(path), pid)
         return
-    subprocess.run(["/usr/sbin/screencapture","-x",str(path)],check=True)
+    mac_capture(path, pid)
+
+
+class _Point(ctypes.Structure):
+    _fields_ = [("x", ctypes.c_double), ("y", ctypes.c_double)]
+
+
+def screen_capture_allowed():
+    """macOS: whether this process may record the screen, asked without a prompt
+    (CGPreflightScreenCaptureAccess). The harness never requests the permission."""
+    try:
+        graphics = ctypes.CDLL(CORE_GRAPHICS)
+        query = graphics.CGPreflightScreenCaptureAccess
+        query.argtypes = []; query.restype = ctypes.c_bool
+        return bool(query())
+    except (OSError, AttributeError):
+        return False
+
+
+def mac_window_bounds(pid):
+    """macOS: (x, y, width, height) in points of the first window of the process
+    `pid`, read through System Events; None when it cannot be read."""
+    if pid is None:
+        return None
+    script = ('tell application "System Events" to tell (first application process whose unix id is %d) '
+              'to get {position, size} of window 1' % int(pid))
+    try:
+        result = subprocess.run(["/usr/bin/osascript", "-e", script], text=True, capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    numbers = re.findall(r"-?\d+", result.stdout) if result.returncode == 0 else []
+    if len(numbers) != 4:
+        return None
+    x, y, width, height = (int(n) for n in numbers)
+    return (x, y, width, height) if width > 0 and height > 0 else None
+
+
+def mac_capture(path, pid=None):
+    """macOS: a JPEG (same name, .jpg) of the game's window, or of the main display
+    when the window's bounds cannot be read. Refused without the Screen Recording
+    permission, so that no system prompt can open in front of the game."""
+    path = Path(path).with_suffix(".jpg")
+    if not screen_capture_allowed():
+        raise RuntimeError("no Screen Recording permission for this process; no capture taken "
+                           "(the harness never asks for it)")
+    bounds = mac_window_bounds(pid)
+    region = ["-R", "%d,%d,%d,%d" % bounds] if bounds else ["-m"]
+    subprocess.run(["/usr/sbin/screencapture", "-x", "-t", "jpg", *region, str(path)],
+                   check=True, capture_output=True, timeout=30)
+    return path
+
+
+def mac_pointer():
+    """macOS: the pointer's position in global points, or None."""
+    try:
+        graphics = ctypes.CDLL(CORE_GRAPHICS); core = ctypes.CDLL(CORE_FOUNDATION)
+        graphics.CGEventCreate.restype = ctypes.c_void_p; graphics.CGEventCreate.argtypes = [ctypes.c_void_p]
+        graphics.CGEventGetLocation.restype = _Point; graphics.CGEventGetLocation.argtypes = [ctypes.c_void_p]
+        core.CFRelease.argtypes = [ctypes.c_void_p]
+        event = graphics.CGEventCreate(None)
+        if not event:
+            return None
+        try:
+            point = graphics.CGEventGetLocation(event)
+        finally:
+            core.CFRelease(event)
+        return [round(point.x, 1), round(point.y, 1)]
+    except (OSError, AttributeError):
+        return None
+
+
+def mac_park_pointer(pid):
+    """macOS: move the pointer to a neutral point of the game's window (three
+    quarters across and down: scenery to the right of and below the menu list)
+    by one posted mouse-moved event. Returns the target and where the pointer
+    ended up; the game may hold it elsewhere, which never stops a key."""
+    bounds = mac_window_bounds(pid)
+    if not bounds:
+        raise RuntimeError("game window bounds unknown; pointer not moved")
+    x, y, width, height = bounds
+    target = [round(x + width * 0.75, 1), round(y + height * 0.75, 1)]
+    graphics = ctypes.CDLL(CORE_GRAPHICS); core = ctypes.CDLL(CORE_FOUNDATION)
+    graphics.CGEventCreateMouseEvent.restype = ctypes.c_void_p
+    graphics.CGEventCreateMouseEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint32, _Point, ctypes.c_uint32]
+    graphics.CGEventPost.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
+    core.CFRelease.argtypes = [ctypes.c_void_p]
+    event = graphics.CGEventCreateMouseEvent(None, 5, _Point(*target), 0)  # kCGEventMouseMoved
+    if not event:
+        raise RuntimeError("cannot create a mouse-moved event")
+    try:
+        graphics.CGEventPost(0, event)
+    finally:
+        core.CFRelease(event)
+    time.sleep(0.1)
+    return target, mac_pointer()
+
+
+def mac_idle_seconds():
+    """macOS: seconds since the last keyboard or mouse input (HIDIdleTime), or None."""
+    try:
+        raw = subprocess.check_output(["/usr/sbin/ioreg", "-c", "IOHIDSystem"], text=True, timeout=15)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    values = re.findall(r'"HIDIdleTime"\s*=\s*(\d+)', raw)
+    return round(min(int(n) / 1e9 for n in values), 1) if values else None
 
 
 def process_list():
@@ -123,12 +242,24 @@ def launch_token(pid, token):
 
 
 def in_bottle(pid, bottle):
-    # Observed live on Highball/Wine 10: ps shows no environment for Wine processes,
-    # so WINEPREFIX cannot be read back. Windows Steam is started by its Unix path
-    # inside the bottle; accept that path, or a WINEPREFIX when one is visible.
+    """Whether a process runs in the bottle, read only: its Unix path inside the
+    bottle or a visible WINEPREFIX in ps; else (Highball's "Open Steam" starts
+    Steam as a bare Windows path, no environment shown, observed 2026-12-12) its
+    working directory or an open file inside the bottle, by lsof of that one PID."""
     p = subprocess.run(["/bin/ps", "eww", "-p", str(pid), "-o", "command="], text=True, capture_output=True)
-    return p.returncode == 0 and (re.search(r"(?:^|\s)WINEPREFIX="+re.escape(str(bottle))+r"(?=\s|$)",p.stdout) is not None or
-                                  str(bottle) + "/drive_c/" in p.stdout)
+    if p.returncode == 0 and (re.search(r"(?:^|\s)WINEPREFIX="+re.escape(str(bottle))+r"(?=\s|$)",p.stdout) is not None or
+                              str(bottle) + "/drive_c/" in p.stdout):
+        return True
+    inside = "n" + str(bottle).rstrip("/") + "/"
+    for command in (["/usr/sbin/lsof", "-a", "-p", str(pid), "-d", "cwd", "-Fn"], ["/usr/sbin/lsof", "-p", str(pid), "-Fn"]):
+        try:
+            q = subprocess.run(command, text=True, capture_output=True, timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            return False
+        # lsof exits 1 when one of several files is unreadable; the names it printed still count.
+        if any(line.startswith(inside) for line in q.stdout.splitlines()):
+            return True
+    return False
 
 
 def executable_name(command):
@@ -228,7 +359,7 @@ class Console:
         self.game, self.keycode, self.log = game, keycode, log
         self.opened = False
         self.focused = False
-        self.title_key = windows.SPACE if WINDOWS else linux.SPACE if LINUX else 49
+        self.title_key = windows.SPACE if WINDOWS else linux.SPACE if LINUX else MAC_SPACE
         self.nudges = 0
         self.after_key = None
         self.text_actions = 0
@@ -313,6 +444,8 @@ class Console:
         # No text is sent until a successful load is observed.
         if LINUX:
             return self.linux_nudge()
+        if not WINDOWS:
+            return self.mac_menu_nudge()
         try:
             self.action(keys=(self.title_key,))
         except RuntimeError:
@@ -376,6 +509,38 @@ class Console:
         self.nudges = sent
         self.log("title_key", sent=True, count=sent, key=name, target=target, pointer_before=where,
                  **linux.screen_state(self.game.pid))
+        if self.after_key:
+            self.after_key(sent)
+        return True
+
+    def mac_menu_nudge(self):
+        """One title or main menu key under Wine on macOS, held MAC_MENU_HOLD: Space first, then Return and Space
+        alternating, on the Windows and Linux schedule (15 s after the game process is found, every 5 s, at most
+        eight). Until 2026-12-12 macOS pressed Return every 3 s with no limit; Return acts on the menu item under
+        the pointer (CF1 part B on Windows), so the pointer is first moved to a neutral point of the game window,
+        and where it ends up never stops the key. The guards are the owned game and its window in front. Each key
+        is logged with the pointer before and after, the front process and the idle time; `after_key`, when set,
+        is called after it."""
+        try:
+            self.action()
+        except RuntimeError as error:
+            self.log("title_key", sent=False, reason=str(error))
+            return False
+        before = mac_pointer()
+        try:
+            target, after = mac_park_pointer(self.game.pid)
+        except (RuntimeError, OSError, AttributeError, subprocess.SubprocessError) as error:
+            target, after = None, repr(error)
+        sent = self.nudges + 1
+        key, name = (MAC_SPACE, "space") if sent % 2 else (self.title_key, "return")
+        try:
+            self.action(keys=(key,), hold=MAC_MENU_HOLD)
+        except RuntimeError as error:
+            self.log("title_key", sent=False, reason=str(error))
+            return False
+        self.nudges = sent
+        self.log("title_key", sent=True, count=sent, key=name, target=target, pointer_before=before,
+                 pointer_after=after, front_pid=front_pid(), idle_s=mac_idle_seconds())
         if self.after_key:
             self.after_key(sent)
         return True
@@ -665,8 +830,12 @@ def launch_preflight(profile):
     permission=require_accessibility()
     if Path(profile['bottle']).name!='Games':
         raise RuntimeError('live execution requires the Games bottle')
+    # Every picture is a JPEG of the game's window; without the permission a
+    # capture would ask for it in front of the game, so the run never starts.
+    if not screen_capture_allowed():
+        raise RuntimeError('no Screen Recording permission for this process; no launch (the harness never asks for it)')
     processes=process_list()
-    if any(is_game(pid,command)for pid,command in processes.items()):
+    if any(is_game(pid,command) or executable_name(command)=='f4se_loader.exe' for pid,command in processes.items()):
         raise RuntimeError('game already running; no files changed or process closed')
     steam=[pid for pid,command in processes.items()
            if executable_name(command)=='steam.exe' and in_bottle(pid,profile['bottle'])]
@@ -738,6 +907,37 @@ def menu_key_due(elapsed, sent):
 LOAD_CAPTURE_SECONDS=(10,20,30,45,60,75,90,120,150,180,240,300,360,420,480,540,600)
 
 
+def desktop_capture(folder,name,pid,log,**fields):
+    """Linux and macOS: a JPEG of the game window (run folder only), logged with
+    what the desktop showed. A failed picture never ends a run."""
+    if LINUX:
+        return linux_capture(folder,name,pid,log,**fields)
+    try:
+        Path(folder).mkdir(exist_ok=True)
+        path=mac_capture(Path(folder)/name,pid)
+        log("screen_capture",path=str(path),**fields,front_pid=front_pid(),idle_s=mac_idle_seconds(),pointer=mac_pointer())
+    except Exception as error:
+        log("screen_capture_failed",name=name,error=repr(error))
+
+
+def player_fingerprint(snapshot):
+    """What tells the save a snapshot's game loaded: the player's level and the base of every actor value, as a
+    SHA-256 with the level and the count. The same in every Windows and Linux run that loaded the same save
+    (2026-12-05 to 2026-12-12); another save differs."""
+    player=snapshot.get("player") if isinstance(snapshot,dict) else None
+    rows=(player or {}).get("actor_values")
+    if not isinstance(rows,list) or not rows:raise ValueError("a snapshot without the player's actor values")
+    bases=sorted(([str(r.get("form_id")),r.get("base")] for r in rows),key=lambda r:(r[0],repr(r[1])))
+    digest=hashlib.sha256(json.dumps(dict(level=player.get("level"),bases=bases),sort_keys=True).encode()).hexdigest()
+    return dict(level=player.get("level"),actor_values=len(rows),sha256=digest)
+
+
+def inventory_digest(inventory):
+    """A save folder's inventory (names, sizes, times, SHA-256) as one SHA-256, so a run folder can prove a folder
+    did not change without naming its files."""
+    return hashlib.sha256(json.dumps(inventory,sort_keys=True).encode()).hexdigest()
+
+
 def linux_capture(folder,name,pid,log,**fields):
     """Linux: a JPEG of the game window (or of the screen when it has none),
     logged with what the desktop showed. A failed picture never ends a run."""
@@ -781,13 +981,14 @@ def load_windows_profile(game_directory):
 
 
 def saves_directory(documents, choice=None):
-    """The folder CONTINUE loads from. On Windows the default follows the
-    effective sLocalSavePath of Fallout4Custom.ini, so the harness never reads
-    a save folder the game is not using; macOS keeps Saves. Linux follows it as
-    Windows does and refuses the Saves folder itself (Steam Cloud syncs it)."""
+    """The folder CONTINUE loads from. The default follows the effective
+    sLocalSavePath of Fallout4Custom.ini, so the harness never reads a save
+    folder the game is not using. Linux refuses the Saves folder itself (Steam
+    Cloud syncs it); so does macOS, where Saves holds the owner's own saves
+    (a run there names its test folder with --local-save-path)."""
     if isinstance(choice,(str,Path)):
         name=str(choice)
-    elif WINDOWS or LINUX:
+    else:
         name="Saves"
         custom=Path(documents)/"Fallout4Custom.ini"
         if custom.is_file():
@@ -798,8 +999,6 @@ def saves_directory(documents, choice=None):
                 key,_,value=stripped.partition("=")
                 if section=="general" and key.strip().casefold()=="slocalsavepath" and value.strip():
                     name=value.strip()
-    else:
-        name="Saves"
     from pathlib import PureWindowsPath
     windows_form=PureWindowsPath(name)
     if windows_form.drive or windows_form.root or name.startswith("/"):
@@ -810,19 +1009,37 @@ def saves_directory(documents, choice=None):
     if LINUX and Path(name).parts[0].casefold()=="saves":
         raise ValueError("on Linux the save folder must not be Saves, which Steam Cloud syncs: set SLocalSavePath "
                          "of Fallout4Custom.ini to a test folder of its own")
+    if not WINDOWS and not LINUX and Path(name).parts[0].casefold()=="saves":
+        raise ValueError("on macOS the save folder must not be Saves, which holds the owner's own saves: pass "
+                         "--local-save-path NAME (a test folder; the harness sets sLocalSavePath for the run only)")
     return Path(documents)/name
 
 
 def prepare_plan(args, *, validation=False, mode=None, save=None):
     profile = load_windows_profile(getattr(args,"game_dir",None) or WINDOWS_GAME) if WINDOWS else load_proton_profile(args) if LINUX else load_launch_profile(args.highball)
     documents = args.documents
-    saves = saves_directory(documents, getattr(args,"saves_dir",None))
+    local=getattr(args,"local_save_path",None)
+    local=local if isinstance(local,str) else None
+    if local is not None:
+        if WINDOWS or LINUX:raise ValueError("--local-save-path is macOS-only; Windows and Linux follow sLocalSavePath as set")
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}",local) or local.casefold()=="saves":
+            raise ValueError("--local-save-path must be a plain folder name (a letter, then letters, digits or underscores), not Saves")
+        if isinstance(getattr(args,"saves_dir",None),str):raise ValueError("pass --local-save-path or --saves-dir, not both")
+    saves = saves_directory(documents, local if local is not None else getattr(args,"saves_dir",None))
     if LINUX:
         if not Path(documents).resolve().is_relative_to(Path(profile["prefix"]).resolve()):
             raise ValueError("--documents must be the game's documents folder inside the Proton prefix")
         if saves.resolve().is_relative_to((Path(documents)/"Saves").resolve()):
             raise ValueError("on Linux the save folder must not be inside Saves, which Steam Cloud syncs")
     save = Path(save) if save else latest_save(saves)
+    expected_player=None
+    expect=getattr(args,"expect_player",None)
+    if isinstance(expect,Path):
+        # A ready snapshot of a run that loaded the intended save: the run stops at its own ready capture, before
+        # any change, when the loaded save is another (an unexpected save load).
+        if not expect.resolve().is_relative_to((ROOT/"build").resolve()) or not expect.is_file():
+            raise ValueError("--expect-player FILE must be a ready snapshot under build/")
+        expected_player=player_fingerprint(json.loads(expect.read_bytes()))
     name=args.experiment.casefold()
     selected_list=getattr(args,"settings_list",None)
     if isinstance(selected_list,Path) and (name!="e2" or not selected_list.resolve().is_relative_to((ROOT/"build").resolve()) or not selected_list.is_file()):
@@ -1198,7 +1415,9 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
                 plugin_build_sha256=built_hash,plugin_installed_sha256=installed_hash,
                 settings_override_sha256=hashlib.sha256(selected_list.read_bytes()).hexdigest() if isinstance(selected_list,Path) else None,
                 plugin_matches=bool(built_hash and built_hash==installed_hash),
-                documents=str(documents),saves_directory=str(saves),run_directory=str(args.output/(name+"-"+token)))
+                documents=str(documents),saves_directory=str(saves),run_directory=str(args.output/(name+"-"+token)),
+                **({"local_save_path":local} if local is not None else {}),
+                **({"expected_player":expected_player} if expected_player else {}))
 
 
 def guard_combat_capture(provenance,tag,value,run):
@@ -1347,10 +1566,24 @@ def execute(plan,args):
     before_saves=save_inventory(saves)
     before_metadata={n:{k:r[k] for k in ("size","mtime_ns")} for n,r in before_saves.items()}
     write_json(run/"saves-before.json",before_saves)
-    if LINUX:
+    wine_mac=plan["profile"].get("platform")=="macos-wine"
+    if LINUX or wine_mac:
         # Nothing of the run may stay in the game folder (Proton and DXVK write
-        # logs and caches next to the game unless told otherwise).
+        # logs and caches next to the game unless told otherwise; Wine on macOS
+        # is checked the same way).
         write_json(run/"game-folder-before.json",linux.tree_listing(plan["game_directory"]))
+    # macOS: the owner's own saves (the documents folder's Saves, never loaded
+    # from) are hashed before and after the run and their sizes and times are
+    # checked at every capture; the run folder gets only a count and a digest.
+    owner_saves=Path(plan["documents"])/"Saves"
+    guard_owner=wine_mac and owner_saves.is_dir() and owner_saves.resolve()!=saves.resolve()
+    owner_before=save_inventory(owner_saves) if guard_owner else {}
+    owner_metadata={n:{k:r[k] for k in ("size","mtime_ns")} for n,r in owner_before.items()}
+    if guard_owner:
+        write_json(run/"owner-saves-before.json",dict(count=len(owner_before),inventory_sha256=inventory_digest(owner_before)))
+    def owner_check():
+        if guard_owner and save_metadata(owner_saves)!=owner_metadata:
+            raise RuntimeError("the owner's save folder changed; aborting without touching saves")
     snapshots=Path(plan["documents"])/"F4SE/osp-measure"
     snapshots.mkdir(parents=True,exist_ok=True)
     index=SnapshotIndex(snapshots,{p.name for p in snapshots.glob("*.json")})
@@ -1385,6 +1618,7 @@ def execute(plan,args):
         if tag in plan["experiment"].get("screen_capture_tags",[]):
             screen_capture(run/(tag+".png"),game.pid)
         if save_metadata(saves)!=before_metadata:raise RuntimeError("save inventory changed; aborting without touching saves")
+        owner_check()
         if plan["name"]=="e2":
             try:guard_combat_capture(provenance,tag,value,run)
             except RuntimeError as error:
@@ -1409,6 +1643,7 @@ def execute(plan,args):
         captures.append(dict(tag=name,path=destination.name,source=str(capture.path),scene_counter=value.get("dump_counter")))
         log("scene",tag=name,counter=value.get("dump_counter"),complete=value.get("complete"),path=str(capture.path))
         if save_metadata(saves)!=before_metadata:raise RuntimeError("save inventory changed; aborting without touching saves")
+        owner_check()
         return value
     previous_source=None
     caps_before=None
@@ -1447,6 +1682,10 @@ def execute(plan,args):
             for line in plan["experiment"]["startup_lines"]:validate_command(line)
         if by_menu:console.title_key=return_key()
         startup={("General","sStartingConsoleCommand"):"" if by_menu else plan["startup"]}
+        if plan.get("local_save_path"):
+            # macOS: the test save folder, for this run only (the journal puts the INI back).
+            startup[("General","sLocalSavePath")]=plan["local_save_path"]+"\\"
+            log("local_save_path",folder=plan["local_save_path"])
         transaction.stage_edit(custom,lambda original:patch_ini(original,{**startup,
             ("General","bSaveGameOnQuit"):"0",("SaveGame","bSaveGameOnQuit"):"0",
             ("General","bAlwaysActive"):"1",("SaveGame","bDisableAutoSave"):"1",("SaveGame","bAllowScriptedAutosave"):"0",
@@ -1516,23 +1755,23 @@ def execute(plan,args):
             bounded_poll(game.discover,args.start_timeout,"cannot prove ownership of a new Fallout4.exe process")
             write_json(run/"owned-game.json",dict(pid=game.pid,command=game.identity[0],started=game.identity[1]))
             refocused=[0.0]
-            owned_at=time.monotonic();pending=list(LOAD_CAPTURE_SECONDS) if LINUX else []
-            if LINUX:
+            owned_at=time.monotonic();pending=list(LOAD_CAPTURE_SECONDS) if LINUX or macos() else []
+            if LINUX or macos():
                 # What each of the first thirty menu keys did, 1.5 s after it.
                 def after_key(count):
                     if count<=30:
                         time.sleep(1.5)
-                        linux_capture(run/"captures","key-%02d"%count,game.pid,log,after_owned_s=round(time.monotonic()-owned_at,1))
+                        desktop_capture(run/"captures","key-%02d"%count,game.pid,log,after_owned_s=round(time.monotonic()-owned_at,1))
                 console.after_key=after_key
             def loaded_while_in_front():
                 capture=index.find(loaded=("post_load_game","new_game") if from_menu else True)
                 if capture is None and pending and time.monotonic()-owned_at>=pending[0]:
                     elapsed=time.monotonic()-owned_at
                     while pending and elapsed>=pending[0]:at=pending.pop(0)
-                    linux_capture(run/"captures","load-%03ds"%at,game.pid,log,after_owned_s=round(elapsed,1))
+                    desktop_capture(run/"captures","load-%03ds"%at,game.pid,log,after_owned_s=round(elapsed,1))
                 if capture is not None and from_menu and capture.value.get("event")!="new_game":
                     raise RuntimeError("a save was loaded, not the jump's cell from the menu; no jump command sent")
-                if capture is None and time.monotonic()-refocused[0]>=(1 if WINDOWS or LINUX else 3):
+                if capture is None and time.monotonic()-refocused[0]>=1:
                     refocused[0]=time.monotonic()
                     if WINDOWS:
                         if (console.focus(required=False) and console.title_key is not None
@@ -1540,7 +1779,11 @@ def execute(plan,args):
                             console.windows_menu_nudge()
                             if console.nudges==LINUX_MAX_MENU_KEYS:log("menu_keys_done",count=console.nudges)
                     elif not LINUX:
-                        if console.focus(required=False) and console.title_key is not None:console.nudge()
+                        # macOS under Wine: the Windows and Linux schedule (15 s, then every 5 s, at most eight).
+                        if (console.focus(required=False) and console.title_key is not None
+                                and menu_key_due(time.monotonic()-owned_at,console.nudges)):
+                            console.nudge()
+                            if console.nudges==LINUX_MAX_MENU_KEYS:log("menu_keys_done",count=console.nudges)
                     elif (console.focus(required=False) and console.title_key is not None
                           and console.nudges<LINUX_MAX_MENU_KEYS
                           and time.monotonic()-owned_at>=LINUX_FIRST_KEY_SECONDS+LINUX_KEY_SPACING_SECONDS*console.nudges):
@@ -1591,9 +1834,11 @@ def execute(plan,args):
                     console.close()
                     screen_capture(run/(step["screenshot"]+".png"),game.pid)
                     log("screenshot",name=step["screenshot"]);continue
-                if (plan["name"] in PROBE_EXPERIMENTS and plan["name"]!="jump" or plan["name"]=="cf3") and not step.get("wait_ms"):
+                if (plan["name"] in PROBE_EXPERIMENTS and plan["name"]!="jump" or plan["name"]=="cf3"
+                        or macos() and plan["name"]!="jump") and not step.get("wait_ms"):
                     # A save loaded again mid-run (the player died and the game reloaded it, as in PK1's first pilot):
                     # the probe's script instance and log are gone, so every later read is lost. Stop at once and say so.
+                    # On macOS every experiment but JUMP stops so (E2's windows would go on from a reloaded game).
                     extra=index.unexpected()
                     if extra:raise RuntimeError("the game loaded a save during the run (the player died and the game reloaded, or a load): "+extra.name+"; stopped before step "+str(i)+", nothing more sent")
                 if "wait_ms" in step:
@@ -1670,6 +1915,14 @@ def execute(plan,args):
                             console.execute("bat "+plan["batch"]+"_s"+str(i))
                     value=record(capture,point_name)
                     if point_name=="ready":
+                        expected=plan.get("expected_player")
+                        if expected:
+                            seen=player_fingerprint(value)
+                            log("expected_player",same=seen["sha256"]==expected["sha256"],level=seen["level"],
+                                actor_values=seen["actor_values"])
+                            if seen["sha256"]!=expected["sha256"]:
+                                raise RuntimeError("the loaded save is not the expected one: the player's level or base "
+                                                   "actor values differ from --expect-player; no change sent")
                         if loaded is None:schema_check(value)
                         catalog={c.casefold() for c in value.get("console_commands",[])}
                         required={c.split()[0].casefold().rsplit(".",1)[-1] for s in steps for c in s.get("commands",[])}|{"qqq"}
@@ -1691,11 +1944,15 @@ def execute(plan,args):
                                 raise RuntimeError("initial player observations differ from burst validation; revalidate")
             console.execute("qqq")
             # Wine takes the game's processes down after the window closes: 30 s on Linux.
-            bounded_poll(lambda:not game.alive(),30 if LINUX else 10,"qqq did not exit the owned game")
+            bounded_poll(lambda:not game.alive(),30 if LINUX or macos() else 10,"qqq did not exit the owned game")
             index.assert_no_extra()
     except BaseException as error:
         failure=repr(error);log("failure",error=failure)
-        if LINUX and game.alive():linux_capture(run/"captures","failure",game.pid,log)
+        if LINUX or macos():
+            # What the window showed at the failure, before the game is stopped; never a second failure.
+            try:
+                if game.alive():desktop_capture(run/"captures","failure",game.pid,log)
+            except Exception as capture_error:log("screen_capture_failed",name="failure",error=repr(capture_error))
     finally:
         for sig in HANDLED_SIGNALS:signal.signal(sig,signal.SIG_IGN)
         try:
@@ -1721,7 +1978,7 @@ def execute(plan,args):
                 except BaseException as error:cleanup_errors.append("script logs: "+repr(error))
             try:transaction.restore()
             except BaseException as error:cleanup_errors.append("file restoration: "+repr(error))
-            if LINUX and (run/"game-folder-before.json").is_file():
+            if (LINUX or wine_mac) and (run/"game-folder-before.json").is_file():
                 after=linux.tree_listing(plan["game_directory"]);write_json(run/"game-folder-after.json",after)
                 if after!=json.loads((run/"game-folder-before.json").read_text()):
                     cleanup_errors.append("the game folder differs from before the run")
@@ -1742,6 +1999,10 @@ def execute(plan,args):
             after_saves=save_inventory(saves)
             if after_saves!=before_saves:cleanup_errors.append("save inventory differs; no saves restored/removed")
             write_json(run/"saves-after.json",after_saves)
+            if guard_owner:
+                owner_after=save_inventory(owner_saves)
+                write_json(run/"owner-saves-after.json",dict(count=len(owner_after),inventory_sha256=inventory_digest(owner_after)))
+                if owner_after!=owner_before:cleanup_errors.append("the owner's save folder differs from before the run; nothing restored or removed")
             write_json(run/"result.json",dict(success=failure is None and not cleanup_errors,failure=failure,
                        cleanup_errors=cleanup_errors,captures=captures,execution_mode=plan["execution_mode"],
                        console_text_actions=console.text_actions,burst_validated=bool(proof),
@@ -1773,7 +2034,9 @@ def main(argv=None):
     parser.add_argument("--steam-root",type=Path,help="Linux only: the Steam folder (default ~/.local/share/Steam)")
     parser.add_argument("--proton",type=Path,help="Linux only: the proton script (default Proton 7.0 in the Steam folder)")
     parser.add_argument("--proton-logs",type=Path,help="Linux only: folder under build/ for Proton's log, DXVK logs and shader caches (default build/proton)")
-    parser.add_argument("--saves-dir",help="save folder under --documents that CONTINUE loads; Windows default follows sLocalSavePath of Fallout4Custom.ini, macOS default Saves")
+    parser.add_argument("--saves-dir",help="save folder under --documents that CONTINUE loads; the default follows sLocalSavePath of Fallout4Custom.ini (Saves itself is refused on Linux and macOS)")
+    parser.add_argument("--local-save-path",help="macOS only: a test save folder under --documents; the harness sets sLocalSavePath to it in the journaled Fallout4Custom.ini for the run only")
+    parser.add_argument("--expect-player",type=Path,help="a ready snapshot under build/ from a run that loaded the intended save: stop at the ready capture, before any change, when the player's level or base actor values differ")
     parser.add_argument("--start-timeout",type=float)
     parser.add_argument("--snapshot-timeout",type=float)
     parser.add_argument("--run-timeout",type=float)
@@ -1809,7 +2072,13 @@ def main(argv=None):
     args=parser.parse_args(argv)
     try:
         if args.preflight:
-            status=accessibility_status();print(json.dumps(status,indent=2));return 0 if status["trusted"] else 1
+            status=accessibility_status()
+            if macos():
+                # Both permissions a macOS run needs, read without a prompt.
+                status["screen_capture"]=screen_capture_allowed()
+                status["idle_seconds"]=mac_idle_seconds()
+            print(json.dumps(status,indent=2))
+            return 0 if status["trusted"] and status.get("screen_capture",True) else 1
         if args.recover:
             if args.dry_run:print("Would restore exact files from",args.recover/"originals/journal.json")
             else:
@@ -1876,7 +2145,8 @@ def main(argv=None):
             raise ValueError("--steam-root, --proton and --proton-logs are Linux-only")
         smoke=args.experiment=="SMOKE"
         # Defaults for the slower native Windows machine (2 cores, integrated GPU), also on Linux (Proton, 1 GB GPU).
-        start,snapshot,work=((120,20,300) if smoke else (300,60,14400)) if WINDOWS or LINUX else ((40,10,60) if smoke else (180,30,14400))
+        # macOS too since its menu keys follow the same schedule (the first one 15 s after the game process is found).
+        start,snapshot,work=(120,20,300) if smoke else (300,60,14400)
         args.start_timeout=args.start_timeout if args.start_timeout is not None else start
         args.snapshot_timeout=args.snapshot_timeout if args.snapshot_timeout is not None else snapshot
         args.run_timeout=args.run_timeout if args.run_timeout is not None else work

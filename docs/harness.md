@@ -40,15 +40,18 @@ the game. Published results it produced: [results/README.md](../results/README.m
   and the v9 sequencer stays inactive while no packet is installed
   ([sequencer.md](sequencer.md#2-installing-a-packet)). Every recorded run so
   far used the v8 build; none has used a v9 build yet.
-- A save folder of your own: on Windows the harness follows `sLocalSavePath`
+- A save folder of your own: the harness follows `sLocalSavePath`
   of `Fallout4Custom.ini` (`--saves-dir` overrides it) and hashes and loads only
-  that folder. E1 needs its newest save to be level 1 (`setlevel` cannot lower
-  a level).
+  that folder; on Linux and macOS it refuses `Saves` itself, and on macOS
+  `--local-save-path NAME` sets the folder for the run only
+  ([below](#macos-under-wine-highball)). E1 needs its newest save to be level 1
+  (`setlevel` cannot lower a level).
 - Windows: the logged-in desktop session (for example a scheduled task with
   the interactive user's principal; SSH sessions are refused), 120 s without
   keyboard or mouse input, no error-reporting window. macOS/Wine (Highball):
-  the Accessibility permission, Windows Steam open in the same bottle, 120 s
-  of input idle. Linux/Proton: the logged-in X11 session's `DISPLAY` and
+  the Accessibility and Screen Recording permissions (never requested by the
+  harness), Windows Steam open in the same bottle, 120 s of input idle.
+  Linux/Proton: the logged-in X11 session's `DISPLAY` and
   `XAUTHORITY`, `xdotool`, the Linux Steam client running, no app manifest of
   the game in the Steam library, 120 s of input idle ([below](#linux-under-proton)).
 - Python 3.9+ (standard library only for the harness itself).
@@ -81,7 +84,11 @@ python3 tools/run_experiment.py --recover RUN        # restore files after a kil
 ```
 
 macOS additionally takes `--input-source com.apple.keylayout.US
---console-keycode 50` on a non-US keyboard. Runs land in
+--console-keycode 50` on a non-US keyboard, and `--local-save-path NAME`
+(required unless `sLocalSavePath` already names a test folder). Any platform
+takes `--expect-player FILE`, a ready snapshot under `build/` of a run that
+loaded the intended save: the run stops at its own ready snapshot, before any
+change is sent, when the player's level or base actor values differ. Runs land in
 `build/experiment-runs/<experiment>-<token>/`, which Git ignores; each ends
 with `result.json` and, for E1, E2 and M1, the analysis
 (`analysis-<experiment>.json`), which can be rerun alone:
@@ -318,7 +325,59 @@ ended without its own restoration (the shell killed, the machine stopped),
 `python3 tools/run_experiment.py --recover RUN`, with no game running, puts
 back what that run wrote.
 
+## macOS under Wine (Highball)
+
+The macOS boundary is the part of `tools/run_experiment.py` that runs when
+neither `WINDOWS` nor `LINUX` holds: the game under Wine in a Highball bottle
+named `Games`, started as `wine f4se_loader.exe` with the environment of
+Highball's latest launch log. E1 and E2 ran there in November 2026 with an
+earlier plugin build (unpublished, [results/README.md](../results/README.md));
+on 2026-12-12 it was brought to the Windows and Linux rules below, and no run
+has used this version yet. A result from it is a platform check, published as
+`results/EXPERIMENT-macos-wine-DATE.json` with a platform naming macOS and
+Wine (`harness_result.py` refuses anything else); it never changes a verdict
+from the Windows bench.
+
+| Windows | macOS |
+| --- | --- |
+| `f4se_loader.exe` started directly | Highball's Wine binary runs `f4se_loader.exe` from the game folder, with the launch log's environment |
+| Toolhelp and process times | `ps`; the run's `OSP_MEASURE_RUN` recorded as on the other platforms |
+| `SetForegroundWindow`, `GetForegroundWindow` | AppKit activation and `lsappinfo` front PID, checked before every key |
+| `SendInput` set-1 scancodes | held CGEvent virtual key codes (ANSI layout: Space 49, Return 36, console 50 with the U.S. input source) |
+| `GetLastInputInfo` | `HIDIdleTime` of `ioreg`; the launch is refused under 120 s |
+| a `WerFault.exe` window | a Problem Reporter window in front |
+| GDI capture to PNG | `screencapture -t jpg` of the game window's region (from System Events), same name with `.jpg`; refused, and the launch with it, without the Screen Recording permission, which is only read (`CGPreflightScreenCaptureAccess`) |
+
+What changed on 2026-12-12, from the Linux and Windows sessions of that day:
+
+- Title and menu keys on the same schedule as Linux: the first 15 s after
+  the game process is found, then one every 5 s, at most eight, Space first
+  and then Return and Space alternating, each held 0.35 s. Before each key the
+  pointer is moved once to three quarters across and down the game window;
+  where it ends up is logged and never holds a key back. Until then macOS
+  pressed Return every 3 s with no limit.
+- JPEG pictures 1.5 s after each of the first thirty keys, at 10 s to 600 s
+  after the game process is found until the load, and at a failure, under the
+  run's `captures/`, as on Linux.
+- The save folder is never `Saves`, which holds the account owner's own
+  saves. `--local-save-path NAME` (a letter, then letters, digits or
+  underscores, at most 32) writes `sLocalSavePath=NAME\` into the journaled
+  `Fallout4Custom.ini` for the run only. The owner's `Saves` folder is hashed
+  before and after the run and its sizes and times are checked at every
+  capture; the run folder gets only its file count and one digest
+  (`owner-saves-before.json`, `owner-saves-after.json`), and any difference
+  fails the run with nothing restored or removed.
+- The game folder is listed before and after the run (as on Linux); any
+  difference is a cleanup error.
+- A save loaded again during the run stops every experiment but JUMP before
+  its next command, as probe experiments already did on every platform.
+- A `f4se_loader.exe` process already running refuses the launch, and the
+  harness waits 30 s (not 10) for the game to end after `qqq`.
+- `--preflight` prints `trusted` (Accessibility), `screen_capture` and
+  `idle_seconds`, and fails without either permission.
+
 ## JUMP: a situation file as a console batch
+
 
 A situation file is the engine's format (osp-fo4, `spec/play.md`, Jumping to
 a situation): a start, forced quest stages, items, actor values and the like,
