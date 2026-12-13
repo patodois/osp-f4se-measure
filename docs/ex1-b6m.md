@@ -1,0 +1,74 @@
+# EX1 protocol B6M: a leveled cell chosen for its chance lists, collection aliases, placed actors (parts B6M, AQC, APR)
+
+Design 5 (design 4's second commit), written before any run of these parts. Design digest `e199732e08be7fd1d114e5aaa95074d83385b09606d4d383f9d1ac7a8905d7c4`; private input
+SHA-256 `93e042743d36440bf9ed8e906e1a436af49bfafe1050cc322b020c6485931ba9`. Outcome at best `observed`, labelled by
+platform; no registry status changes from these runs. A rule an outcome supports goes to a Windows confirmation with
+its own pre-registration.
+
+## Why
+
+- B6S's chance-none outcome on Linux (10 loads) was a selection fault: its chance lists sat inside a parent list
+  whose entry reaching them is gated at a level the actors never had, so most trials could not give the item at all.
+  B6M keeps B6's two rules, reads and decision rules and changes only the cell and which lists count as trials.
+- AQR row 16 of design 3 was a collection alias; the probe answers such an alias with `-1` (not a reference alias)
+  and design 3's analysis counted that as an empty alias that agreed with its prediction. From this design the
+  analysis reports it as `not_reference_alias` and does not judge it (AQR's outcomes on macOS stay as they were:
+  that rule was open in both runs).
+
+## Rules
+
+| Rule | Part | Read as |
+|---|---|---|
+| `npc_leveled_entry_seeded_pick_v1` | B6M | as protocol B6 |
+| `npc_leveled_item_chance_none_seeded_v1` | B6M | as protocol B6, on chance lists that are certain below (next section) |
+| `quest_collection_alias_location_refs_v1` | AQC | a collection alias filled from a forced location by a ref type holds, while its quest runs, the distinct references the location's special reference rows of that type name, in first-row order |
+| `world_actor_placed_position_v1` | APR | a placed actor in a cell never loaded stands at its stored position |
+
+## Chosen before the run
+
+- B6M: an interior cell whose placed leveled actors (unscripted, enabled, no alias, named by no earlier input) wear
+  an outfit that lists as a direct item a chance list (chance none above 0, no maximum, no global) that is certain
+  below: every entry at level 1 or less with entry chance 0, each a leaf or a list with chance none 0 that is again
+  certain below. An outfit's items are each evaluated once, so such a list gives one of its leaves exactly when its
+  chance none does not apply. Of the cells found, the one with the most such trials per load: 11 actors, one list
+  each, chance none 25; every link of each actor's template chain names the same outfit. Each reference, its base
+  and stored position, and the list (chance none, flags, entries) were re-read through the engine's record printer:
+  all agree. Only lists marked certain are judged (design 2 and 3 inputs carry no mark and are judged as before).
+- AQC: from the first master's quests that start with the game, every collection alias filled from a forced
+  location by a ref type: 30, of which 2 have a quest or location a DLC overrides (left out). 28 kept (137 predicted
+  members, one predicted empty, none above its alias's initial-fill maximum where one is set). Each alias block
+  (collection id, maximum, alias id) and each predicted reference (placed, not deleted, carrying the ref type) was
+  re-read through the engine's record printer: 28 of 28 agree; the location's rows themselves lie past the printer's
+  window and were read by our own reader only.
+- APR: 12 persistent, enabled, unscripted actors in 12 interior cells no experiment loads, drawn at random, plus
+  B2X's 8 actors (4 interior, 4 exterior): 20. Every reference, base and stored position re-read through the record
+  printer: 20 of 20 agree.
+
+## Procedure
+
+- AQC (read only): for each alias, AliasCollection (the quest's running flag and stage, the count, every member, the
+  count again).
+- APR (read only): RefInfo of each actor (found, disabled, loaded, position).
+- B6M: protocol B6's procedure on the B6M cell (health raised, the console's load, 30 s, the cell read, then per actor
+  reference, level, sex, inventory and the player's health).
+
+## Decision rules
+
+- AQC: an alias is judged when its quest runs and the read is complete (members read equal the count, the count the
+  same at the end, every member a reference). **supports** when every judged alias holds exactly the predicted
+  references in the predicted order and at least 8 were judged; **contradicts** when at least 2 judged aliases differ
+  and they outnumber the agreeing ones; else open. The same members in another order are reported apart and count
+  as differing.
+- APR: an actor is judged when the read reference is the expected one. It agrees when every coordinate is within
+  0.5 units of the stored one (B3's tolerance). **supports** when all agree and at least 12 were judged;
+  **contradicts** on 2 or more disagreeing that outnumber the agreeing; else open. The largest difference is reported.
+- B6M: protocol B6's rules over the B6M loads only (B6S and B6M samples are never pooled).
+
+## What each outcome means
+
+- The same outcome on two platforms goes to a Windows confirmation for that rule.
+- Stays open in any case: collection aliases filled any other way, aliases a DLC overrides, actors in cells that were
+  loaded, and chance lists nested under level-gated entries.
+
+Expected time: a first launch of about 13 minutes (AQC about 2, APR about 1, B6M about 4, the rest launch and quit),
+then about 8 minutes per further B6M load; ten B6M loads per platform.

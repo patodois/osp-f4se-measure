@@ -186,6 +186,73 @@ def value_hypotheses(per):
     return out
 
 
+def collection_read(found, read):
+    """(running, count, [member forms], end count, complete) of an AliasCollection answer, or a state string."""
+    rows = found.get(read["tag"], [])
+    head = [w for k, w in rows if k == "collection"]
+    if not head:
+        return "no answer"
+    w = head[0]
+    if w == ["none"]:
+        return "no quest"
+    if len(w) != 3 or w[0] not in ("0", "1") or not INTEGER.fullmatch(w[2]):
+        return "malformed"
+    count = int(w[2])
+    if count == -1:
+        return "not a collection alias"
+    members = []
+    for k, ww in rows:
+        if k == "member":
+            ref = ref_words(ww[1:]) if len(ww) == 9 else None
+            members.append(ref["form"] if ref else None)
+    end = [int(ww[0]) for k, ww in rows if k == "collectionend" and ww and INTEGER.fullmatch(ww[0])]
+    end = end[0] if end else None
+    complete = len(members) == min(count, 200) and end == count and None not in members
+    return dict(running=w[0] == "1", count=count, members=members, end=end, complete=complete)
+
+
+def part_aqc(found, reads, inputs):
+    judged, agree, same_set, running, states = 0, 0, 0, 0, Counter()
+    for r in reads:
+        if r.get("question") != "collection":
+            continue
+        c = collection_read(found, r)
+        if isinstance(c, str):
+            states[c] += 1
+            continue
+        if not c["running"]:
+            states["quest not running"] += 1
+            continue
+        running += 1
+        if not c["complete"]:
+            states["incomplete read"] += 1
+            continue
+        judged += 1
+        agree += c["members"] == r["expect"]
+        same_set += sorted(c["members"]) == sorted(r["expect"])
+    rule = "quest_collection_alias_location_refs_v1"
+    return {rule: dict(running=running, judged=judged, agree=agree, same_members=same_set,
+                       other_order=same_set - agree, not_judged=dict(states),
+                       outcome=_outcome(judged, D.MIN["collections"], judged - agree))}
+
+
+def part_apr(found, reads, inputs):
+    judged, bad, absent, worst = 0, 0, 0, 0.0
+    for r in reads:
+        if r.get("question") != "placed_actor":
+            continue
+        w = ref_words(line(found, r, "ref"))
+        if w is None or w["form"] != r["expect_ref"]:
+            absent += 1
+            continue
+        judged += 1
+        d = max(abs(a - b) for a, b in zip(w["pos"], r["pos"]))
+        worst = max(worst, d)
+        bad += d > D.POS_TOL
+    return {"world_actor_placed_position_v1": dict(judged=judged, disagree=bad, not_found=absent,
+            largest_difference=round(worst, 3), outcome=_outcome(judged, D.MIN["actor_positions"], bad))}
+
+
 def part_b2x(found, reads, inputs):
     ok = {r["role"] for r in reads if r.get("question") == "x_ref"
           and (lambda w: w is not None and w["form"] == r["expect_ref"] and not w["disabled"])(ref_words(line(found, r, "ref")))}
@@ -330,6 +397,10 @@ def part_aqr(found, reads, inputs):
         if not w or w == ["none"] or len(w) < 3 or w[0] not in ("0", "1"):
             continue
         row["read"] += 1
+        if w[2:] == ["-1"]:
+            # the alias is not a reference alias (a collection): not judged (design 4b; design 3 counted it as empty)
+            row["not_reference_alias"] = row.get("not_reference_alias", 0) + 1
+            continue
         if w[0] != "1":
             continue
         row["running"] += 1
@@ -434,14 +505,14 @@ def chance_trials(actor, items):
     out = []
     for c in lists:
         others = {x for d in lists if d is not c for x in d["leaves"]}
-        if not c["leaves"] or set(c["leaves"]) & others:
+        if not c["leaves"] or set(c["leaves"]) & others or c.get("certain", 1) == 0:
             continue
         out.append((c["lvld"], bool(held & set(c["leaves"]))))
     return out
 
 
-def b6_across(samples, inputs):
-    acts = {a["role"]: a for a in inputs["b6s"]["actors"]}
+def b6_across(samples, inputs, key="b6s"):
+    acts = {a["role"]: a for a in inputs[key]["actors"]}
     loads = [s for s in samples if s.get("cell_loaded")]
     picks, nomatch, scaled, per_actor = 0, 0, 0, defaultdict(Counter)
     trials = defaultdict(list)
@@ -573,11 +644,12 @@ def analyse(run):
                                lines=sum(len(v) for v in found.values()), calls=len(reads),
                                answered=sum(1 for r in reads if found.get(r["tag"])),
                                marks=sum(1 for k in found if k.startswith("m")))
-    if part == "B6S":
+    if part in ("B6S", "B6M"):
         result["sample"] = part_b6(found, reads, inputs)
     else:
         result["rules"] = dict(B2R=part_b2, B3R=part_b3, B1T=part_b1, B1U=part_b1, AQR=part_aqr,
-                               XGC=part_xgc, B2X=part_b2x, B2L=part_b2l)[part](found, reads, inputs)
+                               XGC=part_xgc, B2X=part_b2x, B2L=part_b2l, AQC=part_aqc,
+                               APR=part_apr)[part](found, reads, inputs)
         if part in ("B1T", "B1U", "B2L"):
             result["health"] = health(found, reads)
     write_json(run / "analysis-ex1.json", result)
@@ -592,9 +664,12 @@ def across(out, runs):
         raise ValueError("the runs do not share one design and input")
     inputs = plans[0]["inputs"]
     result = dict(runs=len(runs), parts=dict(Counter(g["part"] for g in got)), status_ceiling="observed")
-    samples = [g["sample"] for g in got if g["part"] == "B6S" and "sample" in g]
-    if samples:
-        result["b6"] = b6_across(samples, inputs)
+    b6 = {g["part"] for g in got if g["part"] in ("B6S", "B6M") and "sample" in g}
+    if len(b6) > 1:
+        raise ValueError("B6S and B6M samples are judged apart (different cells)")
+    if b6:
+        part = b6.pop()
+        result["b6"] = b6_across([g["sample"] for g in got if g["part"] == part], inputs, "b6m" if part == "B6M" else "b6s")
     repeated = defaultdict(list)
     for g in got:
         for rule, v in (g.get("rules") or {}).items():

@@ -30,6 +30,9 @@ cell. Each protocol is fixed before any run; its SHA-256 and the private input's
 | `XGC` | B3's 16 non-constant globals set and read back; B3's 17 enable parents disabled then enabled by the console, parents and children read | no (last of a CHAIN) | 2 ([ex1-b3c.md](ex1-b3c.md)) |
 | `B2X` | at the save's place: 8 actors never loaded, their level and the base values of the seven attributes, health and action points | yes | 5 ([ex1-b2x.md](ex1-b2x.md)) |
 | `B2L` | B2R's 6 actors, the player moved to each in turn (its cell loads): values, outfit worn, inventory and carried weight | no (last of a CHAIN) | 7 ([ex1-b2x.md](ex1-b2x.md)) |
+| `AQC` | at the save's place: 28 collection aliases of quests that start with the game (AliasCollection) | yes | 2 ([ex1-b6m.md](ex1-b6m.md)) |
+| `APR` | at the save's place: 20 persistent actors of cells never loaded, their position (RefInfo) | yes | 1 ([ex1-b6m.md](ex1-b6m.md)) |
+| `B6M` | B6S on another interior cell: 11 leveled actors whose outfits list a chance list certain below | no | 4, judged across launches ([ex1-b6m.md](ex1-b6m.md)) |
 
 Design 3 adds `AQR` and `XGC` and one closed-list change: the console verbs `disable` and `enable`, accepted only as
 `FORMID.disable` or `FORMID.enable` with an eight-digit form ID and no argument (`tools/experiment_core.py`); the
@@ -41,6 +44,10 @@ Design 4 adds `B2X` and `B2L` (protocol B2X): the derived values B2R found (attr
 bit 0x10, action points from agility, health) as hypotheses named `hyp_`, and B2's outfit and carried-weight rules
 read with the actors loaded. One closed-list use is added to the design's safety check: `player.moveto FORMID`, only
 to B2R's actors (the verb was already on the closed list).
+
+Design 5 adds `AQC`, `APR` and `B6M` (protocol B6M): B6's rules on a cell whose chance lists are reached at any
+level (design 3's B6S lists were gated at a level its actors never had), collection aliases, and placed actors'
+positions. AQR's analysis no longer counts a `-1` answer (not a reference alias) as an empty alias.
 
 ## Where each part runs
 

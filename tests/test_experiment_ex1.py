@@ -96,7 +96,14 @@ def make_inputs():
         b2x=[dict(role=f"x{n}", ref=0x9000 + n, base=0x9100 + n, level=6 if n < 6 else 1 + n, acbs_flags=0x10 if n < 6 else 0,
                   values=[dict(av=0x2c2 + k, listed=float((n + k) % 3), attribute=1) for k in range(7)]
                   + [dict(av=0x2d4, listed=100.0 + 20 * n, attribute=0), dict(av=0x2d5, listed=50.0, attribute=0)])
-             for n in range(8)])
+             for n in range(8)],
+        apr=[dict(role=f"p{n:02d}", ref=0xA000 + n, base=0xA100, interior=1, pos=[10.0 * n, -4.0, 2.5]) for n in range(14)],
+        aqc=[dict(role=f"q{n:02d}", quest=0xB000 + n, alias=n % 3, almi=0,
+                  predict=[] if n == 9 else [0xB100 + 4 * n + k for k in range(1 + n % 3)]) for n in range(10)],
+        b6m=dict(coc="CellLeveledTwo", cell=0xC000, actors=[
+            dict(role=f"m{n:02d}", ref=0xC100 + n, base=0xC200, list=0xC300,
+                 entries=[dict(level=1, id=0xC400, npc_level=2, pc_mult=0)],
+                 chance=[dict(id=0xC500, lvld=25, leaves=[0xC600, 0xC601], certain=1)]) for n in range(10)]))
 
 
 INPUTS = make_inputs()
@@ -400,6 +407,46 @@ def b6_lines(reads, inputs, level=2, present=(True, False)):
     return out
 
 
+def aqc_lines(reads, order=(), short=()):
+    out = []
+    for r in reads:
+        if r.get("question") == "collection":
+            m = list(reversed(r["expect"])) if r["role"] in order else r["expect"]
+            m = m[:-1] if r["role"] in short else m
+            out.append(f"{r['tag']} collection 1 10 {len(m)}")
+            out += [f"{r['tag']} member {k} {f} 77 88 0 0 1.0 2.0 3.0" for k, f in enumerate(m)]
+            out.append(f"{r['tag']} collectionend {len(m)}")
+    return out
+
+
+def apr_lines(reads, moved=()):
+    out = []
+    for r in reads:
+        if r.get("question") == "placed_actor":
+            x, y, z = r["pos"]
+            x += 300.0 if r["role"] in moved else 0.2
+            out.append(f"{r['tag']} ref {r['expect_ref']} 77 88 0 0 {x} {y} {z}")
+    return out
+
+
+def b6m_lines(reads, present):
+    out = []
+    for r in reads:
+        t, q = r["tag"], r.get("question")
+        if q == "cell":
+            out.append(f"{t} ask 20 1 {r['expect_cell']}")
+        elif q == "s_ref":
+            out.append(f"{t} ref {r['expect_ref']} 1 2 0 1 0 0 0")
+        elif q == "s_level":
+            out.append(f"{t} level 2")
+        elif q == "s_sex":
+            out.append(f"{t} ask 99 0")
+        elif q == "s_inventory":
+            keep = present(r["role"])
+            out.append(f"{t} inventory 1 1.0 1 {int(keep)} " + (f"{0xC600} 1 1" if keep else ""))
+    return out
+
+
 def aqr_lines(reads, wrong=(), stopped=()):
     out = []
     for r in reads:
@@ -472,6 +519,44 @@ class AnalysisTests(unittest.TestCase):
             self.assertEqual(a[rule]["outcome"], "supports", rule)
         self.assertEqual(a["loaded"]["loaded"], 6)
         self.assertEqual(a["av_npc_attributes_plus_four_v1"]["outcome"], "open")
+
+    def test_aqc(self):
+        a = self.run_part("AQC", aqc_lines)["rules"]["quest_collection_alias_location_refs_v1"]
+        self.assertEqual((a["outcome"], a["judged"], a["agree"]), ("supports", 10, 10))
+        b = self.run_part("AQC", lambda r: aqc_lines(r, order=("q02", "q05")))["rules"]["quest_collection_alias_location_refs_v1"]
+        self.assertEqual((b["outcome"], b["other_order"]), ("contradicts", 2))
+        c = self.run_part("AQC", lambda r: aqc_lines(r, short=("q01",)))["rules"]["quest_collection_alias_location_refs_v1"]
+        self.assertEqual(c["agree"], 9)
+
+    def test_apr(self):
+        a = self.run_part("APR", apr_lines)["rules"]["world_actor_placed_position_v1"]
+        self.assertEqual((a["outcome"], a["judged"]), ("supports", 14))
+        b = self.run_part("APR", lambda r: apr_lines(r, moved=("p01", "p02")))["rules"]["world_actor_placed_position_v1"]
+        self.assertEqual(b["outcome"], "contradicts")
+
+    def test_aqr_does_not_count_a_collection_alias_as_empty(self):
+        def lines(reads):
+            out = aqr_lines(reads)
+            tag = next(r["tag"] for r in reads if r.get("role") == "a09")
+            return [l if not l.startswith(tag + " ") else f"{tag} aliasref 1 10 -1" for l in out]
+        a = self.run_part("AQR", lines)["rules"]
+        row = a["quest_alias_location_ref_distinct_v1"]
+        self.assertEqual(row.get("not_reference_alias"), 1)
+        self.assertEqual(row["predicted_empty"], 0)
+
+    def test_b6m_across_judges_its_own_cell(self):
+        with tempfile.TemporaryDirectory() as root:
+            runs = []
+            for n in range(8):
+                d = Path(root) / f"r{n}"; d.mkdir()
+                _, reads = D.steps("B6M", INPUTS, LOG)
+                cmds = [c for s in D.steps("B6M", INPUTS, LOG)[0] for c in s.get("commands", [])]
+                self.assertIn("coc CellLeveledTwo", cmds)
+                write_run(d, "B6M", b6m_lines(reads, lambda role, n=n: (int(role[1:]) + n) % 4 != 0))
+                A.analyse(d); runs.append(d)
+            out = A.across(Path(root) / "across.json", runs)["b6"]
+            g = out["npc_leveled_item_chance_none_seeded_v1"]
+            self.assertEqual((g["outcome"], g["judged"], g["groups"]["25"]["present"]), ("supports", 80, 60))
 
     def test_xgc(self):
         a = self.run_part("XGC", xgc_lines)["rules"]

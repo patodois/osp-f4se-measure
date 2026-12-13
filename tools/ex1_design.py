@@ -36,20 +36,21 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 4
-PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L")
-READ_ONLY_PARTS = ("B2R", "B3R", "AQR", "B2X")
+VERSION = 5
+PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L", "AQC", "APR", "B6M")
+READ_ONLY_PARTS = ("B2R", "B3R", "AQR", "B2X", "AQC", "APR")
 # The four protocols, fixed before any session sheet existed (path, SHA-256).
 PROTOCOLS = {
-    "b1": ("docs/ex1-b1.md", "23d05998f3350c4805eb3f82770782b1dfdb8d323eebaf4018d532486c5cb604"),
-    "b2": ("docs/ex1-b2.md", "f983cb2d25512dcd2a314d3d08b32555e7684f7ac99555f730bf798c402a8a41"),
-    "b3": ("docs/ex1-b3.md", "913698be87633e5e9d1960b0612a3a78a2672095ced1e4cb242a7b62bfbe6926"),
-    "b6": ("docs/ex1-b6.md", "e362249d3660f5712793a3d1a9b5a39f3954daa826eb3d40de45183678471355"),
-    "b2x": ("docs/ex1-b2x.md", "b29ddfdf122f34304876415ecb1038f152fee9abe612c80d2acca409b8b8bb38"),
-    "b3c": ("docs/ex1-b3c.md", "62e6dd6038c1f9904de7eeaae57dfcad5b0a160011856ee6761520657e8ba316"),
+    "b1": ("docs/ex1-b1.md", "1cee4702d47273d06313d2e27d520235338184a07a00d8277da514cf0ec2bd77"),
+    "b2": ("docs/ex1-b2.md", "a4160dfe951ce4368f69c69896ae67105c7e895512159feb7d8e5e6f2f508f46"),
+    "b3": ("docs/ex1-b3.md", "3d12a41d96618d74d8e40bc087662c46386bd8b9cb19cfe12a72219e68c0d124"),
+    "b6": ("docs/ex1-b6.md", "8e6bfc93c418098faad40d285184d89bbfab9d7292c926284a134b3eb7bde74d"),
+    "b6m": ("docs/ex1-b6m.md", "bddaa5a2034c22cc0112513bba6db05b69365562e89d46f276fe183e273b0aa1"),
+    "b2x": ("docs/ex1-b2x.md", "23bc7ceb8a0aad030397729366c9d5c89f09970e3c04f1a876f59187c89546ff"),
+    "b3c": ("docs/ex1-b3c.md", "e6ef34b250f9b574301042f1f388a50e7367d66f329bb282a1068b14afb364d3"),
 }
 # The private input build/experiments/ex1.json, fixed with the protocols (each names its SHA-256).
-INPUTS_SHA256 = "5fa3e7018e922e3fdbf35ffce99be5de464bf1c6c58746c7292cdd1a8013553b"
+INPUTS_SHA256 = "93e042743d36440bf9ed8e906e1a436af49bfafe1050cc322b020c6485931ba9"
 PLAYER_REF = 0x14
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load
@@ -70,14 +71,15 @@ WEIGHT_ABS, WEIGHT_REL = 0.01, 1e-5
 MIN = dict(land_points=6, land_vertices=12, land_quads=12, borders=6, flags=12, flag_class=6, xesp=14, xesp_separating=4,
            xesp_opposite=2, globals=20, positions=12, actors=4, av_pairs=20, attributes=24, containers=4,
            entry_loads=5, entry_reads=30, chance_trials=20, alias_one_row=6, alias_other=4, global_sets=12,
-           toggles=20, b2x_attributes=12, b2x_clear_attributes=7, b2x_actors=6, b2l_actors=4, b2l_carried=2)
+           toggles=20, b2x_attributes=12, b2x_clear_attributes=7, b2x_actors=6, b2l_actors=4, b2l_carried=2,
+           collections=8, actor_positions=12)
 AGILITY, ENDURANCE, HEALTH_AV, ACTION_POINTS = 0x2C7, 0x2C4, 0x2D4, 0x2D5
 AUTO_STATS = 0x10           # the base's ACBS flag the plus-four hypothesis splits on (design 4, from B2R's reads)
 MOVETO = re.compile(r"player\.moveto ([0-9a-f]{8})")
 CHANCE_Z = 2.576            # the two-sided 99% band of a binomial fraction (normal approximation)
 LAND_CANDIDATES = ("swne", "nwse", "units4", "units16", "north", "east", "colfirst", "stream", "spacing124")
 SAFE_FUNCTIONS = ("open", "player", "mark", "ask", "refinfo", "globalvalue", "level", "values", "inventory", "holds",
-                  "aliasref", "setglobal")
+                  "aliasref", "setglobal", "aliascollection")
 GLOBAL_STEP = 7             # XGC: each non-constant global is set to its stored value (whole part) plus this
 ALIAS_RULES = {1: "quest_alias_location_ref_v1", 2: "quest_alias_location_ref_placed_v1",
                3: "quest_alias_location_ref_distinct_v1", 4: "quest_alias_unique_actor_ref_v1"}
@@ -86,6 +88,8 @@ SAFE_ASK = ("sex", "keyword", "cell")
 PLUGINS = ("Fallout4.esm", "DLCRobot.esm", "DLCworkshop01.esm", "DLCCoast.esm", "DLCworkshop02.esm",
            "DLCworkshop03.esm", "DLCNukaWorld.esm")
 RULES = dict(
+    b6m=("npc_leveled_entry_seeded_pick_v1", "npc_leveled_item_chance_none_seeded_v1",
+         "quest_collection_alias_location_refs_v1", "world_actor_placed_position_v1"),
     b2x=("av_npc_attributes_plus_four_v1", "hyp_attr_flag_clear_floor_one", "hyp_action_points_agility",
          "hyp_health_flag_clear_listed", "hyp_health_same_level_endurance", "inventory_outfit_worn_v1",
          "npc_default_outfit_worn_v1", "inventory_carried_weight_v1"),
@@ -244,7 +248,30 @@ def check_inputs(inputs, part):
         raise ValueError("ex1.json: health names the health actor value for the console")
     _ident(inputs.get("health_av"), "health_av")
     return dict(B2R=check_b2, B3R=check_b3, B6S=check_b6, B1T=check_b1, B1U=check_b1, AQR=check_aqr,
-                XGC=check_b3, B2X=check_b2x, B2L=check_b2)[part](inputs)
+                XGC=check_b3, B2X=check_b2x, B2L=check_b2, AQC=check_aqc, APR=check_apr,
+                B6M=lambda x: check_b6(x, "b6m"))[part](inputs)
+
+
+def check_aqc(inputs):
+    rows = inputs.get("aqc") or []
+    _roles(rows, "collection aliases")
+    for a in rows:
+        _ident(a.get("quest"), a["role"])
+        if type(a.get("alias")) is not int or not isinstance(a.get("predict"), list):
+            raise ValueError(f"ex1.json: {a['role']}: the alias id and the predicted references")
+        for f in a["predict"]:
+            _ident(f, a["role"])
+    return inputs
+
+
+def check_apr(inputs):
+    rows = inputs.get("apr") or []
+    _roles(rows, "placed actors")
+    for a in rows:
+        _ident(a.get("ref"), a["role"])
+        if not isinstance(a.get("pos"), list) or len(a["pos"]) != 3 or not all(_number(x) for x in a["pos"]):
+            raise ValueError(f"ex1.json: {a['role']}: the stored position")
+    return inputs
 
 
 def check_b2x(inputs):
@@ -327,8 +354,8 @@ def check_b2(inputs):
     return inputs
 
 
-def check_b6(inputs):
-    s = inputs.get("b6s") or {}
+def check_b6(inputs, key="b6s"):
+    s = inputs.get(key) or {}
     if not EDID.fullmatch(s.get("coc", "")):
         raise ValueError("ex1.json: the cell B6S loads")
     _ident(s.get("cell"), "the B6S cell")
@@ -549,8 +576,27 @@ def part_b2(b):
         b.flush()
 
 
-def part_b6(b):
-    i, s = b.inputs, b.inputs["b6s"]
+def part_aqc(b):
+    """Read only: each selected collection alias of a quest that starts with the game, through AliasCollection (the
+    quest's running flag and stage, the count, every member, the count again)."""
+    i = b.inputs
+    for a in i["aqc"]:
+        b.call("AliasCollection", [b.plugin, a["quest"], a["alias"]], question="collection", role=a["role"],
+               expect=[load_order_id(i, f) for f in a["predict"]], almi=a.get("almi"))
+    b.flush()
+
+
+def part_apr(b):
+    """Read only: placed persistent actors of cells no experiment loaded, their position (RefInfo)."""
+    i = b.inputs
+    for a in i["apr"]:
+        b.call("RefInfo", [b.plugin, a["ref"]], question="placed_actor", role=a["role"],
+               expect_ref=load_order_id(i, a["ref"]), pos=a["pos"], interior=a.get("interior"))
+    b.flush()
+
+
+def part_b6(b, key="b6s"):
+    i, s = b.inputs, b.inputs[key]
     b.health()
     b.console(f"coc {s['coc']}", wait=WAIT_AFTER_LOAD)
     b.call("Ask", ["player", b.plugin, 0, "cell", s["cell"]], question="cell", expect_cell=load_order_id(i, s["cell"]))
@@ -601,8 +647,9 @@ def safety(step_list, inputs=None):
     and restored (DM1's). Nothing places, moves or kills an actor other than the player, saves, fires or equips."""
     i = inputs or {}
     cocs = {c["coc"].casefold() for c in (i.get("b1t") or {}).get("cells", [])}
-    if i.get("b6s"):
-        cocs.add(i["b6s"]["coc"].casefold())
+    for key in ("b6s", "b6m"):
+        if i.get(key):
+            cocs.add(i[key]["coc"].casefold())
     health = i.get("health", "").casefold()
     allowed = {"ospsnap", "qqq"}
     if health:
@@ -662,7 +709,8 @@ def steps(part, inputs, log):
     b.call("Player", [], question="where", phase="start")
     b.flush()
     dict(B2R=part_b2, B3R=part_b3, B6S=part_b6, B1T=part_b1, B1U=lambda x: part_b1(x, reverse=True), AQR=part_aqr,
-         XGC=part_xgc, B2X=part_b2x, B2L=part_b2l)[part](b)
+         XGC=part_xgc, B2X=part_b2x, B2L=part_b2l, AQC=part_aqc, APR=part_apr,
+         B6M=lambda x: part_b6(x, "b6m"))[part](b)
     b.call("Player", [], question="where", phase="end")
     b.flush(WAIT_AT_END)
     b.text.append("snapshot end")
