@@ -1,0 +1,705 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF2",
+  "question": "Confirmation batch 2: three rules written after IT1's and AM1's data (a container never opened holds its record's fixed sums, with containers holding leveled lists read apart; a weapon given directly brings one draw of its ammunition list a unit; a use-all list with a maximum count keeps the first entries that gave), read at points no earlier run read against predictions fixed before the run.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "macOS 26.6.2 (Apple M5), Highball 0.10.26, Wine 10.0 (Sikarugir) r28 under Rosetta 2, DXVK",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "9200e58",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf2.py",
+    "decision_rules": "docs/cf2-preregistration.md",
+    "design": "tools/cf2_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): InventoryNear and Inventory (part A), Draws (part B), Player",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "b21a9885095abc3762d2be8609fe450c954315e2874c7359f2f61f1160738063",
+      "design_version": 1,
+      "preregistration_sha256": "ce599d4414729c5660432a14a0730c8c731e5c7fccd459aeb50f3b0c29387e51",
+      "inputs_sha256": "8d5f8bdb8b6ff07bab586f59e5a62098ec4a1427947642ba9f1a4e2e5ab7924b",
+      "probe_sha256": "fb93332f0f2833088f44becee3eb8a5822721ac385de61d81e0bbe93ab0fe8bb",
+      "sequence_sha256": "f46e3ad983a24b532239daa0d8c2b0f9f822f535fdf95a7a93fc50aa4372d14a",
+      "probe_calls": 28,
+      "probe_answered": 28,
+      "player_levels": [
+        1,
+        1
+      ],
+      "rules": {
+        "inventory_unopened_container_sums_it1_v1": {
+          "verdict": "refuted",
+          "judged": 19,
+          "disagree": [
+            {
+              "container": "near_1",
+              "route": "near",
+              "entries": 109,
+              "lists": 0,
+              "w_fixed": 1070.6,
+              "v_fixed": 6113,
+              "answered": true,
+              "weight": 1093.6001,
+              "value": 6526,
+              "listed": 109,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_8",
+              "route": "near",
+              "entries": 13,
+              "lists": 0,
+              "w_fixed": 101.0,
+              "v_fixed": 1297,
+              "answered": true,
+              "weight": 116.4,
+              "value": 4101,
+              "listed": 13,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_11",
+              "route": "near",
+              "entries": 1,
+              "lists": 0,
+              "w_fixed": 2.0,
+              "v_fixed": 960,
+              "answered": true,
+              "weight": 0.0,
+              "value": 960,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_15",
+              "route": "near",
+              "entries": 338,
+              "lists": 0,
+              "w_fixed": 1432.2,
+              "v_fixed": 13360,
+              "answered": true,
+              "weight": 1597.6597,
+              "value": 15109,
+              "listed": 338,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_19",
+              "route": "near",
+              "entries": 182,
+              "lists": 0,
+              "w_fixed": 16200.0,
+              "v_fixed": 1218000,
+              "answered": true,
+              "weight": 16180.0,
+              "value": 1218000,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            }
+          ],
+          "listed": {
+            "listed": 3,
+            "nothing listed": 16
+          },
+          "containers": [
+            {
+              "container": "near_1",
+              "route": "near",
+              "entries": 109,
+              "lists": 0,
+              "w_fixed": 1070.6,
+              "v_fixed": 6113,
+              "answered": true,
+              "weight": 1093.6001,
+              "value": 6526,
+              "listed": 109,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_2",
+              "route": "near",
+              "entries": 21,
+              "lists": 0,
+              "w_fixed": 0.0,
+              "v_fixed": 500,
+              "answered": true,
+              "weight": 0.0,
+              "value": 500,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_3",
+              "route": "near",
+              "entries": 2,
+              "lists": 0,
+              "w_fixed": 0.0,
+              "v_fixed": 1,
+              "answered": true,
+              "weight": 0.0,
+              "value": 1,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_4",
+              "route": "near",
+              "entries": 35,
+              "lists": 0,
+              "w_fixed": 27.6,
+              "v_fixed": 803,
+              "answered": true,
+              "weight": 27.6,
+              "value": 803,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_5",
+              "route": "near",
+              "entries": 8,
+              "lists": 0,
+              "w_fixed": 10.0,
+              "v_fixed": 77,
+              "answered": true,
+              "weight": 10.0,
+              "value": 77,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_6",
+              "route": "near",
+              "entries": 84,
+              "lists": 0,
+              "w_fixed": 42.0,
+              "v_fixed": 1221,
+              "answered": true,
+              "weight": 42.0,
+              "value": 1221,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_7",
+              "route": "near",
+              "entries": 31,
+              "lists": 0,
+              "w_fixed": 13.75,
+              "v_fixed": 76,
+              "answered": true,
+              "weight": 13.75,
+              "value": 76,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_8",
+              "route": "near",
+              "entries": 13,
+              "lists": 0,
+              "w_fixed": 101.0,
+              "v_fixed": 1297,
+              "answered": true,
+              "weight": 116.4,
+              "value": 4101,
+              "listed": 13,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_9",
+              "route": "near",
+              "entries": 3,
+              "lists": 0,
+              "w_fixed": 0.0,
+              "v_fixed": 0,
+              "answered": true,
+              "weight": 0.0,
+              "value": 0,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_10",
+              "route": "near",
+              "entries": 4,
+              "lists": 0,
+              "w_fixed": 0.0,
+              "v_fixed": 4,
+              "answered": true,
+              "weight": 0.0,
+              "value": 4,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_11",
+              "route": "near",
+              "entries": 1,
+              "lists": 0,
+              "w_fixed": 2.0,
+              "v_fixed": 960,
+              "answered": true,
+              "weight": 0.0,
+              "value": 960,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_12",
+              "route": "near",
+              "entries": 320,
+              "lists": 0,
+              "w_fixed": 800.0,
+              "v_fixed": 73700,
+              "answered": true,
+              "weight": 800.0,
+              "value": 73700,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_13",
+              "route": "near",
+              "entries": 1,
+              "lists": 0,
+              "w_fixed": 0.0,
+              "v_fixed": 300,
+              "answered": true,
+              "weight": 0.0,
+              "value": 300,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_14",
+              "route": "near",
+              "entries": 7,
+              "lists": 0,
+              "w_fixed": 3.5,
+              "v_fixed": 157,
+              "answered": true,
+              "weight": 3.5,
+              "value": 157,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_15",
+              "route": "near",
+              "entries": 338,
+              "lists": 0,
+              "w_fixed": 1432.2,
+              "v_fixed": 13360,
+              "answered": true,
+              "weight": 1597.6597,
+              "value": 15109,
+              "listed": 338,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_16",
+              "route": "near",
+              "entries": 278,
+              "lists": 0,
+              "w_fixed": 0.0,
+              "v_fixed": 11607,
+              "answered": true,
+              "weight": 0.0,
+              "value": 11607,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_17",
+              "route": "near",
+              "entries": 147,
+              "lists": 0,
+              "w_fixed": 1.2,
+              "v_fixed": 1306,
+              "answered": true,
+              "weight": 1.2,
+              "value": 1306,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_18",
+              "route": "near",
+              "entries": 572,
+              "lists": 0,
+              "w_fixed": 701.25,
+              "v_fixed": 11444,
+              "answered": true,
+              "weight": 701.249,
+              "value": 11444,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_19",
+              "route": "near",
+              "entries": 182,
+              "lists": 0,
+              "w_fixed": 16200.0,
+              "v_fixed": 1218000,
+              "answered": true,
+              "weight": 16180.0,
+              "value": 1218000,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            }
+          ]
+        },
+        "inventory_unopened_container_sums_it1_v1 with leveled lists": {
+          "verdict": "mixed or neither",
+          "judged": 7,
+          "readings": {
+            "neither": 7
+          },
+          "containers": [
+            {
+              "container": "ref_1",
+              "route": "ref",
+              "entries": 2,
+              "lists": 3,
+              "w_fixed": 1.4,
+              "v_fixed": 17,
+              "answered": true,
+              "weight": -5.6,
+              "value": 10,
+              "listed": 0,
+              "judged": true,
+              "fixed_sums": false,
+              "drawn": false,
+              "drawn_reason": "no listing; the value read is not within the drawn bounds",
+              "reading": "neither"
+            },
+            {
+              "container": "ref_2",
+              "route": "ref",
+              "entries": 1,
+              "lists": 5,
+              "w_fixed": 3.0,
+              "v_fixed": 10,
+              "answered": true,
+              "weight": -14.0,
+              "value": -7,
+              "listed": 0,
+              "judged": true,
+              "fixed_sums": false,
+              "drawn": false,
+              "drawn_reason": "no listing; the value read is not within the drawn bounds",
+              "reading": "neither"
+            },
+            {
+              "container": "ref_3",
+              "route": "ref",
+              "entries": 1,
+              "lists": 10,
+              "w_fixed": 5.0,
+              "v_fixed": 13,
+              "answered": true,
+              "weight": -47.0,
+              "value": -39,
+              "listed": 0,
+              "judged": true,
+              "fixed_sums": false,
+              "drawn": false,
+              "drawn_reason": "no listing; the value read is not within the drawn bounds",
+              "reading": "neither"
+            },
+            {
+              "container": "ref_4",
+              "route": "ref",
+              "entries": 2,
+              "lists": 1,
+              "w_fixed": 3.5,
+              "v_fixed": 85,
+              "answered": true,
+              "weight": 2.5,
+              "value": 84,
+              "listed": 0,
+              "judged": true,
+              "fixed_sums": false,
+              "drawn": false,
+              "drawn_reason": "no listing; the value read is not within the drawn bounds",
+              "reading": "neither"
+            },
+            {
+              "container": "ref_5",
+              "route": "ref",
+              "entries": 8,
+              "lists": 3,
+              "w_fixed": 5.154,
+              "v_fixed": 71,
+              "answered": true,
+              "weight": 2.1,
+              "value": 68,
+              "listed": 0,
+              "judged": true,
+              "fixed_sums": false,
+              "drawn": false,
+              "drawn_reason": "no listing; the value read is not within the drawn bounds",
+              "reading": "neither"
+            },
+            {
+              "container": "ref_6",
+              "route": "ref",
+              "entries": 3,
+              "lists": 3,
+              "w_fixed": 0.8,
+              "v_fixed": 390,
+              "answered": true,
+              "weight": -2.2,
+              "value": 387,
+              "listed": 0,
+              "judged": true,
+              "fixed_sums": false,
+              "drawn": false,
+              "drawn_reason": "no listing; the value read is not within the drawn bounds",
+              "reading": "neither"
+            },
+            {
+              "container": "ref_7",
+              "route": "ref",
+              "entries": 1,
+              "lists": 3,
+              "w_fixed": 0.5,
+              "v_fixed": 240,
+              "answered": true,
+              "weight": -7.0,
+              "value": 233,
+              "listed": 0,
+              "judged": true,
+              "fixed_sums": false,
+              "drawn": false,
+              "drawn_reason": "no listing; the value read is not within the drawn bounds",
+              "reading": "neither"
+            }
+          ],
+          "meaning": "no reading fixed before the run explains every container"
+        }
+      },
+      "reported_after_the_run": {
+        "near_1": {
+          "listed": true,
+          "weight_less_fixed": 23.0001,
+          "value_less_fixed": 413
+        },
+        "near_2": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_3": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_4": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_5": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_6": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_7": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_8": {
+          "listed": true,
+          "weight_less_fixed": 15.4,
+          "value_less_fixed": 2804
+        },
+        "near_9": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_10": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_11": {
+          "listed": false,
+          "weight_less_fixed": -2.0,
+          "value_less_fixed": 0
+        },
+        "near_12": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_13": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_14": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_15": {
+          "listed": true,
+          "weight_less_fixed": 165.4597,
+          "value_less_fixed": 1749
+        },
+        "near_16": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_17": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_18": {
+          "listed": false,
+          "weight_less_fixed": -0.001,
+          "value_less_fixed": 0
+        },
+        "near_19": {
+          "listed": false,
+          "weight_less_fixed": -20.0,
+          "value_less_fixed": 0
+        },
+        "ref_1": {
+          "listed": false,
+          "weight_less_fixed": -7.0,
+          "value_less_fixed": -7,
+          "list_units": 7
+        },
+        "ref_2": {
+          "listed": false,
+          "weight_less_fixed": -17.0,
+          "value_less_fixed": -17,
+          "list_units": 17
+        },
+        "ref_3": {
+          "listed": false,
+          "weight_less_fixed": -52.0,
+          "value_less_fixed": -52,
+          "list_units": 52
+        },
+        "ref_4": {
+          "listed": false,
+          "weight_less_fixed": -1.0,
+          "value_less_fixed": -1,
+          "list_units": 1
+        },
+        "ref_5": {
+          "listed": false,
+          "weight_less_fixed": -3.054,
+          "value_less_fixed": -3,
+          "list_units": 3
+        },
+        "ref_6": {
+          "listed": false,
+          "weight_less_fixed": -3.0,
+          "value_less_fixed": -3,
+          "list_units": 3
+        },
+        "ref_7": {
+          "listed": false,
+          "weight_less_fixed": -7.5,
+          "value_less_fixed": -7,
+          "list_units": 7
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "inventory_unopened_container_sums_it1_v1": "refuted",
+    "inventory_unopened_container_sums_it1_v1 with leveled lists": "mixed or neither"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; a part whose run failed is absent",
+  "evidence_sha256": {
+    "part_A/plan.json": "0cb47fc2d3e4f54c3ec3e9b9f0f3079ba157eb88f336e4b73b756a097144de82",
+    "part_A/result.json": "f3d489e91222d5ffee5eea2b018d842292474fcc4fd5d059d2b202340017ace3",
+    "part_A/ready.json": "299da31755e07d895f44b712f2666b9b556a313bb19d1e9de239607b00543c20",
+    "part_A/harness.jsonl": "7e4a6ec56995e4b20a32a6bc2e8fe8408a0ad4bd6e0ccdb24e4431d715a2ffc8",
+    "part_A/analysis-cf2.json": "069fc0605b8404f43bcbc45a71564deeaad2f6f293ed64f799d4c55c11f619bc",
+    "part_A/probe-log.json": "0c25e8a94e602e7dab472132d3adbc03c3149f00dc1f7fa27636ba8dd73eb7a5",
+    "part_A/probe.log": "52e66cb7db63383d3d944c747eb215608836c22aab0ac54650085ee1a8743fbe",
+    "part_A/scripts-before.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_A/scripts-after.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Every run was made on the iMac by the Sol (the Codex agent there). A part's own harness commit is in harness.commit when the parts ran at different commits; the design, analysis and probe hashes of each part are in its model. models.A.reported_after_the_run was added after the run: reported, not judged. Part A, after the run: every one of the 19 save-place containers was found at its record's own reference (within 0.75 units of the record position). 14 agree exactly; near_18 differs by -0.001 in weight, within the tolerance. Of the 5 that differ, near_11 and near_19 differ in weight only (-2.0 and -20.0; values exact), were not listed, and each gap equals count x record weight of one consumable record they hold (20 x 0.1 and 200 x 0.1); other consumables of the same record weight counted in full in other containers. near_1, near_8 and near_15 differ in weight and value (+23.0 and +413, +30.69 and +2959, +127.70 and +1356), are the only three the script extender listed (forms and counts equal to the record's entries) and the only three whose entries include armor with an object template (55 of 109, 13 of 13 and 162 of 338 entries). Causes not checked, not assumed: per-instance armor data, a weight the game gives some consumables, state the save holds for these containers. The 7 containers with leveled lists listed nothing; in each, the value read is the fixed value less the record's list units (17-7, 10-17, 13-52, 85-1, 71-3, 390-3, 240-7), and the weight the fixed weight less the same number, after a third consumable record (ref_7, 5 x 0.1) and an ammunition entry (ref_5, 0.054) counted 0. Neither pre-registered reading holds; no rule is drawn from these numbers. macOS under Wine (Highball), a platform check of part A: the same verdicts; every value equal except the weight and value of two containers whose contents beyond their record's fixed entries differ from run to run on every platform."
+}

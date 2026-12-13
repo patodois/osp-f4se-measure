@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Experiment harness for Fallout 4 1.10.163 with F4SE 0.6.23 and this plugin.
 
-Runs SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF3 and CF4 (docs/harness.md) on native Windows,
-SMOKE, E1, E2 and JUMP on macOS under Wine (Highball), and the same on Linux under Proton (X11). --dry-run
+Runs SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF3, CF4, CF5 and CF6 (docs/harness.md) on native Windows,
+and all but M1, CF3, CF5 part B and IT1 part B (key holds) on macOS under Wine (Highball) and on Linux under Proton (X11). --dry-run
 performs no writes, launch, UI or signals. A person starts it; it never saves the game."""
 import argparse
 import ctypes
@@ -43,13 +43,28 @@ LINUX_DOCUMENTS = (LINUX_STEAM/"steamapps/compatdata"/LINUX_APP_ID/
                    "pfx/drive_c/users/steamuser/Documents/My Games/Fallout4")
 HANDLED_SIGNALS = tuple(getattr(signal, name) for name in ("SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK")
                         if hasattr(signal, name))
+# macOS under Wine (Highball) is the boundary when neither of the above holds:
+# ps, AppKit and System Events, held CGEvent virtual key codes, ioreg,
+# screencapture. Space and Return of the ANSI layout; the menu keys are held as
+# long as under Proton, where a held Space passed the title prompt and a held
+# Return confirmed a menu dialog (2026-12-12).
+MAC_SPACE = 49
+MAC_RETURN = 36
+MAC_MENU_HOLD = 0.35
+CORE_GRAPHICS = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics"
+CORE_FOUNDATION = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
+
+
+def macos():
+    """The macOS desktop boundary (the game under Wine in Highball): neither Windows nor Linux."""
+    return not WINDOWS and not LINUX
 
 
 UNQUOTED_SCOF = re.compile(r"scof osp_[0-9a-f]{32}_console\.txt")
 
 
 def return_key():
-    return windows.RETURN if WINDOWS else linux.RETURN if LINUX else 36
+    return windows.RETURN if WINDOWS else linux.RETURN if LINUX else MAC_RETURN
 
 
 def key_codes():
@@ -57,15 +72,186 @@ def key_codes():
 
 
 def screen_capture(path, pid=None):
-    """Harness-owned screenshot: the game's client area on Windows, the screen on macOS,
-    the game window as JPEG (same name, .jpg) on Linux."""
+    """Harness-owned screenshot: the game's client area on Windows, the game window as JPEG
+    (same name, .jpg) on Linux and on macOS."""
     if WINDOWS:
         windows.capture(str(path), pid)
         return
     if LINUX:
         linux.capture(str(path), pid)
         return
-    subprocess.run(["/usr/sbin/screencapture","-x",str(path)],check=True)
+    mac_capture(path, pid)
+
+
+class _Point(ctypes.Structure):
+    _fields_ = [("x", ctypes.c_double), ("y", ctypes.c_double)]
+
+
+def screen_capture_allowed():
+    """macOS: whether this process may record the screen, asked without a prompt
+    (CGPreflightScreenCaptureAccess). The harness never requests the permission."""
+    try:
+        graphics = ctypes.CDLL(CORE_GRAPHICS)
+        query = graphics.CGPreflightScreenCaptureAccess
+        query.argtypes = []; query.restype = ctypes.c_bool
+        return bool(query())
+    except (OSError, AttributeError):
+        return False
+
+
+def mac_window_bounds(pid):
+    """macOS: (x, y, width, height) in points of the first window of the process
+    `pid`, read through System Events; None when it cannot be read."""
+    if pid is None:
+        return None
+    script = ('tell application "System Events" to tell (first application process whose unix id is %d) '
+              'to get {position, size} of window 1' % int(pid))
+    try:
+        result = subprocess.run(["/usr/bin/osascript", "-e", script], text=True, capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    numbers = re.findall(r"-?\d+", result.stdout) if result.returncode == 0 else []
+    if len(numbers) != 4:
+        return None
+    x, y, width, height = (int(n) for n in numbers)
+    return (x, y, width, height) if width > 0 and height > 0 else None
+
+
+def mac_capture(path, pid=None):
+    """macOS: a JPEG (same name, .jpg) of the game's window, or of the main display
+    when the window's bounds cannot be read. Refused without the Screen Recording
+    permission, so that no system prompt can open in front of the game."""
+    path = Path(path).with_suffix(".jpg")
+    if not screen_capture_allowed():
+        raise RuntimeError("no Screen Recording permission for this process; no capture taken "
+                           "(the harness never asks for it)")
+    bounds = mac_window_bounds(pid)
+    region = ["-R", "%d,%d,%d,%d" % bounds] if bounds else ["-m"]
+    subprocess.run(["/usr/sbin/screencapture", "-x", "-t", "jpg", *region, str(path)],
+                   check=True, capture_output=True, timeout=30)
+    return path
+
+
+def mac_pointer():
+    """macOS: the pointer's position in global points, or None."""
+    try:
+        graphics = ctypes.CDLL(CORE_GRAPHICS); core = ctypes.CDLL(CORE_FOUNDATION)
+        graphics.CGEventCreate.restype = ctypes.c_void_p; graphics.CGEventCreate.argtypes = [ctypes.c_void_p]
+        graphics.CGEventGetLocation.restype = _Point; graphics.CGEventGetLocation.argtypes = [ctypes.c_void_p]
+        core.CFRelease.argtypes = [ctypes.c_void_p]
+        event = graphics.CGEventCreate(None)
+        if not event:
+            return None
+        try:
+            point = graphics.CGEventGetLocation(event)
+        finally:
+            core.CFRelease(event)
+        return [round(point.x, 1), round(point.y, 1)]
+    except (OSError, AttributeError):
+        return None
+
+
+def mac_park_pointer(pid):
+    """macOS: move the pointer to a neutral point of the game's window (three
+    quarters across and down: scenery to the right of and below the menu list)
+    by one posted mouse-moved event. Returns the target and where the pointer
+    ended up; the game may hold it elsewhere, which never stops a key."""
+    bounds = mac_window_bounds(pid)
+    if not bounds:
+        raise RuntimeError("game window bounds unknown; pointer not moved")
+    x, y, width, height = bounds
+    target = [round(x + width * 0.75, 1), round(y + height * 0.75, 1)]
+    graphics = ctypes.CDLL(CORE_GRAPHICS); core = ctypes.CDLL(CORE_FOUNDATION)
+    graphics.CGEventCreateMouseEvent.restype = ctypes.c_void_p
+    graphics.CGEventCreateMouseEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint32, _Point, ctypes.c_uint32]
+    graphics.CGEventPost.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
+    core.CFRelease.argtypes = [ctypes.c_void_p]
+    event = graphics.CGEventCreateMouseEvent(None, 5, _Point(*target), 0)  # kCGEventMouseMoved
+    if not event:
+        raise RuntimeError("cannot create a mouse-moved event")
+    try:
+        graphics.CGEventPost(0, event)
+    finally:
+        core.CFRelease(event)
+    time.sleep(0.1)
+    return target, mac_pointer()
+
+
+# macOS: the harness's own keys and pointer moves are posted as HID events, so
+# they reset HIDIdleTime like a person's. The ledger tells them apart without
+# trusting anything but HIDIdleTime itself: right before each burst of its own
+# input the harness reads HIDIdleTime; if it equals the time since the end of
+# its previous burst, nothing came in between and the chain of own-only input
+# goes on, else a new chain starts (a person, or input the harness does not
+# count, came in between). After the burst it records the time. A person's
+# idle time is then the time since the chain started plus the idle time read
+# when it started, but only while HIDIdleTime still equals the time since the
+# last own burst; otherwise it is HIDIdleTime itself. Input inside a burst
+# (typing one console command, a menu key, a pointer park: at most a few
+# seconds) is counted as the harness's own.
+OWN_INPUT_LEDGER = ROOT/"build"/"own-input.json"  # None turns the ledger off (the test suite does)
+OWN_INPUT_TOLERANCE = 1.5  # seconds
+
+
+def read_own_input():
+    if OWN_INPUT_LEDGER is None:
+        return None
+    try:
+        data = json.loads(OWN_INPUT_LEDGER.read_text())
+    except (OSError, ValueError):
+        return None
+    keys = ("chain_start", "idle_before_chain", "last_own")
+    if not isinstance(data, dict) or not all(isinstance(data.get(k), (int, float)) and not isinstance(data.get(k), bool)
+                                             for k in keys):
+        return None
+    return data
+
+
+def own_input_begin():
+    """macOS, right before the harness posts its own input: the chain this burst belongs to."""
+    if WINDOWS or LINUX or OWN_INPUT_LEDGER is None:
+        return None
+    idle, now, ledger = mac_idle_seconds(), time.time(), read_own_input()
+    if idle is not None and ledger and now >= ledger["last_own"] and \
+            abs(idle - (now - ledger["last_own"])) <= OWN_INPUT_TOLERANCE:
+        return dict(chain_start=ledger["chain_start"], idle_before_chain=ledger["idle_before_chain"])
+    return dict(chain_start=now, idle_before_chain=idle if idle is not None else 0.0)
+
+
+def own_input_end(chain):
+    """macOS, right after the burst: its end time. A ledger that cannot be written only costs the next wait."""
+    if chain is None or OWN_INPUT_LEDGER is None:
+        return
+    data = dict(chain, last_own=time.time())
+    try:
+        OWN_INPUT_LEDGER.parent.mkdir(parents=True, exist_ok=True)
+        temporary = OWN_INPUT_LEDGER.with_name(OWN_INPUT_LEDGER.name + ".tmp")
+        temporary.write_text(json.dumps(data))
+        os.replace(temporary, OWN_INPUT_LEDGER)
+    except OSError:
+        pass
+
+
+def person_idle_seconds(idle=None):
+    """macOS: seconds without input from anyone but this harness (see OWN_INPUT_LEDGER), never more than the
+    ledger proves; HIDIdleTime itself when the ledger does not match it. None when HIDIdleTime is unknown."""
+    idle = mac_idle_seconds() if idle is None else idle
+    if idle is None:
+        return None
+    ledger, now = read_own_input(), time.time()
+    if ledger and now >= ledger["last_own"] and abs(idle - (now - ledger["last_own"])) <= OWN_INPUT_TOLERANCE:
+        return round(max(idle, now - ledger["chain_start"] + ledger["idle_before_chain"]), 1)
+    return idle
+
+
+def mac_idle_seconds():
+    """macOS: seconds since the last keyboard or mouse input (HIDIdleTime), or None."""
+    try:
+        raw = subprocess.check_output(["/usr/sbin/ioreg", "-c", "IOHIDSystem"], text=True, timeout=15)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    values = re.findall(r'"HIDIdleTime"\s*=\s*(\d+)', raw)
+    return round(min(int(n) / 1e9 for n in values), 1) if values else None
 
 
 def process_list():
@@ -123,12 +309,24 @@ def launch_token(pid, token):
 
 
 def in_bottle(pid, bottle):
-    # Observed live on Highball/Wine 10: ps shows no environment for Wine processes,
-    # so WINEPREFIX cannot be read back. Windows Steam is started by its Unix path
-    # inside the bottle; accept that path, or a WINEPREFIX when one is visible.
+    """Whether a process runs in the bottle, read only: its Unix path inside the
+    bottle or a visible WINEPREFIX in ps; else (Highball's "Open Steam" starts
+    Steam as a bare Windows path, no environment shown, observed 2026-12-12) its
+    working directory or an open file inside the bottle, by lsof of that one PID."""
     p = subprocess.run(["/bin/ps", "eww", "-p", str(pid), "-o", "command="], text=True, capture_output=True)
-    return p.returncode == 0 and (re.search(r"(?:^|\s)WINEPREFIX="+re.escape(str(bottle))+r"(?=\s|$)",p.stdout) is not None or
-                                  str(bottle) + "/drive_c/" in p.stdout)
+    if p.returncode == 0 and (re.search(r"(?:^|\s)WINEPREFIX="+re.escape(str(bottle))+r"(?=\s|$)",p.stdout) is not None or
+                              str(bottle) + "/drive_c/" in p.stdout):
+        return True
+    inside = "n" + str(bottle).rstrip("/") + "/"
+    for command in (["/usr/sbin/lsof", "-a", "-p", str(pid), "-d", "cwd", "-Fn"], ["/usr/sbin/lsof", "-p", str(pid), "-Fn"]):
+        try:
+            q = subprocess.run(command, text=True, capture_output=True, timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            return False
+        # lsof exits 1 when one of several files is unreadable; the names it printed still count.
+        if any(line.startswith(inside) for line in q.stdout.splitlines()):
+            return True
+    return False
 
 
 def executable_name(command):
@@ -228,7 +426,7 @@ class Console:
         self.game, self.keycode, self.log = game, keycode, log
         self.opened = False
         self.focused = False
-        self.title_key = windows.SPACE if WINDOWS else linux.SPACE if LINUX else 49
+        self.title_key = windows.SPACE if WINDOWS else linux.SPACE if LINUX else MAC_SPACE
         self.nudges = 0
         self.after_key = None
         self.text_actions = 0
@@ -252,6 +450,13 @@ class Console:
         # Keys go to whatever application is in front. Observed live (2026-11-09):
         # activation can silently fail and the keys then land elsewhere. Never
         # type unless the game is verifiably in front, and recheck while typing.
+        chain = own_input_begin()
+        try:
+            self._press(presses, keys, toggle, hold, pause)
+        finally:
+            own_input_end(chain)
+
+    def _press(self, presses, keys, toggle, hold, pause):
         for index,(code, shift) in enumerate(presses):
             if front_pid() != self.game.pid:
                 raise RuntimeError("game window is not in front; no further keys sent")
@@ -313,6 +518,8 @@ class Console:
         # No text is sent until a successful load is observed.
         if LINUX:
             return self.linux_nudge()
+        if not WINDOWS:
+            return self.mac_menu_nudge()
         try:
             self.action(keys=(self.title_key,))
         except RuntimeError:
@@ -376,6 +583,41 @@ class Console:
         self.nudges = sent
         self.log("title_key", sent=True, count=sent, key=name, target=target, pointer_before=where,
                  **linux.screen_state(self.game.pid))
+        if self.after_key:
+            self.after_key(sent)
+        return True
+
+    def mac_menu_nudge(self):
+        """One title or main menu key under Wine on macOS, held MAC_MENU_HOLD: Space first, then Return and Space
+        alternating, on the Windows and Linux schedule (15 s after the game process is found, every 5 s, at most
+        eight). Until 2026-12-12 macOS pressed Return every 3 s with no limit; Return acts on the menu item under
+        the pointer (CF1 part B on Windows), so the pointer is first moved to a neutral point of the game window,
+        and where it ends up never stops the key. The guards are the owned game and its window in front. Each key
+        is logged with the pointer before and after, the front process and the idle time; `after_key`, when set,
+        is called after it."""
+        try:
+            self.action()
+        except RuntimeError as error:
+            self.log("title_key", sent=False, reason=str(error))
+            return False
+        before = mac_pointer()
+        chain = own_input_begin()
+        try:
+            target, after = mac_park_pointer(self.game.pid)
+        except (RuntimeError, OSError, AttributeError, subprocess.SubprocessError) as error:
+            target, after = None, repr(error)
+        finally:
+            own_input_end(chain)
+        sent = self.nudges + 1
+        key, name = (MAC_SPACE, "space") if sent % 2 else (self.title_key, "return")
+        try:
+            self.action(keys=(key,), hold=MAC_MENU_HOLD)
+        except RuntimeError as error:
+            self.log("title_key", sent=False, reason=str(error))
+            return False
+        self.nudges = sent
+        self.log("title_key", sent=True, count=sent, key=name, target=target, pointer_before=before,
+                 pointer_after=after, front_pid=front_pid(), idle_s=mac_idle_seconds())
         if self.after_key:
             self.after_key(sent)
         return True
@@ -616,7 +858,7 @@ def wait_for_idle(seconds=120):
         result=subprocess.check_output(["/usr/sbin/ioreg","-c","IOHIDSystem"],text=True)
         values=re.findall(r'"HIDIdleTime"\s*=\s*(\d+)',result)
         if not values:raise RuntimeError("cannot establish HID inactivity; no launch")
-        idle=min(int(n)/1e9 for n in values)
+        idle=person_idle_seconds(min(int(n)/1e9 for n in values))
         if idle>=seconds:
             front=subprocess.check_output(["/usr/bin/osascript","-e",
                 'tell application "System Events"\nset targetProcess to first application process whose frontmost is true\nreturn {name of targetProcess, name of every window of targetProcess}\nend tell'],text=True)
@@ -665,8 +907,12 @@ def launch_preflight(profile):
     permission=require_accessibility()
     if Path(profile['bottle']).name!='Games':
         raise RuntimeError('live execution requires the Games bottle')
+    # Every picture is a JPEG of the game's window; without the permission a
+    # capture would ask for it in front of the game, so the run never starts.
+    if not screen_capture_allowed():
+        raise RuntimeError('no Screen Recording permission for this process; no launch (the harness never asks for it)')
     processes=process_list()
-    if any(is_game(pid,command)for pid,command in processes.items()):
+    if any(is_game(pid,command) or executable_name(command)=='f4se_loader.exe' for pid,command in processes.items()):
         raise RuntimeError('game already running; no files changed or process closed')
     steam=[pid for pid,command in processes.items()
            if executable_name(command)=='steam.exe' and in_bottle(pid,profile['bottle'])]
@@ -675,12 +921,14 @@ def launch_preflight(profile):
     values=re.findall(r'"HIDIdleTime"\s*=\s*(\d+)',raw)
     if not values:raise RuntimeError('cannot establish HID inactivity; no launch')
     idle=min(int(n)/1e9 for n in values)
-    if idle<120:raise RuntimeError('HIDIdleTime below 120 seconds; no launch')
+    # The harness's own keys of an earlier run do not count (person_idle_seconds); a person's input does.
+    person=person_idle_seconds(idle)
+    if person<120:raise RuntimeError('HIDIdleTime below 120 seconds; no launch')
     front=subprocess.check_output(['/usr/bin/osascript','-e',
         'tell application "System Events"\nset p to first application process whose frontmost is true\nreturn {name of p, name of every window of p}\nend tell'],text=True,timeout=15).strip()
     if not front:raise RuntimeError('cannot establish front application; no launch')
     if 'problem reporter' in front.casefold():raise RuntimeError('Problem Reporter blocks launch')
-    return dict(processes=processes,steam=steam,idle_seconds=idle,front=front,accessibility=permission)
+    return dict(processes=processes,steam=steam,idle_seconds=idle,person_idle_seconds=person,front=front,accessibility=permission)
 
 
 def windows_preflight(profile):
@@ -738,6 +986,37 @@ def menu_key_due(elapsed, sent):
 LOAD_CAPTURE_SECONDS=(10,20,30,45,60,75,90,120,150,180,240,300,360,420,480,540,600)
 
 
+def desktop_capture(folder,name,pid,log,**fields):
+    """Linux and macOS: a JPEG of the game window (run folder only), logged with
+    what the desktop showed. A failed picture never ends a run."""
+    if LINUX:
+        return linux_capture(folder,name,pid,log,**fields)
+    try:
+        Path(folder).mkdir(exist_ok=True)
+        path=mac_capture(Path(folder)/name,pid)
+        log("screen_capture",path=str(path),**fields,front_pid=front_pid(),idle_s=mac_idle_seconds(),pointer=mac_pointer())
+    except Exception as error:
+        log("screen_capture_failed",name=name,error=repr(error))
+
+
+def player_fingerprint(snapshot):
+    """What tells the save a snapshot's game loaded: the player's level and the base of every actor value, as a
+    SHA-256 with the level and the count. The same in every Windows and Linux run that loaded the same save
+    (2026-12-05 to 2026-12-12); another save differs."""
+    player=snapshot.get("player") if isinstance(snapshot,dict) else None
+    rows=(player or {}).get("actor_values")
+    if not isinstance(rows,list) or not rows:raise ValueError("a snapshot without the player's actor values")
+    bases=sorted(([str(r.get("form_id")),r.get("base")] for r in rows),key=lambda r:(r[0],repr(r[1])))
+    digest=hashlib.sha256(json.dumps(dict(level=player.get("level"),bases=bases),sort_keys=True).encode()).hexdigest()
+    return dict(level=player.get("level"),actor_values=len(rows),sha256=digest)
+
+
+def inventory_digest(inventory):
+    """A save folder's inventory (names, sizes, times, SHA-256) as one SHA-256, so a run folder can prove a folder
+    did not change without naming its files."""
+    return hashlib.sha256(json.dumps(inventory,sort_keys=True).encode()).hexdigest()
+
+
 def linux_capture(folder,name,pid,log,**fields):
     """Linux: a JPEG of the game window (or of the screen when it has none),
     logged with what the desktop showed. A failed picture never ends a run."""
@@ -781,13 +1060,14 @@ def load_windows_profile(game_directory):
 
 
 def saves_directory(documents, choice=None):
-    """The folder CONTINUE loads from. On Windows the default follows the
-    effective sLocalSavePath of Fallout4Custom.ini, so the harness never reads
-    a save folder the game is not using; macOS keeps Saves. Linux follows it as
-    Windows does and refuses the Saves folder itself (Steam Cloud syncs it)."""
+    """The folder CONTINUE loads from. The default follows the effective
+    sLocalSavePath of Fallout4Custom.ini, so the harness never reads a save
+    folder the game is not using. Linux refuses the Saves folder itself (Steam
+    Cloud syncs it); so does macOS, where Saves holds the owner's own saves
+    (a run there names its test folder with --local-save-path)."""
     if isinstance(choice,(str,Path)):
         name=str(choice)
-    elif WINDOWS or LINUX:
+    else:
         name="Saves"
         custom=Path(documents)/"Fallout4Custom.ini"
         if custom.is_file():
@@ -798,8 +1078,6 @@ def saves_directory(documents, choice=None):
                 key,_,value=stripped.partition("=")
                 if section=="general" and key.strip().casefold()=="slocalsavepath" and value.strip():
                     name=value.strip()
-    else:
-        name="Saves"
     from pathlib import PureWindowsPath
     windows_form=PureWindowsPath(name)
     if windows_form.drive or windows_form.root or name.startswith("/"):
@@ -810,19 +1088,37 @@ def saves_directory(documents, choice=None):
     if LINUX and Path(name).parts[0].casefold()=="saves":
         raise ValueError("on Linux the save folder must not be Saves, which Steam Cloud syncs: set SLocalSavePath "
                          "of Fallout4Custom.ini to a test folder of its own")
+    if not WINDOWS and not LINUX and Path(name).parts[0].casefold()=="saves":
+        raise ValueError("on macOS the save folder must not be Saves, which holds the owner's own saves: pass "
+                         "--local-save-path NAME (a test folder; the harness sets sLocalSavePath for the run only)")
     return Path(documents)/name
 
 
 def prepare_plan(args, *, validation=False, mode=None, save=None):
     profile = load_windows_profile(getattr(args,"game_dir",None) or WINDOWS_GAME) if WINDOWS else load_proton_profile(args) if LINUX else load_launch_profile(args.highball)
     documents = args.documents
-    saves = saves_directory(documents, getattr(args,"saves_dir",None))
+    local=getattr(args,"local_save_path",None)
+    local=local if isinstance(local,str) else None
+    if local is not None:
+        if WINDOWS or LINUX:raise ValueError("--local-save-path is macOS-only; Windows and Linux follow sLocalSavePath as set")
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}",local) or local.casefold()=="saves":
+            raise ValueError("--local-save-path must be a plain folder name (a letter, then letters, digits or underscores), not Saves")
+        if isinstance(getattr(args,"saves_dir",None),str):raise ValueError("pass --local-save-path or --saves-dir, not both")
+    saves = saves_directory(documents, local if local is not None else getattr(args,"saves_dir",None))
     if LINUX:
         if not Path(documents).resolve().is_relative_to(Path(profile["prefix"]).resolve()):
             raise ValueError("--documents must be the game's documents folder inside the Proton prefix")
         if saves.resolve().is_relative_to((Path(documents)/"Saves").resolve()):
             raise ValueError("on Linux the save folder must not be inside Saves, which Steam Cloud syncs")
     save = Path(save) if save else latest_save(saves)
+    expected_player=None
+    expect=getattr(args,"expect_player",None)
+    if isinstance(expect,Path):
+        # A ready snapshot of a run that loaded the intended save: the run stops at its own ready capture, before
+        # any change, when the loaded save is another (an unexpected save load).
+        if not expect.resolve().is_relative_to((ROOT/"build").resolve()) or not expect.is_file():
+            raise ValueError("--expect-player FILE must be a ready snapshot under build/")
+        expected_player=player_fingerprint(json.loads(expect.read_bytes()))
     name=args.experiment.casefold()
     selected_list=getattr(args,"settings_list",None)
     if isinstance(selected_list,Path) and (name!="e2" or not selected_list.resolve().is_relative_to((ROOT/"build").resolve()) or not selected_list.is_file()):
@@ -1163,14 +1459,83 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
                         preregistration_sha256=cf4_design.PREREGISTRATION_SHA256,
                         inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
                         snapshot_count=1+sum("tag" in step for step in steps))
+    elif name=="cf5":
+        # Confirmation batch 5 (docs/cf5.md): five rules written after CF3's
+        # and CF4's data, predicted before this run in
+        # docs/cf5-preregistration.md, whose SHA-256 and the private input's
+        # (build/experiments/cf5.json, part A) are pinned in cf5_design.py and
+        # checked here, before anything is launched. Part A reads through the
+        # probe (CF4's routes); part B moves the player (CF3's routes, no probe).
+        import cf5_design
+        prereg=(ROOT/cf5_design.PREREGISTRATION).read_bytes()
+        if hashlib.sha256(prereg).hexdigest()!=cf5_design.PREREGISTRATION_SHA256:
+            raise ValueError("CF5: "+cf5_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
+        part=getattr(args,"cf5_part","A")
+        part=part if part in cf5_design.PARTS else "A"
+        common=dict(name=name,part=part,design_version=cf5_design.VERSION,design_sha256=cf5_design.design_digest(),
+                    preregistration_sha256=cf5_design.PREREGISTRATION_SHA256)
+        if part=="A":
+            inputs_file=args.prepared/"cf5.json"
+            raw=inputs_file.read_bytes();inputs=json.loads(raw)
+            if hashlib.sha256(raw).hexdigest()!=cf5_design.INPUTS_SHA256:
+                raise ValueError("CF5: cf5.json is not the input fixed in the pre-registration (SHA-256 differs)")
+            probe_log="osp_"+token
+            steps,reads=cf5_design.steps(part,inputs,probe_log)
+            sequence=json.dumps(dict(steps=steps),sort_keys=True)
+            pex=getattr(args,"probe",None)
+            if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF5 part A needs --probe FILE (the compiled osp_probe.pex)")
+            probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
+            experiment=dict(common,inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
+                            snapshot_count=1+sum("tag" in step for step in steps))
+        else:
+            if not WINDOWS:raise ValueError("CF5 part B holds movement keys through the native Windows boundary only")
+            design=cf5_design.make_design()
+            if design["sha256"]!=cf5_design.M.design_digest(design):raise ValueError("CF5: the design does not match its digest")
+            steps,_=cf5_design.steps(part,None,None)
+            for step in steps:
+                for line in step.get("commands",()):validate_command(line)
+            experiment=dict(common,design=design,snapshot_count=1,scene_count=sum("scene" in s for s in steps))
+            sequence=json.dumps(design,sort_keys=True)
+    elif name=="cf6":
+        # Confirmation batch 6 (docs/cf6.md): the perk rank rule PK1 left
+        # unjudged (part A, PK1's part C route, osp_hits.pex as PK1) and a
+        # first measurement of what a never-opened container's record fixes
+        # against what is drawn for it (part B), predicted before this run in
+        # docs/cf6-preregistration.md, whose SHA-256 and the private input's
+        # (build/experiments/cf6.json) are pinned in cf6_design.py and checked
+        # here, before anything is launched.
+        import cf6_design
+        prereg=(ROOT/cf6_design.PREREGISTRATION).read_bytes()
+        if hashlib.sha256(prereg).hexdigest()!=cf6_design.PREREGISTRATION_SHA256:
+            raise ValueError("CF6: "+cf6_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
+        inputs_file=args.prepared/"cf6.json"
+        raw=inputs_file.read_bytes();inputs=json.loads(raw)
+        if hashlib.sha256(raw).hexdigest()!=cf6_design.INPUTS_SHA256:
+            raise ValueError("CF6: cf6.json is not the input fixed in the pre-registration (SHA-256 differs)")
+        part=getattr(args,"cf6_part","A")
+        part=part if part in cf6_design.PARTS else "A"
+        probe_log="osp_"+token
+        steps,reads=cf6_design.steps(part,inputs,probe_log)
+        sequence=json.dumps(dict(steps=steps),sort_keys=True)
+        pex=getattr(args,"probe",None)
+        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF6 needs --probe FILE (the compiled osp_probe.pex)")
+        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
+        if part=="A":
+            hits=pex.parent/(HITS_SCRIPT+".pex")
+            if not hits.is_file():raise ValueError("CF6 part A needs "+HITS_SCRIPT+".pex next to the probe")
+            probe["extra"]=[dict(script=HITS_SCRIPT,pex=str(hits),pex_sha256=hashlib.sha256(hits.read_bytes()).hexdigest())]
+        experiment=dict(name=name,part=part,design_version=cf6_design.VERSION,design_sha256=cf6_design.design_digest(),
+                        preregistration_sha256=cf6_design.PREREGISTRATION_SHA256,
+                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
+                        snapshot_count=1+sum("tag" in step for step in steps))
     else:
         experiment=json.loads((args.prepared/(name+".json")).read_text())
         sequence=(args.prepared/experiment["sequence"]).read_text()
         steps=parse_sequence(sequence)
         if not any("tag" in step for step in steps):raise ValueError("experiment has no snapshots")
         experiment["snapshot_count"]=1+sum("tag" in step for step in steps)
-    if any("hold" in s for s in steps) and name not in ("m1","it1","cf3"):raise ValueError("key holds are M1, IT1 and CF3 only")
-    if any("scene" in s for s in steps) and name not in ("m1","jump","it1","cf3"):raise ValueError("scene dumps are M1, JUMP, IT1 and CF3 only")
+    if any("hold" in s for s in steps) and name not in ("m1","it1","cf3","cf5"):raise ValueError("key holds are M1, IT1, CF3 and CF5 only")
+    if any("scene" in s for s in steps) and name not in ("m1","jump","it1","cf3","cf5"):raise ValueError("scene dumps are M1, JUMP, IT1, CF3 and CF5 only")
     batch="osp_"+token
     if any(c in save.stem for c in '\r\n";'):
         raise ValueError("unsafe save filename for console load")
@@ -1198,7 +1563,9 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
                 plugin_build_sha256=built_hash,plugin_installed_sha256=installed_hash,
                 settings_override_sha256=hashlib.sha256(selected_list.read_bytes()).hexdigest() if isinstance(selected_list,Path) else None,
                 plugin_matches=bool(built_hash and built_hash==installed_hash),
-                documents=str(documents),saves_directory=str(saves),run_directory=str(args.output/(name+"-"+token)))
+                documents=str(documents),saves_directory=str(saves),run_directory=str(args.output/(name+"-"+token)),
+                **({"local_save_path":local} if local is not None else {}),
+                **({"expected_player":expected_player} if expected_player else {}))
 
 
 MAX_DIAGNOSTIC_CAPTURES=12
@@ -1249,7 +1616,7 @@ def probe_places(plan):
 
 PROBE_SCRIPT="osp_probe"
 # Experiments that read through the probe (installed and removed by the run).
-PROBE_EXPERIMENTS=("jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4")
+PROBE_EXPERIMENTS=("jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4","cf5","cf6")
 # DM1's hit counter (docs/dm1.md), our second script, installed beside the probe.
 HITS_SCRIPT="osp_hits"
 # The game's own INI lists only the strings folder among the loose data
@@ -1355,17 +1722,31 @@ def execute(plan,args):
         events.flush()
     log('preflight',**preflight)
     write_json(run/"plan.json",plan)
-    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf3","cf4") else json.loads(Path(plan["provenance_file"]).read_text())
+    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf3","cf4","cf5","cf6") else json.loads(Path(plan["provenance_file"]).read_text())
     write_json(run/"provenance.json",provenance)
     transaction=FileTransaction(journal)
     saves=Path(plan.get("saves_directory") or Path(plan["documents"])/"Saves")
     before_saves=save_inventory(saves)
     before_metadata={n:{k:r[k] for k in ("size","mtime_ns")} for n,r in before_saves.items()}
     write_json(run/"saves-before.json",before_saves)
-    if LINUX:
+    wine_mac=plan["profile"].get("platform")=="macos-wine"
+    if LINUX or wine_mac:
         # Nothing of the run may stay in the game folder (Proton and DXVK write
-        # logs and caches next to the game unless told otherwise).
+        # logs and caches next to the game unless told otherwise; Wine on macOS
+        # is checked the same way).
         write_json(run/"game-folder-before.json",linux.tree_listing(plan["game_directory"]))
+    # macOS: the owner's own saves (the documents folder's Saves, never loaded
+    # from) are hashed before and after the run and their sizes and times are
+    # checked at every capture; the run folder gets only a count and a digest.
+    owner_saves=Path(plan["documents"])/"Saves"
+    guard_owner=wine_mac and owner_saves.is_dir() and owner_saves.resolve()!=saves.resolve()
+    owner_before=save_inventory(owner_saves) if guard_owner else {}
+    owner_metadata={n:{k:r[k] for k in ("size","mtime_ns")} for n,r in owner_before.items()}
+    if guard_owner:
+        write_json(run/"owner-saves-before.json",dict(count=len(owner_before),inventory_sha256=inventory_digest(owner_before)))
+    def owner_check():
+        if guard_owner and save_metadata(owner_saves)!=owner_metadata:
+            raise RuntimeError("the owner's save folder changed; aborting without touching saves")
     snapshots=Path(plan["documents"])/"F4SE/osp-measure"
     snapshots.mkdir(parents=True,exist_ok=True)
     index=SnapshotIndex(snapshots,{p.name for p in snapshots.glob("*.json")})
@@ -1405,6 +1786,7 @@ def execute(plan,args):
             # paused), so the measured windows are not touched.
             screen_capture(run/(tag+".png"),game.pid);log("diagnostic_capture",tag=tag)
         if save_metadata(saves)!=before_metadata:raise RuntimeError("save inventory changed; aborting without touching saves")
+        owner_check()
         if plan["name"]=="e2":
             try:guard_combat_capture(provenance,tag,value,run)
             except RuntimeError as error:
@@ -1429,13 +1811,14 @@ def execute(plan,args):
         captures.append(dict(tag=name,path=destination.name,source=str(capture.path),scene_counter=value.get("dump_counter")))
         log("scene",tag=name,counter=value.get("dump_counter"),complete=value.get("complete"),path=str(capture.path))
         if save_metadata(saves)!=before_metadata:raise RuntimeError("save inventory changed; aborting without touching saves")
+        owner_check()
         return value
     previous_source=None
     caps_before=None
     launched=[]
     try:
-        if WINDOWS and plan["name"] in ("m1","cf3") and plan["experiment"]["design"].get("toggle"):
-            # M1 v2 and CF3 tap Caps Lock in the game; the lock is put back after the run.
+        if WINDOWS and plan["name"] in ("m1","cf3","cf5") and (plan["experiment"].get("design") or {}).get("toggle"):
+            # M1 v2, CF3 and CF5's part B tap Caps Lock in the game; the lock is put back after the run.
             caps_before=windows.caps_lock_on();log("caps_lock_before",on=caps_before)
         if isinstance(getattr(args,"input_source",None),str) and args.input_source:
             # The console key did not open under the Brazilian input source in any
@@ -1467,6 +1850,10 @@ def execute(plan,args):
             for line in plan["experiment"]["startup_lines"]:validate_command(line)
         if by_menu:console.title_key=return_key()
         startup={("General","sStartingConsoleCommand"):"" if by_menu else plan["startup"]}
+        if plan.get("local_save_path"):
+            # macOS: the test save folder, for this run only (the journal puts the INI back).
+            startup[("General","sLocalSavePath")]=plan["local_save_path"]+"\\"
+            log("local_save_path",folder=plan["local_save_path"])
         transaction.stage_edit(custom,lambda original:patch_ini(original,{**startup,
             ("General","bSaveGameOnQuit"):"0",("SaveGame","bSaveGameOnQuit"):"0",
             ("General","bAlwaysActive"):"1",("SaveGame","bDisableAutoSave"):"1",("SaveGame","bAllowScriptedAutosave"):"0",
@@ -1536,23 +1923,23 @@ def execute(plan,args):
             bounded_poll(game.discover,args.start_timeout,"cannot prove ownership of a new Fallout4.exe process")
             write_json(run/"owned-game.json",dict(pid=game.pid,command=game.identity[0],started=game.identity[1]))
             refocused=[0.0]
-            owned_at=time.monotonic();pending=list(LOAD_CAPTURE_SECONDS) if LINUX else []
-            if LINUX:
+            owned_at=time.monotonic();pending=list(LOAD_CAPTURE_SECONDS) if LINUX or macos() else []
+            if LINUX or macos():
                 # What each of the first thirty menu keys did, 1.5 s after it.
                 def after_key(count):
                     if count<=30:
                         time.sleep(1.5)
-                        linux_capture(run/"captures","key-%02d"%count,game.pid,log,after_owned_s=round(time.monotonic()-owned_at,1))
+                        desktop_capture(run/"captures","key-%02d"%count,game.pid,log,after_owned_s=round(time.monotonic()-owned_at,1))
                 console.after_key=after_key
             def loaded_while_in_front():
                 capture=index.find(loaded=("post_load_game","new_game") if from_menu else True)
                 if capture is None and pending and time.monotonic()-owned_at>=pending[0]:
                     elapsed=time.monotonic()-owned_at
                     while pending and elapsed>=pending[0]:at=pending.pop(0)
-                    linux_capture(run/"captures","load-%03ds"%at,game.pid,log,after_owned_s=round(elapsed,1))
+                    desktop_capture(run/"captures","load-%03ds"%at,game.pid,log,after_owned_s=round(elapsed,1))
                 if capture is not None and from_menu and capture.value.get("event")!="new_game":
                     raise RuntimeError("a save was loaded, not the jump's cell from the menu; no jump command sent")
-                if capture is None and time.monotonic()-refocused[0]>=(1 if WINDOWS or LINUX else 3):
+                if capture is None and time.monotonic()-refocused[0]>=1:
                     refocused[0]=time.monotonic()
                     if WINDOWS:
                         if (console.focus(required=False) and console.title_key is not None
@@ -1560,7 +1947,11 @@ def execute(plan,args):
                             console.windows_menu_nudge()
                             if console.nudges==LINUX_MAX_MENU_KEYS:log("menu_keys_done",count=console.nudges)
                     elif not LINUX:
-                        if console.focus(required=False) and console.title_key is not None:console.nudge()
+                        # macOS under Wine: the Windows and Linux schedule (15 s, then every 5 s, at most eight).
+                        if (console.focus(required=False) and console.title_key is not None
+                                and menu_key_due(time.monotonic()-owned_at,console.nudges)):
+                            console.nudge()
+                            if console.nudges==LINUX_MAX_MENU_KEYS:log("menu_keys_done",count=console.nudges)
                     elif (console.focus(required=False) and console.title_key is not None
                           and console.nudges<LINUX_MAX_MENU_KEYS
                           and time.monotonic()-owned_at>=LINUX_FIRST_KEY_SECONDS+LINUX_KEY_SPACING_SECONDS*console.nudges):
@@ -1611,9 +2002,11 @@ def execute(plan,args):
                     console.close()
                     screen_capture(run/(step["screenshot"]+".png"),game.pid)
                     log("screenshot",name=step["screenshot"]);continue
-                if (plan["name"] in PROBE_EXPERIMENTS and plan["name"]!="jump" or plan["name"]=="cf3") and not step.get("wait_ms"):
+                if (plan["name"] in PROBE_EXPERIMENTS and plan["name"]!="jump" or plan["name"]=="cf3"
+                        or macos() and plan["name"]!="jump") and not step.get("wait_ms"):
                     # A save loaded again mid-run (the player died and the game reloaded it, as in PK1's first pilot):
                     # the probe's script instance and log are gone, so every later read is lost. Stop at once and say so.
+                    # On macOS every experiment but JUMP stops so (E2's windows would go on from a reloaded game).
                     extra=index.unexpected()
                     if extra:raise RuntimeError("the game loaded a save during the run (the player died and the game reloaded, or a load): "+extra.name+"; stopped before step "+str(i)+", nothing more sent")
                 if "wait_ms" in step:
@@ -1690,6 +2083,14 @@ def execute(plan,args):
                             console.execute("bat "+plan["batch"]+"_s"+str(i))
                     value=record(capture,point_name)
                     if point_name=="ready":
+                        expected=plan.get("expected_player")
+                        if expected:
+                            seen=player_fingerprint(value)
+                            log("expected_player",same=seen["sha256"]==expected["sha256"],level=seen["level"],
+                                actor_values=seen["actor_values"])
+                            if seen["sha256"]!=expected["sha256"]:
+                                raise RuntimeError("the loaded save is not the expected one: the player's level or base "
+                                                   "actor values differ from --expect-player; no change sent")
                         if loaded is None:schema_check(value)
                         catalog={c.casefold() for c in value.get("console_commands",[])}
                         required={c.split()[0].casefold().rsplit(".",1)[-1] for s in steps for c in s.get("commands",[])}|{"qqq"}
@@ -1701,7 +2102,7 @@ def execute(plan,args):
                         if required-catalog:raise RuntimeError("required commands absent from SDK table: "+repr(sorted(required-catalog)))
                         if proof and ready_projection(value)!=proof["ready_settings"]:
                             raise RuntimeError("ready settings differ from burst validation; revalidate")
-                        if plan["name"] in ("av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4") and value.get("player",{}).get("level")!=1:
+                        if plan["name"] in ("av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4","cf5","cf6") and value.get("player",{}).get("level")!=1:
                             raise RuntimeError(plan["name"].upper()+" starts from a level-one save (setlevel cannot lower the level); no change sent")
                         if plan["name"]=="e1":
                             level=value.get("player",{}).get("level")
@@ -1711,11 +2112,15 @@ def execute(plan,args):
                                 raise RuntimeError("initial player observations differ from burst validation; revalidate")
             console.execute("qqq")
             # Wine takes the game's processes down after the window closes: 30 s on Linux.
-            bounded_poll(lambda:not game.alive(),30 if LINUX else 10,"qqq did not exit the owned game")
+            bounded_poll(lambda:not game.alive(),30 if LINUX or macos() else 10,"qqq did not exit the owned game")
             index.assert_no_extra()
     except BaseException as error:
         failure=repr(error);log("failure",error=failure)
-        if LINUX and game.alive():linux_capture(run/"captures","failure",game.pid,log)
+        if LINUX or macos():
+            # What the window showed at the failure, before the game is stopped; never a second failure.
+            try:
+                if game.alive():desktop_capture(run/"captures","failure",game.pid,log)
+            except Exception as capture_error:log("screen_capture_failed",name="failure",error=repr(capture_error))
     finally:
         for sig in HANDLED_SIGNALS:signal.signal(sig,signal.SIG_IGN)
         try:
@@ -1741,7 +2146,7 @@ def execute(plan,args):
                 except BaseException as error:cleanup_errors.append("script logs: "+repr(error))
             try:transaction.restore()
             except BaseException as error:cleanup_errors.append("file restoration: "+repr(error))
-            if LINUX and (run/"game-folder-before.json").is_file():
+            if (LINUX or wine_mac) and (run/"game-folder-before.json").is_file():
                 after=linux.tree_listing(plan["game_directory"]);write_json(run/"game-folder-after.json",after)
                 if after!=json.loads((run/"game-folder-before.json").read_text()):
                     cleanup_errors.append("the game folder differs from before the run")
@@ -1762,6 +2167,10 @@ def execute(plan,args):
             after_saves=save_inventory(saves)
             if after_saves!=before_saves:cleanup_errors.append("save inventory differs; no saves restored/removed")
             write_json(run/"saves-after.json",after_saves)
+            if guard_owner:
+                owner_after=save_inventory(owner_saves)
+                write_json(run/"owner-saves-after.json",dict(count=len(owner_after),inventory_sha256=inventory_digest(owner_after)))
+                if owner_after!=owner_before:cleanup_errors.append("the owner's save folder differs from before the run; nothing restored or removed")
             write_json(run/"result.json",dict(success=failure is None and not cleanup_errors,failure=failure,
                        cleanup_errors=cleanup_errors,captures=captures,execution_mode=plan["execution_mode"],
                        console_text_actions=console.text_actions,burst_validated=bool(proof),
@@ -1777,7 +2186,7 @@ def execute(plan,args):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AV1","C1","CF1","CF2","CF3","CF4","DM1","E1","E2","EF1","IT1","JUMP","M1","PK1","SMOKE"))
+    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AV1","C1","CF1","CF2","CF3","CF4","CF5","CF6","DM1","E1","E2","EF1","IT1","JUMP","M1","PK1","SMOKE"))
     parser.add_argument("--dry-run",action="store_true")
     parser.add_argument("--preflight",action="store_true")
     parser.add_argument("--validate-burst",action="store_true")
@@ -1793,7 +2202,9 @@ def main(argv=None):
     parser.add_argument("--steam-root",type=Path,help="Linux only: the Steam folder (default ~/.local/share/Steam)")
     parser.add_argument("--proton",type=Path,help="Linux only: the proton script (default Proton 7.0 in the Steam folder)")
     parser.add_argument("--proton-logs",type=Path,help="Linux only: folder under build/ for Proton's log, DXVK logs and shader caches (default build/proton)")
-    parser.add_argument("--saves-dir",help="save folder under --documents that CONTINUE loads; Windows default follows sLocalSavePath of Fallout4Custom.ini, macOS default Saves")
+    parser.add_argument("--saves-dir",help="save folder under --documents that CONTINUE loads; the default follows sLocalSavePath of Fallout4Custom.ini (Saves itself is refused on Linux and macOS)")
+    parser.add_argument("--local-save-path",help="macOS only: a test save folder under --documents; the harness sets sLocalSavePath to it in the journaled Fallout4Custom.ini for the run only")
+    parser.add_argument("--expect-player",type=Path,help="a ready snapshot under build/ from a run that loaded the intended save: stop at the ready capture, before any change, when the player's level or base actor values differ")
     parser.add_argument("--diagnostic-captures",help="comma-separated snapshot tags of the plan (at most 12) after which the screen is pictured; a diagnostic outside the design")
     parser.add_argument("--start-timeout",type=float)
     parser.add_argument("--snapshot-timeout",type=float)
@@ -1823,6 +2234,8 @@ def main(argv=None):
     parser.add_argument("--am1-part",choices=("P","A","B"),default="P",help="AM1: part P (pilot), A (the ammunition that comes with a weapon) or B (LVLM lists with chances, a list global that is not constant); docs/am1.md")
     parser.add_argument("--ef1-part",choices=("P","A","B","C"),default="P",help="EF1: part P (pilot), A (shapes: rates, instants, layers, signs, durations, stacking, conditions, AddSpell, rads, condition functions), B (start spells, addiction) or C (design 3: the sign and AddSpell cases with the attributes raised); docs/ef1.md")
     parser.add_argument("--cf1-part",choices=("A","B"),default="A",help="CF1: part A (functions 359, 73 and 560, relative levels) or B (the player's energy shots); docs/cf1.md")
+    parser.add_argument("--cf5-part",choices=("A","B"),default="A",help="CF5: part A (the cell tour: current location, containers) or B (the diagonal and sneaking); docs/cf5.md")
+    parser.add_argument("--cf6-part",choices=("A","B"),default="A",help="CF6: part A (the player's shots: the perk rank rule, one removal) or B (never-opened containers: reads and placed copies); docs/cf6.md")
     parser.add_argument("--cf4-part",choices=("A","B"),default="A",help="CF4: part A (the cell tour: dead-at-start flag, current location, containers) or B (addiction odds); docs/cf4.md")
     parser.add_argument("--cf2-part",choices=("A","B"),default="A",help="CF2: part A (containers never opened) or B (weapons given directly, use-all lists with a maximum count); docs/cf2.md")
     parser.add_argument("--pk1-part",choices=("P","A","B","C"),default="P",help="PK1: part P (pilot), A (the player: requirements, abilities, function 277, the XP reward, an item's magnitude and duration, order, tabs, function 14), B (hits: damage taken, the placed attacker's perk) or C (shots: damage dealt, rank); docs/pk1.md")
@@ -1830,7 +2243,15 @@ def main(argv=None):
     args=parser.parse_args(argv)
     try:
         if args.preflight:
-            status=accessibility_status();print(json.dumps(status,indent=2));return 0 if status["trusted"] else 1
+            status=accessibility_status()
+            if macos():
+                # Both permissions a macOS run needs, read without a prompt.
+                status["screen_capture"]=screen_capture_allowed()
+                status["idle_seconds"]=mac_idle_seconds()
+                # Without this harness's own keys of earlier runs (what the launch guard uses).
+                status["person_idle_seconds"]=person_idle_seconds(status["idle_seconds"]) if status["idle_seconds"] is not None else None
+            print(json.dumps(status,indent=2))
+            return 0 if status["trusted"] and status.get("screen_capture",True) else 1
         if args.recover:
             if args.dry_run:print("Would restore exact files from",args.recover/"originals/journal.json")
             else:
@@ -1846,7 +2267,7 @@ def main(argv=None):
         if args.validate_burst:
             if args.experiment not in (None,"E1"):raise ValueError("--validate-burst is only for E1")
             args.experiment="E1"
-        if not args.experiment:parser.error("choose SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF3, CF4 or --preflight")
+        if not args.experiment:parser.error("choose SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF3, CF4, CF5 or --preflight")
         if args.experiment=="JUMP":
             if args.situation is None or not args.situation.resolve().is_relative_to((ROOT/"build").resolve()):
                 raise ValueError("JUMP needs --situation FILE under build/ (a situation file names records)")
@@ -1860,11 +2281,12 @@ def main(argv=None):
         elif (args.situation is not None or args.load_order is not None or args.jump_from_menu
               or args.trace_changes or args.extra_changes is not None or args.position_order!="xyza" or args.readout!="probe"):
             raise ValueError("--situation, --load-order, --jump-from-menu, --readout, --trace-changes, --position-order and --extra-changes are JUMP-only")
-        if args.experiment in ("AV1","IT1","C1","AL1","DM1","AM1","EF1","PK1","CF1","CF2","CF4"):
+        if args.experiment in ("AV1","IT1","C1","AL1","DM1","AM1","EF1","PK1","CF1","CF2","CF4","CF6") or (
+                args.experiment=="CF5" and args.cf5_part=="A"):
             if args.probe is None or not args.probe.resolve().is_relative_to((ROOT/"build").resolve()):
                 raise ValueError(args.experiment+" needs --probe FILE under build/ (the compiled osp_probe.pex)")
         elif args.experiment!="JUMP" and args.probe is not None:
-            raise ValueError("--probe is for JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2 and CF4")
+            raise ValueError("--probe is for JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5's part A and CF6")
         if args.experiment!="IT1" and args.it1_part!="P":
             raise ValueError("--it1-part is IT1-only")
         if args.experiment!="C1" and args.c1_part!="P":
@@ -1885,6 +2307,10 @@ def main(argv=None):
             raise ValueError("--cf2-part is CF2-only")
         if args.experiment!="CF4" and args.cf4_part!="A":
             raise ValueError("--cf4-part is CF4-only")
+        if args.experiment!="CF5" and args.cf5_part!="A":
+            raise ValueError("--cf5-part is CF5-only")
+        if args.experiment!="CF6" and args.cf6_part!="A":
+            raise ValueError("--cf6-part is CF6-only")
         if args.experiment!="AV1" and args.av1_part!="A":
             raise ValueError("--av1-part is AV1-only")
         if args.jump_from_menu and args.load_by_startup_command:
@@ -1897,7 +2323,8 @@ def main(argv=None):
             raise ValueError("--steam-root, --proton and --proton-logs are Linux-only")
         smoke=args.experiment=="SMOKE"
         # Defaults for the slower native Windows machine (2 cores, integrated GPU), also on Linux (Proton, 1 GB GPU).
-        start,snapshot,work=((120,20,300) if smoke else (300,60,14400)) if WINDOWS or LINUX else ((40,10,60) if smoke else (180,30,14400))
+        # macOS too since its menu keys follow the same schedule (the first one 15 s after the game process is found).
+        start,snapshot,work=(120,20,300) if smoke else (300,60,14400)
         args.start_timeout=args.start_timeout if args.start_timeout is not None else start
         args.snapshot_timeout=args.snapshot_timeout if args.snapshot_timeout is not None else snapshot
         args.run_timeout=args.run_timeout if args.run_timeout is not None else work
@@ -1950,12 +2377,15 @@ def main(argv=None):
                 except ExperimentFailed as failed:
                     # PK1 (design 2): a failed run's probe log is still analysed and reported (never judged), so a
                     # death or reload is named with the last read answered; the run stays failed (exit 2).
-                    # CF1, CF2 and CF4 likewise: their verdicts stand only for a run that ended well.
-                    if plan["name"] in ("pk1","cf1","cf2","cf4") and (failed.run/"probe.log").is_file():
+                    # CF1, CF2, CF4, CF5's part A and CF6 likewise: their verdicts stand only for a run that ended well.
+                    if plan["name"] in ("pk1","cf1","cf2","cf4","cf5","cf6") and (failed.run/"probe.log").is_file():
                         subprocess.run([sys.executable,str(ROOT/"tools"/("analyze_"+plan["name"]+".py")),str(failed.run)],check=False)
                     # CF3: a run that stops after the judged blocks keeps their dumps (docs/cf3-preregistration.md).
                     if plan["name"]=="cf3" and (failed.run/"plan.json").is_file():
                         subprocess.run([sys.executable,str(ROOT/"tools"/"analyze_cf3.py"),str(failed.run)],check=False)
+                    # CF5's part B: a failed run's dumps are analysed and reported, never judged (docs/cf5-preregistration.md).
+                    if plan["name"]=="cf5" and plan["experiment"].get("part")=="B" and (failed.run/"plan.json").is_file():
+                        subprocess.run([sys.executable,str(ROOT/"tools"/"analyze_cf5.py"),str(failed.run)],check=False)
                     raise
                 if args.validate_burst:
                     print("Waiting for 120 seconds HID inactivity before the fresh burst session",flush=True)

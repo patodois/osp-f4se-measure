@@ -466,7 +466,7 @@ def load_launch_profile(highball):
     audio = engine_root / "frameworks/libhbaudiobuf.dylib"
     if audio.is_file():
         environment["DYLD_INSERT_LIBRARIES"] = str(audio)
-    return dict(log=str(log), engine=str(engine_root), bottle=str(bottle), renderer=renderer,
+    return dict(platform="macos-wine", log=str(log), engine=str(engine_root), bottle=str(bottle), renderer=renderer,
                 sync=sync[1], winver=version[1], dpi=int(dpi[1]),
                 bottle_requested_sync=metadata.get("sync"), manifest_arch=manifest.get("arch"),
                 wine=str(engine_root / "engine/bin/wine"), loader=str(loader), environment=environment)

@@ -22,10 +22,12 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `AM1` | The ammunition that comes with a weapon (given to a container, to the player and to a placed actor, drawn from a list, and in placed actors' and containers' start inventories), and use-all lists with a maximum count whose entries may give nothing, and a list global that is not constant, in a pilot and two parts ([am1.md](am1.md)). | `build/experiments/am1.json`, `--probe` | Windows |
 | `EF1` | Effects of the game's own items and spells on the player, applied by the probe (consumed, cast, added, removed, dispelled; perks added and removed) and read by the probe and the console's condition functions: rates, instants, layers, signs, durations at two timescales, stacking, conditions at the start, AddSpell, rads against health, start spells and addiction, in a pilot and two parts (design 2 after the pilot) ([ef1.md](ef1.md)). | `build/experiments/ef1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
 | `PK1` | The game's own perks, given and taken by the probe and by the console (on the player and on a placed actor) and read by the probe and the console's condition functions: requirements, abilities (archetypes 0 and 34, held and removed), function 277, the XP reward, a consumed item's magnitude and duration, functions 1, 2, 3, 13 and 14, the order of entries, tabs run on 0, rank, damage taken and dealt and their sites, in a pilot and three parts ([pk1.md](pk1.md)). | `build/experiments/pk1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
-| `CF1` | Confirmation batch 1: functions 359, 73 and 560 with HasKeyword on the base, relative levels, and the player's energy shots, at points no earlier run read, against predictions fixed before the run ([cf1.md](cf1.md), [cf1-preregistration.md](cf1-preregistration.md)). | `build/experiments/cf1.json` (its SHA-256 pinned), `--probe` (part B: with `osp_hits.pex` beside it) | Windows |
-| `CF2` | Confirmation batch 2: containers never opened (fixed entries only, and persistent ones with leveled lists), weapons given directly 1 and 3 units, and use-all lists with a maximum count, at points no earlier run read, against predictions fixed before the run ([cf2.md](cf2.md), [cf2-preregistration.md](cf2-preregistration.md)). | `build/experiments/cf2.json` (its SHA-256 pinned), `--probe` | Windows |
+| `CF1` | Confirmation batch 1: functions 359, 73 and 560 with HasKeyword on the base, relative levels, and the player's energy shots, at points no earlier run read, against predictions fixed before the run ([cf1.md](cf1.md), [cf1-preregistration.md](cf1-preregistration.md)). | `build/experiments/cf1.json` (its SHA-256 pinned), `--probe` (part B: with `osp_hits.pex` beside it) | Windows; part A also macOS/Wine |
+| `CF2` | Confirmation batch 2: containers never opened (fixed entries only, and persistent ones with leveled lists), weapons given directly 1 and 3 units, and use-all lists with a maximum count, at points no earlier run read, against predictions fixed before the run ([cf2.md](cf2.md), [cf2-preregistration.md](cf2-preregistration.md)). | `build/experiments/cf2.json` (its SHA-256 pinned), `--probe` | Windows; part A also macOS/Wine |
 | `CF3` | Confirmation batch 3: the walk and run ground speeds in four key directions and the camera at rest, predicted from M1 at new points; the drop from rest, the jump, the start of a hold, a diagonal and sneaking measured with their analysis fixed first ([cf3.md](cf3.md), [cf3-preregistration.md](cf3-preregistration.md)). The drops close the console without the usual pause after its key (`quick_close`). | none (the pre-registration's SHA-256 pinned) | Windows |
 | `CF4` | Confirmation batch 4: the dead-at-start flag and the addiction odds predicted at new points; the current location after a cell load and the sums of containers never opened with leveled lists measured for the first time with their criteria fixed beforehand ([cf4.md](cf4.md), [cf4-preregistration.md](cf4-preregistration.md)) |
+| `CF5` | Confirmation batch 5: the current location after a cell load (refuted), containers with leveled lists read where they stand (vendor chests included) and in loaded cells, the diagonal and sneaking speeds (confirmed), each `observed` after CF3 or CF4, predicted at new points ([cf5.md](cf5.md), [cf5-preregistration.md](cf5-preregistration.md)) |
+| `CF6` | Confirmation batch 6: the perk rank rule PK1 left unjudged, decided on the hits of five shots a point, and one removal (part A); a first measurement of what a never-opened container's record fixes against what is drawn for it, by reads where it stands and placed copies of its base (part B) ([cf6.md](cf6.md), [cf6-preregistration.md](cf6-preregistration.md)) |
 
 ## What a run needs
 
@@ -40,15 +42,18 @@ the game. Published results it produced: [results/README.md](../results/README.m
   and the v9 sequencer stays inactive while no packet is installed
   ([sequencer.md](sequencer.md#2-installing-a-packet)). Every recorded run so
   far used the v8 build; none has used a v9 build yet.
-- A save folder of your own: on Windows the harness follows `sLocalSavePath`
+- A save folder of your own: the harness follows `sLocalSavePath`
   of `Fallout4Custom.ini` (`--saves-dir` overrides it) and hashes and loads only
-  that folder. E1 needs its newest save to be level 1 (`setlevel` cannot lower
-  a level).
+  that folder; on Linux and macOS it refuses `Saves` itself, and on macOS
+  `--local-save-path NAME` sets the folder for the run only
+  ([below](#macos-under-wine-highball)). E1 needs its newest save to be level 1
+  (`setlevel` cannot lower a level).
 - Windows: the logged-in desktop session (for example a scheduled task with
   the interactive user's principal; SSH sessions are refused), 120 s without
   keyboard or mouse input, no error-reporting window. macOS/Wine (Highball):
-  the Accessibility permission, Windows Steam open in the same bottle, 120 s
-  of input idle. Linux/Proton: the logged-in X11 session's `DISPLAY` and
+  the Accessibility and Screen Recording permissions (never requested by the
+  harness), Windows Steam open in the same bottle, 120 s of input idle.
+  Linux/Proton: the logged-in X11 session's `DISPLAY` and
   `XAUTHORITY`, `xdotool`, the Linux Steam client running, no app manifest of
   the game in the Steam library, 120 s of input idle ([below](#linux-under-proton)).
 - Python 3.9+ (standard library only for the harness itself).
@@ -76,12 +81,18 @@ python3 tools/run_experiment.py CF1 --cf1-part A --probe build/probe/osp_probe.p
 python3 tools/run_experiment.py CF2 --cf2-part A --probe build/probe/osp_probe.pex  # then B
 python3 tools/run_experiment.py CF3
 python3 tools/run_experiment.py CF4 --cf4-part A --probe build/probe/osp_probe.pex  # then B (osp_hits.pex next to the probe)
+python3 tools/run_experiment.py CF5 --cf5-part A --probe build/probe/osp_probe.pex  # then --cf5-part B (no probe)
+python3 tools/run_experiment.py CF6 --cf6-part A --probe build/probe/osp_probe.pex  # then B (part A: osp_hits.pex next to the probe)
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
 
 macOS additionally takes `--input-source com.apple.keylayout.US
---console-keycode 50` on a non-US keyboard. Runs land in
+--console-keycode 50` on a non-US keyboard, and `--local-save-path NAME`
+(required unless `sLocalSavePath` already names a test folder). Any platform
+takes `--expect-player FILE`, a ready snapshot under `build/` of a run that
+loaded the intended save: the run stops at its own ready snapshot, before any
+change is sent, when the player's level or base actor values differ. Runs land in
 `build/experiment-runs/<experiment>-<token>/`, which Git ignores; each ends
 with `result.json` and, for E1, E2 and M1, the analysis
 (`analysis-<experiment>.json`), which can be rerun alone:
@@ -330,7 +341,81 @@ ended without its own restoration (the shell killed, the machine stopped),
 `python3 tools/run_experiment.py --recover RUN`, with no game running, puts
 back what that run wrote.
 
+## macOS under Wine (Highball)
+
+The macOS boundary is the part of `tools/run_experiment.py` that runs when
+neither `WINDOWS` nor `LINUX` holds: the game under Wine in a Highball bottle
+named `Games`, started as `wine f4se_loader.exe` with the environment of
+Highball's latest launch log. E1 and E2 ran there in November 2026 with an
+earlier plugin build (unpublished, [results/README.md](../results/README.md));
+on 2026-12-12 it was brought to the Windows and Linux rules below. On
+2026-12-13 this version ran SMOKE, E2, CF1 part A and CF2 part A on a MacBook
+(Apple M5, macOS 26.6, Highball's Wine 10.0 engine, DXVK) in one session of
+63 minutes: four launches, no retry, every save and file check unchanged.
+E2 at R = 0 came out as on Windows (14 of 20 windows with a loss, 6.6 per hit;
+Proton showed none), every E2 loss value and every CF1 part A value equals the
+Windows run's to the last bit, and CF2 part A differs only where Windows and
+Linux also differ from run to run ([results/README.md](../results/README.md)).
+Timing was not compared, and the other experiments have not run here. A result
+from it is a platform check, published as
+`results/EXPERIMENT-macos-wine-DATE.json` with a platform naming macOS and
+Wine (`harness_result.py` refuses anything else); it never changes a verdict
+from the Windows bench.
+
+| Windows | macOS |
+| --- | --- |
+| `f4se_loader.exe` started directly | Highball's Wine binary runs `f4se_loader.exe` from the game folder, with the launch log's environment |
+| Toolhelp and process times | `ps`; the run's `OSP_MEASURE_RUN` recorded as on the other platforms |
+| `SetForegroundWindow`, `GetForegroundWindow` | AppKit activation and `lsappinfo` front PID, checked before every key |
+| `SendInput` set-1 scancodes | held CGEvent virtual key codes (ANSI layout: Space 49, Return 36, console 50 with the U.S. input source) |
+| `GetLastInputInfo` | `HIDIdleTime` of `ioreg`; the launch is refused under 120 s |
+| a `WerFault.exe` window | a Problem Reporter window in front |
+| GDI capture to PNG | `screencapture -t jpg` of the game window's region (from System Events), same name with `.jpg`; refused, and the launch with it, without the Screen Recording permission, which is only read (`CGPreflightScreenCaptureAccess`) |
+
+What changed on 2026-12-12, from the Linux and Windows sessions of that day:
+
+- Title and menu keys on the same schedule as Linux: the first 15 s after
+  the game process is found, then one every 5 s, at most eight, Space first
+  and then Return and Space alternating, each held 0.35 s. Before each key the
+  pointer is moved once to three quarters across and down the game window;
+  where it ends up is logged and never holds a key back. Until then macOS
+  pressed Return every 3 s with no limit.
+- JPEG pictures 1.5 s after each of the first thirty keys, at 10 s to 600 s
+  after the game process is found until the load, and at a failure, under the
+  run's `captures/`, as on Linux.
+- The save folder is never `Saves`, which holds the account owner's own
+  saves. `--local-save-path NAME` (a letter, then letters, digits or
+  underscores, at most 32) writes `sLocalSavePath=NAME\` into the journaled
+  `Fallout4Custom.ini` for the run only. The owner's `Saves` folder is hashed
+  before and after the run and its sizes and times are checked at every
+  capture; the run folder gets only its file count and one digest
+  (`owner-saves-before.json`, `owner-saves-after.json`), and any difference
+  fails the run with nothing restored or removed.
+- The game folder is listed before and after the run (as on Linux); any
+  difference is a cleanup error.
+- A save loaded again during the run stops every experiment but JUMP before
+  its next command, as probe experiments already did on every platform.
+- A `f4se_loader.exe` process already running refuses the launch, and the
+  harness waits 30 s (not 10) for the game to end after `qqq`.
+- `--preflight` prints `trusted` (Accessibility), `screen_capture`,
+  `idle_seconds` and `person_idle_seconds`, and fails without either
+  permission.
+- The 120 s idle guard counts a person's input only (2026-12-13). The
+  harness's own keys and pointer moves reset `HIDIdleTime` like a person's, so
+  each run used to wait two minutes after the last. Before each burst of its
+  own input (one console command, one menu key, one pointer park) the harness
+  reads `HIDIdleTime`; when it equals the time since its previous burst ended,
+  nothing else came in between and the chain of its own input goes on,
+  otherwise a new chain starts. `build/own-input.json` keeps the chain's start,
+  the idle time read then and the end of the last burst. The guard then uses
+  the time since the chain started plus that idle time, but only while
+  `HIDIdleTime` still equals the time since the last burst (within 1.5 s);
+  any other input since then, and any break in the chain, falls back to
+  `HIDIdleTime` itself. Input during a burst, at most a few seconds, is
+  counted as the harness's own.
+
 ## JUMP: a situation file as a console batch
+
 
 A situation file is the engine's format (osp-fo4, `spec/play.md`, Jumping to
 a situation): a start, forced quest stages, items, actor values and the like,
@@ -426,7 +511,15 @@ and deletes it (AM1's `Draws`), in a session never saved. CF4
 ([cf4.md](cf4.md)) loads listed interior places by the console, raises and
 restores the player's health, reads actors, containers and the player through
 the probe, and in part B attaches the hit counter and has the player consume
-items and cures (EF1's `EfDose`), in a session never saved. A
+items and cures (EF1's `EfDose`), in a session never saved. CF5
+([cf5.md](cf5.md)) in part A loads listed interior places by the console,
+raises and restores the player's health and reads containers and the player
+through the probe; in part B it sets the player's heading and holds movement,
+Caps Lock and sneak keys as CF3 does; each in a session never saved. CF6
+([cf6.md](cf6.md)) in part A does what PK1's part C does (a placed actor,
+the player's shots, perks given and taken by the probe and the console); in
+part B it reads containers and places copies of container bases at the
+player, read and deleted by the probe; each in a session never saved. A
 run that starts from a save and
 reads through the probe (all of the above but JUMP) stops at the first snapshot
 it did not ask for: a save loaded again (the player died and the game reloaded,
