@@ -48,5 +48,9 @@ batch included).
   tags in lower case only. Read again with that fixed, the check still fails on the player's height (82.1 and 30.5
   units between reads 2 s apart, x and y unchanged), so the runs stay `void` by version 1's rule.
 - **tp-2** (design version 2): the same parts after [the protocol's revision 2](tp1-protocol.md): log lines read
-  case-insensitively, and the height reported instead of gated.
+  case-insensitively, and the height reported instead of gated. Both runs clean, cell check passed, every call
+  answered ([TP0](../results/tp0-test-profile-2026-12-13.json), [TP1](../results/tp1-test-profile-2026-12-13.json)).
+  G5 and G8 carry one verdict per function or reading, not one for the group (the harness's summary line of design
+  version 2 printed `None` for them; the analysis now prints each). G1 fits no candidate, as in tp-1: TP2's G13
+  tests the reading its data suggests.
 - **tp-3** (TP2, part 2 only): after tp-2, on the same plugin bytes.

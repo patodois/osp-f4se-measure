@@ -1,0 +1,153 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "TP1",
+  "profile": "test",
+  "test_plugins": [
+    {
+      "sha256": "fa845c4a2b4b49a0fc6a82f13722f40757a9926277ca6da3559ea8bd72f0735e",
+      "case_sha256": "682bc97a3419d541416971d64e8ce107eca7592604cd9b9a812634c8ec1f7b7a",
+      "writer_commit": "3a832b6"
+    }
+  ],
+  "question": "The test profile's room check on our quest lab test plugin, then a first observation of stage log entry selection, operator codes, OR groups, a comparison with a global, two condition functions, the repeat flag, the startup stage and fragment order and instance.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine), test profile",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "6f51358",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_tp.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "design_version": 2,
+    "design_sha256": "654df193072de0c20e33d909ac30f5a9875062485a69d741156b45e2a0d48a11",
+    "protocol_sha256": "5aed17a987c1005a501c4980dd8e46376f12d0a57d4270ffefbd33a2243f13c3",
+    "reads": 143,
+    "outcome_ceiling": "observed (test profile; each rule still needs a point in the game as installed)"
+  },
+  "models": {
+    "room_check": {
+      "passed": true,
+      "complete": true,
+      "mismatches": 0,
+      "plugin_index": 7,
+      "plugin_last": true,
+      "forms": 23,
+      "stand_z": [
+        -69.893364,
+        -100.657806
+      ]
+    },
+    "G1": {
+      "verdict": "inconclusive",
+      "reading": null,
+      "rounds": 8,
+      "valid": 8
+    },
+    "G2": {
+      "verdict": "observed",
+      "reading": "standard",
+      "rounds": 18,
+      "valid": 18,
+      "by_code": {
+        "0": "eq",
+        "1": "ne",
+        "2": "gt",
+        "3": "ge",
+        "4": "lt",
+        "5": "le"
+      }
+    },
+    "G3": {
+      "verdict": "observed",
+      "reading": "and_of_or_groups",
+      "rounds": 16,
+      "valid": 16
+    },
+    "G4": {
+      "verdict": "observed",
+      "reading": "global_value",
+      "rounds": 5,
+      "valid": 5
+    },
+    "G5": {
+      "verdict": null,
+      "reading": null,
+      "rounds": null,
+      "valid": null,
+      "functions": {
+        "fn58": {
+          "verdict": "observed",
+          "reading": "as_written"
+        },
+        "fn59": {
+          "verdict": "observed",
+          "reading": "as_written"
+        }
+      }
+    },
+    "G6": {
+      "verdict": "observed",
+      "reading": "flag_only",
+      "rounds": 1,
+      "valid": 1
+    },
+    "G7": {
+      "verdict": "observed",
+      "reading": "startup_then_init",
+      "rounds": null,
+      "valid": null,
+      "drives": {
+        "probe": {
+          "startup_fragment": true,
+          "questinit": true,
+          "order": "startup_then_init"
+        },
+        "console": {
+          "startup_fragment": true,
+          "questinit": true,
+          "order": "startup_then_init"
+        }
+      }
+    },
+    "G8": {
+      "verdict": null,
+      "reading": null,
+      "rounds": null,
+      "valid": null,
+      "order": {
+        "verdict": "observed",
+        "reading": "nested"
+      },
+      "instance": {
+        "verdict": "observed",
+        "reading": "not_kept"
+      },
+      "stageset": {
+        "verdict": "observed",
+        "reading": "before_fragment"
+      },
+      "remote": {
+        "verdict": "observed",
+        "reading": "received",
+        "count": 3
+      }
+    }
+  },
+  "accepted_measurement": true,
+  "evidence_sha256": {
+    "plan.json": "3b1151d1cc6162fb70b49270eaf4cbf25bf161cbe33d529ed7b7b1caa28dff1c",
+    "result.json": "a100778b4f4529ce551254618f8cf5849e71d0755ab1d425d300d72a2f497b38",
+    "ready.json": "fe7bcf8a8db66d367db6f837905ef1a59799ebd1e4e927765809476715057128",
+    "analysis-tp.json": "08f026b05d398801cd7406e3e82549e679c586f345d99f58bfe3534f9e7a300e",
+    "probe.log": "821e486851d16477641f5bb5374bcc377d3923763d1ad7b8a63801f1c2f2c6ee",
+    "papyrus.log": "24d30992a5358b1a7076b5c0f35056d0566890672e2e1a65e9d495040850cf1f"
+  },
+  "notes": "Test profile: our own test plugin was loaded. Evidence files stay private with the person who measured."
+}

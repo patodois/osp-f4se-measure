@@ -1,0 +1,68 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "TP0",
+  "profile": "test",
+  "test_plugins": [
+    {
+      "sha256": "fa845c4a2b4b49a0fc6a82f13722f40757a9926277ca6da3559ea8bd72f0735e",
+      "case_sha256": "682bc97a3419d541416971d64e8ce107eca7592604cd9b9a812634c8ec1f7b7a",
+      "writer_commit": "3a832b6"
+    }
+  ],
+  "question": "The test profile's room check on our quest lab test plugin and whether its activator, which has no model, can be activated.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine), test profile",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "6f51358",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_tp.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "design_version": 2,
+    "design_sha256": "654df193072de0c20e33d909ac30f5a9875062485a69d741156b45e2a0d48a11",
+    "protocol_sha256": "5aed17a987c1005a501c4980dd8e46376f12d0a57d4270ffefbd33a2243f13c3",
+    "reads": 52,
+    "outcome_ceiling": "observed (test profile; each rule still needs a point in the game as installed)"
+  },
+  "models": {
+    "room_check": {
+      "passed": true,
+      "complete": true,
+      "mismatches": 0,
+      "plugin_index": 7,
+      "plugin_last": true,
+      "forms": 23,
+      "stand_z": [
+        -69.963745,
+        -107.090103
+      ]
+    },
+    "activations": {
+      "r_acti_1": {
+        "result": "1",
+        "events": 1
+      },
+      "r_acti_2": {
+        "result": "1",
+        "events": 1
+      }
+    }
+  },
+  "accepted_measurement": true,
+  "evidence_sha256": {
+    "plan.json": "f7c32cd56f0eb9294e6952f2398478cd15a14566d7628830ed98ad11cad4f5b3",
+    "result.json": "17a7e20c1b0ac83710bf8f73ce04cae2ea65fcef2c87b19ed0584d61edec13c4",
+    "ready.json": "6f4ee8c44a8831763c8d9db19d8328354c76789608ca1616f07e02dafc0e8f40",
+    "analysis-tp.json": "6d22e894b6d8930cf9161934d827d3a28632a25c86de88a88858e5af8d1504b8",
+    "probe.log": "e898a50201390b530f98720ad567e90412e0277ecbebcedb8c41427a50ceab78",
+    "papyrus.log": "e19fbc9322d56128b234bc39aa09987395ad8f17edd4c3f36267b65cc479bda8"
+  },
+  "notes": "Test profile: our own test plugin was loaded. Evidence files stay private with the person who measured."
+}
