@@ -24,6 +24,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `PK1` | The game's own perks, given and taken by the probe and by the console (on the player and on a placed actor) and read by the probe and the console's condition functions: requirements, abilities (archetypes 0 and 34, held and removed), function 277, the XP reward, a consumed item's magnitude and duration, functions 1, 2, 3, 13 and 14, the order of entries, tabs run on 0, rank, damage taken and dealt and their sites, in a pilot and three parts ([pk1.md](pk1.md)). | `build/experiments/pk1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
 | `CF1` | Confirmation batch 1: functions 359, 73 and 560 with HasKeyword on the base, relative levels, and the player's energy shots, at points no earlier run read, against predictions fixed before the run ([cf1.md](cf1.md), [cf1-preregistration.md](cf1-preregistration.md)). | `build/experiments/cf1.json` (its SHA-256 pinned), `--probe` (part B: with `osp_hits.pex` beside it) | Windows |
 | `CF2` | Confirmation batch 2: containers never opened (fixed entries only, and persistent ones with leveled lists), weapons given directly 1 and 3 units, and use-all lists with a maximum count, at points no earlier run read, against predictions fixed before the run ([cf2.md](cf2.md), [cf2-preregistration.md](cf2-preregistration.md)). | `build/experiments/cf2.json` (its SHA-256 pinned), `--probe` | Windows |
+| `CHAIN` | Several parts of the experiments above in one launch, each with its own folder, evidence and verdict ([below](#one-launch-several-parts-chain)). | each part's own | Windows, macOS/Wine, Linux/Proton |
 | `CF3` | Confirmation batch 3: the walk and run ground speeds in four key directions and the camera at rest, predicted from M1 at new points; the drop from rest, the jump, the start of a hold, a diagonal and sneaking measured with their analysis fixed first ([cf3.md](cf3.md), [cf3-preregistration.md](cf3-preregistration.md)). The drops close the console without the usual pause after its key (`quick_close`). | none (the pre-registration's SHA-256 pinned) | Windows |
 | `CF4` | Confirmation batch 4: the dead-at-start flag and the addiction odds predicted at new points; the current location after a cell load and the sums of containers never opened with leveled lists measured for the first time with their criteria fixed beforehand ([cf4.md](cf4.md), [cf4-preregistration.md](cf4-preregistration.md)) |
 
@@ -79,6 +80,7 @@ python3 tools/run_experiment.py CF1 --cf1-part A --probe build/probe/osp_probe.p
 python3 tools/run_experiment.py CF2 --cf2-part A --probe build/probe/osp_probe.pex  # then B
 python3 tools/run_experiment.py CF3
 python3 tools/run_experiment.py CF4 --cf4-part A --probe build/probe/osp_probe.pex  # then B (osp_hits.pex next to the probe)
+python3 tools/run_experiment.py CHAIN --part "CF2 --cf2-part A --probe build/probe/osp_probe.pex" --part "CF2 --cf2-part B --probe build/probe/osp_probe.pex"
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
@@ -175,6 +177,43 @@ menu screen is left as it is. Each key is logged (`title_key`: the key, the
 target, the pointer before and after, the front PID, the idle time). CF1's
 part B ran so the same evening: the first key found the pointer over the
 left of the window, moved it, and the save loaded after the sixth key.
+
+## One launch, several parts (CHAIN)
+
+`CHAIN --part "EXPERIMENT OPTIONS" --part ...` runs two to six parts in one launch of the game, in the order
+given; every option outside `--part` applies to each part (`--dry-run` prints the parts and the check below).
+Each part is planned as if run alone (its own token, folder, probe log name, batch files and analysis), and
+`tools/launch_share.py` refuses the chain before anything is written or launched unless:
+
+- every part is one of AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, loads the same save through the menu
+  (no new game) with the same game, documents, save folder, plugin build and probe build, and holds no keys and
+  dumps no scene;
+- **every part but the last only reads**: the plugin's snapshot and dumps, the console's `get` functions, and
+  the probe's read functions (`READ_ONLY_PROBE`, each checked by a test against `papyrus/osp_probe.psc` for any
+  call that changes the game; `Ask` without `setrank` or `kill`). No cell load or move, no set value or global,
+  no placed, deleted, given or equipped form. The last part may change anything, as a run alone does;
+- no container whose inventory one part reads is named by another part (a first read can settle its contents);
+- each experiment and part appears once.
+
+While the chain runs, each part starts with its own full `ready` snapshot; the player's level, every actor
+value (base, current, maximum) and the equipped weapon must be those of the first part's, or that part and the
+rest are not run. A part that fails stops the parts after it (their `result.json` says `not run`); the parts
+before it keep `success: true` and are analysed as usual. A failure outside every part (the launch, the load,
+the quit, an unasked snapshot at the end) and any cleanup error fail every part. The first part's folder also
+holds the launch (journal, `launch.log`, `owned-game.json`, `chain.json`); `--recover` takes that folder. Each
+`result.json` of a chain has `chain` (index, number of parts, the first part's folder).
+
+Why only reads before the last part: a part that moves the player, loads a cell, sets a value or places a
+reference changes what the next part would read, and a confirmation's predictions were fixed for the save as
+loaded. What a read-only part still leaves behind is the game clock (the next part starts minutes later) and
+the probe's own user logs; a part whose prediction depends on the clock should run alone. Of the parts on this
+branch's designs, only CF2 part A passes the read-only rule (C1 and CF1 set a scratch global per condition
+read; the others place, set, give, fire or move).
+
+What it saves per launch avoided, measured on the Windows bench (CF1 to CF4 runs, 2026-12-12): the load (59 to
+60 s from the launcher to the loaded save), 7 s to the ready snapshot, 3 to 19 s for the quit and the
+restoration, and the 125 s without input that the next launch waits for (the harness's own keys reset the idle
+time): about 3.4 minutes, plus whatever the operator spends between two runs.
 
 ## Linux under Proton
 
