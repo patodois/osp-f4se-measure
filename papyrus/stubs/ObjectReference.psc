@@ -24,82 +24,98 @@ float Function GetAngleZ() native
 float Function GetValue(ActorValue akAV) native
 ; https://falloutck.uesp.net/wiki/GetValuePercentage_-_ObjectReference (page copy 2024-12-30): from 0 to 1
 float Function GetValuePercentage(ActorValue akAV) native
-; The following are listed on ObjectReference_Script (copy 2024-12-28), one line each there:
-; GetBaseValue: "Gets the base value of the specified actor value"
+; The following are listed on ObjectReference_Script (copy 2024-12-28); names and parameters from there, notes ours:
+; GetBaseValue: reads an actor value's base
 float Function GetBaseValue(ActorValue akAV) native
-; SetValue: "Sets the specified actor value"
+; SetValue: sets an actor value (changes the game)
 Function SetValue(ActorValue akAV, float afValue) native
-; ModValue: "Modifies the specified actor value"
+; ModValue: adds to an actor value (changes the game)
 Function ModValue(ActorValue akAV, float afAmount) native
-; DamageValue: "Damages the given actor value"
+; DamageValue: damages an actor value (changes the game)
 Function DamageValue(ActorValue akAV, float afDamage) native
-; RestoreValue: "Restores damage done to the actor value (up to 0 damage)"
+; RestoreValue: takes back damage on an actor value, not past none (changes the game)
 Function RestoreValue(ActorValue akAV, float afAmount) native
-; PlaceAtMe: "Places x copies of the passed in form at this object's current position, returning the last one
-; created"; no defaults are written here, the probe passes every argument
+; PlaceAtMe: places copies of a form where this reference stands and gives back the last one; no defaults are written
+; here, the probe passes every argument
 ObjectReference Function PlaceAtMe(Form akFormToPlace, int aiCount, bool abForcePersist, bool abInitiallyDisabled, bool abDeleteWhenAble) native
-; https://falloutck.uesp.net/wiki/Delete_-_ObjectReference (page copy 2024-12-14): "native"; only references created
-; in game can actually be deleted
+; https://falloutck.uesp.net/wiki/Delete_-_ObjectReference (page copy 2024-12-14): a native; we delete only references
+; the run placed, the only ones the page says it removes
 Function Delete() native
-; For IT1 (docs/it1.md). Listed on ObjectReference_Script (copy 2024-12-28), one line each there:
-; GetItemCount: "Returns how many of the specified item is in this object's inventory"
+; For IT1 (docs/it1.md). Listed on ObjectReference_Script (copy 2024-12-28); names and parameters from there, notes ours:
+; GetItemCount: reads how many of an item the reference holds
 int Function GetItemCount(Form akItem) native
-; GetInventoryValue: "Gets the value of all items in this object's inventory"
+; GetInventoryValue: reads the summed value of what the reference holds
 int Function GetInventoryValue() native
-; GetContainer: "Obtains the container this reference is in, if any"
+; GetContainer: reads which container holds this reference (None: none)
 ObjectReference Function GetContainer() native
-; RemoveAllItems: "Removes all items from this container, optionall[y] transferring them to another one"
+; RemoveAllItems: empties the reference, optionally into another (changes the game)
 Function RemoveAllItems(ObjectReference akTransferTo, bool abKeepOwnership) native
-; DropObject: "Drops the specified object from this object's inventory"; the listing gives no return value
+; DropObject: drops an item the reference holds (changes the game); the listing gives no return value
 Function DropObject(Form akObject, int aiCount) native
-; Drop: "Drops this object from the container that it is in"
+; Drop: drops this reference out of its container (changes the game)
 Function Drop(bool abSilent) native
 ; https://falloutck.uesp.net/wiki/AddItem_-_ObjectReference (page copy 2024-12-29): a base object adds a newly
 ; created item; a reference is moved from its place or container (aiCount must then be 1); no defaults written here
 Function AddItem(Form akItemToAdd, int aiCount, bool abSilent) native
-; https://falloutck.uesp.net/wiki/RemoveItem_-_ObjectReference (page copy 2024-10-01): "removes no more than aiCount"
-; of a base object; akOtherContainer receives what is removed; no defaults written here
+; https://falloutck.uesp.net/wiki/RemoveItem_-_ObjectReference (page copy 2024-10-01): removes at most aiCount of a base
+; object; akOtherContainer receives what is removed; no defaults written here
 Function RemoveItem(Form akItemToRemove, int aiCount, bool abSilent, ObjectReference akOtherContainer) native
 ; Listed among the "F4SE Member Functions" on ObjectReference_Script (copy 2024-12-28): the script extender's own
 ; additions to this script, which the probe's runs load (docs/harness.md); the extender's script files are not opened.
-; GetInventoryItems: "Returns all the inventory items for this reference"
+; GetInventoryItems: lists the forms the reference holds
 Form[] Function GetInventoryItems() native
-; GetInventoryWeight: "Returns inventory weight for this reference"
+; GetInventoryWeight: reads the weight the reference carries
 float Function GetInventoryWeight() native
-; For C1 (docs/c1.md). Listed on ObjectReference_Script (copy 2024-12-28), one line each there:
-; GetCurrentLocation: "Obtains this reference's current location"
+; For C1 (docs/c1.md). Listed on ObjectReference_Script (copy 2024-12-28); names and parameters from there, notes ours:
+; GetCurrentLocation: reads the location the reference is in
 Location Function GetCurrentLocation() native
-; GetParentCell: "Obtains the cell this object is currently in"
+; GetParentCell: reads the cell the reference is in
 Cell Function GetParentCell() native
-; HasKeyword: "Returns if this reference has the specified Keyword in its list of keywords"
+; HasKeyword: whether the reference carries a keyword
 bool Function HasKeyword(Keyword akKeyword) native
-; IsInLocation: "Returns true if the object is currently in that location or a child of that location"
+; IsInLocation: whether the reference is in a location or one inside it
 bool Function IsInLocation(Location akLocation) native
-; FindAllReferencesWithKeyword: "Finds all references with the given keyword or matching all keywords in the given
-; list in the loaded area within the given radius of the calling ref and returns an array of them"
+; FindAllReferencesWithKeyword: lists the loaded references near this one that carry a keyword (or all of a list)
 ObjectReference[] Function FindAllReferencesWithKeyword(Form akKeywordOrList, float afRadius) native
-; GetBaseObject: "Obtains this reference's base object."
+; GetBaseObject: reads the reference's base form
 Form Function GetBaseObject() native
-; IsDisabled: "Is this object currently disabled?"
+; IsDisabled: whether the reference is disabled
 bool Function IsDisabled() native
 ; For AL1 (docs/al1.md), listed on ObjectReference_Script (copy 2024-12-28):
-; Is3DLoaded, a member function: "Checks to see if this reference's 3D data is currently loaded or not"
+; Is3DLoaded, a member function: whether the reference's 3D is loaded
 bool Function Is3DLoaded() native
-; For DM1 (docs/dm1.md). Listed on ObjectReference_Script (copy 2024-12-28), one line each there:
-; MoveTo: "Moves this object to the same location as the passed-in reference, offset by the specified amount"; no
+; For DM1 (docs/dm1.md). Listed on ObjectReference_Script (copy 2024-12-28); names and parameters from there, notes ours:
+; MoveTo: moves the reference onto another, with an offset and optionally its rotation (changes the game); no
 ; defaults written here, the probe passes every argument
 Function MoveTo(ObjectReference akTarget, float afXOffset, float afYOffset, float afZOffset, bool abMatchRotation) native
-; Disable: "Disables this object"
+; Disable: disables the reference (changes the game)
 Function Disable(bool abFadeOut) native
-; For DM1 version 2. Listed on ObjectReference_Script (copy 2024-12-28): GetDistance: "Calculates the distance
-; between this object and the passed in one."
+; For DM1 version 2. Listed on ObjectReference_Script (copy 2024-12-28): GetDistance: reads the distance from this
+; reference to another
 float Function GetDistance(ObjectReference akOther) native
 ; For the test profile (docs/tp.md), written from memory of ObjectReference_Script (not fetched again for this change):
-; Activate, a member function: "Activates this item with the specified reference as the activator"; the result says
-; whether it was activated (changes the game)
+; Activate, a member function: activates this reference as if another reference did; the result says whether it was
+; activated (changes the game)
 bool Function Activate(ObjectReference akActivator, bool abDefaultProcessingOnly) native
 ; OnActivate, an event: sent when this reference is activated
 Event OnActivate(ObjectReference akActionRef) native
 ; For the walk gym (docs/tp5-protocol.md), written from memory of ObjectReference_Script (not fetched for this change):
 ; Enable: enables this object (abFadeIn: fade it in) (changes the game)
 Function Enable(bool abFadeIn) native
+; For the probe's revision 3 (docs/probe-reads.md). Names and parameters from ObjectReference_Script (copy 2024-12-28;
+; it writes no native flag or defaults, the probe passes every argument); the notes are ours:
+; IsLocked: whether the reference's lock is locked
+bool Function IsLocked() native
+; GetLockLevel: reads the reference's lock level
+int Function GetLockLevel() native
+; GetOpenState: reads the reference's open state as a number
+int Function GetOpenState() native
+; GetScale: reads the reference's scale
+float Function GetScale() native
+; Lock: locks or unlocks the reference (changes the game)
+Function Lock(bool abLock, bool abAsOwner) native
+; SetPosition: puts the reference at a position (changes the game)
+Function SetPosition(float afX, float afY, float afZ) native
+; OnLockStateChanged, an event: sent when the reference's lock changes state. Our second script
+; receives it as a remote event (ScriptObject.RegisterForRemoteEvent).
+Event OnLockStateChanged() native
