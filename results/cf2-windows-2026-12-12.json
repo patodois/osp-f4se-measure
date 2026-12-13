@@ -1,0 +1,1494 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF2",
+  "question": "Confirmation batch 2: three rules written after IT1's and AM1's data (a container never opened holds its record's fixed sums, with containers holding leveled lists read apart; a weapon given directly brings one draw of its ammunition list a unit; a use-all list with a maximum count keeps the first entries that gave), read at points no earlier run read against predictions fixed before the run.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-12",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "eda24f1",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf2.py",
+    "decision_rules": "docs/cf2-preregistration.md",
+    "design": "tools/cf2_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A",
+      "B"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): InventoryNear and Inventory (part A), Draws (part B), Player",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "b21a9885095abc3762d2be8609fe450c954315e2874c7359f2f61f1160738063",
+      "design_version": 1,
+      "preregistration_sha256": "ce599d4414729c5660432a14a0730c8c731e5c7fccd459aeb50f3b0c29387e51",
+      "inputs_sha256": "8d5f8bdb8b6ff07bab586f59e5a62098ec4a1427947642ba9f1a4e2e5ab7924b",
+      "probe_sha256": "fb93332f0f2833088f44becee3eb8a5822721ac385de61d81e0bbe93ab0fe8bb",
+      "sequence_sha256": "1016de3d6b9a0407c9a40fd37d21df150cd5d88092c7b4705d87e8b1a3dfdb8a",
+      "probe_calls": 28,
+      "probe_answered": 28,
+      "player_levels": [
+        1,
+        1
+      ],
+      "rules": {
+        "inventory_unopened_container_sums_it1_v1": {
+          "verdict": "refuted",
+          "judged": 19,
+          "disagree": [
+            {
+              "container": "near_1",
+              "route": "near",
+              "entries": 109,
+              "lists": 0,
+              "w_fixed": 1070.6,
+              "v_fixed": 6113,
+              "answered": true,
+              "weight": 1093.6001,
+              "value": 6526,
+              "listed": 109,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_8",
+              "route": "near",
+              "entries": 13,
+              "lists": 0,
+              "w_fixed": 101.0,
+              "v_fixed": 1297,
+              "answered": true,
+              "weight": 131.69,
+              "value": 4256,
+              "listed": 13,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_11",
+              "route": "near",
+              "entries": 1,
+              "lists": 0,
+              "w_fixed": 2.0,
+              "v_fixed": 960,
+              "answered": true,
+              "weight": 0.0,
+              "value": 960,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_15",
+              "route": "near",
+              "entries": 338,
+              "lists": 0,
+              "w_fixed": 1432.2,
+              "v_fixed": 13360,
+              "answered": true,
+              "weight": 1559.8997,
+              "value": 14716,
+              "listed": 338,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_19",
+              "route": "near",
+              "entries": 182,
+              "lists": 0,
+              "w_fixed": 16200.0,
+              "v_fixed": 1218000,
+              "answered": true,
+              "weight": 16180.0,
+              "value": 1218000,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            }
+          ],
+          "listed": {
+            "listed": 3,
+            "nothing listed": 16
+          },
+          "containers": [
+            {
+              "container": "near_1",
+              "route": "near",
+              "entries": 109,
+              "lists": 0,
+              "w_fixed": 1070.6,
+              "v_fixed": 6113,
+              "answered": true,
+              "weight": 1093.6001,
+              "value": 6526,
+              "listed": 109,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_2",
+              "route": "near",
+              "entries": 21,
+              "lists": 0,
+              "w_fixed": 0.0,
+              "v_fixed": 500,
+              "answered": true,
+              "weight": 0.0,
+              "value": 500,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_3",
+              "route": "near",
+              "entries": 2,
+              "lists": 0,
+              "w_fixed": 0.0,
+              "v_fixed": 1,
+              "answered": true,
+              "weight": 0.0,
+              "value": 1,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_4",
+              "route": "near",
+              "entries": 35,
+              "lists": 0,
+              "w_fixed": 27.6,
+              "v_fixed": 803,
+              "answered": true,
+              "weight": 27.6,
+              "value": 803,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_5",
+              "route": "near",
+              "entries": 8,
+              "lists": 0,
+              "w_fixed": 10.0,
+              "v_fixed": 77,
+              "answered": true,
+              "weight": 10.0,
+              "value": 77,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_6",
+              "route": "near",
+              "entries": 84,
+              "lists": 0,
+              "w_fixed": 42.0,
+              "v_fixed": 1221,
+              "answered": true,
+              "weight": 42.0,
+              "value": 1221,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_7",
+              "route": "near",
+              "entries": 31,
+              "lists": 0,
+              "w_fixed": 13.75,
+              "v_fixed": 76,
+              "answered": true,
+              "weight": 13.75,
+              "value": 76,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_8",
+              "route": "near",
+              "entries": 13,
+              "lists": 0,
+              "w_fixed": 101.0,
+              "v_fixed": 1297,
+              "answered": true,
+              "weight": 131.69,
+              "value": 4256,
+              "listed": 13,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_9",
+              "route": "near",
+              "entries": 3,
+              "lists": 0,
+              "w_fixed": 0.0,
+              "v_fixed": 0,
+              "answered": true,
+              "weight": 0.0,
+              "value": 0,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_10",
+              "route": "near",
+              "entries": 4,
+              "lists": 0,
+              "w_fixed": 0.0,
+              "v_fixed": 4,
+              "answered": true,
+              "weight": 0.0,
+              "value": 4,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_11",
+              "route": "near",
+              "entries": 1,
+              "lists": 0,
+              "w_fixed": 2.0,
+              "v_fixed": 960,
+              "answered": true,
+              "weight": 0.0,
+              "value": 960,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_12",
+              "route": "near",
+              "entries": 320,
+              "lists": 0,
+              "w_fixed": 800.0,
+              "v_fixed": 73700,
+              "answered": true,
+              "weight": 800.0,
+              "value": 73700,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_13",
+              "route": "near",
+              "entries": 1,
+              "lists": 0,
+              "w_fixed": 0.0,
+              "v_fixed": 300,
+              "answered": true,
+              "weight": 0.0,
+              "value": 300,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_14",
+              "route": "near",
+              "entries": 7,
+              "lists": 0,
+              "w_fixed": 3.5,
+              "v_fixed": 157,
+              "answered": true,
+              "weight": 3.5,
+              "value": 157,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_15",
+              "route": "near",
+              "entries": 338,
+              "lists": 0,
+              "w_fixed": 1432.2,
+              "v_fixed": 13360,
+              "answered": true,
+              "weight": 1559.8997,
+              "value": 14716,
+              "listed": 338,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            },
+            {
+              "container": "near_16",
+              "route": "near",
+              "entries": 278,
+              "lists": 0,
+              "w_fixed": 0.0,
+              "v_fixed": 11607,
+              "answered": true,
+              "weight": 0.0,
+              "value": 11607,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_17",
+              "route": "near",
+              "entries": 147,
+              "lists": 0,
+              "w_fixed": 1.2,
+              "v_fixed": 1306,
+              "answered": true,
+              "weight": 1.2,
+              "value": 1306,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_18",
+              "route": "near",
+              "entries": 572,
+              "lists": 0,
+              "w_fixed": 701.25,
+              "v_fixed": 11444,
+              "answered": true,
+              "weight": 701.249,
+              "value": 11444,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "container": "near_19",
+              "route": "near",
+              "entries": 182,
+              "lists": 0,
+              "w_fixed": 16200.0,
+              "v_fixed": 1218000,
+              "answered": true,
+              "weight": 16180.0,
+              "value": 1218000,
+              "listed": 0,
+              "found_own": true,
+              "judged": true,
+              "agrees": false
+            }
+          ]
+        },
+        "inventory_unopened_container_sums_it1_v1 with leveled lists": {
+          "verdict": "mixed or neither",
+          "judged": 7,
+          "readings": {
+            "neither": 7
+          },
+          "containers": [
+            {
+              "container": "ref_1",
+              "route": "ref",
+              "entries": 2,
+              "lists": 3,
+              "w_fixed": 1.4,
+              "v_fixed": 17,
+              "answered": true,
+              "weight": -5.6,
+              "value": 10,
+              "listed": 0,
+              "judged": true,
+              "fixed_sums": false,
+              "drawn": false,
+              "drawn_reason": "no listing; the value read is not within the drawn bounds",
+              "reading": "neither"
+            },
+            {
+              "container": "ref_2",
+              "route": "ref",
+              "entries": 1,
+              "lists": 5,
+              "w_fixed": 3.0,
+              "v_fixed": 10,
+              "answered": true,
+              "weight": -14.0,
+              "value": -7,
+              "listed": 0,
+              "judged": true,
+              "fixed_sums": false,
+              "drawn": false,
+              "drawn_reason": "no listing; the value read is not within the drawn bounds",
+              "reading": "neither"
+            },
+            {
+              "container": "ref_3",
+              "route": "ref",
+              "entries": 1,
+              "lists": 10,
+              "w_fixed": 5.0,
+              "v_fixed": 13,
+              "answered": true,
+              "weight": -47.0,
+              "value": -39,
+              "listed": 0,
+              "judged": true,
+              "fixed_sums": false,
+              "drawn": false,
+              "drawn_reason": "no listing; the value read is not within the drawn bounds",
+              "reading": "neither"
+            },
+            {
+              "container": "ref_4",
+              "route": "ref",
+              "entries": 2,
+              "lists": 1,
+              "w_fixed": 3.5,
+              "v_fixed": 85,
+              "answered": true,
+              "weight": 2.5,
+              "value": 84,
+              "listed": 0,
+              "judged": true,
+              "fixed_sums": false,
+              "drawn": false,
+              "drawn_reason": "no listing; the value read is not within the drawn bounds",
+              "reading": "neither"
+            },
+            {
+              "container": "ref_5",
+              "route": "ref",
+              "entries": 8,
+              "lists": 3,
+              "w_fixed": 5.154,
+              "v_fixed": 71,
+              "answered": true,
+              "weight": 2.1,
+              "value": 68,
+              "listed": 0,
+              "judged": true,
+              "fixed_sums": false,
+              "drawn": false,
+              "drawn_reason": "no listing; the value read is not within the drawn bounds",
+              "reading": "neither"
+            },
+            {
+              "container": "ref_6",
+              "route": "ref",
+              "entries": 3,
+              "lists": 3,
+              "w_fixed": 0.8,
+              "v_fixed": 390,
+              "answered": true,
+              "weight": -2.2,
+              "value": 387,
+              "listed": 0,
+              "judged": true,
+              "fixed_sums": false,
+              "drawn": false,
+              "drawn_reason": "no listing; the value read is not within the drawn bounds",
+              "reading": "neither"
+            },
+            {
+              "container": "ref_7",
+              "route": "ref",
+              "entries": 1,
+              "lists": 3,
+              "w_fixed": 0.5,
+              "v_fixed": 240,
+              "answered": true,
+              "weight": -7.0,
+              "value": 233,
+              "listed": 0,
+              "judged": true,
+              "fixed_sums": false,
+              "drawn": false,
+              "drawn_reason": "no listing; the value read is not within the drawn bounds",
+              "reading": "neither"
+            }
+          ],
+          "meaning": "no reading fixed before the run explains every container"
+        }
+      },
+      "reported_after_the_run": {
+        "near_1": {
+          "listed": true,
+          "weight_less_fixed": 23.0001,
+          "value_less_fixed": 413
+        },
+        "near_2": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_3": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_4": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_5": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_6": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_7": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_8": {
+          "listed": true,
+          "weight_less_fixed": 30.69,
+          "value_less_fixed": 2959
+        },
+        "near_9": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_10": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_11": {
+          "listed": false,
+          "weight_less_fixed": -2.0,
+          "value_less_fixed": 0
+        },
+        "near_12": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_13": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_14": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_15": {
+          "listed": true,
+          "weight_less_fixed": 127.6997,
+          "value_less_fixed": 1356
+        },
+        "near_16": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_17": {
+          "listed": false,
+          "weight_less_fixed": 0.0,
+          "value_less_fixed": 0
+        },
+        "near_18": {
+          "listed": false,
+          "weight_less_fixed": -0.001,
+          "value_less_fixed": 0
+        },
+        "near_19": {
+          "listed": false,
+          "weight_less_fixed": -20.0,
+          "value_less_fixed": 0
+        },
+        "ref_1": {
+          "listed": false,
+          "weight_less_fixed": -7.0,
+          "value_less_fixed": -7,
+          "list_units": 7
+        },
+        "ref_2": {
+          "listed": false,
+          "weight_less_fixed": -17.0,
+          "value_less_fixed": -17,
+          "list_units": 17
+        },
+        "ref_3": {
+          "listed": false,
+          "weight_less_fixed": -52.0,
+          "value_less_fixed": -52,
+          "list_units": 52
+        },
+        "ref_4": {
+          "listed": false,
+          "weight_less_fixed": -1.0,
+          "value_less_fixed": -1,
+          "list_units": 1
+        },
+        "ref_5": {
+          "listed": false,
+          "weight_less_fixed": -3.054,
+          "value_less_fixed": -3,
+          "list_units": 3
+        },
+        "ref_6": {
+          "listed": false,
+          "weight_less_fixed": -3.0,
+          "value_less_fixed": -3,
+          "list_units": 3
+        },
+        "ref_7": {
+          "listed": false,
+          "weight_less_fixed": -7.5,
+          "value_less_fixed": -7,
+          "list_units": 7
+        }
+      }
+    },
+    "B": {
+      "design_sha256": "b21a9885095abc3762d2be8609fe450c954315e2874c7359f2f61f1160738063",
+      "design_version": 1,
+      "preregistration_sha256": "ce599d4414729c5660432a14a0730c8c731e5c7fccd459aeb50f3b0c29387e51",
+      "inputs_sha256": "8d5f8bdb8b6ff07bab586f59e5a62098ec4a1427947642ba9f1a4e2e5ab7924b",
+      "probe_sha256": "fb93332f0f2833088f44becee3eb8a5822721ac385de61d81e0bbe93ab0fe8bb",
+      "sequence_sha256": "0d859e43c9aad5eda303194303da70e3b413bd6e296d967f279c0e16371dd666",
+      "probe_calls": 13,
+      "probe_answered": 13,
+      "player_levels": [
+        1,
+        1
+      ],
+      "rules": {
+        "inventory_weapon_ammo_direct_one_draw_am1_v1": {
+          "verdict": "confirmed",
+          "judged": 6,
+          "judged_three": 3,
+          "disagree": [],
+          "not_separated": [],
+          "cases": [
+            {
+              "case": "w1_c1",
+              "count": 1,
+              "expect": "k=1",
+              "planned": 200,
+              "valid": 200,
+              "invalid": 0,
+              "unknown_forms": 0,
+              "level_1": true,
+              "with_weapon": 200,
+              "ammo_totals": {
+                "3": 39,
+                "4": 38,
+                "5": 41,
+                "6": 43,
+                "7": 39
+              },
+              "judged": true,
+              "models": {
+                "k=0": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=1": {
+                  "consistent": true,
+                  "p": 0.982477,
+                  "reason": "chi-square 0.400 on 4 degrees of freedom, bins in count order"
+                },
+                "k=2": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "118 draws have probability 0"
+                },
+                "k=3": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=4": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=5": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=6": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=1 times 2": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "157 draws have probability 0"
+                },
+                "k=1 times 3": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                }
+              },
+              "same_as_expected": [],
+              "agrees": true,
+              "rejected": [
+                "k=0",
+                "k=1 times 2",
+                "k=1 times 3",
+                "k=2",
+                "k=3",
+                "k=4",
+                "k=5",
+                "k=6"
+              ]
+            },
+            {
+              "case": "w1_c3",
+              "count": 3,
+              "expect": "k=3",
+              "planned": 200,
+              "valid": 200,
+              "invalid": 0,
+              "unknown_forms": 0,
+              "level_1": true,
+              "with_weapon": 200,
+              "ammo_totals": {
+                "9": 5,
+                "10": 2,
+                "11": 8,
+                "12": 15,
+                "13": 29,
+                "14": 32,
+                "15": 21,
+                "16": 30,
+                "17": 22,
+                "18": 18,
+                "19": 14,
+                "20": 3,
+                "21": 1
+              },
+              "judged": true,
+              "models": {
+                "k=0": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=1": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=2": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "109 draws have probability 0"
+                },
+                "k=3": {
+                  "consistent": true,
+                  "p": 0.62175,
+                  "reason": "chi-square 8.073 on 10 degrees of freedom, bins in count order"
+                },
+                "k=4": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "15 draws have probability 0"
+                },
+                "k=5": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "91 draws have probability 0"
+                },
+                "k=6": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "164 draws have probability 0"
+                },
+                "k=1 times 2": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "151 draws have probability 0"
+                },
+                "k=1 times 3": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "140 draws have probability 0"
+                }
+              },
+              "same_as_expected": [],
+              "agrees": true,
+              "rejected": [
+                "k=0",
+                "k=1",
+                "k=1 times 2",
+                "k=1 times 3",
+                "k=2",
+                "k=4",
+                "k=5",
+                "k=6"
+              ]
+            },
+            {
+              "case": "w2_c1",
+              "count": 1,
+              "expect": "k=1",
+              "planned": 200,
+              "valid": 200,
+              "invalid": 0,
+              "unknown_forms": 0,
+              "level_1": true,
+              "with_weapon": 200,
+              "ammo_totals": {
+                "3": 37,
+                "4": 40,
+                "5": 38,
+                "6": 48,
+                "7": 37
+              },
+              "judged": true,
+              "models": {
+                "k=0": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=1": {
+                  "consistent": true,
+                  "p": 0.708193,
+                  "reason": "chi-square 2.150 on 4 degrees of freedom, bins in count order"
+                },
+                "k=2": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "115 draws have probability 0"
+                },
+                "k=3": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=4": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=5": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=6": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=1 times 2": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "152 draws have probability 0"
+                },
+                "k=1 times 3": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                }
+              },
+              "same_as_expected": [],
+              "agrees": true,
+              "rejected": [
+                "k=0",
+                "k=1 times 2",
+                "k=1 times 3",
+                "k=2",
+                "k=3",
+                "k=4",
+                "k=5",
+                "k=6"
+              ]
+            },
+            {
+              "case": "w2_c3",
+              "count": 3,
+              "expect": "k=3",
+              "planned": 200,
+              "valid": 200,
+              "invalid": 0,
+              "unknown_forms": 0,
+              "level_1": true,
+              "with_weapon": 200,
+              "ammo_totals": {
+                "10": 1,
+                "11": 10,
+                "12": 22,
+                "13": 23,
+                "14": 35,
+                "15": 19,
+                "16": 31,
+                "17": 24,
+                "18": 14,
+                "19": 15,
+                "20": 4,
+                "21": 2
+              },
+              "judged": true,
+              "models": {
+                "k=0": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=1": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=2": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "109 draws have probability 0"
+                },
+                "k=3": {
+                  "consistent": true,
+                  "p": 0.100932,
+                  "reason": "chi-square 15.955 on 10 degrees of freedom, bins in count order"
+                },
+                "k=4": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "11 draws have probability 0"
+                },
+                "k=5": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "91 draws have probability 0"
+                },
+                "k=6": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "165 draws have probability 0"
+                },
+                "k=1 times 2": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "142 draws have probability 0"
+                },
+                "k=1 times 3": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "143 draws have probability 0"
+                }
+              },
+              "same_as_expected": [],
+              "agrees": true,
+              "rejected": [
+                "k=0",
+                "k=1",
+                "k=1 times 2",
+                "k=1 times 3",
+                "k=2",
+                "k=4",
+                "k=5",
+                "k=6"
+              ]
+            },
+            {
+              "case": "w3_c1",
+              "count": 1,
+              "expect": "k=1",
+              "planned": 200,
+              "valid": 200,
+              "invalid": 0,
+              "unknown_forms": 0,
+              "level_1": true,
+              "with_weapon": 200,
+              "ammo_totals": {
+                "3": 45,
+                "4": 37,
+                "5": 35,
+                "6": 48,
+                "7": 35
+              },
+              "judged": true,
+              "models": {
+                "k=0": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=1": {
+                  "consistent": true,
+                  "p": 0.448126,
+                  "reason": "chi-square 3.700 on 4 degrees of freedom, bins in count order"
+                },
+                "k=2": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "117 draws have probability 0"
+                },
+                "k=3": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=4": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=5": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=6": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=1 times 2": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "152 draws have probability 0"
+                },
+                "k=1 times 3": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                }
+              },
+              "same_as_expected": [],
+              "agrees": true,
+              "rejected": [
+                "k=0",
+                "k=1 times 2",
+                "k=1 times 3",
+                "k=2",
+                "k=3",
+                "k=4",
+                "k=5",
+                "k=6"
+              ]
+            },
+            {
+              "case": "w3_c3",
+              "count": 3,
+              "expect": "k=3",
+              "planned": 200,
+              "valid": 200,
+              "invalid": 0,
+              "unknown_forms": 0,
+              "level_1": true,
+              "with_weapon": 200,
+              "ammo_totals": {
+                "9": 2,
+                "10": 5,
+                "11": 4,
+                "12": 20,
+                "13": 27,
+                "14": 34,
+                "15": 23,
+                "16": 25,
+                "17": 32,
+                "18": 15,
+                "19": 10,
+                "20": 3
+              },
+              "judged": true,
+              "models": {
+                "k=0": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=1": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "k=2": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "108 draws have probability 0"
+                },
+                "k=3": {
+                  "consistent": true,
+                  "p": 0.253502,
+                  "reason": "chi-square 12.492 on 10 degrees of freedom, bins in count order"
+                },
+                "k=4": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "11 draws have probability 0"
+                },
+                "k=5": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "92 draws have probability 0"
+                },
+                "k=6": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "172 draws have probability 0"
+                },
+                "k=1 times 2": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "141 draws have probability 0"
+                },
+                "k=1 times 3": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "140 draws have probability 0"
+                }
+              },
+              "same_as_expected": [],
+              "agrees": true,
+              "rejected": [
+                "k=0",
+                "k=1",
+                "k=1 times 2",
+                "k=1 times 3",
+                "k=2",
+                "k=4",
+                "k=5",
+                "k=6"
+              ]
+            }
+          ]
+        },
+        "inventory_leveled_max_count_first_gave_am1_v1": {
+          "verdict": "confirmed",
+          "judged": 5,
+          "disagree": [],
+          "not_separated": [],
+          "first_passed_rejected": 4,
+          "cases": [
+            {
+              "case": "lvlm_1",
+              "list": "l003",
+              "planned": 200,
+              "valid": 200,
+              "invalid": 0,
+              "unknown_forms": 0,
+              "level": 1,
+              "empty": 0,
+              "judged": true,
+              "models": {
+                "ignored": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "chi-square 119.680 on 31 degrees of freedom"
+                },
+                "first": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "138 draws have probability 0"
+                },
+                "pick_first": {
+                  "consistent": true,
+                  "p": 0.001654,
+                  "reason": "chi-square 37.728 on 16 degrees of freedom"
+                },
+                "cap_after": {
+                  "consistent": false,
+                  "p": 0.000192,
+                  "reason": "chi-square 59.556 on 26 degrees of freedom"
+                },
+                "first_gave": {
+                  "consistent": true,
+                  "p": 0.751009,
+                  "reason": "chi-square 19.920 on 25 degrees of freedom"
+                },
+                "first_passed": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "138 draws have probability 0"
+                }
+              },
+              "same_as_expected": [],
+              "agrees": true,
+              "rejected": [
+                "cap_after",
+                "first",
+                "first_passed",
+                "ignored"
+              ]
+            },
+            {
+              "case": "lvlm_2",
+              "list": "l016",
+              "planned": 200,
+              "valid": 200,
+              "invalid": 0,
+              "unknown_forms": 0,
+              "level": 1,
+              "empty": 0,
+              "judged": true,
+              "models": {
+                "ignored": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "chi-square 181.440 on 31 degrees of freedom"
+                },
+                "first": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "113 draws have probability 0"
+                },
+                "pick_first": {
+                  "consistent": true,
+                  "p": 0.005024,
+                  "reason": "chi-square 34.252 on 16 degrees of freedom"
+                },
+                "cap_after": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "chi-square 98.815 on 26 degrees of freedom"
+                },
+                "first_gave": {
+                  "consistent": true,
+                  "p": 0.109629,
+                  "reason": "chi-square 33.920 on 25 degrees of freedom"
+                },
+                "first_passed": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "113 draws have probability 0"
+                }
+              },
+              "same_as_expected": [],
+              "agrees": true,
+              "rejected": [
+                "cap_after",
+                "first",
+                "first_passed",
+                "ignored"
+              ]
+            },
+            {
+              "case": "lvlm_3",
+              "list": "l029",
+              "planned": 200,
+              "valid": 200,
+              "invalid": 0,
+              "unknown_forms": 0,
+              "level": 1,
+              "empty": 0,
+              "judged": true,
+              "models": {
+                "ignored": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "chi-square 121.920 on 31 degrees of freedom"
+                },
+                "first": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "143 draws have probability 0"
+                },
+                "pick_first": {
+                  "consistent": true,
+                  "p": 0.011363,
+                  "reason": "chi-square 31.572 on 16 degrees of freedom"
+                },
+                "cap_after": {
+                  "consistent": false,
+                  "p": 0.000764,
+                  "reason": "chi-square 54.975 on 26 degrees of freedom"
+                },
+                "first_gave": {
+                  "consistent": true,
+                  "p": 0.80094,
+                  "reason": "chi-square 18.920 on 25 degrees of freedom"
+                },
+                "first_passed": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "143 draws have probability 0"
+                }
+              },
+              "same_as_expected": [],
+              "agrees": true,
+              "rejected": [
+                "cap_after",
+                "first",
+                "first_passed",
+                "ignored"
+              ]
+            },
+            {
+              "case": "lvlm_4",
+              "list": "l042",
+              "planned": 200,
+              "valid": 200,
+              "invalid": 0,
+              "unknown_forms": 0,
+              "level": 1,
+              "empty": 0,
+              "judged": true,
+              "models": {
+                "ignored": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "19 draws have probability 0"
+                },
+                "first": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "200 draws have probability 0"
+                },
+                "pick_first": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "chi-square 300.968 on 10 degrees of freedom"
+                },
+                "cap_after": {
+                  "consistent": true,
+                  "p": 0.001418,
+                  "reason": "chi-square 26.963 on 9 degrees of freedom"
+                },
+                "first_gave": {
+                  "consistent": true,
+                  "p": 0.365997,
+                  "reason": "chi-square 11.969 on 11 degrees of freedom"
+                },
+                "first_passed": {
+                  "consistent": true,
+                  "p": 0.290939,
+                  "reason": "chi-square 10.782 on 9 degrees of freedom"
+                }
+              },
+              "same_as_expected": [],
+              "agrees": true,
+              "rejected": [
+                "first",
+                "ignored",
+                "pick_first"
+              ]
+            },
+            {
+              "case": "lvlm_5",
+              "list": "l045",
+              "planned": 200,
+              "valid": 200,
+              "invalid": 0,
+              "unknown_forms": 0,
+              "level": 1,
+              "empty": 0,
+              "judged": true,
+              "models": {
+                "ignored": {
+                  "consistent": true,
+                  "p": 0.295774,
+                  "reason": "chi-square 20.682 on 18 degrees of freedom"
+                },
+                "first": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "91 draws have probability 0"
+                },
+                "pick_first": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "chi-square 58.829 on 3 degrees of freedom"
+                },
+                "cap_after": {
+                  "consistent": true,
+                  "p": 0.295774,
+                  "reason": "chi-square 20.682 on 18 degrees of freedom"
+                },
+                "first_gave": {
+                  "consistent": true,
+                  "p": 0.295774,
+                  "reason": "chi-square 20.682 on 18 degrees of freedom"
+                },
+                "first_passed": {
+                  "consistent": false,
+                  "p": 0.0,
+                  "reason": "91 draws have probability 0"
+                }
+              },
+              "same_as_expected": [],
+              "agrees": true,
+              "rejected": [
+                "first",
+                "first_passed",
+                "pick_first"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "inventory_unopened_container_sums_it1_v1": "refuted",
+    "inventory_unopened_container_sums_it1_v1 with leveled lists": "mixed or neither",
+    "inventory_weapon_ammo_direct_one_draw_am1_v1": "confirmed",
+    "inventory_leveled_max_count_first_gave_am1_v1": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; a part whose run failed is absent",
+  "evidence_sha256": {
+    "part_A/plan.json": "cb3675ec16ed78ffa630c7a4651ed7ad1cb591c12ddb408eab8c5a3ceff35448",
+    "part_A/result.json": "bf1eddd0bdc65db043af0daa0952cb78df0791faa1bbb5e41a10aa29ea4dec7d",
+    "part_A/ready.json": "585151bb9b4fde3cb3d61a31d840b30379a7eeaafa029f20fb1181a96a773835",
+    "part_A/harness.jsonl": "b85ef63c56f5fc8033898d8f6716b82ca63ec42d69e4a5023012a885b534b1da",
+    "part_A/analysis-cf2.json": "b6a841fcb082fe8241dd3c4bbc130c4f7a9d38d2bd4841714e5f5092bb94276b",
+    "part_A/probe-log.json": "1bdb57f3cc5b788e6d873cdf4e9ffab76ded51e66aa8f10463f91bca8c6abe53",
+    "part_A/probe.log": "4f995eedb66c5814f456206b2c4f8fe54cece2044e1cd98f9b1fd6dbeeb81dd5",
+    "part_A/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_A/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/plan.json": "01878fee8cf946bf108204137248966ff62be9b9d5e3ee4175cd47b4fea365d9",
+    "part_B/result.json": "9e6bf7e102a4768623ee67a6e1a837c0a15a15695768eb08e683f3a053378aba",
+    "part_B/ready.json": "32146c50ba312c1d0d8b7b07b024dba0cc69c7f2624ab55275db809f6289f94a",
+    "part_B/harness.jsonl": "e873662d993d714114b45df1d5e8f676e835ab894855209f771c1e46a32ff063",
+    "part_B/analysis-cf2.json": "a5549c5979735a2a9b8d68ec1221ef5b5012b2f5b522732a3d112e990a7cd813",
+    "part_B/probe-log.json": "0744d715f039d08606ccdb621b12fafed9f1f76754ecb91b48117e726477ba8d",
+    "part_B/probe.log": "3f3d1e2ae77c842214f832b630b82c4e7d70a0fc27065c4811945d6af5ef4055",
+    "part_B/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Every run was made on the iMac by the Sol (the Codex agent there). A part's own harness commit is in harness.commit when the parts ran at different commits; the design, analysis and probe hashes of each part are in its model. models.A.reported_after_the_run was added after the run: reported, not judged. Part A, after the run: every one of the 19 save-place containers was found at its record's own reference (within 0.75 units of the record position). 14 agree exactly; near_18 differs by -0.001 in weight, within the tolerance. Of the 5 that differ, near_11 and near_19 differ in weight only (-2.0 and -20.0; values exact), were not listed, and each gap equals count x record weight of one consumable record they hold (20 x 0.1 and 200 x 0.1); other consumables of the same record weight counted in full in other containers. near_1, near_8 and near_15 differ in weight and value (+23.0 and +413, +30.69 and +2959, +127.70 and +1356), are the only three the script extender listed (forms and counts equal to the record's entries) and the only three whose entries include armor with an object template (55 of 109, 13 of 13 and 162 of 338 entries). Causes not checked, not assumed: per-instance armor data, a weight the game gives some consumables, state the save holds for these containers. The 7 containers with leveled lists listed nothing; in each, the value read is the fixed value less the record's list units (17-7, 10-17, 13-52, 85-1, 71-3, 390-3, 240-7), and the weight the fixed weight less the same number, after a third consumable record (ref_7, 5 x 0.1) and an ammunition entry (ref_5, 0.054) counted 0. Neither pre-registered reading holds; no rule is drawn from these numbers."
+}
