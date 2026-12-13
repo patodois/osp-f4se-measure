@@ -302,7 +302,7 @@ class PlanTests(unittest.TestCase):
 
 def write_run(folder, part, lines, inputs=INPUTS):
     steps, reads = D.steps(part, inputs, LOG)
-    plan = dict(name="ex1", experiment=dict(name="ex1", part=part, design_version=D.VERSION,
+    plan = dict(name="ex1", steps=steps, experiment=dict(name="ex1", part=part, design_version=D.VERSION,
                 design_sha256=D.design_digest(), inputs=inputs, inputs_sha256="2" * 64, reads=reads,
                 protocols_sha256={k: "3" * 64 for k in D.PROTOCOLS}, probe=dict(log=LOG, pex_sha256="0" * 64)))
     (folder / "plan.json").write_text(json.dumps(plan))
@@ -712,6 +712,44 @@ class AnalysisTests(unittest.TestCase):
         row = a["quest_alias_location_ref_distinct_v1"]
         self.assertEqual(row.get("not_reference_alias"), 1)
         self.assertEqual(row["predicted_empty"], 0)
+
+    def test_a_load_with_no_read_answered_after_it_is_not_ok(self):
+        """Linux's B6M (design 5): loads that ended after the 30-second wait lost every read after the cell load, and
+        the run still ended well. Such a run is not OK: the analysis says so and exits 3 (the harness fails it)."""
+        import contextlib, io
+        _, reads = D.steps("B6M", INPUTS, LOG)
+        start = [f"{r['tag']} player 1 2 3 0 0 0 1" for r in reads if r.get("question") == "where"][:1]
+        with tempfile.TemporaryDirectory() as d:
+            write_run(Path(d), "B6M", start + b6m_lines(reads, lambda role: True))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(A.main([d]), 0)
+            loads = json.loads((Path(d) / "analysis-ex1.json").read_text())["loads"]
+            self.assertEqual((loads["count"], loads["ok"], loads["without_answer"]), (1, True, 0))
+        with tempfile.TemporaryDirectory() as d:
+            write_run(Path(d), "B6M", start)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(A.main([d]), 3)
+            self.assertIn("NOT OK: no probe call answered after load 1 of 1", out.getvalue())
+            loads = json.loads((Path(d) / "analysis-ex1.json").read_text())["loads"]
+            self.assertEqual((loads["ok"], loads["lost_from"]), (False, 1))
+        # several loads (B2L moves): one load without an answer and later loads answered stays OK (reported); a run
+        # whose last loads answer nothing is not
+        _, reads = D.steps("B2L", INPUTS, LOG)
+        actors = sorted({r["role"] for r in reads if r.get("question") == "l_ref"})
+        full = b2x_lines(reads)
+        keep = lambda drop: [l for l in full if not any(r["tag"] == l.split()[0] and r.get("role") in drop and
+                                                       r.get("question", "").startswith("l_") for r in reads)]
+        for drop, ok, lost in ((actors[:1], True, None), (actors[-2:], False, len(actors) - 1)):
+            with tempfile.TemporaryDirectory() as d:
+                write_run(Path(d), "B2L", [l for l in keep(drop) if not l.split()[0] in
+                          {r["tag"] for r in reads if r.get("question") in ("health", "where")} or not lost])
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code = A.main([d])
+                loads = json.loads((Path(d) / "analysis-ex1.json").read_text())["loads"]
+                self.assertEqual((loads["count"], loads["ok"], loads["lost_from"], code),
+                                 (len(actors), ok, lost, 0 if ok else 3))
 
     def test_b6m_across_judges_its_own_cell(self):
         with tempfile.TemporaryDirectory() as root:

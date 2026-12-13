@@ -15,6 +15,7 @@ from collections import Counter, defaultdict
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 import sys
 
@@ -734,6 +735,35 @@ def part_b1(found, reads, inputs):
 
 # ---------------------------------------------------------------------------------------------------- entry points
 
+LOAD_COMMAND = re.compile(r"(coc |player\.moveto )", re.IGNORECASE)
+CALL_TAG = re.compile(r'cgf "osp_probe\.[A-Za-z]+" "[^"]*" "([a-z][a-z0-9]*)"')
+
+
+def load_reads(steps, reads, found):
+    """Each load (a cell load or a move of the player, in step order) with the probe reads planned after it, up to the
+    next load, and how many answered. A load is lost when reads follow it and none answers, there or after it, to the
+    end of the run: the console went out of step at the load (Linux's B6M, design 5: loads of 31 to 36 s against the
+    30-second wait lost every read; the run still ended well). A run with a lost load is not OK."""
+    after, loads = {}, []
+    for st in steps:
+        for c in st.get("commands", []):
+            if LOAD_COMMAND.match(c):
+                loads.append(dict(reads=0, answered=0))
+            m = CALL_TAG.match(c)
+            if m and loads:
+                after[m.group(1)] = len(loads) - 1
+    for r in reads:
+        k = after.get(r["tag"])
+        if k is not None:
+            loads[k]["reads"] += 1
+            loads[k]["answered"] += bool(found.get(r["tag"]))
+    lost = next((k for k in range(len(loads)) if sum(x["reads"] for x in loads[k:]) and
+                 not sum(x["answered"] for x in loads[k:])), None)
+    return dict(count=len(loads), without_answer=sum(1 for x in loads if x["reads"] and not x["answered"]),
+                lost_from=None if lost is None else lost + 1, ok=lost is None,
+                per_load=[[x["answered"], x["reads"]] for x in loads])
+
+
 def analyse(run):
     run = Path(run)
     plan = json.loads((run / "plan.json").read_text())
@@ -755,6 +785,7 @@ def analyse(run):
                                lines=sum(len(v) for v in found.values()), calls=len(reads),
                                answered=sum(1 for r in reads if found.get(r["tag"])),
                                marks=sum(1 for k in found if k.startswith("m")))
+    result["loads"] = load_reads(plan.get("steps") or [], reads, found)
     if part in ("B6S", "B6M"):
         result["sample"] = part_b6(found, reads, inputs)
     else:
@@ -800,6 +831,12 @@ def main(argv):
     a = analyse(argv[0])
     p = a.get("probe_log") or {}
     v = {k: x["outcome"] for k, x in (a.get("rules") or {}).items()}
+    loads = a.get("loads") or {}
+    if loads and not loads["ok"]:
+        # Not OK: the harness fails the run (its analysis call checks the exit), and the kit's step with it.
+        print(f"EX1 part {a['part']}: NOT OK: no probe call answered after load {loads['lost_from']} of "
+              f"{loads['count']} ({p.get('answered')} of {p.get('calls')} answered, all before it)")
+        return 3
     print(f"EX1 part {a['part']}: {p.get('answered')} of {p.get('calls')} probe calls answered; outcomes {v}")
     return 0
 

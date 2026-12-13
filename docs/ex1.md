@@ -63,6 +63,13 @@ safety check accepts `player.moveto` only to B2's actors and MLT's markers, and 
 probe's IsInLocation and GetCurrentLocation, both reads). The analysis of B2X now keeps protocol B2X's minimum of 6
 actors for the action-points hypothesis (design 4 code lowered it to B2L's 4 when fewer were judged).
 
+A load with no read after it (analysis only, design unchanged): on Linux, five of ten B6M launches of design 5 met a
+cell load that ended 31 to 36 seconds after the console's `coc`, past the 30-second wait; every probe call after it
+went unanswered (the console's key out of step; the end snapshot needed the harness's retry) and the runs still ended
+well. The analysis now lists each load (a cell load or a move of the player) with the reads after it and how many
+answered, and a run in which no read answers after a load, there or later, is not OK: its analysis says so and exits
+3, so the harness fails the run and the kit's step with it.
+
 ## Where each part runs
 
 - Linux bench: `B2R` + `B6S` (B2 and B6). B6 needs about ten separate loads and the Linux bench has the longest record
