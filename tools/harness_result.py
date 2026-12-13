@@ -13,6 +13,7 @@ contains any of them.
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 import sys
@@ -64,7 +65,29 @@ def proton_run(plan):
     return (plan.get("profile") or {}).get("platform") == "linux-proton"
 
 
-def build(run, platform, harness_commit, date, also=None):
+def human_input_runs(runs):
+    """The runs whose result.json says a person may have touched the machine
+    (an input device plugged in or out while the game ran)."""
+    return [Path(r) for r in runs if json.loads((Path(r) / "result.json").read_text()).get("human_input_suspected")]
+
+
+def build(run, platform, harness_commit, date, also=None, accept_human_input=None):
+    """The summary of a run (and its other parts). A run flagged for possible
+    human input is refused unless `accept_human_input` names the reason, which
+    the summary then carries."""
+    parts = [run] + ([] if also is None else [also] if isinstance(also, (str, Path)) else list(also))
+    flagged = human_input_runs(parts)
+    reason = (accept_human_input or "").strip()
+    if flagged and not reason:
+        raise ValueError("input devices changed during %d of the runs (human_input_suspected); "
+                         "build only with an override that names the reason" % len(flagged))
+    data = _build(run, platform, harness_commit, date, also)
+    if flagged:
+        data["human_input_override"] = dict(reason=reason, flagged_runs=len(flagged), runs=len(parts))
+    return data
+
+
+def _build(run, platform, harness_commit, date, also=None):
     run = Path(run)
     plan = json.loads((run / "plan.json").read_text())
     if proton_run(plan) and not ("linux" in platform.casefold() and "proton" in platform.casefold()):
@@ -97,6 +120,8 @@ def build(run, platform, harness_commit, date, also=None):
         return build_cf1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "cf2":
         return build_cf2([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "cf3":
+        return build_cf3(run, plan, result, analysis, ready, platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -1307,6 +1332,132 @@ def build_cf2(runs, platform, harness_commit, date):
               "not judged." + (" " + CF2_NOTES if "A" in parts else "")))
 
 
+def _cf3_after(analysis):
+    """CF3, reported after the run (never judged): fits of the measured part that the pre-registration did not fix,
+    read from the analysis's own samples, so that what the drop and the jump support can be stated plainly."""
+    import cf3_design
+    out = {}
+    drop = analysis["measured"]["drop"]
+    used = [s for s in drop["samples"] if s.get("used") and not s.get("set_aside")]
+    if len(used) >= 4:
+        coef, inverse = cf3_design.least_squares([[1.0, s["tau_s"], s["tau_s"] ** 2] for s in used],
+                                                 [s["fall"] for s in used])
+        res = [s["fall"] - (coef[0] + coef[1] * s["tau_s"] + coef[2] * s["tau_s"] ** 2) for s in used]
+        s2 = sum(e * e for e in res) / (len(used) - 3)
+        out["drop_with_a_starting_velocity"] = dict(
+            model="fall = a + b tau + (g/2) tau^2 over the kept samples (no start from rest assumed)",
+            gravity=2 * coef[2], gravity_se=2 * math.sqrt(s2 * inverse[2][2]), samples=len(used))
+    fit = drop.get("fit") or {}
+    if fit.get("gravity_se"):
+        out["drop_candidates_in_standard_errors"] = {
+            name: (fit["gravity"] - c) / fit["gravity_se"] for name, c in drop["candidates"].items()}
+    jump = analysis["measured"]["jump"]
+    free = jump.get("free_fit") or {}
+    if free:
+        out["jump_free_fit_against_m1_rms_rule"] = dict(
+            rms_residual=free["rms_residual"], m1_rule=5.0, passes=free["rms_residual"] <= 5.0,
+            largest_residual=free["max_abs_residual"])
+    heights = [s["height"] for s in jump["samples"] if s.get("used")]
+    if heights:
+        out["jump_highest_sample"] = max(heights)
+    sneak = (analysis["camera"]["dumps"].get("sneak_rest") or {}).get("offset")
+    if sneak:
+        out["sneak_rest_camera_height"] = sneak[2]
+    return out
+
+
+CF3_KEYS = ("forward", "back", "left", "right")
+
+
+def build_cf3(run, plan, result, analysis, ready, platform, harness_commit, date):
+    """CF3: confirmation batch 3, one run (docs/cf3.md), judged against docs/cf3-preregistration.md. Only the
+    analysis's numbers and verdicts, the camera's heights and words, and the measured part's fits; no position of
+    the player in the world (the place is the save's)."""
+    if result.get("success") is not True:
+        raise ValueError("a failed CF3 run is published only with its stop named; this builder takes a run that ended well")
+    e = plan["experiment"]
+    if e.get("preregistration_sha256") != analysis.get("preregistration_sha256"):
+        raise ValueError("the analysis and the plan name different pre-registrations")
+    g, f = ready.get("game", {}), ready.get("f4se", {})
+    speeds = {}
+    for gait in ("walk", "run"):
+        sp = analysis["speeds"][gait]
+        speeds[gait] = dict(
+            rule=sp["rule"], predicted=sp["predicted"], verdict=sp["verdict"],
+            judged_key_sets=sp["judged_directions"], needed=e["design"]["min_directions"],
+            pooled_speed=sp["pooled_speed"], pooled_relative_error=sp["pooled_relative_error"],
+            tolerance_per_key_set=sp["tolerance_per_keys"], tolerance_pooled=sp["tolerance_pooled"],
+            per_key_set={k: dict(accepted_segments=d["accepted_segments"], planned_segments=d["planned_segments"],
+                                 hold_times=d["hold_times"], speed=d.get("speed"), speed_se=d.get("speed_se"),
+                                 intercept=d.get("intercept"), max_abs_residual=d.get("max_abs_residual"),
+                                 relative_error=d.get("relative_error"),
+                                 bearing_minus_heading_deg=d.get("bearing_minus_heading_deg"))
+                         for k, d in sp["directions"].items()})
+    cam = analysis["camera"]
+    dumps = {n: dict(height=(d.get("offset") or [None] * 3)[2], horizontal_offset=d.get("horizontal_offset"),
+                     near=d.get("frustum_near"), far=d.get("frustum_far"), world_fov=d.get("world_fov"),
+                     first_person_fov=d.get("first_person_fov"), judged=d.get("judged"))
+             for n, d in cam["dumps"].items()}
+    m = analysis["measured"]
+    drop = m["drop"]
+    jump = m["jump"]
+    measured = dict(
+        drop=dict(samples=len(drop["samples"]), kept=drop.get("kept"), set_aside=drop.get("set_aside"),
+                  identified=drop.get("identified"), first_fit=drop.get("first_fit"), fit=drop.get("fit"),
+                  candidates=drop["candidates"], within_two_standard_errors=drop.get("fits"),
+                  nearest=drop.get("nearest"),
+                  per_sample=[dict(requested_s=s["requested_s"], tau_s=s.get("tau_s"), fall=s.get("fall"),
+                                   used=s.get("used"), set_aside=s.get("set_aside", False))
+                              for s in drop["samples"]]),
+        jump=dict(airborne=jump.get("airborne"), free_fit=jump.get("free_fit"),
+                  with_drop_gravity=jump.get("with_drop_gravity"),
+                  consistent_with_drop=jump.get("consistent_with_drop"),
+                  identified_by_count=jump.get("identified"), apex_candidates=jump.get("apex_candidates"),
+                  apex_within_five_percent=jump.get("apex_fits"),
+                  per_sample=[dict(requested_delay_s=s["requested_delay_s"], tau_s=s.get("tau_s"),
+                                   height=s.get("height"), used=s.get("used")) for s in jump["samples"]]),
+        start_of_hold={gait: [dict(requested_s=r["requested_s"], held_s=r.get("held_s"), distance=r.get("distance"),
+                                   residual_from_forward_line=r.get("residual_from_forward_line"))
+                              for r in m[gait + "_short"]["segments"]] for gait in ("run", "walk")},
+        diagonal={gait: {k: m[gait + "_diagonal"].get(k) for k in ("speed", "speed_se", "intercept",
+                                                                     "ratio_to_gait_speed", "fits", "nearest")}
+                  for gait in ("run", "walk")},
+        sneak={gait: {k: m["sneak_" + gait].get(k) for k in ("speed", "speed_se", "intercept", "fits", "nearest")}
+               for gait in ("run", "walk")})
+    names = ["plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-cf3.json"] + sorted(
+        p.name for p in run.iterdir() if p.name.endswith((".nodes.json", ".scene.json")))
+    return _short(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="CF3",
+        question="Confirmation batch 3: the player's walk and run ground speeds in four key directions and the "
+                 "first-person camera's height and frustum at rest, predicted from M1 and the player's default "
+                 "movement-type record before the run at new points; the drop from rest, the standing jump, the "
+                 "start of a hold, a diagonal and sneaking measured with their analysis fixed first.",
+        game=dict(version=g.get("runtime_version") or g.get("version"),
+                  f4se_version=f.get("version") if isinstance(f, dict) else None),
+        platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_cf3.py", decision_rules="docs/cf3-preregistration.md",
+                     design="tools/cf3_design.py"),
+        plugin_dll_sha256=plan["plugin_installed_sha256"],
+        method=dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                    preregistration_sha256=e["preregistration_sha256"], sequence_sha256=plan.get("sequence_sha256"),
+                    positions="the player's third-person root in node dumps taken with the console open",
+                    times="the harness's monotonic clock: a hold from the last key down to the first key up; a drop "
+                          "from the closing console key down to the opening one; a jump from the jump key down to "
+                          "the console key down",
+                    start="a level-1 save, one game process, never saved",
+                    caps_lock="off before the run and after it (four taps)"),
+        models=dict(speeds=speeds, eye=cam["eye"], frustum=cam["frustum"], camera_dumps=dumps, measured=measured,
+                    reported_after_the_run=_cf3_after(analysis)),
+        verdicts=analysis["verdicts"], negative_controls_pass=None,
+        accepted_measurement=True,
+        status="walk, run, eye height and frustum confirmed; the measured part is observed only",
+        evidence_sha256={n: digest(run / n) for n in names},
+        notes="Evidence files stay private with the person who measured (they hold positions in the save's place). "
+              "The run was made on the iMac by the Sol (the Codex agent there). models.reported_after_the_run was "
+              "added after the run: reported, not judged."))
+
+
 FORBIDDEN = (
     (re.compile(r"[A-Za-z]:\\\\|[A-Za-z]:/|/Users/|/home/|\\\\Users\\\\", re.I), "local path"),
     (re.compile(r"\b[0-9A-Fa-f]{8}\b"), "possible form id"),
@@ -1346,7 +1497,9 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1 and CF2: each other part's run")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1 and CF2: each other part's run (CF3 has one run)")
+    make.add_argument("--accept-human-input", metavar="REASON",
+                      help="build although a run is flagged human_input_suspected; the reason goes into the summary")
     verify = sub.add_parser("check")
     verify.add_argument("files", nargs="+", type=Path)
     args = parser.parse_args(argv)
@@ -1358,7 +1511,12 @@ def main(argv=None):
             also = also[0]
         if proton_run(json.loads((args.run / "plan.json").read_text())) and "-linux-proton-" not in args.out.name:
             raise SystemExit("a run made on Linux under Proton goes to a file named EXPERIMENT-linux-proton-DATE.json")
-        data = build(args.run, args.platform, args.harness_commit, args.date, also)
+        try:
+            data = build(args.run, args.platform, args.harness_commit, args.date, also, args.accept_human_input)
+        except ValueError as error:
+            if "human_input_suspected" in str(error):
+                raise SystemExit(str(error))
+            raise
         errors = check(data)
         if errors:
             print("\n".join(errors), file=sys.stderr)

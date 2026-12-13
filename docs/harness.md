@@ -24,6 +24,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `PK1` | The game's own perks, given and taken by the probe and by the console (on the player and on a placed actor) and read by the probe and the console's condition functions: requirements, abilities (archetypes 0 and 34, held and removed), function 277, the XP reward, a consumed item's magnitude and duration, functions 1, 2, 3, 13 and 14, the order of entries, tabs run on 0, rank, damage taken and dealt and their sites, in a pilot and three parts ([pk1.md](pk1.md)). | `build/experiments/pk1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
 | `CF1` | Confirmation batch 1: functions 359, 73 and 560 with HasKeyword on the base, relative levels, and the player's energy shots, at points no earlier run read, against predictions fixed before the run ([cf1.md](cf1.md), [cf1-preregistration.md](cf1-preregistration.md)). | `build/experiments/cf1.json` (its SHA-256 pinned), `--probe` (part B: with `osp_hits.pex` beside it) | Windows |
 | `CF2` | Confirmation batch 2: containers never opened (fixed entries only, and persistent ones with leveled lists), weapons given directly 1 and 3 units, and use-all lists with a maximum count, at points no earlier run read, against predictions fixed before the run ([cf2.md](cf2.md), [cf2-preregistration.md](cf2-preregistration.md)). | `build/experiments/cf2.json` (its SHA-256 pinned), `--probe` | Windows |
+| `CF3` | Confirmation batch 3: the walk and run ground speeds in four key directions and the camera at rest, predicted from M1 at new points; the drop from rest, the jump, the start of a hold, a diagonal and sneaking measured with their analysis fixed first ([cf3.md](cf3.md), [cf3-preregistration.md](cf3-preregistration.md)). The drops close the console without the usual pause after its key (`quick_close`). | none (the pre-registration's SHA-256 pinned) | Windows |
 
 ## What a run needs
 
@@ -72,6 +73,7 @@ python3 tools/run_experiment.py EF1 --ef1-part P --probe build/probe/osp_probe.p
 python3 tools/run_experiment.py PK1 --pk1-part P --probe build/probe/osp_probe.pex  # then A, B, C; osp_hits.pex beside the probe
 python3 tools/run_experiment.py CF1 --cf1-part A --probe build/probe/osp_probe.pex  # then B, osp_hits.pex beside the probe
 python3 tools/run_experiment.py CF2 --cf2-part A --probe build/probe/osp_probe.pex  # then B
+python3 tools/run_experiment.py CF3
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
@@ -175,8 +177,10 @@ the main menu with F4SE and this plugin loaded. On the same day the burst
 validation and E1 ran clean under Proton (44 of 44 points, three launches, no
 retry) and gave the Windows numbers exactly
 ([e1-linux-proton-2026-12-12.json](../results/e1-linux-proton-2026-12-12.json)).
-E1 with its burst validation is the only experiment run live under Proton so
-far; the others share the code and have not been run there.
+E2, AV1 parts A and B, C1 part C, AM1 part B and PK1 part A followed on
+2026-12-12 and 13; what they did and did not establish is in
+[results/README.md](../results/README.md). The other experiments and parts
+share the code and have not been run there yet.
 
 | Windows | Linux |
 | --- | --- |
@@ -197,6 +201,21 @@ while the Steam library holds an app manifest of the game (Steam could update
 it); the game folder's file list (sizes and times) is taken before the run and
 must be the same after the restoration. Timeouts are the Windows ones; text
 keys are held 0.1 s. M1 and IT1 part B (key holds) stay Windows-only.
+
+Input devices: keys a person types reach the game like the harness's own, and
+the X idle time cannot tell them apart (XTEST input resets it too). The kernel's
+input device list (`/proc/bus/input/devices`, read only) is taken at the start
+(`input_devices` in `harness.jsonl`) and read again at most once a second while
+the harness waits, before each step and at the end. Each device plugged in or
+out logs `input_device_added` or `input_device_removed` with its name, physical
+and sysfs paths and the UTC time, and `result.json` gets
+`human_input_suspected: true` with the list of changes
+(`input_device_changes`; `input_devices_watched` says whether the list could be
+read). The run goes on and the game is never stopped for it; a keyboard left
+plugged in for the whole run is listed at the start but not flagged.
+`harness_result.py build` refuses a flagged run, or a set of parts with one
+flagged, unless `--accept-human-input REASON` names why the numbers still hold;
+the reason goes into the summary as `human_input_override`.
 
 The load through the main menu under Proton. The first E1 attempt
 (2026-12-12) waited 300 s twice with no load: the plugin received no load

@@ -1,0 +1,979 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF3",
+  "question": "Confirmation batch 3: the player's walk and run ground speeds in four key directions and the first-person camera's height and frustum at rest, predicted from M1 and the player's default movement-type record before the run at new points; the drop from rest, the standing jump, the start of a hold, a diagonal and sneaking measured with their analysis fixed first.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "6f22960",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf3.py",
+    "decision_rules": "docs/cf3-preregistration.md",
+    "design": "tools/cf3_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "design_sha256": "2dc37e95bafed6b9f4413ee8b34a65b89376e2a6fcc621ae04764e3069cfc438",
+    "design_version": 1,
+    "preregistration_sha256": "2b395f88e9ed843fb33ed19647845aee15123e9f9cd6314c30013ae95ed6f193",
+    "sequence_sha256": "11f77154852baecf62d3349d243c04bc0bfdf677f57573697e71af5225250a51",
+    "positions": "the player's third-person root in node dumps taken with the console open",
+    "times": "the harness's monotonic clock: a hold from the last key down to the first key up; a drop from the closing console key down to the opening one; a jump from the jump key down to the console key down",
+    "start": "a level-1 save, one game process, never saved",
+    "caps_lock": "off before the run and after it (four taps)"
+  },
+  "models": {
+    "speeds": {
+      "walk": {
+        "rule": "walk_speed_walk_movt_m1_v1",
+        "predicted": 92.550003,
+        "verdict": "confirmed",
+        "judged_key_sets": 4,
+        "needed": 3,
+        "pooled_speed": 92.487597,
+        "pooled_relative_error": -0.000674,
+        "tolerance_per_key_set": 0.03,
+        "tolerance_pooled": 0.0125,
+        "per_key_set": {
+          "forward": {
+            "accepted_segments": 8,
+            "planned_segments": 8,
+            "hold_times": [
+              1.25,
+              2.0,
+              2.75,
+              3.5
+            ],
+            "speed": 92.312902,
+            "speed_se": 0.301401,
+            "intercept": -2.071682,
+            "max_abs_residual": 1.404459,
+            "relative_error": -0.002562,
+            "bearing_minus_heading_deg": [
+              0.0,
+              0.0,
+              0.009,
+              -0.007,
+              0.0,
+              0.0,
+              0.0,
+              0.001
+            ]
+          },
+          "back": {
+            "accepted_segments": 8,
+            "planned_segments": 8,
+            "hold_times": [
+              1.25,
+              2.0,
+              2.75,
+              3.5
+            ],
+            "speed": 92.350197,
+            "speed_se": 0.335574,
+            "intercept": -1.165503,
+            "max_abs_residual": 1.051892,
+            "relative_error": -0.002159,
+            "bearing_minus_heading_deg": [
+              -180.0,
+              -180.0,
+              -179.974,
+              179.978,
+              -180.0,
+              -180.0,
+              -179.987,
+              179.992
+            ]
+          },
+          "left": {
+            "accepted_segments": 8,
+            "planned_segments": 8,
+            "hold_times": [
+              1.25,
+              2.0,
+              2.75,
+              3.5
+            ],
+            "speed": 92.534204,
+            "speed_se": 0.301532,
+            "intercept": -2.07778,
+            "max_abs_residual": 1.359959,
+            "relative_error": -0.000171,
+            "bearing_minus_heading_deg": [
+              -90.0,
+              -90.0,
+              -89.933,
+              -90.091,
+              -90.0,
+              -90.0,
+              -90.106,
+              -89.842
+            ]
+          },
+          "right": {
+            "accepted_segments": 8,
+            "planned_segments": 8,
+            "hold_times": [
+              1.25,
+              2.0,
+              2.75,
+              3.5
+            ],
+            "speed": 92.755065,
+            "speed_se": 0.195978,
+            "intercept": -2.573985,
+            "max_abs_residual": 0.71184,
+            "relative_error": 0.002216,
+            "bearing_minus_heading_deg": [
+              90.0,
+              90.0,
+              89.837,
+              90.14,
+              90.0,
+              90.0,
+              89.926,
+              90.014
+            ]
+          }
+        }
+      },
+      "run": {
+        "rule": "walk_speed_run_movt_m1_v1",
+        "predicted": 372.98,
+        "verdict": "confirmed",
+        "judged_key_sets": 4,
+        "needed": 3,
+        "pooled_speed": 372.064,
+        "pooled_relative_error": -0.002456,
+        "tolerance_per_key_set": 0.03,
+        "tolerance_pooled": 0.0125,
+        "per_key_set": {
+          "forward": {
+            "accepted_segments": 8,
+            "planned_segments": 8,
+            "hold_times": [
+              1.0,
+              1.6,
+              2.2,
+              2.8
+            ],
+            "speed": 371.3619,
+            "speed_se": 2.338463,
+            "intercept": -35.679013,
+            "max_abs_residual": 7.503232,
+            "relative_error": -0.004338,
+            "bearing_minus_heading_deg": [
+              0.0,
+              0.0,
+              -0.018,
+              -0.037,
+              0.0,
+              0.0,
+              -0.156,
+              -0.009
+            ]
+          },
+          "back": {
+            "accepted_segments": 8,
+            "planned_segments": 8,
+            "hold_times": [
+              1.0,
+              1.6,
+              2.2,
+              2.8
+            ],
+            "speed": 370.9289,
+            "speed_se": 1.262825,
+            "intercept": -33.163121,
+            "max_abs_residual": 3.418841,
+            "relative_error": -0.005499,
+            "bearing_minus_heading_deg": [
+              -180.0,
+              -180.0,
+              -179.999,
+              179.999,
+              -180.0,
+              -180.0,
+              -179.898,
+              179.929
+            ]
+          },
+          "left": {
+            "accepted_segments": 8,
+            "planned_segments": 8,
+            "hold_times": [
+              1.0,
+              1.6,
+              2.2,
+              2.8
+            ],
+            "speed": 371.501,
+            "speed_se": 0.32717,
+            "intercept": -36.534495,
+            "max_abs_residual": 0.854211,
+            "relative_error": -0.003965,
+            "bearing_minus_heading_deg": [
+              -90.0,
+              -90.0,
+              -89.969,
+              -90.035,
+              -90.0,
+              -90.0,
+              -90.038,
+              -90.033
+            ]
+          },
+          "right": {
+            "accepted_segments": 8,
+            "planned_segments": 8,
+            "hold_times": [
+              1.0,
+              1.6,
+              2.2,
+              2.8
+            ],
+            "speed": 374.4645,
+            "speed_se": 2.815482,
+            "intercept": -40.273215,
+            "max_abs_residual": 9.166332,
+            "relative_error": 0.00398,
+            "bearing_minus_heading_deg": [
+              90.0,
+              90.0,
+              89.955,
+              90.001,
+              90.0,
+              90.0,
+              89.846,
+              90.069
+            ]
+          }
+        }
+      }
+    },
+    "eye": {
+      "rule": "walk_eye_height_m1_v1",
+      "judged": 5,
+      "disagree": [],
+      "verdict": "confirmed",
+      "predicted": 120.4859,
+      "tolerance": 0.05
+    },
+    "frustum": {
+      "rule": "camera_frustum_near_far_m1_v1",
+      "judged": 5,
+      "disagree": [],
+      "verdict": "confirmed",
+      "predicted": [
+        15.0,
+        12000.0
+      ],
+      "tolerance": [
+        0.001,
+        0.5
+      ]
+    },
+    "camera_dumps": {
+      "rest_start": {
+        "height": 120.4858,
+        "horizontal_offset": 0.0,
+        "near": 15.0,
+        "far": 12000.0,
+        "world_fov": 80.0,
+        "first_person_fov": 80.0,
+        "judged": true
+      },
+      "rest_a": {
+        "height": 120.4859,
+        "horizontal_offset": 0.000122,
+        "near": 15.0,
+        "far": 12000.0,
+        "world_fov": 80.0,
+        "first_person_fov": 80.0,
+        "judged": true
+      },
+      "rest_b": {
+        "height": 120.4859,
+        "horizontal_offset": 0.000122,
+        "near": 15.0,
+        "far": 12000.0,
+        "world_fov": 80.0,
+        "first_person_fov": 80.0,
+        "judged": true
+      },
+      "rest_c": {
+        "height": 120.4859,
+        "horizontal_offset": 0.000122,
+        "near": 15.0,
+        "far": 12000.0,
+        "world_fov": 80.0,
+        "first_person_fov": 80.0,
+        "judged": true
+      },
+      "rest_d": {
+        "height": 120.4859,
+        "horizontal_offset": 0.000122,
+        "near": 15.0,
+        "far": 12000.0,
+        "world_fov": 80.0,
+        "first_person_fov": 80.0,
+        "judged": true
+      },
+      "sneak_rest": {
+        "height": 80.485971,
+        "horizontal_offset": 0.000122,
+        "near": 15.0,
+        "far": 12000.0,
+        "world_fov": 80.0,
+        "first_person_fov": 80.0,
+        "judged": false
+      },
+      "rest_end": {
+        "height": 120.4859,
+        "horizontal_offset": 0.000173,
+        "near": 15.0,
+        "far": 12000.0,
+        "world_fov": 80.0,
+        "first_person_fov": 80.0,
+        "judged": false
+      }
+    },
+    "measured": {
+      "drop": {
+        "samples": 27,
+        "kept": 23,
+        "set_aside": 2,
+        "identified": true,
+        "first_fit": {
+          "gravity": 1264.0525,
+          "gravity_se": 120.5063,
+          "tau0_s": 0.085274,
+          "rms_residual": 3.807301
+        },
+        "fit": {
+          "gravity": 1248.5797,
+          "gravity_se": 94.671106,
+          "tau0_s": 0.085888,
+          "rms_residual": 2.759541
+        },
+        "candidates": {
+          "engine placeholder (9.81 x 69.99125)": 686.6142,
+          "M1 v1 fit": 1122.6392
+        },
+        "within_two_standard_errors": [
+          "M1 v1 fit"
+        ],
+        "nearest": "M1 v1 fit",
+        "per_sample": [
+          {
+            "requested_s": 0.06,
+            "tau_s": 0.274546,
+            "fall": 18.688347,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.08,
+            "tau_s": 0.298412,
+            "fall": 33.373672,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.1,
+            "tau_s": 0.336241,
+            "fall": 39.204411,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.12,
+            "tau_s": 0.335097,
+            "fall": 34.24168,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.14,
+            "tau_s": 0.358885,
+            "fall": 41.476715,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.16,
+            "tau_s": 0.381106,
+            "fall": 52.757122,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.18,
+            "tau_s": 0.402835,
+            "fall": 58.933643,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.2,
+            "tau_s": 0.419126,
+            "fall": 66.182812,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.22,
+            "tau_s": 0.433872,
+            "fall": 81.75376,
+            "used": false,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.06,
+            "tau_s": 0.266553,
+            "fall": 19.847424,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.08,
+            "tau_s": 0.296315,
+            "fall": 28.657921,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.1,
+            "tau_s": 0.322752,
+            "fall": 44.308285,
+            "used": true,
+            "set_aside": true
+          },
+          {
+            "requested_s": 0.12,
+            "tau_s": 0.34291,
+            "fall": 44.414131,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.14,
+            "tau_s": 0.357235,
+            "fall": 47.272167,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.16,
+            "tau_s": 0.375129,
+            "fall": 48.932287,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.18,
+            "tau_s": 0.395077,
+            "fall": 62.499109,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.2,
+            "tau_s": 0.418499,
+            "fall": 71.717126,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.22,
+            "tau_s": 0.437206,
+            "fall": 80.000017,
+            "used": false,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.06,
+            "tau_s": 0.278791,
+            "fall": 22.88187,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.08,
+            "tau_s": 0.290285,
+            "fall": 28.580318,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.1,
+            "tau_s": 0.319066,
+            "fall": 33.585373,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.12,
+            "tau_s": 0.332575,
+            "fall": 39.401993,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.14,
+            "tau_s": 0.359226,
+            "fall": 47.4133,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.16,
+            "tau_s": 0.378556,
+            "fall": 55.927391,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.18,
+            "tau_s": 0.39743,
+            "fall": 71.533633,
+            "used": true,
+            "set_aside": true
+          },
+          {
+            "requested_s": 0.2,
+            "tau_s": 0.422188,
+            "fall": 73.32609,
+            "used": true,
+            "set_aside": false
+          },
+          {
+            "requested_s": 0.22,
+            "tau_s": 0.434639,
+            "fall": 77.166786,
+            "used": true,
+            "set_aside": false
+          }
+        ]
+      },
+      "jump": {
+        "airborne": 17,
+        "free_fit": {
+          "gravity": 860.3456,
+          "gravity_se": 175.8,
+          "apex": 77.989292,
+          "rms_residual": 8.860509,
+          "max_abs_residual": 30.704466
+        },
+        "with_drop_gravity": {
+          "gravity": 1248.5797,
+          "apex": 82.409757,
+          "apex_tau_s": 0.323712,
+          "rms_residual": 10.288706
+        },
+        "consistent_with_drop": true,
+        "identified_by_count": true,
+        "apex_candidates": {
+          "jump height setting (90)": 90.0,
+          "M1 v1 fit": 79.46508
+        },
+        "apex_within_five_percent": [
+          "M1 v1 fit"
+        ],
+        "per_sample": [
+          {
+            "requested_delay_s": 0.0,
+            "tau_s": 0.119753,
+            "height": 66.33957,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.07,
+            "tau_s": 0.206264,
+            "height": 76.267052,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.14,
+            "tau_s": 0.265742,
+            "height": 81.265488,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.21,
+            "tau_s": 0.335496,
+            "height": 82.327332,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.28,
+            "tau_s": 0.407035,
+            "height": 63.815186,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.36,
+            "tau_s": 0.479591,
+            "height": 70.614724,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.42,
+            "tau_s": 0.544177,
+            "height": 57.944558,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.49,
+            "tau_s": 0.616606,
+            "height": 29.280337,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.56,
+            "tau_s": 0.686801,
+            "height": 4.755506,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.0,
+            "tau_s": 0.127025,
+            "height": 66.124024,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.07,
+            "tau_s": 0.199128,
+            "height": 76.909943,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.14,
+            "tau_s": 0.266991,
+            "height": 80.755379,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.21,
+            "tau_s": 0.336558,
+            "height": 46.453423,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.28,
+            "tau_s": 0.404714,
+            "height": 79.40136,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.36,
+            "tau_s": 0.482524,
+            "height": 68.442666,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.42,
+            "tau_s": 0.548392,
+            "height": 50.724541,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.49,
+            "tau_s": 0.614062,
+            "height": 37.135884,
+            "used": true
+          },
+          {
+            "requested_delay_s": 0.56,
+            "tau_s": 0.68684,
+            "height": -2.5e-05,
+            "used": false
+          }
+        ]
+      },
+      "start_of_hold": {
+        "run": [
+          {
+            "requested_s": 0.25,
+            "held_s": 0.250639,
+            "distance": 55.325928,
+            "residual_from_forward_line": -2.07268
+          },
+          {
+            "requested_s": 0.25,
+            "held_s": 0.250235,
+            "distance": 56.189697,
+            "residual_from_forward_line": -1.058917
+          },
+          {
+            "requested_s": 0.5,
+            "held_s": 0.500144,
+            "distance": 148.4568,
+            "residual_from_forward_line": -1.598742
+          },
+          {
+            "requested_s": 0.5,
+            "held_s": 0.500472,
+            "distance": 148.7515,
+            "residual_from_forward_line": -1.425884
+          }
+        ],
+        "walk": [
+          {
+            "requested_s": 0.25,
+            "held_s": 0.25043,
+            "distance": 22.012085,
+            "residual_from_forward_line": 0.965874
+          },
+          {
+            "requested_s": 0.25,
+            "held_s": 0.250152,
+            "distance": 21.527588,
+            "residual_from_forward_line": 0.507022
+          },
+          {
+            "requested_s": 0.5,
+            "held_s": 0.500255,
+            "distance": 44.115967,
+            "residual_from_forward_line": 0.007649
+          },
+          {
+            "requested_s": 0.5,
+            "held_s": 0.500131,
+            "distance": 44.165161,
+            "residual_from_forward_line": 0.068271
+          }
+        ]
+      },
+      "diagonal": {
+        "run": {
+          "speed": 377.916,
+          "speed_se": 2.763819,
+          "intercept": -40.113836,
+          "ratio_to_gait_speed": 1.013234,
+          "fits": [
+            "normalised (the gait's speed)"
+          ],
+          "nearest": "normalised (the gait's speed)"
+        },
+        "walk": {
+          "speed": 92.488098,
+          "speed_se": 0.618134,
+          "intercept": 0.090314,
+          "ratio_to_gait_speed": 0.999331,
+          "fits": [
+            "normalised (the gait's speed)"
+          ],
+          "nearest": "normalised (the gait's speed)"
+        }
+      },
+      "sneak": {
+        "run": {
+          "speed": 203.0487,
+          "speed_se": 2.255966,
+          "intercept": -7.19894,
+          "fits": [
+            "sneaking movement type, run word"
+          ],
+          "nearest": "sneaking movement type, run word"
+        },
+        "walk": {
+          "speed": 89.078634,
+          "speed_se": 0.821856,
+          "intercept": -0.569779,
+          "fits": [
+            "sneaking movement type, walk word"
+          ],
+          "nearest": "sneaking movement type, walk word"
+        }
+      }
+    },
+    "reported_after_the_run": {
+      "drop_with_a_starting_velocity": {
+        "model": "fall = a + b tau + (g/2) tau^2 over the kept samples (no start from rest assumed)",
+        "gravity": 1409.3413,
+        "gravity_se": 522.8222,
+        "samples": 23
+      },
+      "drop_candidates_in_standard_errors": {
+        "engine placeholder (9.81 x 69.99125)": 5.935977,
+        "M1 v1 fit": 1.330295
+      },
+      "jump_free_fit_against_m1_rms_rule": {
+        "rms_residual": 8.860509,
+        "m1_rule": 5.0,
+        "passes": false,
+        "largest_residual": 30.704466
+      },
+      "jump_highest_sample": 82.327332,
+      "sneak_rest_camera_height": 80.485971
+    }
+  },
+  "verdicts": {
+    "walk_speed_walk_movt_m1_v1": "confirmed",
+    "walk_speed_run_movt_m1_v1": "confirmed",
+    "walk_eye_height_m1_v1": "confirmed",
+    "camera_frustum_near_far_m1_v1": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "walk, run, eye height and frustum confirmed; the measured part is observed only",
+  "evidence_sha256": {
+    "plan.json": "182833e6d838440e04f8a499411575ec62a4edeb88e92fbb72af559b1b358ce2",
+    "result.json": "01768742256cce5001913051cbbcff1c5c30abf1825068965d4e5c436a0a1894",
+    "ready.json": "28f24c243a77f8a1ee4a199c744203c661ae9fed7a4e514a66d4bdb3ec0c9820",
+    "harness.jsonl": "97b8327e24c6ab293763350ef32dbdfc03767616c4373c88141e7afa1085ae5c",
+    "analysis-cf3.json": "90d5f7cdac6b9b2666dded0f3e9beac9a503e10f5717e6bb06bc4f28b9981bbf",
+    "d00_air.nodes.json": "66226df69f027f12223c966164416154d64d2ddbf411f715441b0df83baa2562",
+    "d01_air.nodes.json": "c3ae37c749abe5787ac8d9580c9572a8b68a4b096316c26bd579a04ce9f52ba1",
+    "d02_air.nodes.json": "12c2953faf2fae9f3ec2189927122532003f108be533ae6ffc6b09ab72feb823",
+    "d03_air.nodes.json": "f69f806036478ad807358facedf3590eb51b74ca109fa06615e97ad716dfbcf7",
+    "d04_air.nodes.json": "a0e67f2962c11064f50772a77fbc06dff52b24e67af2135307e200c6d8730b58",
+    "d05_air.nodes.json": "b03907131f8509cab670e6678ac787d2a47ca89122650ddfbb456bc690884b9b",
+    "d06_air.nodes.json": "40597ce9b8d17a51a1c240d27a9f292274798507bdad68216f864ca67d0874d2",
+    "d07_air.nodes.json": "e8f4a1d0fed163d706846e07dfe344756b930c7806422c8cdf1dad335ab65b63",
+    "d08_air.nodes.json": "12719b4aa5096db1abcdf73ca7edc357f8a60e0109fb209d15397d3bc5c3257e",
+    "d09_air.nodes.json": "311435331bdc05e7bb11cb828a2d523176723b34a45ac12eaef6f9e812f80649",
+    "d10_air.nodes.json": "85a3ea195d59b831741c5e0ef403adc0c8d656a9cafd8d3edad61e3f8eb36ae5",
+    "d11_air.nodes.json": "89538752091804c41f739999faa3919f74de46e39e61baecdec953f9cb7e3d2d",
+    "d12_air.nodes.json": "689a464428fbb071fa25ff9096d3d7a0fdafc72fc5d7ac5ff455e3743d4eb547",
+    "d13_air.nodes.json": "cec54a3cb8b5e0dc8452e07cd905ed3787f500ac31ff0f77205be7d0f45505a3",
+    "d14_air.nodes.json": "719eca11831ef1c7f9aa0b3482cc959240563b902876820212f3d1eb0b90ab22",
+    "d15_air.nodes.json": "11893bc9062bfa1213838b6b5178fc5402d85e43d7ec083bb62a3403bb941cac",
+    "d16_air.nodes.json": "ee0b5ac8bac36f5152c9a44a62b2900f1166728738cd050ae815ff911e4f2bf6",
+    "d17_air.nodes.json": "3195e032086a90885c1b7166cafba4543426c2088efc89a8b905c8939cf909c8",
+    "d18_air.nodes.json": "03a07d847b09a7c69c70a2debd836378ce27c8534d0f4e91ad3cc1e5cf7a5790",
+    "d19_air.nodes.json": "9897cb2328f7ed1a2abbd2e1718258a3809d967a15764cf3a08f38bd4bb57594",
+    "d20_air.nodes.json": "2bdcb79daac003578ae683cb7a715f404eb223df8b06561d9c782fac0d010c0b",
+    "d21_air.nodes.json": "048d975eb7186ad2dec0f82ec75fa7685c5790bb491ef40f5ecb2d2364b92ed2",
+    "d22_air.nodes.json": "6198622096830693111707e4536d7c911f58b8fcc78484b06d439bf3229e8143",
+    "d23_air.nodes.json": "12bd5256cf76357e7f444f4e4370fdeea2fcd2077fcdccb6401bd1b17126f2ec",
+    "d24_air.nodes.json": "daae993d3a1befb58c54d6f97c205c2cf8c10ac9462d74fbb4ded093126f75a5",
+    "d25_air.nodes.json": "55e1e6f3fe9b4ee0e9cbbfd0fac8ec80222c7324666da2089c0d3209abf85f50",
+    "d26_air.nodes.json": "0207e82ed49d5614835e97c05cf335851ca45352654a216a9ee25629972e55dc",
+    "j00_air.nodes.json": "8d06059916e165461e984990aa9652a709cba1f11092a492b929303559981d10",
+    "j01_air.nodes.json": "601d3412bdecba41942fb26365c5a6536105155ed038a44d739c5be1366c4f9d",
+    "j02_air.nodes.json": "8025a77d3cf0fb1adb6e99795c6ff595fa2c1cfcec0ef1df914fd84323e72b33",
+    "j03_air.nodes.json": "466b178d0d73fa0f203f077dffc2d380ac0355fa38f15b92955765c5e94added",
+    "j04_air.nodes.json": "cb6686200ca8b866cacaa3bd9dd98984d114cf19bf7b22eb4ab3e874054f643e",
+    "j05_air.nodes.json": "9d5bac07034521c6d9de2b792d1e9387c953d4d04d1cc2398f35994a66a3632c",
+    "j06_air.nodes.json": "6b6c76894aad06284462d654dbaa234cd20e950ba1fc0b99b9fd127ade24d2d9",
+    "j07_air.nodes.json": "21e6148b00a5c9a166c12dfd6080777913d5e69bed8bf5915ca564376f7429b3",
+    "j08_air.nodes.json": "bce81527a6655c13b6c3f54bcab54ae280b6226cf5a02ddbd7d5ebc2dbfe7288",
+    "j09_air.nodes.json": "33f90bb9b05e6d87bc7bef3f48d5b09dcd85a2c7c5418c6c2fec9ee6e97b811d",
+    "j10_air.nodes.json": "ba27ada50b9ea8a41db8812a4e935f5c4040f8bdde8de3e9ca4d9652ad6793d5",
+    "j11_air.nodes.json": "f992f0730072640fc24a12d528a2c4a9810f208b7653e26bd8febe80a62f672c",
+    "j12_air.nodes.json": "379d21d14860975e0adea6844c87591e0b86a337c12fdeab81ff636a0aa5a952",
+    "j13_air.nodes.json": "e30bea7ded82a7b434812ce74fcea8e8ddc918b9a068acfa3b2f97e49ee27302",
+    "j14_air.nodes.json": "abedf746b93461aaec2ce255959f949563bc55fb68793179da74f1f6fad0eeb9",
+    "j15_air.nodes.json": "bc8fe81b72b2292289341c1f34f4799ab7449334fa3c7985055c3d7c28e1a587",
+    "j16_air.nodes.json": "7e193e06d00ed68c5f30d4dacd91af28b08b745ae7da073e920d54ec9819d4b8",
+    "j17_air.nodes.json": "0ecb24b2a4127de474595749fa5f5588ec90cb91eca8ae8bc59e47ea9a37cd99",
+    "rest_a.scene.json": "876499b91a775daed51608395f745509e7d7fc5723015e4fb2b051c7a77f9865",
+    "rest_b.scene.json": "6690809778f0a0f7c9a1ff1b4c250e626943e1be37fba53609024f0fda888543",
+    "rest_c.scene.json": "9c6e5cc00f22cff1499d9b85a3eee0a6cf096feb9d9b09bd89459ee5b78c03e6",
+    "rest_d.scene.json": "769ad8aca5bf66e559dd0c7155c4647ccbb90fb67901c99d54349b39af57f3c0",
+    "rest_end.scene.json": "9d3827a17aa43a048601f55d7353727c25c658ae956291cd0e9c33b30fc7a0ee",
+    "rest_start.scene.json": "1c74bfb088d517bfd127e11fb417ae59e8811c16f9e96d078e7b95e92082b25a",
+    "run_end.nodes.json": "84e24b4fba93a934abf46a1551cbd693d49e1cea9ee72a4eeed3c1c1818b4cf4",
+    "s000_before.nodes.json": "2ec6e9694b17ad1497e45e4bd55bc965da6f763f076068538ec84a8573b462e9",
+    "s001_before.nodes.json": "3fc7713f8191ac2d13fce56771d0297073350181a83cdb3b2f5c00123afba933",
+    "s002_before.nodes.json": "0efbc5b0e43dccf12add7a028dd200829ddb8461b003405567b8c4a7374af090",
+    "s003_before.nodes.json": "2ba80c4b77da4c14ef6a4e34776352557d5427e5afbefc35230b691b165d3ece",
+    "s004_before.nodes.json": "d6aa697ee385b275c8a1984265e582b5a0884ca91a1c7134d9d1df9cb1c78616",
+    "s005_before.nodes.json": "88e8b572c11388a72cdb7e1cb1e07c17aac3ca5ff7474e514674047477910f3b",
+    "s006_before.nodes.json": "d134d6c7a29d2c5dce8c644a6ffafe1873fdde7b6d85eb4fb1b6904c04c410fa",
+    "s007_before.nodes.json": "48fce7fa1a14c37e9634660ab8ab9069b599a6216f72d951ea3ec6e90e12a5f9",
+    "s008_before.nodes.json": "927f6b2152943277a55c0c0ad886db4225ccda9df33c0e8649461d6020b17c4e",
+    "s009_before.nodes.json": "e953dda9ea4649c580816093707c58723fc385be556d233661a71429a112b53f",
+    "s010_before.nodes.json": "4d67a851ee737119e62ca4eb981d0cb909b969a09f89a69dc70c019e356cd12f",
+    "s011_before.nodes.json": "aba8ab99dd5b0f66a2241a166184c30c7bfcdc1984f5adf0b1de62f8fe980c55",
+    "s012_before.nodes.json": "f9489d8b086a1968f9855d6c9be39db3b9612fe8b39c794f2c71a7daafe7d1ab",
+    "s013_before.nodes.json": "35aed5b896d84b0afbc80a9be015395167060e521d3c0f5b7492bd7cec2aa30c",
+    "s014_before.nodes.json": "2f66f1422c7b9afb4722cc23d7be8737c0d31d994ee2f4e73030a65c4442856e",
+    "s015_before.nodes.json": "7cb28e0c9bf8d7732bbae34335cf7cab868de75fba587b4ecc302a812a6ac116",
+    "s016_before.nodes.json": "f8398fa20b90dba67338ec792b75abc966f841782886ca1db43f61d10c5988b0",
+    "s017_before.nodes.json": "c433a8e90ddaae6d3cb51b009314f4b1311799b9079dc8136727ef57b485e412",
+    "s018_before.nodes.json": "c47dc0beb95700014173752eb831674fbd40d37f45b38020172841b3b0e2339a",
+    "s019_before.nodes.json": "a7612507b20be08f81a0ceaa949f60dd1171c61036e465bf036162e4ac3b8c0a",
+    "s020_before.nodes.json": "75f7cdbebd087dd3f49962b2e80c73ddd0956707f945fe4d56d86b72c437760a",
+    "s021_before.nodes.json": "c929f340f3211db08a309a01f183a097d33251826af339177e3beb48ef254d83",
+    "s022_before.nodes.json": "fbeb948faace2b4ae728e1763b1294155e8385437fa9a22e82778b583a5fdb0f",
+    "s023_before.nodes.json": "7e5cbb5529b45b8bacd4bd4cc8a1a0b4434e29935f0e57183dcb71bfac34ce88",
+    "s024_before.nodes.json": "00ef67f8300c93f8ababab93f27c140235318f5c733c3760640adac8b57fa38c",
+    "s025_before.nodes.json": "45ebadb4427b36a1c669ac5e490ea3cb25c992b2077bcb8d6c847f03818eb11b",
+    "s026_before.nodes.json": "63b32e8ec8bfdf0872a9707c90972e776b6c811beaa91ec94fa843549851703d",
+    "s027_before.nodes.json": "4083f7017ab676e2171041e2d96f018a774f8b021ef159c6cd020f64b327ac47",
+    "s028_before.nodes.json": "577a8437bc5526157adf6012c8b3395047be6ec2561710e06c2dec47a387b30a",
+    "s029_before.nodes.json": "c065992b9490ab5ae24a16ce62ca66fa51147c78cabaead09ce47e3317ed413b",
+    "s030_before.nodes.json": "8fcd734afa5c814726d3ec1977503460c3e9f827580e76aa1def918f09f2018a",
+    "s031_before.nodes.json": "2c460a1c5a3462a619ea28c78785ca3844b980fb8c3bef60f9f68e6a41f9bc2b",
+    "s032_before.nodes.json": "284317a52e871e3789e58f1c652701de709b47b861f16eb3667403b594695e2d",
+    "s033_before.nodes.json": "984342ae557dd35e6602023ae4a9e9ab7a2c2eb65443c402fd732b7dc0ff416f",
+    "s034_before.nodes.json": "8fa648f60f2946493300b4bfffcafeab0aaa98b73ac43c415067643c98a25a04",
+    "s035_before.nodes.json": "bf14ebf6335212ddf08aa520d026b30f4f5dedfc41c85bc0f1e150b0604f85a6",
+    "s036_before.nodes.json": "9a75fe1fc4ce417a810e9d3d3401f5530d8a1947e0df56dccada65d4b0b2e8fd",
+    "s037_before.nodes.json": "8298b60f2b9fdeb90a3c0bf6f0983a3c214785628fb06e66d3b210dfc734359d",
+    "s038_before.nodes.json": "735b1fb4cbfca2c27701793f40424eba45fc6f7e66ff9ad42efe2646a19af011",
+    "s039_before.nodes.json": "84b8e87bcee7e81149cbdfa1a3ad6b0ba48bdac3888e8c5fad4b1da94dc82d89",
+    "s040_before.nodes.json": "ec2ca23f09976624261b9865cb62b94f934681a1288df589a1f8becb8991ccc6",
+    "s041_before.nodes.json": "dabc969383c11f171a594476b75fa13be3f55422b423ee88948144075191aa4a",
+    "s042_before.nodes.json": "db8130563b1483db2bbcf8c3980fbee1d5051800a437867ac3c6cbfad1852a80",
+    "s043_before.nodes.json": "e9c9f4a4faf6ca9c28dd9eb2cb3f100e525795666dd77bf7986f7fdf48d4a4c5",
+    "s044_before.nodes.json": "08def11540c13a164f4215c721632cae3d3bc362ce6541790d02321ec5a17b04",
+    "s045_before.nodes.json": "4b6ba10e2761d02d02522cf1999b47240bd41a6e38afba96d81ad8fe93ee89ab",
+    "s046_before.nodes.json": "4a2762d34847fde0dadd15106532fc900aa92467a585d66f6ccb2e9d67b7fed3",
+    "s047_before.nodes.json": "1f65bd56f38a56d26320d669ea118846e58f7258a607e79711c6e4f71fd5a8ea",
+    "s048_before.nodes.json": "bba0d190fdd3a58ec0f1b16f51509c43308d0f991c2bcd6704e4b0fe60c43b8e",
+    "s049_before.nodes.json": "543c305a2e44dacd2a5c50c16b65eac1a0485039d9d0de80455bbfc17a28061e",
+    "s050_before.nodes.json": "f36bcefa972fd78071e1b031e565c5725f82149e0876be9470bda6fc453f6b80",
+    "s051_before.nodes.json": "90a4f22d1a92301cee2d646938ccf08449b5202e62b37f6c7b3cc65f90b6c28f",
+    "s052_before.nodes.json": "b87d06675c7d0d1f07dc5e93f065142c473ce65438d0082b97f214c788117abf",
+    "s053_before.nodes.json": "b9ca16d01da5ca012b997ea31a91ba69ee81cdc258314cfc76eccb6ee1dc681a",
+    "s054_before.nodes.json": "290cba01cc5df086b19ed7d2e1884f5f7d998ed10a46ed7ffd7595403e8cdb7e",
+    "s055_before.nodes.json": "da35d2c13100013e1ba74f34dab6d2a1e54d5c14edf35ef04a99b75449eccc25",
+    "s056_before.nodes.json": "4bee73843189b71762ce39bc9e938fffbcdfbc27332b06b4e03f8f30a17b599c",
+    "s057_before.nodes.json": "3e1c3012f172dfa86632be65eee109dfece82b0b703bb5ba6de74800914c08d2",
+    "s058_before.nodes.json": "d89149dcd47f5e297546b277fc7a98a0dfb0be9c607fcc4c20b1bc24653efd0d",
+    "s059_before.nodes.json": "d16dc716b4a28723aedc0fd5a16195ea0f5151463312c34a1f04fecb6e7a4879",
+    "s060_before.nodes.json": "71f7975dd452cfa932ccb971c4121a94e9331deaf479ae4b7df3e17ed62a0c24",
+    "s061_before.nodes.json": "364a47f95d5d541a0c0a3975adbcec9dd3b95a27c89b6e47d5eb5244b6e0f3f0",
+    "s062_before.nodes.json": "a5b70973dca9fb6839d99c20beaa4cc166f69177a82bd0d8329ef002f1acea0f",
+    "s063_before.nodes.json": "edb0b6f55c9ea6b70e54397fc2feb168dd98c51dc61e46b67bda95b6f6f3fad0",
+    "s064_before.nodes.json": "0841ce78f4b05e0d0f8c6758fb29dba87698478fa059a62bd9f5566955c2bc0b",
+    "s065_before.nodes.json": "1e88acb48dd2fbc2e13d958b2efd39416db6fe6a9de24cd3084ac7ab298567e7",
+    "s066_before.nodes.json": "f5482c5770a8fb8265f4bb53f86e0d5454564b47392a5fed6230d704f1a1a0b1",
+    "s067_before.nodes.json": "66b604bf652a19c5cd64fafa910f9a5dbe7181be6d8b91e04eaddce41b5e1c72",
+    "s068_before.nodes.json": "ec4d31a6964b61f3770cb781379a3ba748504fdbbaa8c9c92b1482f8eb03015c",
+    "s069_before.nodes.json": "c92cacd2ce186f3a73e788de3090a675f87f837959a7a6aa33e095ab73ecf31d",
+    "s070_before.nodes.json": "0c2197b0c4ee8a3b3fd969ff486c51e1a36dfaba2da5f94376413f0dda20bcef",
+    "s071_before.nodes.json": "7caa8379f8d4551d93ad069e043aac27209be5cc5c0f8d92a7c5d200c7a88570",
+    "s072_before.nodes.json": "0375cd38f690a76e23752e344225c0b40a82045ddd30278dc8553acf14b3110b",
+    "s073_before.nodes.json": "5929a8b5afcd9fc05c28e36f07b84972c4565f9b776030f7caedb71ce48eb470",
+    "s074_before.nodes.json": "3d653729823fa324e5fc219d277ca903c5a73554b518741dc4371b6303e6b311",
+    "s075_before.nodes.json": "4bbe47d264c3dfc6af9761f00b3a270f86577826d39e6aed88c7ce83fd831ae1",
+    "s076_before.nodes.json": "250e62c8b7d0e985a0dbe2d86ad6fa796bd76a10d994b838f6d9d175baf96c33",
+    "s077_before.nodes.json": "1dc524c5ec351a01229024e9e11ac7bb33a8fd8e677bffd1ebb1f234001ae0ac",
+    "s078_before.nodes.json": "684d79e25d192f2b532367794ff006d15316aa7c5aec66ce397142b606691cfe",
+    "s079_before.nodes.json": "1b51d1677814d69d47cd1adf3dfa08360a8286fe1017dc0adfafa129f0266fee",
+    "s080_before.nodes.json": "ede5fc4981a836e5ae9f8297f384f5eb458a8c3cef3383da5ce22650b562b7b6",
+    "s081_before.nodes.json": "a139363538ba0c09bcf8e497376dec2fb2ee942a4bbc3f6f9ec901e781cc3cd1",
+    "s082_before.nodes.json": "4e460c0cc2c9c61df5b31f0ff5faa62a21575eef5cada24a1eef29730900a47d",
+    "s083_before.nodes.json": "21c343815427458e4b41790874d2354cc27f3b96c457a1ea6ff1f25f6319d66b",
+    "s084_before.nodes.json": "385d2a5120c7e742bf36300cdc1bf65b61ec9764f1c43dd64a3fb8d8023ddbc1",
+    "s085_before.nodes.json": "0bf842c60ad86bb9a7c36c61e307688e5cc9ff1671c20f80603a74c933116fff",
+    "s086_before.nodes.json": "5ed09451a276301e5a8dfb1a41ba853b58cf674c913d605a83541e4c5c64a521",
+    "s087_before.nodes.json": "d0a7bc75cd1d3fe3830abc5f0b18b5418979e9b69fd9df40b51b79da5e548b77",
+    "sneak_rest.scene.json": "4ab2cf0f1767b3ed8263dc4677ebd75239e4b77b684bfda02ddb3fe4fa5b8889",
+    "sneak_run_end.nodes.json": "85c0d7de6c021dea90a8e96707b89f2d34d8fe6c83e0aa480d1a6cf3504b609e",
+    "sneak_walk_end.nodes.json": "c91afd8d65dd7450ec9a81796a19376311ba201bc11ad31eebcd9b67fa828c2a",
+    "walk_end.nodes.json": "6a0c04e2accc6034a04fe031abd6196459eec3b9940382db942e42dd8e677c40"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold positions in the save's place). The run was made on the iMac by the Sol (the Codex agent there). models.reported_after_the_run was added after the run: reported, not judged."
+}

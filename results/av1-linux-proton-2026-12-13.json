@@ -1,0 +1,6850 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "AV1",
+  "question": "How much XP each level needs and how XP becomes levels; maximum health, action points and carry weight after setlevel through the probe; base actor values against the records; levels of actors relative to the player; which part of an actor value the set, damage, restore and modify script functions change.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Ubuntu 24.04.5 LTS (Linux 6.8), Proton 7.0-6f (Wine 7.0, DXVK 1.10.3), X11",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "ba85fd8",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_av1.py",
+    "decision_rules": "docs/av1.md",
+    "design": "tools/av1_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A",
+      "B"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc) and the plugin's player snapshots",
+    "start": "a level-1 save, never saved; each part a fresh game process"
+  },
+  "models": {
+    "A": {
+      "xp_curve": {
+        "verdict": "confirmed",
+        "settings": {
+          "xp_base": 200,
+          "xp_bump": 75
+        },
+        "read": 102,
+        "checked": 101,
+        "agree": 101,
+        "total_xp_by_level": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 200.0,
+          "3": 475.0,
+          "4": 825.0,
+          "5": 1250.0,
+          "6": 1750.0,
+          "7": 2325.0,
+          "8": 2975.0,
+          "9": 3700.0,
+          "10": 4500.0,
+          "11": 5375.0,
+          "12": 6325.0,
+          "13": 7350.0,
+          "14": 8450.0,
+          "15": 9625.0,
+          "16": 10875.0,
+          "17": 12200.0,
+          "18": 13600.0,
+          "19": 15075.0,
+          "20": 16625.0,
+          "21": 18250.0,
+          "22": 19950.0,
+          "23": 21725.0,
+          "24": 23575.0,
+          "25": 25500.0,
+          "26": 27500.0,
+          "27": 29575.0,
+          "28": 31725.0,
+          "29": 33950.0,
+          "30": 36250.0,
+          "31": 38625.0,
+          "32": 41075.0,
+          "33": 43600.0,
+          "34": 46200.0,
+          "35": 48875.0,
+          "36": 51625.0,
+          "37": 54450.0,
+          "38": 57350.0,
+          "39": 60325.0,
+          "40": 63375.0,
+          "41": 66500.0,
+          "42": 69700.0,
+          "43": 72975.0,
+          "44": 76325.0,
+          "45": 79750.0,
+          "46": 83250.0,
+          "47": 86825.0,
+          "48": 90475.0,
+          "49": 94200.0,
+          "50": 98000.0,
+          "51": 101875.0,
+          "52": 105825.0,
+          "53": 109850.0,
+          "54": 113950.0,
+          "55": 118125.0,
+          "56": 122375.0,
+          "57": 126700.0,
+          "58": 131100.0,
+          "59": 135575.0,
+          "60": 140125.0,
+          "61": 144750.0,
+          "62": 149450.0,
+          "63": 154225.0,
+          "64": 159075.0,
+          "65": 164000.0,
+          "66": 169000.0,
+          "67": 174075.0,
+          "68": 179225.0,
+          "69": 184450.0,
+          "70": 189750.0,
+          "71": 195125.0,
+          "72": 200575.0,
+          "73": 206100.0,
+          "74": 211700.0,
+          "75": 217375.0,
+          "76": 223125.0,
+          "77": 228950.0,
+          "78": 234850.0,
+          "79": 240825.0,
+          "80": 246875.0,
+          "81": 253000.0,
+          "82": 259200.0,
+          "83": 265475.0,
+          "84": 271825.0,
+          "85": 278250.0,
+          "86": 284750.0,
+          "87": 291325.0,
+          "88": 297975.0,
+          "89": 304700.0,
+          "90": 311500.0,
+          "91": 318375.0,
+          "92": 325325.0,
+          "93": 332350.0,
+          "94": 339450.0,
+          "95": 346625.0,
+          "96": 353875.0,
+          "97": 361200.0,
+          "98": 368600.0,
+          "99": 376075.0,
+          "100": 383625.0,
+          "101": 391250.0
+        },
+        "differ": []
+      },
+      "base_values": {
+        "listed": {
+          "rows": 75,
+          "judged": 75,
+          "as_expected": 37,
+          "verdict": "corrected"
+        },
+        "not_listed": {
+          "rows": 45,
+          "judged": 45,
+          "as_expected": 43,
+          "verdict": "corrected"
+        },
+        "derived": {
+          "rows": 18,
+          "judged": 18,
+          "as_expected": 2
+        },
+        "rows": [
+          {
+            "actor": "player",
+            "av": "experience",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": 0.0,
+            "snapshot_maximum": 0.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "health",
+            "placed": false,
+            "listed": true,
+            "derived": true,
+            "expected_base": 80.0,
+            "base": 85.0,
+            "value": 85.0,
+            "maximum": 85.0,
+            "placed_level": null,
+            "snapshot_base": 85.0,
+            "snapshot_maximum": 85.0,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "action_points",
+            "placed": false,
+            "listed": true,
+            "derived": true,
+            "expected_base": 0.0,
+            "base": 70.0,
+            "value": 70.0,
+            "maximum": 70.0,
+            "placed_level": null,
+            "snapshot_base": 70.0,
+            "snapshot_maximum": 70.0,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "carry_weight",
+            "placed": false,
+            "listed": false,
+            "derived": true,
+            "expected_base": 0.0,
+            "base": 210.0,
+            "value": 210.0,
+            "maximum": 210.0,
+            "placed_level": null,
+            "snapshot_base": 210.0,
+            "snapshot_maximum": 210.0,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "strength",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": 1.0,
+            "snapshot_maximum": 1.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "perception",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": 1.0,
+            "snapshot_maximum": 1.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "endurance",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": 1.0,
+            "snapshot_maximum": 1.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "intelligence",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": 1.0,
+            "snapshot_maximum": 1.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "agility",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": 1.0,
+            "snapshot_maximum": 1.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "av01",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 100.0,
+            "base": 100.0,
+            "value": 100.0,
+            "maximum": 100.0,
+            "placed_level": null,
+            "snapshot_base": 100.0,
+            "snapshot_maximum": 100.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "av02",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 6.0,
+            "base": 6.0,
+            "value": 6.0,
+            "maximum": 6.0,
+            "placed_level": null,
+            "snapshot_base": 6.0,
+            "snapshot_maximum": 6.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "av03",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": 1.0,
+            "snapshot_maximum": 1.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "av04",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": 1.0,
+            "snapshot_maximum": 1.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "av05",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.5,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": 1.0,
+            "snapshot_maximum": 1.0,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "av06",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": 0.0,
+            "snapshot_maximum": 0.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "av07",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 100.0,
+            "base": 100.0,
+            "value": 100.0,
+            "maximum": 100.0,
+            "placed_level": null,
+            "snapshot_base": 100.0,
+            "snapshot_maximum": 100.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "av08",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": 0.0,
+            "snapshot_maximum": 0.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "av09",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 5.0,
+            "value": 5.0,
+            "maximum": 5.0,
+            "placed_level": null,
+            "snapshot_base": 5.0,
+            "snapshot_maximum": 5.0,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "av10",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": -70.0,
+            "base": -70.0,
+            "value": -70.0,
+            "maximum": -70.0,
+            "placed_level": null,
+            "snapshot_base": -70.0,
+            "snapshot_maximum": -70.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "av11",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 10.0,
+            "value": 10.0,
+            "maximum": 10.0,
+            "placed_level": null,
+            "snapshot_base": 10.0,
+            "snapshot_maximum": 10.0,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "av12",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": 1.0,
+            "snapshot_maximum": 1.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "av13",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": 1.0,
+            "snapshot_maximum": 1.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "av14",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": 1.0,
+            "snapshot_maximum": 1.0,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "experience",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "health",
+            "placed": false,
+            "listed": true,
+            "derived": true,
+            "expected_base": 140.0,
+            "base": 190.0,
+            "value": 190.0,
+            "maximum": 190.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "action_points",
+            "placed": false,
+            "listed": true,
+            "derived": true,
+            "expected_base": 50.0,
+            "base": 150.0,
+            "value": 150.0,
+            "maximum": 150.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "carry_weight",
+            "placed": false,
+            "listed": false,
+            "derived": true,
+            "expected_base": 0.0,
+            "base": 240.0,
+            "value": 240.0,
+            "maximum": 240.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "strength",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "perception",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "endurance",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "intelligence",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "agility",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "av01",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 100.0,
+            "base": 100.0,
+            "value": 100.0,
+            "maximum": 100.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "av02",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 6.0,
+            "base": 6.0,
+            "value": 6.0,
+            "maximum": 6.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "av03",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "av04",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "av05",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.5,
+            "base": 0.5,
+            "value": 0.5,
+            "maximum": 0.5,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "av06",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "av07",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 100.0,
+            "base": 100.0,
+            "value": 100.0,
+            "maximum": 100.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "av08",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "av09",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "av10",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": -70.0,
+            "base": -70.0,
+            "value": -70.0,
+            "maximum": -70.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "av11",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "av12",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "av13",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "av14",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "experience",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "health",
+            "placed": false,
+            "listed": true,
+            "derived": true,
+            "expected_base": 150.0,
+            "base": 150.0,
+            "value": 150.0,
+            "maximum": 150.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "action_points",
+            "placed": false,
+            "listed": true,
+            "derived": true,
+            "expected_base": 100.0,
+            "base": 300.0,
+            "value": 300.0,
+            "maximum": 300.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "carry_weight",
+            "placed": false,
+            "listed": true,
+            "derived": true,
+            "expected_base": -90.0,
+            "base": 150.0,
+            "value": 150.0,
+            "maximum": 150.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "strength",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "perception",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 10.0,
+            "base": 14.0,
+            "value": 14.0,
+            "maximum": 14.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "endurance",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "intelligence",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 5.0,
+            "base": 9.0,
+            "value": 9.0,
+            "maximum": 9.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "agility",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 10.0,
+            "base": 14.0,
+            "value": 14.0,
+            "maximum": 14.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "av01",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 100.0,
+            "base": 100.0,
+            "value": 100.0,
+            "maximum": 100.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "av02",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 3.0,
+            "base": 3.0,
+            "value": 3.0,
+            "maximum": 3.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "av03",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 5.0,
+            "base": 5.0,
+            "value": 5.0,
+            "maximum": 5.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "av04",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "av05",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.5,
+            "base": 0.5,
+            "value": 0.5,
+            "maximum": 0.5,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "av06",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 75.0,
+            "base": 75.0,
+            "value": 75.0,
+            "maximum": 75.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "av07",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 100.0,
+            "base": 200.0,
+            "value": 200.0,
+            "maximum": 200.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "av08",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "av09",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "av10",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": -70.0,
+            "base": -70.0,
+            "value": -70.0,
+            "maximum": -70.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "av11",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "av12",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "av13",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dog",
+            "av": "av14",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "experience",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "health",
+            "placed": false,
+            "listed": true,
+            "derived": true,
+            "expected_base": 140.0,
+            "base": 135.0,
+            "value": 135.0,
+            "maximum": 135.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "action_points",
+            "placed": false,
+            "listed": true,
+            "derived": true,
+            "expected_base": 50.0,
+            "base": 150.0,
+            "value": 150.0,
+            "maximum": 150.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "carry_weight",
+            "placed": false,
+            "listed": false,
+            "derived": true,
+            "expected_base": 0.0,
+            "base": 240.0,
+            "value": 240.0,
+            "maximum": 240.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "strength",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "perception",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "endurance",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "intelligence",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "agility",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "av01",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 100.0,
+            "base": 100.0,
+            "value": 100.0,
+            "maximum": 100.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "av02",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 6.0,
+            "base": 6.0,
+            "value": 6.0,
+            "maximum": 6.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "av03",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "av04",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "av05",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.5,
+            "base": 0.5,
+            "value": 0.5,
+            "maximum": 0.5,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "av06",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "av07",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 100.0,
+            "base": 100.0,
+            "value": 100.0,
+            "maximum": 100.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "av08",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "av09",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "av10",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": -70.0,
+            "base": -70.0,
+            "value": -70.0,
+            "maximum": -70.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "av11",
+            "placed": false,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "av12",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "av13",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "rel750",
+            "av": "av14",
+            "placed": false,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": null,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "experience",
+            "placed": true,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "health",
+            "placed": true,
+            "listed": true,
+            "derived": true,
+            "expected_base": 140.0,
+            "base": 190.0,
+            "value": 190.0,
+            "maximum": 190.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "action_points",
+            "placed": true,
+            "listed": true,
+            "derived": true,
+            "expected_base": 50.0,
+            "base": 150.0,
+            "value": 50.0,
+            "maximum": 50.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "carry_weight",
+            "placed": true,
+            "listed": false,
+            "derived": true,
+            "expected_base": 0.0,
+            "base": 240.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "strength",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "perception",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "endurance",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "intelligence",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "agility",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "av01",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 100.0,
+            "base": 100.0,
+            "value": 100.0,
+            "maximum": 100.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "av02",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 6.0,
+            "base": 6.0,
+            "value": 6.0,
+            "maximum": 6.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "av03",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "av04",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "av05",
+            "placed": true,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.5,
+            "base": 0.5,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "av06",
+            "placed": true,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "av07",
+            "placed": true,
+            "listed": false,
+            "derived": false,
+            "expected_base": 100.0,
+            "base": 100.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "av08",
+            "placed": true,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "av09",
+            "placed": true,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "av10",
+            "placed": true,
+            "listed": false,
+            "derived": false,
+            "expected_base": -70.0,
+            "base": -70.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "av11",
+            "placed": true,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "av12",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "av13",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "fixedb",
+            "av": "av14",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": 6.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "experience",
+            "placed": true,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "health",
+            "placed": true,
+            "listed": true,
+            "derived": true,
+            "expected_base": 150.0,
+            "base": 150.0,
+            "value": 150.0,
+            "maximum": 150.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "action_points",
+            "placed": true,
+            "listed": true,
+            "derived": true,
+            "expected_base": 100.0,
+            "base": 300.0,
+            "value": 100.0,
+            "maximum": 100.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "carry_weight",
+            "placed": true,
+            "listed": true,
+            "derived": true,
+            "expected_base": -90.0,
+            "base": 150.0,
+            "value": -90.0,
+            "maximum": -90.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "strength",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "perception",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 10.0,
+            "base": 14.0,
+            "value": 14.0,
+            "maximum": 14.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "endurance",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "intelligence",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 5.0,
+            "base": 9.0,
+            "value": 9.0,
+            "maximum": 9.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "agility",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 10.0,
+            "base": 14.0,
+            "value": 14.0,
+            "maximum": 14.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "av01",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 100.0,
+            "base": 100.0,
+            "value": 100.0,
+            "maximum": 100.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "av02",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 3.0,
+            "base": 3.0,
+            "value": 3.0,
+            "maximum": 3.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "av03",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 5.0,
+            "base": 5.0,
+            "value": 5.0,
+            "maximum": 5.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "av04",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 1.0,
+            "base": 1.0,
+            "value": 1.0,
+            "maximum": 1.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "av05",
+            "placed": true,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.5,
+            "base": 0.5,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "av06",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 75.0,
+            "base": 75.0,
+            "value": 75.0,
+            "maximum": 75.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "av07",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 100.0,
+            "base": 200.0,
+            "value": 100.0,
+            "maximum": 100.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "av08",
+            "placed": true,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "av09",
+            "placed": true,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "av10",
+            "placed": true,
+            "listed": false,
+            "derived": false,
+            "expected_base": -70.0,
+            "base": -70.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "av11",
+            "placed": true,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "av12",
+            "placed": true,
+            "listed": false,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 0.0,
+            "value": 0.0,
+            "maximum": 0.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": true,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "av13",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          },
+          {
+            "actor": "dogb",
+            "av": "av14",
+            "placed": true,
+            "listed": true,
+            "derived": false,
+            "expected_base": 0.0,
+            "base": 4.0,
+            "value": 4.0,
+            "maximum": 4.0,
+            "placed_level": 1.0,
+            "snapshot_base": null,
+            "snapshot_maximum": null,
+            "base_as_expected": false,
+            "reason": null
+          }
+        ]
+      },
+      "xp_console": {
+        "verdict": "confirmed",
+        "start_experience": 0.0,
+        "experience_is_running_total": true,
+        "steps": [
+          {
+            "total_given": 10,
+            "experience": 10.0,
+            "level": 1,
+            "level_from_curve": 1,
+            "probe_level": 1.0,
+            "probe_experience": 10.0
+          },
+          {
+            "total_given": 50,
+            "experience": 50.0,
+            "level": 1,
+            "level_from_curve": 1,
+            "probe_level": 1.0,
+            "probe_experience": 50.0
+          },
+          {
+            "total_given": 100,
+            "experience": 100.0,
+            "level": 1,
+            "level_from_curve": 1,
+            "probe_level": 1.0,
+            "probe_experience": 100.0
+          },
+          {
+            "total_given": 199,
+            "experience": 199.0,
+            "level": 1,
+            "level_from_curve": 1,
+            "probe_level": 1.0,
+            "probe_experience": 199.0
+          },
+          {
+            "total_given": 200,
+            "experience": 200.0,
+            "level": 2,
+            "level_from_curve": 2,
+            "probe_level": 2.0,
+            "probe_experience": 200.0
+          },
+          {
+            "total_given": 201,
+            "experience": 201.0,
+            "level": 2,
+            "level_from_curve": 2,
+            "probe_level": 2.0,
+            "probe_experience": 201.0
+          },
+          {
+            "total_given": 474,
+            "experience": 474.0,
+            "level": 2,
+            "level_from_curve": 2,
+            "probe_level": 2.0,
+            "probe_experience": 474.0
+          },
+          {
+            "total_given": 475,
+            "experience": 475.0,
+            "level": 3,
+            "level_from_curve": 3,
+            "probe_level": 3.0,
+            "probe_experience": 475.0
+          },
+          {
+            "total_given": 476,
+            "experience": 476.0,
+            "level": 3,
+            "level_from_curve": 3,
+            "probe_level": 3.0,
+            "probe_experience": 476.0
+          },
+          {
+            "total_given": 5476,
+            "experience": 5476.0,
+            "level": 11,
+            "level_from_curve": 11,
+            "probe_level": 11.0,
+            "probe_experience": 5476.0
+          }
+        ]
+      },
+      "xp_reward": {
+        "verdict": "confirmed",
+        "settings": {
+          "mod_base": 1,
+          "mod_mult": 0.029999999329447746
+        },
+        "variants_matching_every_step": [
+          "exact"
+        ],
+        "steps": [
+          {
+            "amount": 100,
+            "direct": 1,
+            "intelligence": 1.0,
+            "gain": 100.0,
+            "hypothesis": {
+              "exact": 100,
+              "floor": 100,
+              "round_half_up": 100,
+              "ceil": 100
+            },
+            "matches": [
+              "ceil",
+              "exact",
+              "floor",
+              "round_half_up"
+            ],
+            "probe_line": [
+              5476.0,
+              11.0,
+              5576.0,
+              11.0
+            ]
+          },
+          {
+            "amount": 100,
+            "direct": 0,
+            "intelligence": 1.0,
+            "gain": 103.0,
+            "hypothesis": {
+              "exact": 102.99999993294477,
+              "floor": 102,
+              "round_half_up": 103,
+              "ceil": 103
+            },
+            "matches": [
+              "ceil",
+              "exact",
+              "round_half_up"
+            ],
+            "probe_line": [
+              5576.0,
+              11.0,
+              5679.0,
+              11.0
+            ]
+          },
+          {
+            "amount": 17,
+            "direct": 0,
+            "intelligence": 1.0,
+            "gain": 17.509765625,
+            "hypothesis": {
+              "exact": 17.50999998860061,
+              "floor": 17,
+              "round_half_up": 18,
+              "ceil": 18
+            },
+            "matches": [
+              "exact"
+            ],
+            "probe_line": [
+              5679.0,
+              11.0,
+              5696.509766,
+              11.0
+            ]
+          },
+          {
+            "amount": 7,
+            "direct": 0,
+            "intelligence": 1.0,
+            "gain": 7.21044921875,
+            "hypothesis": {
+              "exact": 7.209999995306134,
+              "floor": 7,
+              "round_half_up": 7,
+              "ceil": 8
+            },
+            "matches": [
+              "exact"
+            ],
+            "probe_line": [
+              5696.509766,
+              11.0,
+              5703.720215,
+              11.0
+            ]
+          },
+          {
+            "amount": 100,
+            "direct": 0,
+            "intelligence": 10.0,
+            "gain": 130.0,
+            "hypothesis": {
+              "exact": 129.99999932944775,
+              "floor": 129,
+              "round_half_up": 130,
+              "ceil": 130
+            },
+            "matches": [
+              "ceil",
+              "exact",
+              "round_half_up"
+            ],
+            "probe_line": [
+              5703.720215,
+              11.0,
+              5833.720215,
+              11.0
+            ]
+          },
+          {
+            "amount": 2,
+            "direct": 0,
+            "intelligence": 10.0,
+            "gain": 2.599609375,
+            "hypothesis": {
+              "exact": 2.599999986588955,
+              "floor": 2,
+              "round_half_up": 3,
+              "ceil": 3
+            },
+            "matches": [
+              "exact"
+            ],
+            "probe_line": [
+              5833.720215,
+              11.0,
+              5836.319824,
+              11.0
+            ]
+          },
+          {
+            "amount": 100,
+            "direct": 1,
+            "intelligence": 10.0,
+            "gain": 100.0,
+            "hypothesis": {
+              "exact": 100,
+              "floor": 100,
+              "round_half_up": 100,
+              "ceil": 100
+            },
+            "matches": [
+              "ceil",
+              "exact",
+              "floor",
+              "round_half_up"
+            ],
+            "probe_line": [
+              5836.319824,
+              11.0,
+              5936.319824,
+              11.0
+            ]
+          },
+          {
+            "amount": 3,
+            "direct": 0,
+            "intelligence": 1.0,
+            "gain": 3.09033203125,
+            "hypothesis": {
+              "exact": 3.0899999979883432,
+              "floor": 3,
+              "round_half_up": 3,
+              "ceil": 4
+            },
+            "matches": [
+              "exact"
+            ],
+            "probe_line": [
+              5936.319824,
+              11.0,
+              5939.410156,
+              11.0
+            ]
+          }
+        ]
+      },
+      "changes": {
+        "per_function": {
+          "set": {
+            "steps": 8,
+            "checks": {
+              "base_is_amount": {
+                "true": 8,
+                "false": 0
+              },
+              "maximum_moves_with_base": {
+                "true": 8,
+                "false": 0
+              },
+              "damage_kept": {
+                "true": 8,
+                "false": 0
+              }
+            },
+            "holds": [
+              "base_is_amount",
+              "damage_kept",
+              "maximum_moves_with_base"
+            ],
+            "fails": [],
+            "mixed": []
+          },
+          "damage": {
+            "steps": 8,
+            "checks": {
+              "value_down_by_amount": {
+                "true": 8,
+                "false": 0
+              },
+              "base_kept": {
+                "true": 8,
+                "false": 0
+              },
+              "maximum_kept": {
+                "true": 8,
+                "false": 0
+              }
+            },
+            "holds": [
+              "base_kept",
+              "maximum_kept",
+              "value_down_by_amount"
+            ],
+            "fails": [],
+            "mixed": []
+          },
+          "restore": {
+            "steps": 8,
+            "checks": {
+              "value_up_to_no_damage": {
+                "true": 8,
+                "false": 0
+              },
+              "base_kept": {
+                "true": 8,
+                "false": 0
+              },
+              "maximum_kept": {
+                "true": 8,
+                "false": 0
+              }
+            },
+            "holds": [
+              "base_kept",
+              "maximum_kept",
+              "value_up_to_no_damage"
+            ],
+            "fails": [],
+            "mixed": []
+          },
+          "mod": {
+            "steps": 8,
+            "checks": {
+              "maximum_by_amount": {
+                "true": 8,
+                "false": 0
+              },
+              "value_by_amount": {
+                "true": 8,
+                "false": 0
+              },
+              "base_kept": {
+                "true": 8,
+                "false": 0
+              },
+              "base_by_amount": {
+                "true": 0,
+                "false": 8
+              }
+            },
+            "holds": [
+              "base_kept",
+              "maximum_by_amount",
+              "value_by_amount"
+            ],
+            "fails": [
+              "base_by_amount"
+            ],
+            "mixed": []
+          }
+        },
+        "steps": [
+          {
+            "actor": "player",
+            "av": "strength",
+            "op": "set",
+            "amount": 50,
+            "before": {
+              "value": 1.0,
+              "base": 1.0,
+              "maximum": 1.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 50.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": 0.0
+            },
+            "delta": {
+              "value": 49.0,
+              "base": 49.0,
+              "maximum": 49.0,
+              "damage": 0.0
+            },
+            "snapshot": {
+              "base": 50.0,
+              "current": 50.0,
+              "maximum": 50.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "strength",
+            "op": "damage",
+            "amount": 10,
+            "before": {
+              "value": 50.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 40.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -10.0
+            },
+            "delta": {
+              "value": -10.0,
+              "base": 0.0,
+              "maximum": 0.0,
+              "damage": -10.0
+            },
+            "snapshot": {
+              "base": 50.0,
+              "current": 40.0,
+              "maximum": 50.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "strength",
+            "op": "restore",
+            "amount": 4,
+            "before": {
+              "value": 40.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -10.0
+            },
+            "after": {
+              "value": 44.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -6.0
+            },
+            "delta": {
+              "value": 4.0,
+              "base": 0.0,
+              "maximum": 0.0,
+              "damage": 4.0
+            },
+            "snapshot": {
+              "base": 50.0,
+              "current": 44.0,
+              "maximum": 50.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "strength",
+            "op": "mod",
+            "amount": 7,
+            "before": {
+              "value": 44.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -6.0
+            },
+            "after": {
+              "value": 51.0,
+              "base": 50.0,
+              "maximum": 56.99998994117824,
+              "damage": -5.999989941178242
+            },
+            "delta": {
+              "value": 7.0,
+              "base": 0.0,
+              "maximum": 6.999989941178242,
+              "damage": 1.0058821757752412e-05
+            },
+            "snapshot": {
+              "base": 50.0,
+              "current": 51.0,
+              "maximum": 57.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "strength",
+            "op": "set",
+            "amount": 60,
+            "before": {
+              "value": 51.0,
+              "base": 50.0,
+              "maximum": 56.99998994117824,
+              "damage": -5.999989941178242
+            },
+            "after": {
+              "value": 61.0,
+              "base": 60.0,
+              "maximum": 66.99998242623411,
+              "damage": -5.999982426234112
+            },
+            "delta": {
+              "value": 10.0,
+              "base": 10.0,
+              "maximum": 9.99999248505587,
+              "damage": 7.5149441300936815e-06
+            },
+            "snapshot": {
+              "base": 60.0,
+              "current": 61.0,
+              "maximum": 67.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "strength",
+            "op": "restore",
+            "amount": 100,
+            "before": {
+              "value": 61.0,
+              "base": 60.0,
+              "maximum": 66.99998242623411,
+              "damage": -5.999982426234112
+            },
+            "after": {
+              "value": 67.0,
+              "base": 60.0,
+              "maximum": 67.0,
+              "damage": 0.0
+            },
+            "delta": {
+              "value": 6.0,
+              "base": 0.0,
+              "maximum": 1.7573765887846093e-05,
+              "damage": 5.999982426234112
+            },
+            "snapshot": {
+              "base": 60.0,
+              "current": 67.0,
+              "maximum": 67.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "strength",
+            "op": "mod",
+            "amount": -3,
+            "before": {
+              "value": 67.0,
+              "base": 60.0,
+              "maximum": 67.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 64.0,
+              "base": 60.0,
+              "maximum": 64.0,
+              "damage": 0.0
+            },
+            "delta": {
+              "value": -3.0,
+              "base": 0.0,
+              "maximum": -3.0,
+              "damage": 0.0
+            },
+            "snapshot": {
+              "base": 60.0,
+              "current": 64.0,
+              "maximum": 64.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "strength",
+            "op": "damage",
+            "amount": 5,
+            "before": {
+              "value": 64.0,
+              "base": 60.0,
+              "maximum": 64.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 59.0,
+              "base": 60.0,
+              "maximum": 64.0,
+              "damage": -5.0
+            },
+            "delta": {
+              "value": -5.0,
+              "base": 0.0,
+              "maximum": 0.0,
+              "damage": -5.0
+            },
+            "snapshot": {
+              "base": 60.0,
+              "current": 59.0,
+              "maximum": 64.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "health",
+            "op": "set",
+            "amount": 50,
+            "before": {
+              "value": 115.0,
+              "base": 115.0,
+              "maximum": 115.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 50.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": 0.0
+            },
+            "delta": {
+              "value": -65.0,
+              "base": -65.0,
+              "maximum": -65.0,
+              "damage": 0.0
+            },
+            "snapshot": {
+              "base": 50.0,
+              "current": 50.0,
+              "maximum": 50.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "health",
+            "op": "damage",
+            "amount": 10,
+            "before": {
+              "value": 50.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 40.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -10.0
+            },
+            "delta": {
+              "value": -10.0,
+              "base": 0.0,
+              "maximum": 0.0,
+              "damage": -10.0
+            },
+            "snapshot": {
+              "base": 50.0,
+              "current": 40.0,
+              "maximum": 50.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "health",
+            "op": "restore",
+            "amount": 4,
+            "before": {
+              "value": 40.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -10.0
+            },
+            "after": {
+              "value": 44.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -6.0
+            },
+            "delta": {
+              "value": 4.0,
+              "base": 0.0,
+              "maximum": 0.0,
+              "damage": 4.0
+            },
+            "snapshot": {
+              "base": 50.0,
+              "current": 44.0,
+              "maximum": 50.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "health",
+            "op": "mod",
+            "amount": 7,
+            "before": {
+              "value": 44.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -6.0
+            },
+            "after": {
+              "value": 51.0,
+              "base": 50.0,
+              "maximum": 56.99998994117824,
+              "damage": -5.999989941178242
+            },
+            "delta": {
+              "value": 7.0,
+              "base": 0.0,
+              "maximum": 6.999989941178242,
+              "damage": 1.0058821757752412e-05
+            },
+            "snapshot": {
+              "base": 50.0,
+              "current": 51.0,
+              "maximum": 57.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "health",
+            "op": "set",
+            "amount": 60,
+            "before": {
+              "value": 51.0,
+              "base": 50.0,
+              "maximum": 56.99998994117824,
+              "damage": -5.999989941178242
+            },
+            "after": {
+              "value": 61.0,
+              "base": 60.0,
+              "maximum": 66.99998242623411,
+              "damage": -5.999982426234112
+            },
+            "delta": {
+              "value": 10.0,
+              "base": 10.0,
+              "maximum": 9.99999248505587,
+              "damage": 7.5149441300936815e-06
+            },
+            "snapshot": {
+              "base": 60.0,
+              "current": 61.0,
+              "maximum": 67.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "health",
+            "op": "restore",
+            "amount": 100,
+            "before": {
+              "value": 61.0,
+              "base": 60.0,
+              "maximum": 66.99998242623411,
+              "damage": -5.999982426234112
+            },
+            "after": {
+              "value": 67.0,
+              "base": 60.0,
+              "maximum": 67.0,
+              "damage": 0.0
+            },
+            "delta": {
+              "value": 6.0,
+              "base": 0.0,
+              "maximum": 1.7573765887846093e-05,
+              "damage": 5.999982426234112
+            },
+            "snapshot": {
+              "base": 60.0,
+              "current": 67.0,
+              "maximum": 67.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "health",
+            "op": "mod",
+            "amount": -3,
+            "before": {
+              "value": 67.0,
+              "base": 60.0,
+              "maximum": 67.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 64.0,
+              "base": 60.0,
+              "maximum": 64.0,
+              "damage": 0.0
+            },
+            "delta": {
+              "value": -3.0,
+              "base": 0.0,
+              "maximum": -3.0,
+              "damage": 0.0
+            },
+            "snapshot": {
+              "base": 60.0,
+              "current": 64.0,
+              "maximum": 64.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "health",
+            "op": "damage",
+            "amount": 5,
+            "before": {
+              "value": 64.0,
+              "base": 60.0,
+              "maximum": 64.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 59.0,
+              "base": 60.0,
+              "maximum": 64.0,
+              "damage": -5.0
+            },
+            "delta": {
+              "value": -5.0,
+              "base": 0.0,
+              "maximum": 0.0,
+              "damage": -5.0
+            },
+            "snapshot": {
+              "base": 60.0,
+              "current": 59.0,
+              "maximum": 64.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "strength",
+            "op": "set",
+            "amount": 50,
+            "before": {
+              "value": 4.0,
+              "base": 4.0,
+              "maximum": 4.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 50.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": 0.0
+            },
+            "delta": {
+              "value": 46.0,
+              "base": 46.0,
+              "maximum": 46.0,
+              "damage": 0.0
+            },
+            "snapshot": null,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "strength",
+            "op": "damage",
+            "amount": 10,
+            "before": {
+              "value": 50.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 40.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -10.0
+            },
+            "delta": {
+              "value": -10.0,
+              "base": 0.0,
+              "maximum": 0.0,
+              "damage": -10.0
+            },
+            "snapshot": null,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "strength",
+            "op": "restore",
+            "amount": 4,
+            "before": {
+              "value": 40.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -10.0
+            },
+            "after": {
+              "value": 44.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -6.0
+            },
+            "delta": {
+              "value": 4.0,
+              "base": 0.0,
+              "maximum": 0.0,
+              "damage": 4.0
+            },
+            "snapshot": null,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "strength",
+            "op": "mod",
+            "amount": 7,
+            "before": {
+              "value": 44.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -6.0
+            },
+            "after": {
+              "value": 51.0,
+              "base": 50.0,
+              "maximum": 56.99998994117824,
+              "damage": -5.999989941178242
+            },
+            "delta": {
+              "value": 7.0,
+              "base": 0.0,
+              "maximum": 6.999989941178242,
+              "damage": 1.0058821757752412e-05
+            },
+            "snapshot": null,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "strength",
+            "op": "set",
+            "amount": 60,
+            "before": {
+              "value": 51.0,
+              "base": 50.0,
+              "maximum": 56.99998994117824,
+              "damage": -5.999989941178242
+            },
+            "after": {
+              "value": 61.0,
+              "base": 60.0,
+              "maximum": 66.99998242623411,
+              "damage": -5.999982426234112
+            },
+            "delta": {
+              "value": 10.0,
+              "base": 10.0,
+              "maximum": 9.99999248505587,
+              "damage": 7.5149441300936815e-06
+            },
+            "snapshot": null,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "strength",
+            "op": "restore",
+            "amount": 100,
+            "before": {
+              "value": 61.0,
+              "base": 60.0,
+              "maximum": 66.99998242623411,
+              "damage": -5.999982426234112
+            },
+            "after": {
+              "value": 67.0,
+              "base": 60.0,
+              "maximum": 67.0,
+              "damage": 0.0
+            },
+            "delta": {
+              "value": 6.0,
+              "base": 0.0,
+              "maximum": 1.7573765887846093e-05,
+              "damage": 5.999982426234112
+            },
+            "snapshot": null,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "strength",
+            "op": "mod",
+            "amount": -3,
+            "before": {
+              "value": 67.0,
+              "base": 60.0,
+              "maximum": 67.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 64.0,
+              "base": 60.0,
+              "maximum": 64.0,
+              "damage": 0.0
+            },
+            "delta": {
+              "value": -3.0,
+              "base": 0.0,
+              "maximum": -3.0,
+              "damage": 0.0
+            },
+            "snapshot": null,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "strength",
+            "op": "damage",
+            "amount": 5,
+            "before": {
+              "value": 64.0,
+              "base": 60.0,
+              "maximum": 64.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 59.0,
+              "base": 60.0,
+              "maximum": 64.0,
+              "damage": -5.0
+            },
+            "delta": {
+              "value": -5.0,
+              "base": 0.0,
+              "maximum": 0.0,
+              "damage": -5.0
+            },
+            "snapshot": null,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "health",
+            "op": "set",
+            "amount": 50,
+            "before": {
+              "value": 190.0,
+              "base": 190.0,
+              "maximum": 190.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 50.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": 0.0
+            },
+            "delta": {
+              "value": -140.0,
+              "base": -140.0,
+              "maximum": -140.0,
+              "damage": 0.0
+            },
+            "snapshot": null,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "health",
+            "op": "damage",
+            "amount": 10,
+            "before": {
+              "value": 50.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 40.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -10.0
+            },
+            "delta": {
+              "value": -10.0,
+              "base": 0.0,
+              "maximum": 0.0,
+              "damage": -10.0
+            },
+            "snapshot": null,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "health",
+            "op": "restore",
+            "amount": 4,
+            "before": {
+              "value": 40.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -10.0
+            },
+            "after": {
+              "value": 44.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -6.0
+            },
+            "delta": {
+              "value": 4.0,
+              "base": 0.0,
+              "maximum": 0.0,
+              "damage": 4.0
+            },
+            "snapshot": null,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "health",
+            "op": "mod",
+            "amount": 7,
+            "before": {
+              "value": 44.0,
+              "base": 50.0,
+              "maximum": 50.0,
+              "damage": -6.0
+            },
+            "after": {
+              "value": 51.0,
+              "base": 50.0,
+              "maximum": 56.99998994117824,
+              "damage": -5.999989941178242
+            },
+            "delta": {
+              "value": 7.0,
+              "base": 0.0,
+              "maximum": 6.999989941178242,
+              "damage": 1.0058821757752412e-05
+            },
+            "snapshot": null,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "health",
+            "op": "set",
+            "amount": 60,
+            "before": {
+              "value": 51.0,
+              "base": 50.0,
+              "maximum": 56.99998994117824,
+              "damage": -5.999989941178242
+            },
+            "after": {
+              "value": 61.0,
+              "base": 60.0,
+              "maximum": 66.99998242623411,
+              "damage": -5.999982426234112
+            },
+            "delta": {
+              "value": 10.0,
+              "base": 10.0,
+              "maximum": 9.99999248505587,
+              "damage": 7.5149441300936815e-06
+            },
+            "snapshot": null,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "health",
+            "op": "restore",
+            "amount": 100,
+            "before": {
+              "value": 61.0,
+              "base": 60.0,
+              "maximum": 66.99998242623411,
+              "damage": -5.999982426234112
+            },
+            "after": {
+              "value": 67.0,
+              "base": 60.0,
+              "maximum": 67.0,
+              "damage": 0.0
+            },
+            "delta": {
+              "value": 6.0,
+              "base": 0.0,
+              "maximum": 1.7573765887846093e-05,
+              "damage": 5.999982426234112
+            },
+            "snapshot": null,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "health",
+            "op": "mod",
+            "amount": -3,
+            "before": {
+              "value": 67.0,
+              "base": 60.0,
+              "maximum": 67.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 64.0,
+              "base": 60.0,
+              "maximum": 64.0,
+              "damage": 0.0
+            },
+            "delta": {
+              "value": -3.0,
+              "base": 0.0,
+              "maximum": -3.0,
+              "damage": 0.0
+            },
+            "snapshot": null,
+            "reason": null
+          },
+          {
+            "actor": "fixed",
+            "av": "health",
+            "op": "damage",
+            "amount": 5,
+            "before": {
+              "value": 64.0,
+              "base": 60.0,
+              "maximum": 64.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 59.0,
+              "base": 60.0,
+              "maximum": 64.0,
+              "damage": -5.0
+            },
+            "delta": {
+              "value": -5.0,
+              "base": 0.0,
+              "maximum": 0.0,
+              "damage": -5.0
+            },
+            "snapshot": null,
+            "reason": null
+          }
+        ],
+        "not_separable": "a permanent and a temporary modifier move the maximum alike"
+      },
+      "design_sha256": "7ca081a3c74f569246ffd56c7f7d44bf3fab373747b62e408a7f5a0629e71253",
+      "probe_sha256": "4a5e4b748603bde1c91723e8406268293fc099c151707b5a564ec8cfc2ca4ee6",
+      "probe_calls": 317,
+      "probe_answered": 317
+    },
+    "B": {
+      "xp_curve": {
+        "verdict": "confirmed",
+        "settings": {
+          "xp_base": 200,
+          "xp_bump": 75
+        },
+        "read": 102,
+        "checked": 101,
+        "agree": 101,
+        "total_xp_by_level": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 200.0,
+          "3": 475.0,
+          "4": 825.0,
+          "5": 1250.0,
+          "6": 1750.0,
+          "7": 2325.0,
+          "8": 2975.0,
+          "9": 3700.0,
+          "10": 4500.0,
+          "11": 5375.0,
+          "12": 6325.0,
+          "13": 7350.0,
+          "14": 8450.0,
+          "15": 9625.0,
+          "16": 10875.0,
+          "17": 12200.0,
+          "18": 13600.0,
+          "19": 15075.0,
+          "20": 16625.0,
+          "21": 18250.0,
+          "22": 19950.0,
+          "23": 21725.0,
+          "24": 23575.0,
+          "25": 25500.0,
+          "26": 27500.0,
+          "27": 29575.0,
+          "28": 31725.0,
+          "29": 33950.0,
+          "30": 36250.0,
+          "31": 38625.0,
+          "32": 41075.0,
+          "33": 43600.0,
+          "34": 46200.0,
+          "35": 48875.0,
+          "36": 51625.0,
+          "37": 54450.0,
+          "38": 57350.0,
+          "39": 60325.0,
+          "40": 63375.0,
+          "41": 66500.0,
+          "42": 69700.0,
+          "43": 72975.0,
+          "44": 76325.0,
+          "45": 79750.0,
+          "46": 83250.0,
+          "47": 86825.0,
+          "48": 90475.0,
+          "49": 94200.0,
+          "50": 98000.0,
+          "51": 101875.0,
+          "52": 105825.0,
+          "53": 109850.0,
+          "54": 113950.0,
+          "55": 118125.0,
+          "56": 122375.0,
+          "57": 126700.0,
+          "58": 131100.0,
+          "59": 135575.0,
+          "60": 140125.0,
+          "61": 144750.0,
+          "62": 149450.0,
+          "63": 154225.0,
+          "64": 159075.0,
+          "65": 164000.0,
+          "66": 169000.0,
+          "67": 174075.0,
+          "68": 179225.0,
+          "69": 184450.0,
+          "70": 189750.0,
+          "71": 195125.0,
+          "72": 200575.0,
+          "73": 206100.0,
+          "74": 211700.0,
+          "75": 217375.0,
+          "76": 223125.0,
+          "77": 228950.0,
+          "78": 234850.0,
+          "79": 240825.0,
+          "80": 246875.0,
+          "81": 253000.0,
+          "82": 259200.0,
+          "83": 265475.0,
+          "84": 271825.0,
+          "85": 278250.0,
+          "86": 284750.0,
+          "87": 291325.0,
+          "88": 297975.0,
+          "89": 304700.0,
+          "90": 311500.0,
+          "91": 318375.0,
+          "92": 325325.0,
+          "93": 332350.0,
+          "94": 339450.0,
+          "95": 346625.0,
+          "96": 353875.0,
+          "97": 361200.0,
+          "98": 368600.0,
+          "99": 376075.0,
+          "100": 383625.0,
+          "101": 391250.0
+        },
+        "differ": []
+      },
+      "derived": {
+        "snapshot_within": {
+          "judged": 45,
+          "as_e1": 45
+        },
+        "probe_within": {
+          "judged": 45,
+          "as_e1": 45
+        },
+        "snapshot_beyond": {
+          "judged": 6,
+          "as_e1": 6
+        },
+        "probe_beyond": {
+          "judged": 6,
+          "as_e1": 6
+        },
+        "verdict_within": "confirmed",
+        "verdict": "confirmed",
+        "points": [
+          {
+            "level": 1,
+            "snapshot_level": 1,
+            "probe_level": 1.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 0.0,
+            "total_xp_for_level": 0.0,
+            "health": {
+              "e1": 85.0,
+              "snapshot_maximum": 85.0,
+              "snapshot_current": 85.0,
+              "snapshot_base": 85.0,
+              "probe_value": 85.0,
+              "probe_base": 85.0,
+              "probe_maximum": 85.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 2,
+            "snapshot_level": 2,
+            "probe_level": 2.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 201.0,
+            "total_xp_for_level": 200.0,
+            "health": {
+              "e1": 88.0,
+              "snapshot_maximum": 88.0,
+              "snapshot_current": 88.0,
+              "snapshot_base": 88.0,
+              "probe_value": 88.0,
+              "probe_base": 88.0,
+              "probe_maximum": 88.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 3,
+            "snapshot_level": 3,
+            "probe_level": 3.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 476.0,
+            "total_xp_for_level": 475.0,
+            "health": {
+              "e1": 91.0,
+              "snapshot_maximum": 91.0,
+              "snapshot_current": 91.0,
+              "snapshot_base": 91.0,
+              "probe_value": 91.0,
+              "probe_base": 91.0,
+              "probe_maximum": 91.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 4,
+            "snapshot_level": 4,
+            "probe_level": 4.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 826.0,
+            "total_xp_for_level": 825.0,
+            "health": {
+              "e1": 94.0,
+              "snapshot_maximum": 94.0,
+              "snapshot_current": 94.0,
+              "snapshot_base": 94.0,
+              "probe_value": 94.0,
+              "probe_base": 94.0,
+              "probe_maximum": 94.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 5,
+            "snapshot_level": 5,
+            "probe_level": 5.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 1251.0,
+            "total_xp_for_level": 1250.0,
+            "health": {
+              "e1": 97.0,
+              "snapshot_maximum": 97.0,
+              "snapshot_current": 97.0,
+              "snapshot_base": 97.0,
+              "probe_value": 97.0,
+              "probe_base": 97.0,
+              "probe_maximum": 97.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 6,
+            "snapshot_level": 6,
+            "probe_level": 6.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 1751.0,
+            "total_xp_for_level": 1750.0,
+            "health": {
+              "e1": 100.0,
+              "snapshot_maximum": 100.0,
+              "snapshot_current": 100.0,
+              "snapshot_base": 100.0,
+              "probe_value": 100.0,
+              "probe_base": 100.0,
+              "probe_maximum": 100.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 7,
+            "snapshot_level": 7,
+            "probe_level": 7.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 2326.0,
+            "total_xp_for_level": 2325.0,
+            "health": {
+              "e1": 103.0,
+              "snapshot_maximum": 103.0,
+              "snapshot_current": 103.0,
+              "snapshot_base": 103.0,
+              "probe_value": 103.0,
+              "probe_base": 103.0,
+              "probe_maximum": 103.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 8,
+            "snapshot_level": 8,
+            "probe_level": 8.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 2976.0,
+            "total_xp_for_level": 2975.0,
+            "health": {
+              "e1": 106.0,
+              "snapshot_maximum": 106.0,
+              "snapshot_current": 106.0,
+              "snapshot_base": 106.0,
+              "probe_value": 106.0,
+              "probe_base": 106.0,
+              "probe_maximum": 106.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 9,
+            "snapshot_level": 9,
+            "probe_level": 9.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 3701.0,
+            "total_xp_for_level": 3700.0,
+            "health": {
+              "e1": 109.0,
+              "snapshot_maximum": 109.0,
+              "snapshot_current": 109.0,
+              "snapshot_base": 109.0,
+              "probe_value": 109.0,
+              "probe_base": 109.0,
+              "probe_maximum": 109.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 10,
+            "snapshot_level": 10,
+            "probe_level": 10.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 4501.0,
+            "total_xp_for_level": 4500.0,
+            "health": {
+              "e1": 112.0,
+              "snapshot_maximum": 112.0,
+              "snapshot_current": 112.0,
+              "snapshot_base": 112.0,
+              "probe_value": 112.0,
+              "probe_base": 112.0,
+              "probe_maximum": 112.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 11,
+            "snapshot_level": 11,
+            "probe_level": 11.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 5376.0,
+            "total_xp_for_level": 5375.0,
+            "health": {
+              "e1": 115.0,
+              "snapshot_maximum": 115.0,
+              "snapshot_current": 115.0,
+              "snapshot_base": 115.0,
+              "probe_value": 115.0,
+              "probe_base": 115.0,
+              "probe_maximum": 115.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 12,
+            "snapshot_level": 12,
+            "probe_level": 12.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 6326.0,
+            "total_xp_for_level": 6325.0,
+            "health": {
+              "e1": 118.0,
+              "snapshot_maximum": 118.0,
+              "snapshot_current": 118.0,
+              "snapshot_base": 118.0,
+              "probe_value": 118.0,
+              "probe_base": 118.0,
+              "probe_maximum": 118.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 20,
+            "snapshot_level": 20,
+            "probe_level": 20.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 16626.0,
+            "total_xp_for_level": 16625.0,
+            "health": {
+              "e1": 142.0,
+              "snapshot_maximum": 142.0,
+              "snapshot_current": 142.0,
+              "snapshot_base": 142.0,
+              "probe_value": 142.0,
+              "probe_base": 142.0,
+              "probe_maximum": 142.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 30,
+            "snapshot_level": 30,
+            "probe_level": 30.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 36251.0,
+            "total_xp_for_level": 36250.0,
+            "health": {
+              "e1": 172.0,
+              "snapshot_maximum": 172.0,
+              "snapshot_current": 172.0,
+              "snapshot_base": 172.0,
+              "probe_value": 172.0,
+              "probe_base": 172.0,
+              "probe_maximum": 172.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 50,
+            "snapshot_level": 50,
+            "probe_level": 50.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 98001.0,
+            "total_xp_for_level": 98000.0,
+            "health": {
+              "e1": 232.0,
+              "snapshot_maximum": 232.0,
+              "snapshot_current": 232.0,
+              "snapshot_base": 232.0,
+              "probe_value": 232.0,
+              "probe_base": 232.0,
+              "probe_maximum": 232.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 75,
+            "snapshot_level": 75,
+            "probe_level": 75.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 217376.0,
+            "total_xp_for_level": 217375.0,
+            "health": {
+              "e1": 307.0,
+              "snapshot_maximum": 307.0,
+              "snapshot_current": 307.0,
+              "snapshot_base": 307.0,
+              "probe_value": 307.0,
+              "probe_base": 307.0,
+              "probe_maximum": 307.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          },
+          {
+            "level": 100,
+            "snapshot_level": 100,
+            "probe_level": 100.0,
+            "attributes": {
+              "strength": 1.0,
+              "endurance": 1.0,
+              "agility": 1.0
+            },
+            "experience": 383626.0,
+            "total_xp_for_level": 383625.0,
+            "health": {
+              "e1": 382.0,
+              "snapshot_maximum": 382.0,
+              "snapshot_current": 382.0,
+              "snapshot_base": 382.0,
+              "probe_value": 382.0,
+              "probe_base": 382.0,
+              "probe_maximum": 382.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "action_points": {
+              "e1": 70.0,
+              "snapshot_maximum": 70.0,
+              "snapshot_current": 70.0,
+              "snapshot_base": 70.0,
+              "probe_value": 70.0,
+              "probe_base": 70.0,
+              "probe_maximum": 70.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            },
+            "carry_weight": {
+              "e1": 210.0,
+              "snapshot_maximum": 210.0,
+              "snapshot_current": 210.0,
+              "snapshot_base": 210.0,
+              "probe_value": 210.0,
+              "probe_base": 210.0,
+              "probe_maximum": 210.0,
+              "snapshot_as_e1": true,
+              "probe_as_e1": true
+            }
+          }
+        ]
+      },
+      "experience_after_setlevel": {
+        "judged": 17,
+        "equals_total_for_level": 1,
+        "differences": [
+          {
+            "level": 1,
+            "experience_minus_total": 0.0
+          },
+          {
+            "level": 2,
+            "experience_minus_total": 1.0
+          },
+          {
+            "level": 3,
+            "experience_minus_total": 1.0
+          },
+          {
+            "level": 4,
+            "experience_minus_total": 1.0
+          },
+          {
+            "level": 5,
+            "experience_minus_total": 1.0
+          },
+          {
+            "level": 6,
+            "experience_minus_total": 1.0
+          },
+          {
+            "level": 7,
+            "experience_minus_total": 1.0
+          },
+          {
+            "level": 8,
+            "experience_minus_total": 1.0
+          },
+          {
+            "level": 9,
+            "experience_minus_total": 1.0
+          },
+          {
+            "level": 10,
+            "experience_minus_total": 1.0
+          },
+          {
+            "level": 11,
+            "experience_minus_total": 1.0
+          },
+          {
+            "level": 12,
+            "experience_minus_total": 1.0
+          },
+          {
+            "level": 20,
+            "experience_minus_total": 1.0
+          },
+          {
+            "level": 30,
+            "experience_minus_total": 1.0
+          },
+          {
+            "level": 50,
+            "experience_minus_total": 1.0
+          },
+          {
+            "level": 75,
+            "experience_minus_total": 1.0
+          },
+          {
+            "level": 100,
+            "experience_minus_total": 1.0
+          }
+        ]
+      },
+      "relative_verdict": {
+        "verdict": "corrected",
+        "settling_actors": 4,
+        "variants_shared_by_settling_actors": []
+      },
+      "relative": [
+        {
+          "actor": "dog",
+          "placed": false,
+          "record": {
+            "pc_level_mult": true,
+            "word": 1000,
+            "min": 1,
+            "max": 100
+          },
+          "read": 17,
+          "variants_matching_every_point": [
+            "ceil",
+            "floor",
+            "round_half_even",
+            "round_half_up"
+          ],
+          "non_whole_points": 0,
+          "floor_bounds_as_written_post_run": 17,
+          "points": [
+            {
+              "player_level": 1,
+              "level": 1.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 2,
+              "level": 2.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 3,
+              "level": 3.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 4,
+              "level": 4.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 5,
+              "level": 5.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 6,
+              "level": 6.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 7,
+              "level": 7.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 8,
+              "level": 8.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 9,
+              "level": 9.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 10,
+              "level": 10.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 11,
+              "level": 11.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 12,
+              "level": 12.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 20,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 30,
+              "level": 30.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 50,
+              "level": 50.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 75,
+              "level": 75.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 100,
+              "level": 100.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            }
+          ]
+        },
+        {
+          "actor": "rel750",
+          "placed": false,
+          "record": {
+            "pc_level_mult": true,
+            "word": 750,
+            "min": 0,
+            "max": 0
+          },
+          "read": 17,
+          "variants_matching_every_point": [],
+          "non_whole_points": 12,
+          "floor_bounds_as_written_post_run": 17,
+          "points": [
+            {
+              "player_level": 1,
+              "level": 0.0,
+              "matches": []
+            },
+            {
+              "player_level": 2,
+              "level": 1.0,
+              "matches": [
+                "floor"
+              ]
+            },
+            {
+              "player_level": 3,
+              "level": 2.0,
+              "matches": [
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 4,
+              "level": 3.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 5,
+              "level": 3.0,
+              "matches": [
+                "floor"
+              ]
+            },
+            {
+              "player_level": 6,
+              "level": 4.0,
+              "matches": [
+                "floor",
+                "round_half_even"
+              ]
+            },
+            {
+              "player_level": 7,
+              "level": 5.0,
+              "matches": [
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 8,
+              "level": 6.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 9,
+              "level": 6.0,
+              "matches": [
+                "floor"
+              ]
+            },
+            {
+              "player_level": 10,
+              "level": 7.0,
+              "matches": [
+                "floor"
+              ]
+            },
+            {
+              "player_level": 11,
+              "level": 8.0,
+              "matches": [
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 12,
+              "level": 9.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 20,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 30,
+              "level": 22.0,
+              "matches": [
+                "floor",
+                "round_half_even"
+              ]
+            },
+            {
+              "player_level": 50,
+              "level": 37.0,
+              "matches": [
+                "floor"
+              ]
+            },
+            {
+              "player_level": 75,
+              "level": 56.0,
+              "matches": [
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 100,
+              "level": 75.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            }
+          ]
+        },
+        {
+          "actor": "rel99",
+          "placed": false,
+          "record": {
+            "pc_level_mult": true,
+            "word": 1000,
+            "min": 10,
+            "max": 99
+          },
+          "read": 17,
+          "variants_matching_every_point": [
+            "ceil",
+            "floor",
+            "round_half_even",
+            "round_half_up"
+          ],
+          "non_whole_points": 0,
+          "floor_bounds_as_written_post_run": 17,
+          "points": [
+            {
+              "player_level": 1,
+              "level": 10.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 2,
+              "level": 10.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 3,
+              "level": 10.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 4,
+              "level": 10.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 5,
+              "level": 10.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 6,
+              "level": 10.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 7,
+              "level": 10.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 8,
+              "level": 10.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 9,
+              "level": 10.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 10,
+              "level": 10.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 11,
+              "level": 11.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 12,
+              "level": 12.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 20,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 30,
+              "level": 30.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 50,
+              "level": 50.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 75,
+              "level": 75.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 100,
+              "level": 99.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            }
+          ]
+        },
+        {
+          "actor": "fixed14",
+          "placed": true,
+          "record": {
+            "pc_level_mult": false,
+            "word": 14,
+            "min": 0,
+            "max": 0
+          },
+          "read": 17,
+          "variants_matching_every_point": [
+            "fixed"
+          ],
+          "non_whole_points": 0,
+          "floor_bounds_as_written_post_run": null,
+          "points": [
+            {
+              "player_level": 1,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 2,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 3,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 4,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 5,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 6,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 7,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 8,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 9,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 10,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 11,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 12,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 20,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 30,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 50,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 75,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 100,
+              "level": 14.0,
+              "matches": [
+                "fixed"
+              ]
+            }
+          ]
+        },
+        {
+          "actor": "fixedb",
+          "placed": true,
+          "record": {
+            "pc_level_mult": false,
+            "word": 6,
+            "min": 0,
+            "max": 0
+          },
+          "read": 17,
+          "variants_matching_every_point": [
+            "fixed"
+          ],
+          "non_whole_points": 0,
+          "floor_bounds_as_written_post_run": null,
+          "points": [
+            {
+              "player_level": 1,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 2,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 3,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 4,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 5,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 6,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 7,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 8,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 9,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 10,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 11,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 12,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 20,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 30,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 50,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 75,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            },
+            {
+              "player_level": 100,
+              "level": 6.0,
+              "matches": [
+                "fixed"
+              ]
+            }
+          ]
+        },
+        {
+          "actor": "w1000a",
+          "placed": true,
+          "record": {
+            "pc_level_mult": true,
+            "word": 1000,
+            "min": 7,
+            "max": 30
+          },
+          "read": 17,
+          "variants_matching_every_point": [
+            "ceil",
+            "floor",
+            "round_half_even",
+            "round_half_up"
+          ],
+          "non_whole_points": 0,
+          "floor_bounds_as_written_post_run": 17,
+          "points": [
+            {
+              "player_level": 1,
+              "level": 7.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 2,
+              "level": 7.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 3,
+              "level": 7.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 4,
+              "level": 7.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 5,
+              "level": 7.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 6,
+              "level": 7.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 7,
+              "level": 7.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 8,
+              "level": 8.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 9,
+              "level": 9.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 10,
+              "level": 10.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 11,
+              "level": 11.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 12,
+              "level": 12.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 20,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 30,
+              "level": 30.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 50,
+              "level": 30.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 75,
+              "level": 30.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 100,
+              "level": 30.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            }
+          ]
+        },
+        {
+          "actor": "w1000b",
+          "placed": true,
+          "record": {
+            "pc_level_mult": true,
+            "word": 1000,
+            "min": 1,
+            "max": 25
+          },
+          "read": 17,
+          "variants_matching_every_point": [
+            "ceil",
+            "floor",
+            "round_half_even",
+            "round_half_up"
+          ],
+          "non_whole_points": 0,
+          "floor_bounds_as_written_post_run": 17,
+          "points": [
+            {
+              "player_level": 1,
+              "level": 1.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 2,
+              "level": 2.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 3,
+              "level": 3.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 4,
+              "level": 4.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 5,
+              "level": 5.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 6,
+              "level": 6.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 7,
+              "level": 7.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 8,
+              "level": 8.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 9,
+              "level": 9.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 10,
+              "level": 10.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 11,
+              "level": 11.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 12,
+              "level": 12.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 20,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 30,
+              "level": 25.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 50,
+              "level": 25.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 75,
+              "level": 25.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 100,
+              "level": 25.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            }
+          ]
+        },
+        {
+          "actor": "w1000c",
+          "placed": true,
+          "record": {
+            "pc_level_mult": true,
+            "word": 1000,
+            "min": 15,
+            "max": 0
+          },
+          "read": 17,
+          "variants_matching_every_point": [
+            "ceil",
+            "floor",
+            "round_half_even",
+            "round_half_up"
+          ],
+          "non_whole_points": 0,
+          "floor_bounds_as_written_post_run": 17,
+          "points": [
+            {
+              "player_level": 1,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 2,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 3,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 4,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 5,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 6,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 7,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 8,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 9,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 10,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 11,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 12,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 20,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 30,
+              "level": 30.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 50,
+              "level": 50.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 75,
+              "level": 75.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 100,
+              "level": 100.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            }
+          ]
+        },
+        {
+          "actor": "w1100",
+          "placed": true,
+          "record": {
+            "pc_level_mult": true,
+            "word": 1100,
+            "min": 20,
+            "max": 35
+          },
+          "read": 17,
+          "variants_matching_every_point": [
+            "ceil",
+            "floor",
+            "round_half_even",
+            "round_half_up"
+          ],
+          "non_whole_points": 12,
+          "floor_bounds_as_written_post_run": 17,
+          "points": [
+            {
+              "player_level": 1,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 2,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 3,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 4,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 5,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 6,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 7,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 8,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 9,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 10,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 11,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 12,
+              "level": 20.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 20,
+              "level": 22.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 30,
+              "level": 33.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 50,
+              "level": 35.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 75,
+              "level": 35.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 100,
+              "level": 35.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            }
+          ]
+        },
+        {
+          "actor": "w1500",
+          "placed": true,
+          "record": {
+            "pc_level_mult": true,
+            "word": 1500,
+            "min": 15,
+            "max": 30
+          },
+          "read": 17,
+          "variants_matching_every_point": [
+            "floor",
+            "round_half_even"
+          ],
+          "non_whole_points": 7,
+          "floor_bounds_as_written_post_run": 17,
+          "points": [
+            {
+              "player_level": 1,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 2,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 3,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 4,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 5,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 6,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 7,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 8,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 9,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 10,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 11,
+              "level": 16.0,
+              "matches": [
+                "floor",
+                "round_half_even"
+              ]
+            },
+            {
+              "player_level": 12,
+              "level": 18.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 20,
+              "level": 30.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 30,
+              "level": 30.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 50,
+              "level": 30.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 75,
+              "level": 30.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 100,
+              "level": 30.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            }
+          ]
+        },
+        {
+          "actor": "w750",
+          "placed": true,
+          "record": {
+            "pc_level_mult": true,
+            "word": 750,
+            "min": 0,
+            "max": 0
+          },
+          "read": 17,
+          "variants_matching_every_point": [],
+          "non_whole_points": 12,
+          "floor_bounds_as_written_post_run": 17,
+          "points": [
+            {
+              "player_level": 1,
+              "level": 0.0,
+              "matches": []
+            },
+            {
+              "player_level": 2,
+              "level": 1.0,
+              "matches": [
+                "floor"
+              ]
+            },
+            {
+              "player_level": 3,
+              "level": 2.0,
+              "matches": [
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 4,
+              "level": 3.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 5,
+              "level": 3.0,
+              "matches": [
+                "floor"
+              ]
+            },
+            {
+              "player_level": 6,
+              "level": 4.0,
+              "matches": [
+                "floor",
+                "round_half_even"
+              ]
+            },
+            {
+              "player_level": 7,
+              "level": 5.0,
+              "matches": [
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 8,
+              "level": 6.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 9,
+              "level": 6.0,
+              "matches": [
+                "floor"
+              ]
+            },
+            {
+              "player_level": 10,
+              "level": 7.0,
+              "matches": [
+                "floor"
+              ]
+            },
+            {
+              "player_level": 11,
+              "level": 8.0,
+              "matches": [
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 12,
+              "level": 9.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 20,
+              "level": 15.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 30,
+              "level": 22.0,
+              "matches": [
+                "floor",
+                "round_half_even"
+              ]
+            },
+            {
+              "player_level": 50,
+              "level": 37.0,
+              "matches": [
+                "floor"
+              ]
+            },
+            {
+              "player_level": 75,
+              "level": 56.0,
+              "matches": [
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 100,
+              "level": 75.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            }
+          ]
+        },
+        {
+          "actor": "w8000",
+          "placed": true,
+          "record": {
+            "pc_level_mult": true,
+            "word": 8000,
+            "min": 2,
+            "max": 50
+          },
+          "read": 17,
+          "variants_matching_every_point": [
+            "ceil",
+            "floor",
+            "round_half_even",
+            "round_half_up"
+          ],
+          "non_whole_points": 0,
+          "floor_bounds_as_written_post_run": 17,
+          "points": [
+            {
+              "player_level": 1,
+              "level": 8.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 2,
+              "level": 16.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 3,
+              "level": 24.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 4,
+              "level": 32.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 5,
+              "level": 40.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 6,
+              "level": 48.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 7,
+              "level": 50.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 8,
+              "level": 50.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 9,
+              "level": 50.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 10,
+              "level": 50.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 11,
+              "level": 50.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 12,
+              "level": 50.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 20,
+              "level": 50.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 30,
+              "level": 50.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 50,
+              "level": 50.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 75,
+              "level": 50.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            },
+            {
+              "player_level": 100,
+              "level": 50.0,
+              "matches": [
+                "ceil",
+                "floor",
+                "round_half_even",
+                "round_half_up"
+              ]
+            }
+          ]
+        }
+      ],
+      "design_sha256": "7ca081a3c74f569246ffd56c7f7d44bf3fab373747b62e408a7f5a0629e71253",
+      "probe_sha256": "4a5e4b748603bde1c91723e8406268293fc099c151707b5a564ec8cfc2ca4ee6",
+      "probe_calls": 391,
+      "probe_answered": 391
+    }
+  },
+  "verdicts": {
+    "xp_curve_part_a": "confirmed",
+    "xp_curve_part_b": "confirmed",
+    "xp_given_console": "confirmed",
+    "xp_rewards": "confirmed",
+    "derived_values_to_level_50": "confirmed",
+    "base_values_listed": "corrected",
+    "base_values_not_listed": "corrected",
+    "relative_levels": "corrected"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": false,
+  "status": "see verdicts: base_values_listed corrected, base_values_not_listed corrected, derived_values_to_level_50 confirmed, relative_levels corrected, xp_curve_part_a confirmed, xp_curve_part_b confirmed, xp_given_console confirmed, xp_rewards confirmed",
+  "evidence_sha256": {
+    "part_A/plan.json": "d5648a2927858eb8ba4180c683e96232602f86b87a8ed2bd6407439d9d9febe8",
+    "part_A/result.json": "f15ec5e593b36a75f0ffa2113227f9970a667a920ba5f7b6672583b7a2ba62ef",
+    "part_A/ready.json": "9602217df8a290939de11ad848324029b14f87dbaec9b8a53fedf4e3ad96ae84",
+    "part_A/harness.jsonl": "7ff0a6ec410ef2ce63cca9f4214faeb52daa214b1151794e860a6ef70d3fa1f5",
+    "part_A/analysis-av1.json": "29a1a0c069966571efe577c214602058e5ae2953c2d6aa14906d8117b22f1f9b",
+    "part_A/probe-log.json": "343ca3cf3fc868b7fa548653919fda333a1ffee7db97ecc5e3a1178fa9e7b8f5",
+    "part_A/scripts-before.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_A/scripts-after.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_A/ch0.json": "9c3ec0ee02ecda70d475c3859817a50894c0be40b895107c35b5d10456e30d6c",
+    "part_A/ch1.json": "8fab8d9e1be3004ede12dddc47b8fa193e449a7495b02a467477c56f7be09aeb",
+    "part_A/ch10.json": "993c7d1061657bb8c5b9148d945f251fb18216f20bf424965b832672962c8761",
+    "part_A/ch11.json": "0f14be8e3c235565cffead78798c5ec8175ba01922460f05e2417bac1f1c906d",
+    "part_A/ch12.json": "3840549476f42da24eb620c1c2e36e7f90ae6e5b2733db37c10ddb4bf5a0f24f",
+    "part_A/ch13.json": "d94756370790240ddb818a3ae9535c5e5ac4b1347aad0cfb91dc6b09ff349ac6",
+    "part_A/ch14.json": "c72774a81402aae02dee4c2909a29cab9646aab34037af83b15202586d6471ba",
+    "part_A/ch15.json": "201568d42b105d458bcea706a4f9054fc3972f6fac2af3ae0be04beb00e1f7ba",
+    "part_A/ch2.json": "43159c3afbe958cce3f0cba4c50834401fb22336221f7efd26234290e75d25f5",
+    "part_A/ch3.json": "4677f8bb2cf1e4d1cc17d312aae1b6ca2f87b6f1786c0734f2160abcafa3def7",
+    "part_A/ch4.json": "f5e3bf86dd782de7482d83a4d7441ba13cdfbd1beed0926dedc60ba865d1d386",
+    "part_A/ch5.json": "eac75b221e46c2ca94df0e03c5b3b822896b02abea12618bb6d1be5c64244de5",
+    "part_A/ch6.json": "ccd4eb63f5c3af59821b8b8a1492ba99cc7f144985309dec1e5a103721841ee8",
+    "part_A/ch7.json": "e9b16fff54e27fb4881faf24a4a0e28677bf8220a66742664d7adfa980a207f5",
+    "part_A/ch8.json": "72e85c2dcd3cfa6d9c9f513946892e9fadb2dccdc16bd83bf3fc9b1ce7e78e7f",
+    "part_A/ch9.json": "9170b8d2f44f3ffd4f74b1ad4a9c90d4a168735b8b1205df9645a47566ba1dc0",
+    "part_A/rw0.json": "bfa8df1a5769eedad6811686e9f939de5f6710f2bff45319be25a9bd11df538c",
+    "part_A/rw1.json": "6ef0044807411130ce70f07377c76fb80945296d1b54f3877bf1a46045c733e1",
+    "part_A/rw2.json": "a6ebf2e20e19123d1881cd9919142360a8d59f511c8de4b17b55891dee1426a4",
+    "part_A/rw3.json": "224bf3e74ed4945465ccb36997fc0fd5ba5a97a20c013d87644a05c75be0d525",
+    "part_A/rw4.json": "23fd07d0022d2888a015e19e537d320dcbad7948eb061e391d3b27898b578f73",
+    "part_A/rw5.json": "c0e333ba452ebecea014d716d1d762518693128b4cc01075c0cd7a20aeeef6ad",
+    "part_A/rw6.json": "2a41681f1c9e9133d31fdb92a08a65d4a834f8b62cd790f3f66d93c13d92624e",
+    "part_A/rw7.json": "e26187cd708b26e43e3aefb21de10c99723769e02365f798af3cb2eb6f65ac8f",
+    "part_A/start.json": "d99c972a1e01522982fc5fa274788f65f0c13ea59c2252bbebeafa599eb98a12",
+    "part_A/xp0.json": "23753c0b91cd8a176c877ca8d89382e47cc677e457facba2e66cf6b67f4a636c",
+    "part_A/xp1.json": "9556e019d19eccedb33d7e0c913677867c281cbf208f17bb4353b0ec46621ca2",
+    "part_A/xp2.json": "cf336dad4044611ded18890306a1ea508651827669ae947d94bfed14454e6770",
+    "part_A/xp3.json": "8b2a858773a2ebb272ec65f00d05e547d56bde10b9aa9d96cd6dfcafefb22330",
+    "part_A/xp4.json": "5bb5f8da0d8768c2938d1169d23cea94f8b0b74f94662646db5fd972560b3382",
+    "part_A/xp5.json": "9a6c7bb517c4133f95b6698e306b21fe709ccde80be2088d46f037bd55258771",
+    "part_A/xp6.json": "baaf658554bfc420899783fdbd1d0be2ad9f55c7528981fe41a39f57bbcf7ee2",
+    "part_A/xp7.json": "cdf3934d605c18b089839d88ebdbd2b67b63fa703e7ea384cb8958874fee5c29",
+    "part_A/xp8.json": "e3e62a8fa1d64ebd4ca64d0be1047077269befb37d8092458cf372854fb81bd0",
+    "part_A/xp9.json": "f59d81cec3f39d455cf645b32310efa993d70e8d011dc3e637f13cdb28ff29c5",
+    "part_B/plan.json": "8c57cfec16196d5304101346bedcfb13e36c802abecfdf5dff0b3a938889ad77",
+    "part_B/result.json": "0ce68ce0c17d70f886cf93120e7f2de4ce17c17454e4d85679c01f120a1a1d53",
+    "part_B/ready.json": "9830b4c1f8e4a38935002d3581d61bfaf609f33ff0b8c4a0da644da51223ae81",
+    "part_B/harness.jsonl": "45f2fa52a2f30288e792430a055cf022d685565fad8fe2e4d12367d21d7383cb",
+    "part_B/analysis-av1.json": "c70299854b7c1afed7bd8ad6ff6f1066272c4f9bee405f28e8de83cac0cbb144",
+    "part_B/probe-log.json": "27ac82ac41e78664d526ffb86bb97f244f07a80ae1baff7af70d2a5faf272926",
+    "part_B/scripts-before.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_B/scripts-after.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_B/l1.json": "54fe3c8d76bee709ce0d349d1aebdbba9db72f8b3032175411b6594f49b4edfc",
+    "part_B/l10.json": "f3791e75d8857ff6939cf395df248372288defbe282a5d57d6f164e2549557a7",
+    "part_B/l100.json": "a170db5c3bf6a6fec288d1ce0651d1e1389f818cb571f135198407c93d3cd522",
+    "part_B/l11.json": "92cc8cd4f725ece7f3e098dd5e966bbbf6af561299838a9b97f3e9fd03509e5d",
+    "part_B/l12.json": "0bf9541f986e016d0d979d7a7ebae65a4ff6e33cf44835ea711e16c832037f81",
+    "part_B/l2.json": "3edbda4bda43a5e61e319217872c0af795e5754345d2d3e624acd1b5c40f6f62",
+    "part_B/l20.json": "751bfbdca2dc1005a7500bb7646f491ac4964b13f05bbbf24345c481bd501f93",
+    "part_B/l3.json": "3a83d297708f6044a9a484933053fbade2f6311f5ae072d18a1d366aaecfe64a",
+    "part_B/l30.json": "f39706d3ed2031bb6aab9562b2d01b070ce9ce2628fa26e04226398be5ef2bd3",
+    "part_B/l4.json": "eb465a464a7192fac3c6a657351a5b9c68cb24b88de6afcd3999886f0171e561",
+    "part_B/l5.json": "5af0e2d7ec4ea12e865b6a06c49c2ae24e05883b449cea13f153bf185d8a03c1",
+    "part_B/l50.json": "96501f9a28b38709c356d0ae7b1f7c1e846c2c6fb2c5d32a02451ab502097307",
+    "part_B/l6.json": "eebbdd61070746b794b6ecf378b0f012372c33ba088c607ac7cce89501090930",
+    "part_B/l7.json": "0bb1689e0f06d741e582d215b2c61b2cbfe835682e721997c440446e352d8830",
+    "part_B/l75.json": "211e3d0f86d6da602a3238469ce0856e6aec58e9721fcf73fb054d7ba557d637",
+    "part_B/l8.json": "68deb96479c6180f1a716da043fa26a23acadab2859da192f7cea6918160a314",
+    "part_B/l9.json": "2c9deb4172b09992d6bef1e0148a9ef72720973d5833378d33cd32fecc4a7c95"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers)."
+}

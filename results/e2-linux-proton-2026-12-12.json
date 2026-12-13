@@ -1,0 +1,97 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "E2",
+  "question": "How much health the player loses in short combat windows against one NPC attacker with a fixed weapon (file base damage 8), at player damage resistance 0, 10, 50 and 100.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Ubuntu 24.04.5 LTS (Linux 6.8), Proton 7.0-6f (Wine 7.0, DXVK 1.10.3), X11",
+  "date_utc": "2026-12-12",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "ba85fd8",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_e2.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "planned_windows": 80,
+    "accepted_windows": 47,
+    "rejected_windows": 33,
+    "rejection_reasons": [
+      "simulation progress unverified; zero health loss"
+    ],
+    "exposure": "toggle-return timestamps; includes delivery latency, not hit timing",
+    "note": "health and the six body conditions restored before every window; no god mode; no hit events, so hits per window are not observed"
+  },
+  "models": {
+    "damage_after_resistance": {
+      "identified": true,
+      "formula": "loss = D * clamp((f * D / R) ^ e, min, max), with D the loss at R = 0",
+      "settings": {
+        "physical_damage_factor_f": 0.15000000596046448,
+        "armour_reduction_exponent_e": 0.36500000953674316,
+        "min_reduction": 0.05000000074505806,
+        "max_reduction": 0.9900000095367432
+      },
+      "calibrated_D": null,
+      "per_resistance": [
+        {
+          "resistance": 10.0,
+          "windows_with_loss": 15,
+          "loss_clusters": {
+            "2.84": 4,
+            "4.94": 6,
+            "5.68": 4,
+            "7.77": 1
+          },
+          "smallest_repeated_loss": 2.8376007080078125,
+          "smallest_repeated_loss_windows": 4
+        },
+        {
+          "resistance": 50.0,
+          "windows_with_loss": 17,
+          "loss_clusters": {
+            "1.58": 6,
+            "2.74": 4,
+            "3.15": 6,
+            "4.32": 1
+          },
+          "smallest_repeated_loss": 1.5769805908203125,
+          "smallest_repeated_loss_windows": 6
+        },
+        {
+          "resistance": 100.0,
+          "windows_with_loss": 15,
+          "loss_clusters": {
+            "1.22": 5,
+            "2.13": 5,
+            "2.45": 5
+          },
+          "smallest_repeated_loss": 1.2244796752929688,
+          "smallest_repeated_loss_windows": 5
+        }
+      ],
+      "power_fit": {
+        "scale": 0.38479838563966046,
+        "resistance_exponent": -0.364999978100806,
+        "observations": 3,
+        "max_abs_residual": 1.5917760005645931e-06
+      },
+      "conditional_on": "the smallest repeated loss at each resistance being one ordinary hit"
+    }
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": false,
+  "status": "conditional: consistent with the formula under the one-hit assumption; hits not observed",
+  "evidence_sha256": {
+    "plan.json": "a9365b67334e0707cf38da1283302d0c9003b3b3e8a68c11cef2ae5412d54567",
+    "result.json": "b551955aebaa7798f8f81a0ac47387f59c4e44198c1218c019d088e89e57a082",
+    "provenance.json": "0e91369e3a60847b4aaf2a7d3cedb1dabf619874f14dc5cfd99e62a1dd09f817",
+    "ready.json": "5a76f0c7de282ff7126ad7af00e12b2e8b715ac1e6f2e842c5eda597d20a2967",
+    "analysis-e2.json": "e77ce7454d56e4ab41b1174652ea719a58376d2ff8341d46b4eb0fcf016380d5"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold game record data). Linux under Proton, a platform check: at resistance 0 no window showed a loss (20 of 20 rejected by the rules), so the zero-resistance cluster and the predictions from it are missing; at 10, 50 and 100 the losses equal the Windows run's to the last bit."
+}
