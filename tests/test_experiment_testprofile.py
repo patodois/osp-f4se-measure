@@ -40,16 +40,20 @@ POSITIONS = dict(r_floor=[0, 0, 0], r_coc=[0, -160, 0], r_marker=[0, 128, 0], r_
 
 
 TILES = dict(r_floor_a=[-256, -256, 0], r_floor_b=[256, 256, 0])
+# The quest lab version 4's room (the walk gym's): the entry point moved, a box written initially disabled.
+GYM = dict(r_gym_floor_a=[0, -256, 0], r_gym_box_disabled=[256, 256, 128])
 
 
-def write_plugin(folder, tiles=False):
+def write_plugin(folder, tiles=False, lab4=False):
     """A synthetic test plugin with its side files (fo4-testplugin's layout); returns (path, sha256, case sha256).
     tiles: the quest lab version 2's layout (floor tiles added as references)."""
     folder.mkdir(parents=True, exist_ok=True)
     plugin = folder/PLUGIN
-    plugin.write_bytes(b"synthetic test plugin bytes" + (b" v2" if tiles else b""))
-    roles = ROLES + ([(r, "REFR") for r in TILES] if tiles else [])
-    positions = dict(POSITIONS, **(TILES if tiles else {}))
+    plugin.write_bytes(b"synthetic test plugin bytes" + (b" v2" if tiles else b"") + (b" v4" if lab4 else b""))
+    roles = ROLES + ([(r, "REFR") for r in TILES] if tiles else []) + ([(r, "REFR") for r in GYM] if lab4 else [])
+    positions = dict(POSITIONS, **(TILES if tiles else {}), **(GYM if lab4 else {}))
+    if lab4:
+        positions["r_coc"] = [0, -256, 0]
     ids = [dict(role=r, signature=s, object_id="%06X" % (0x800 + i), editor_id=EDIDS.get(r, "ospql" + r))
            for i, (r, s) in enumerate(roles)]
     fn72 = lambda base: dict(function=72, op=0, value=1.0, param1=base, run_on=5, param3=0)
@@ -66,7 +70,8 @@ def write_plugin(folder, tiles=False):
                 globals=[dict(role=r, value=float(v)) for r, v in tp_design.GLOBAL_DEFAULTS.items()],
                 cells=[dict(role="room", references=[
                     dict(role=r, base="ours:acti_lab" if r.startswith("r_acti") else "Synthetic.esm:000101",
-                         position=positions[r]) for r in positions])])
+                         position=positions[r], **({"disabled": True} if r == "r_gym_box_disabled" else {}))
+                    for r in positions])])
     case_file = folder/"osp_test_questlab.case.json"
     case_file.write_text(json.dumps(case))
     (folder/(PLUGIN + ".ids.json")).write_text(json.dumps(ids))
@@ -224,8 +229,9 @@ class ReadyGateTests(unittest.TestCase):
 
 
 def inputs_for(folder, index=2, lab=1):
-    plugin, digest, case_digest = write_plugin(folder, tiles=lab == 2)
-    names = ("PLUGIN_SHA256", "CASE_SHA256") if lab == 1 else ("LAB2_PLUGIN_SHA256", "LAB2_CASE_SHA256")
+    plugin, digest, case_digest = write_plugin(folder, tiles=lab == 2, lab4=lab == 4)
+    names = {1: ("PLUGIN_SHA256", "CASE_SHA256"), 2: ("LAB2_PLUGIN_SHA256", "LAB2_CASE_SHA256"),
+             4: ("LAB4_PLUGIN_SHA256", "LAB4_CASE_SHA256")}[lab]
     with mock.patch.object(tp_design, names[0], digest), mock.patch.object(tp_design, names[1], case_digest):
         return tp_design.make_inputs(tp.load_test_plugin(plugin, digest), index), plugin, digest, case_digest
 
@@ -251,6 +257,25 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(tp_design.protocol_of("0", 2), (tp_design.LAB2_PROTOCOL, tp_design.LAB2_PROTOCOL_SHA256))
         for value in (tp_design.PLUGIN_SHA256, tp_design.CASE_SHA256, tp_design.WRITER_COMMIT):
             self.assertIn(value.encode(), protocol)
+
+    def test_the_lab_4_reads_every_reference_its_disabled_flag_and_stage_50(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        inputs, *_ = inputs_for(Path(d.name), lab=4)
+        self.assertEqual((inputs["lab"], inputs["rest_gate"], inputs["xy_gate"]), (4, True, True))
+        self.assertTrue(inputs["refs"]["r_gym_box_disabled"]["disabled"])
+        self.assertEqual(inputs["refs"]["r_coc"]["position"], [0.0, -256.0, 0.0])
+        steps, reads = tp_design.steps("2", inputs, LOG)
+        self.assertEqual(tp_design.safety(steps, inputs), [])
+        self.assertEqual([r["stage"] for r in reads if r.get("case") == "state3"], [50, 50])
+        self.assertEqual(tp_design.version_of("2", 4), 104)
+        self.assertEqual(tp_design.protocol_of("0", 4), (tp_design.LAB4_PROTOCOL, tp_design.LAB4_PROTOCOL_SHA256))
+        protocol = (REPO/tp_design.LAB4_PROTOCOL).read_bytes()
+        self.assertEqual(hashlib.sha256(protocol).hexdigest(), tp_design.LAB4_PROTOCOL_SHA256)
+        for value in (tp_design.lab4_digest(), tp_design.LAB4_PLUGIN_SHA256, tp_design.LAB4_CASE_SHA256,
+                      tp_design.LAB4_WRITER_COMMIT):
+            self.assertIn(value.encode(), protocol)
+        with self.assertRaises(ValueError):
+            tp_design.steps("1", inputs, LOG)
 
     def test_the_lab_2_reads_every_reference_and_runs_parts_0_and_2(self):
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
@@ -328,6 +353,7 @@ class Game:
     """Our quest lab as the registry's assertions describe it (the candidate each group should pick)."""
     ENTRIES = {("q_entries", 10): [("g_entry", 1, "10_0"), ("g_entry", 2, "10_1"), (None, None, "10_2")],
                ("q_entries", 20): [("stage_entries", 20, "20_0"), (None, None, "20_1")],
+               ("q_entries", 50): [("stage_entries", 50, "50_0"), ("stage_below", 50, "50_1"), (None, None, "50_2")],
                ("q_entries", 30): [(None, None, "30_0")],
                ("q_entries", 40): [("g_entry", 1, "40_0"), ("g_entry", 2, "40_1")]}
     SHORT = analyze_tp.SHORT
@@ -355,6 +381,8 @@ class Game:
             return True
         if kind == "stage_entries":
             return self.stage["q_entries"] == value
+        if kind == "stage_below":
+            return self.stage["q_entries"] < value
         return self.g[kind] == value
 
     def conditions(self, stage):
@@ -430,18 +458,20 @@ def simulated_log(reads, inputs, wrong_kind=None, fall=False, console=None, move
         return inputs["load_order_base"] | inputs["refs"][role]["id"]
     lo = inputs["load_order_base"]
     stand = iter([0.0, -20.0 if fall else 0.0])
+    entry_y = inputs["refs"][inputs.get("entry_role", "r_coc")]["position"][1]
     for r in reads:
         t, q = r["tag"], r["question"]
         role = r.get("role")
         if q == "stand":
-            game.put(t, f"player 0 {-160 + (40 if moved and r['phase'] == 'second' else 0)} {next(stand)} 0 0 0 1")
+            game.put(t, f"player 0 {entry_y + (40 if moved and r['phase'] == 'second' else 0):g} {next(stand)} 0 0 0 1")
         elif q == "formkind":
             kind = "form" if role == wrong_kind else inputs["forms"][role]["kind"]
             game.put(t, f"formkind {inputs['forms'][role]['id']} {kind}")
         elif q == "ref":
             ref = inputs["refs"][role]
             x, y, z = ref["position"]
-            game.put(t, f"ref {lo | ref['id']} {ref['base']} {lo | inputs['cell_id']} 0 1 {x} {y} {z}")
+            flag = int(ref.get("disabled", False))
+            game.put(t, f"ref {lo | ref['id']} {ref['base']} {lo | inputs['cell_id']} {flag} {1 - flag} {x} {y} {z}")
         elif q == "running":
             game.put(t, f"running {int(game.running[r.get('quest', role)])}")
         elif q == "global":
@@ -613,6 +643,18 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(g["G12"]["functions"]["fn47"]["reading"], "as_written")
         self.assertEqual((g["G14"]["verdict"], g["G14"]["reading"]), ("observed", "kept"))   # the simulation keeps it
         self.assertNotIn("G14", analyze_tp.analyse(self.run_folder("2"))["groups"])
+
+    def test_the_lab_4_gates_the_player_again_and_reads_stage_50(self):
+        a = analyze_tp.analyse(self.run_folder("0", version=104, lab=4))
+        self.assertTrue(a["cell"]["passed"], a["cell"])
+        for k in (dict(fall=True), dict(moved=True)):
+            a = analyze_tp.analyse(self.run_folder("0", version=104, lab=4, **k))
+            self.assertFalse(a["cell"]["passed"], k)
+        for mode in ("first_after", "every_before"):
+            g = analyze_tp.analyse(self.run_folder("2", version=104, lab=4, mode=mode))["groups"]
+            self.assertEqual((g["G13"]["verdict"], g["G13"]["reading"]), ("observed", mode))
+            self.assertEqual(g["G13"]["rounds"], 4 + (len(tp_design.FN72) + 2 + len(tp_design.FN47_OFFSETS)))
+            self.assertIn("G14", g)
 
     def test_the_height_gates_only_a_version_1_run(self):
         a = analyze_tp.analyse(self.run_folder("1", fall=True))

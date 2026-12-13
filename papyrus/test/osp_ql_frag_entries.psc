@@ -38,3 +38,16 @@ EndFunction
 Function Frag_40_1()
 	osp_tplog.Frag(self, "entries", "40_1", 40)
 EndFunction
+
+; Version 3 on (docs/tp10-protocol.md): stage 50, [own stage == 50, own stage < 50, none].
+Function Frag_50_0()
+	osp_tplog.Frag(self, "entries", "50_0", 50)
+EndFunction
+
+Function Frag_50_1()
+	osp_tplog.Frag(self, "entries", "50_1", 50)
+EndFunction
+
+Function Frag_50_2()
+	osp_tplog.Frag(self, "entries", "50_2", 50)
+EndFunction

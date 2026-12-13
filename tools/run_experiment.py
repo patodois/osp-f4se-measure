@@ -1670,7 +1670,7 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
             if not compiled.is_file():raise ValueError("TP needs the compiled test script "+script+".pex in test/ next to the probe")
             scripts.append(dict(script=script,pex=str(compiled),pex_sha256=hashlib.sha256(compiled.read_bytes()).hexdigest()))
         test_plan=dict(plugins=[dict(file=info["file"],sha256=info["sha256"],bytes=info["bytes"],case_sha256=info["case_sha256"],
-                                     writer_commit=inputs.get("writer_commit",other.WRITER_COMMIT) if walk else tp_design.WRITER_COMMIT if inputs["lab"]==1 else tp_design.LAB2_WRITER_COMMIT)],
+                                     writer_commit=inputs.get("writer_commit",other.WRITER_COMMIT) if walk else {1:tp_design.WRITER_COMMIT,2:tp_design.LAB2_WRITER_COMMIT,4:tp_design.LAB4_WRITER_COMMIT}[inputs["lab"]])],
                        plugin_path=info["path"],mod_index=inputs["mod_index"],scripts=scripts,plugins_txt=str(plugins_txt),
                        save_folder=test_profile.TEST_SAVE_FOLDER,
                        measurement_saves=None if measurement_saves is None else str(measurement_saves))

@@ -59,6 +59,17 @@ G14_RULE = "quest_objectives_v1"
 FLOOR_TOP = 0.0               # the tiles' top face (the builder's drop check: 1,053 points rest at z 0)
 REST_TOLERANCE = 2.0          # units: each height read within this of the floor's top
 TRACES = 2                    # lab version 2, revision 4: Settle reads at the entry point, no placement (reported)
+# The quest lab version 4 (tp-10 on, docs/tp10-protocol.md): version 3's records and scripts (q_entries' stage 50:
+# [own stage == 50, own stage < 50, none]) in the walk gym's room (tp-5 held the player at rest there); the entry
+# point at (0, -256, 0). The player's position and height gate again (revision 3's rule).
+LAB4_PLUGIN_SHA256 = "2e292c902bdc90969aef938c70797cb8bb8d0d65cb69f9b30b7dea7f8a82d6f0"
+LAB4_CASE_SHA256 = "d704f9010ab8aa268e3dc158f1a5f585bb50582e7d220d66698d4e78a003b064"
+LAB4_WRITER_COMMIT = "a4bcaf0"
+LAB4_VERSION = 4
+LAB4_PROTOCOL = "docs/tp10-protocol.md"
+LAB4_PROTOCOL_SHA256 = "acc9cee6bf1c7c85359a4fddbe042cd5590ab10290cfe4d6601404f09b8e7ac8"
+LAB4_REFERENCES = ("r_coc", "r_marker", "r_marker2", "r_acti_1", "r_acti_2")
+G13_STAGE50 = ("q_entries", 50)   # [== 50, < 50, none]: separates reading the stage before from after, first from every
 STILL_TOLERANCE = 1.0         # units: the two reads 2 s apart differ by less than this
 CELL = "ospqlRoom"            # our cell's editor ID (coc)
 WAIT_AFTER_OPEN = 2000
@@ -124,7 +135,8 @@ def make_inputs(plugin, mod_index):
     """The TP inputs from the test plugin's side files (test_profile.load_test_plugin's record) and the plugin's
     expected load-order index: our forms by role, the references' bases (load-order form IDs, as the script engine
     prints them) and positions, the globals' defaults."""
-    pins = {(PLUGIN_SHA256, CASE_SHA256): 1, (LAB2_PLUGIN_SHA256, LAB2_CASE_SHA256): 2}
+    pins = {(PLUGIN_SHA256, CASE_SHA256): 1, (LAB2_PLUGIN_SHA256, LAB2_CASE_SHA256): 2,
+            (LAB4_PLUGIN_SHA256, LAB4_CASE_SHA256): 4}
     lab = pins.get((plugin["sha256"], plugin["case_sha256"]))
     if lab is None or plugin["file"] != PLUGIN_FILE:
         raise ValueError("TP is fixed for the quest lab plugins named in tools/tp_design.py")
@@ -150,9 +162,10 @@ def make_inputs(plugin, mod_index):
     for cell in case["cells"]:
         for r in cell["references"]:
             refs[r["role"]] = dict(id=forms[r["role"]]["id"], base=load_order_id(r["base"]),
-                                   position=[float(v) for v in r["position"]])
+                                   position=[float(v) for v in r["position"]],
+                                   **({"disabled": bool(r.get("disabled", False))} if lab == 4 else {}))
             ref_roles.append(r["role"])
-    missing = [r for r in REFERENCES if r not in refs] + [q for q in QUESTS if q not in forms]
+    missing = [r for r in (LAB4_REFERENCES if lab == 4 else REFERENCES) if r not in refs] + [q for q in QUESTS if q not in forms]
     missing += [g for g in GLOBAL_DEFAULTS if g not in forms]
     if missing:
         raise ValueError("the case lacks roles TP reads: " + ", ".join(missing))
@@ -163,7 +176,8 @@ def make_inputs(plugin, mod_index):
             raise ValueError("the case's default of " + role + " is not the one TP's readings assume")
     # Lab version 2 (revision 4, tp-4b): tp-1 to tp-4 never read the player resting on the floor (heights -0.6 to
     # -120, moving up to 45 units in 2 s; in tp-4, y moving 7 units in 2 s), so its position is reported, not gated.
-    gates = dict(rest_gate=False, xy_gate=False) if lab == 2 else {}
+    # Lab version 4: the walk gym's room, where tp-5 read the player at rest at this entry point: both gate again.
+    gates = dict(rest_gate=False, xy_gate=False) if lab == 2 else dict(rest_gate=True, xy_gate=True) if lab == 4 else {}
     return dict(plugin=PLUGIN_FILE, mod_index=mod_index, forms=forms, refs=refs, lab=lab, **gates,
                 ref_roles=list(REFERENCES) if lab == 1 else ref_roles,
                 cell_id=forms["room"]["id"], load_order_base=mod_index << 24,
@@ -229,20 +243,37 @@ def lab2_digest():
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def lab4_digest():
+    """SHA-256 of the quest lab version 4's design (its pins, the gates, TP2's digest, G13's stage 50, G14)."""
+    text = json.dumps(dict(version=LAB4_VERSION, parts=LAB2_PARTS, plugin=LAB4_PLUGIN_SHA256, case=LAB4_CASE_SHA256,
+                           writer=LAB4_WRITER_COMMIT, floor=FLOOR_TOP, rest=REST_TOLERANCE, still=STILL_TOLERANCE,
+                           stand_ms=STAND_MS, position=POSITION_TOLERANCE, tp1=design_digest(), tp2=tp2_digest(),
+                           g14=[G14_ACTIONS, G14_RULE], g13=G13_STAGE50, traces=TRACES, references=LAB4_REFERENCES,
+                           gated=["player", "height", "forms", "refs", "disabled", "quests", "globals"]),
+                      sort_keys=True)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 def protocol_of(part, lab=1):
     """(path, SHA-256) of the protocol fixed for a part on a lab version."""
+    if lab == 4:
+        return LAB4_PROTOCOL, LAB4_PROTOCOL_SHA256
     if lab == 2:
         return LAB2_PROTOCOL, LAB2_PROTOCOL_SHA256
     return (TP2_PROTOCOL, TP2_PROTOCOL_SHA256) if part in TP2_PARTS else (PROTOCOL, PROTOCOL_SHA256)
 
 
 def version_of(part, lab=1):
+    if lab == 4:
+        return 100 + LAB4_VERSION     # 104: the lab version 4 design
     if lab == 2:
         return 100 + LAB2_VERSION     # 102: the lab version 2 design, revision 4 (101: tp-4, the height gated)
     return TP2_VERSION if part in TP2_PARTS else VERSION
 
 
 def digest_of(part, lab=1):
+    if lab == 4:
+        return lab4_digest()
     if lab == 2:
         return lab2_digest()
     return tp2_digest() if part in TP2_PARTS else design_digest()
@@ -349,8 +380,8 @@ def cell_check(b):
     b.flush(STAND_MS)
     b.call("Player", [], question="stand", phase="second")
     b.flush()
-    if b.inputs.get("lab", 1) == 2:
-        # Revision 4: where the player is over 4 s of game time, twice, without a placement (reported).
+    if b.inputs.get("lab", 1) >= 2:
+        # Revision 4 (and lab version 4): where the player is over 4 s of game time, twice, without a placement (reported).
         for n in range(TRACES):
             b.flush()
             b.call("Settle", [], question="trace", nth=n)
@@ -491,6 +522,10 @@ def part_2(b):
     # G13: tp-1's G1 reading at the one stage of the case whose condition reads its own quest's stage, twice.
     for nth in (1, 2):
         b.round("G13", "q_entries", 20, case="state", nth=nth)
+    if b.inputs.get("lab", 1) == 4:
+        # Lab version 4: the second stage reading its own quest's stage, [== 50, < 50, none], twice.
+        for nth in (1, 2):
+            b.round("G13", *G13_STAGE50, case="state3", nth=nth)
     # G11: objectives, after a reset with start; then the quest stopped.
     b.reset("G11", "q_objectives")
     for index in OBJECTIVES:
@@ -500,7 +535,7 @@ def part_2(b):
     b.stop("G11", "q_objectives")
     for index in OBJECTIVES:
         objective(b, index, 0, 0, "stopped")
-    if b.inputs.get("lab", 1) == 2:
+    if b.inputs.get("lab", 1) >= 2:
         # G14: hiding a completed objective, at new points, after a reset with start.
         b.reset("G14", "q_objectives")
         for step, (index, action, value) in enumerate(G14_ACTIONS):
@@ -511,8 +546,8 @@ def steps(part, inputs, log):
     """(steps, reads) of one part."""
     if part not in PARTS:
         raise ValueError("TP part is 0, 1 or 2")
-    if inputs.get("lab", 1) == 2 and part not in LAB2_PARTS:
-        raise ValueError("the quest lab version 2 runs parts 0 and 2 (docs/tp4-protocol.md)")
+    if inputs.get("lab", 1) >= 2 and part not in LAB2_PARTS:
+        raise ValueError("the quest lab versions 2 and 4 run parts 0 and 2 (docs/tp4-protocol.md, docs/tp10-protocol.md)")
     b = _Builder(inputs, log)
     start(b)
     cell_check(b)
@@ -576,7 +611,7 @@ def wait_seconds(step_list):
 def describe(inputs):
     """Counts of the design (no names): reads, batches and the expected minutes with the per-batch overhead."""
     out = {}
-    for p in (LAB2_PARTS if inputs.get("lab", 1) == 2 else PARTS):
+    for p in (LAB2_PARTS if inputs.get("lab", 1) >= 2 else PARTS):
         st, reads = steps(p, inputs, "osp_" + "0" * 32)
         batches = sum(1 for s in st if "commands" in s)
         out[p] = dict(reads=len(reads), batches=batches, wait_minutes=math.ceil(wait_seconds(st) / 60),

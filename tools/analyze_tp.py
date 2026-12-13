@@ -370,7 +370,7 @@ def analyse(run):
         inputs = plan["experiment"]["inputs"]
         result["groups"] = dict(G9=g9(reads, own, events, inputs), G10=g10(reads, own, events, inputs),
                                 G11=g11(reads, own), G12=g12(reads, own, events), G13=g13(reads, own, events))
-        if inputs.get("lab", 1) == 2:
+        if inputs.get("lab", 1) >= 2:
             result["groups"]["G14"] = g14(reads, own)
         result["before_events"] = events.get("before", [])
     else:
@@ -573,11 +573,19 @@ def g13(reads, own, events):
             rounds.append(None)
             continue
         quest, st = r["quest"], r["stage"]
+        seen = set(frags(events.get(r["tag"], []), SHORT[quest]))
+        if r.get("case") == "state3":
+            # Lab version 4's stage 50, [== 50, < 50, none], after a reset (the stage before it 0): read after the
+            # stage is current, == 50 holds; read before, < 50 holds.
+            eq, lt, none = f"{st}_0", f"{st}_1", f"{st}_2"
+            exp = dict(first_after={eq}, every_after={eq, none}, first_before={lt}, every_before={lt, none},
+                       every={eq, lt, none})
+            rounds.append((seen, exp))
+            continue
         after = before = r.get("holds")
         if r.get("case") == "state":
             after, before = True, False
         first, second = f"{st}_0", f"{st}_1"
-        seen = set(frags(events.get(r["tag"], []), SHORT[quest]))
 
         def run(h, every):
             return ({first, second} if every else {first}) if h else {second}
