@@ -1,0 +1,630 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF14",
+  "question": "Confirmation batch 14: the damage model's pending rules (the formula outside DM1, the reduction's bounds at another damage, health taken as damage, the hit event of a computed hit, death by a hit, armour on an actor other than the player), the perk sites outside PK1, the dead state and the two timeline switches for dead actors (version 3: the bodies' place, and effects on an actor other than the player), read on Windows at new points.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "windows",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "de8dfbf",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf14.py",
+    "decision_rules": "docs/cf14-preregistration.md",
+    "design": "tools/cf14_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc) and the hit counter's events (papyrus/osp_hits.psc): Watch, FireAt, Status, KillSlot, Setv, Gear, Fight, Ask",
+    "start": "a level-1 save, one fresh game process, never saved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "6ab977e90244e8172ffbb79902f79704972184052af890062a417630a0ce0210",
+      "design_version": 3,
+      "preregistration_sha256": "0ac87e9fecafbd0922ca917424b4d0e16e8e16f451837f441707ea2876fb946a",
+      "inputs_sha256": "9cf5db84bd20663438922fe8589353fb2b2c1eb56d32aa890da6c6f9ff30c872",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "a9bc322245e8690b1a8a484312f0db2c3f621afc86938d6c855a0c5af5f93172",
+      "probe_calls": 276,
+      "probe_answered": 276,
+      "events": {
+        "hit": 359,
+        "guard": 5,
+        "dying": 5,
+        "death": 5
+      },
+      "rules": {
+        "damage_physical_outside_dm1_v1": {
+          "verdict": "confirmed",
+          "judged": 2,
+          "cases": [
+            {
+              "case": "player_r10",
+              "d0": 11.0,
+              "observed": 5.6987,
+              "single": 35,
+              "predictions": {
+                "formula": 5.69868,
+                "none": 11.0,
+                "reduction": 5.69868
+              },
+              "judged": true,
+              "fits": [
+                "formula",
+                "reduction"
+              ]
+            },
+            {
+              "case": "player_r200",
+              "d0": 11.0,
+              "observed": 1.9094,
+              "single": 36,
+              "predictions": {
+                "formula": 1.90941,
+                "none": 11.0,
+                "reduction": 1.90941
+              },
+              "judged": true,
+              "fits": [
+                "formula",
+                "reduction"
+              ]
+            },
+            {
+              "case": "actor_r10",
+              "d0": null,
+              "observed": null,
+              "single": 0
+            },
+            {
+              "case": "actor_r200",
+              "d0": null,
+              "observed": null,
+              "single": 0
+            }
+          ]
+        },
+        "damage_reduction_bounds_v1": {
+          "verdict": "confirmed",
+          "judged": 2,
+          "cases": [
+            {
+              "case": "player_r1",
+              "d0": 11.0,
+              "observed": 10.89,
+              "single": 39,
+              "predictions": {
+                "bounded": 10.89,
+                "none": 13.20609,
+                "reduction": 10.45
+              },
+              "bound_binds": true,
+              "judged": true,
+              "fits": [
+                "bounded"
+              ]
+            },
+            {
+              "case": "player_r10000",
+              "d0": 11.0,
+              "observed": 0.55,
+              "single": 27,
+              "predictions": {
+                "bounded": 0.55,
+                "none": 0.4579,
+                "reduction": 0.4579
+              },
+              "bound_binds": true,
+              "judged": true,
+              "fits": [
+                "bounded"
+              ]
+            }
+          ]
+        },
+        "damage_hit_health_damage_v1": {
+          "verdict": "confirmed",
+          "judged": 12,
+          "back_to_maximum": 12,
+          "coincident": 1,
+          "bases": [
+            {
+              "case": "player_r0",
+              "window": 0,
+              "base": 200.0,
+              "set": 200,
+              "maximum": 200.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "player_r0",
+              "window": 1,
+              "base": 200.0,
+              "set": 200,
+              "maximum": 200.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "player_r1",
+              "window": 0,
+              "base": 200.0,
+              "set": 200,
+              "maximum": 200.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "player_r1",
+              "window": 1,
+              "base": 200.0,
+              "set": 200,
+              "maximum": 200.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "player_r10",
+              "window": 0,
+              "base": 200.0,
+              "set": 200,
+              "maximum": 200.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "player_r10",
+              "window": 1,
+              "base": 200.0,
+              "set": 200,
+              "maximum": 200.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "player_r200",
+              "window": 0,
+              "base": 200.0,
+              "set": 200,
+              "maximum": 200.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "player_r200",
+              "window": 1,
+              "base": 200.0,
+              "set": 200,
+              "maximum": 200.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "player_r10000",
+              "window": 0,
+              "base": 200.0,
+              "set": 200,
+              "maximum": 200.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "player_r10000",
+              "window": 1,
+              "base": 200.0,
+              "set": 200,
+              "maximum": 200.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_r0",
+              "window": 0,
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_r0",
+              "window": 1,
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_r0",
+              "window": 2,
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_r10",
+              "window": 0,
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_r10",
+              "window": 1,
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_r10",
+              "window": 2,
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_r200",
+              "window": 0,
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_r200",
+              "window": 1,
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_r200",
+              "window": 2,
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_taken_r0",
+              "window": 0,
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_taken_r0",
+              "window": 1,
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_taken_r0",
+              "window": 2,
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            }
+          ],
+          "windows_not_held": 0
+        },
+        "damage_model_events_v1": {
+          "verdict": "inconclusive",
+          "losses": 0,
+          "shot_losses": 0,
+          "drops": 0,
+          "matched": 0,
+          "share": null,
+          "counter_armed": true,
+          "control_drops": 195,
+          "control_share": 1.0,
+          "arguments_of_matched_shot_events": {}
+        },
+        "damage_death_by_hit_v1": {
+          "verdict": "inconclusive",
+          "judged": 0,
+          "cases": [
+            {
+              "case": "death hit 4",
+              "slot": 4,
+              "epoch": 1,
+              "route": "hit",
+              "hits": 0,
+              "hit_to_zero": false,
+              "dead": 0,
+              "health": 5.0,
+              "events": [],
+              "killers": [],
+              "dying_after_hit": false
+            },
+            {
+              "case": "death hit 5",
+              "slot": 5,
+              "epoch": 1,
+              "route": "hit",
+              "hits": 0,
+              "hit_to_zero": false,
+              "dead": 0,
+              "health": 5.0,
+              "events": [],
+              "killers": [],
+              "dying_after_hit": false
+            },
+            {
+              "case": "death shot 4",
+              "slot": 4,
+              "epoch": 2,
+              "route": "shot",
+              "hits": 0,
+              "hit_to_zero": false,
+              "dead": 0,
+              "health": 5.0,
+              "events": [],
+              "killers": [],
+              "dying_after_hit": false
+            },
+            {
+              "case": "death shot 5",
+              "slot": 5,
+              "epoch": 2,
+              "route": "shot",
+              "hits": 0,
+              "hit_to_zero": false,
+              "dead": 0,
+              "health": 5.0,
+              "events": [],
+              "killers": [],
+              "dying_after_hit": false
+            }
+          ]
+        },
+        "damage_resistance_armour_sum_v1": {
+          "verdict": "inconclusive",
+          "judged": 0,
+          "cases": {
+            "gun": {
+              "armoured": null,
+              "health_held": true,
+              "av_only": null,
+              "av_plus_armour": null
+            },
+            "energy": {
+              "armoured": null,
+              "health_held": true,
+              "av_only": null,
+              "av_plus_armour": null
+            }
+          }
+        },
+        "perk_damage_sites_outside_pk1_v1": {
+          "verdict": "inconclusive",
+          "judged": 0,
+          "cases": []
+        },
+        "fight_dead_state_v1": {
+          "verdict": "confirmed",
+          "judged": 4,
+          "alive_at_sweep": 0
+        },
+        "timeline_dead_actor_lying_placeholder_v1": {
+          "verdict": "refuted",
+          "judged": 3,
+          "cases": [
+            {
+              "case": "kill attacker",
+              "slot": 6,
+              "lone": false,
+              "present": true,
+              "dxy": 63.41,
+              "dz": 13.17,
+              "in_place": true
+            },
+            {
+              "case": "lone kill 0",
+              "slot": 6,
+              "lone": true,
+              "player_distance": 256.0,
+              "present": true,
+              "dxy": 98.02,
+              "dz": 13.3,
+              "in_place": false,
+              "judged": true
+            },
+            {
+              "case": "lone kill 1",
+              "slot": 6,
+              "lone": true,
+              "player_distance": 256.0,
+              "present": true,
+              "dxy": 34.79,
+              "dz": 13.32,
+              "in_place": true,
+              "judged": true
+            },
+            {
+              "case": "lone kill 2",
+              "slot": 6,
+              "lone": true,
+              "player_distance": 256.0,
+              "present": true,
+              "dxy": 103.17,
+              "dz": 12.6,
+              "in_place": false,
+              "judged": true
+            }
+          ]
+        },
+        "effect_other_actors_v1": {
+          "verdict": "confirmed",
+          "judged": 3,
+          "cases": [
+            {
+              "case": "other_rate_item",
+              "kind": "rate",
+              "before": 200.0,
+              "after": 240.0,
+              "predicted": 240.0,
+              "agree": true
+            },
+            {
+              "case": "other_rate_spell",
+              "kind": "rate",
+              "before": 240.0,
+              "after": 340.0,
+              "predicted": 340.0,
+              "agree": true
+            },
+            {
+              "case": "other_instant",
+              "kind": "instant",
+              "before": 340.0,
+              "after": 500.0,
+              "predicted": 500.0,
+              "agree": true
+            }
+          ],
+          "adopted": true,
+          "health_held": true,
+          "health_read": [
+            200.0,
+            500.0
+          ],
+          "still": true,
+          "tracks": {
+            "other_drift": {
+              "points": 8,
+              "acts": [
+                {
+                  "n": 1,
+                  "t": 0.03302,
+                  "result": [
+                    "0"
+                  ]
+                }
+              ],
+              "end": {
+                "lines": 7,
+                "t": 4.075012,
+                "count": 0,
+                "dead": 0
+              }
+            },
+            "other_rate_item": {
+              "points": 82,
+              "acts": [
+                {
+                  "n": 1,
+                  "t": 0.117004,
+                  "result": [
+                    "1",
+                    "0",
+                    "1",
+                    "0"
+                  ]
+                }
+              ],
+              "end": {
+                "lines": 81,
+                "t": 14.203003,
+                "count": 0,
+                "dead": 0
+              }
+            },
+            "other_rate_spell": {
+              "points": 15,
+              "acts": [
+                {
+                  "n": 1,
+                  "t": 0.355011,
+                  "result": [
+                    "2",
+                    "1"
+                  ]
+                }
+              ],
+              "end": {
+                "lines": 14,
+                "t": 6.178009,
+                "count": 0,
+                "dead": 0
+              }
+            },
+            "other_instant": {
+              "points": 8,
+              "acts": [
+                {
+                  "n": 1,
+                  "t": 0.354004,
+                  "result": [
+                    "2",
+                    "1"
+                  ]
+                }
+              ],
+              "end": {
+                "lines": 7,
+                "t": 4.192017,
+                "count": 0,
+                "dead": 0
+              }
+            }
+          }
+        }
+      },
+      "player_died": false
+    }
+  },
+  "verdicts": {
+    "damage_physical_outside_dm1_v1": "confirmed",
+    "damage_reduction_bounds_v1": "confirmed",
+    "damage_hit_health_damage_v1": "confirmed",
+    "damage_model_events_v1": "inconclusive",
+    "damage_death_by_hit_v1": "inconclusive",
+    "damage_resistance_armour_sum_v1": "inconclusive",
+    "perk_damage_sites_outside_pk1_v1": "inconclusive",
+    "fight_dead_state_v1": "confirmed",
+    "timeline_dead_actor_lying_placeholder_v1": "refuted",
+    "effect_other_actors_v1": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; the run judged by itself",
+  "evidence_sha256": {
+    "plan.json": "02d4cbb79497b9d05a188bc944f54e30a33cf435bd69a45cae0b1d162f732ee3",
+    "result.json": "22017fd0fbf8423d033841a64670c7f16c61cfeca49c7194ce675eb2d589762a",
+    "ready.json": "6707799c23be091f9a10ba97f76a5ca9f53d78eff5a24c0994d044fa693d508e",
+    "harness.jsonl": "25334cc3fa9c5fbea5aa02bf4ed5d9b067ceeeaae134cbc9f4d83daf6bdfd7a5",
+    "probe.log": "3e490c5bd49c5d47b5b8d9e9ed6c4eec07500f2898f493782ff54eec441fa9d0",
+    "analysis-cf14.json": "131b5071ef5c774e2d20dac42565a2ca851369ff3f32b6ade47cc05028d1c72d"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only, actors by slot."
+}
