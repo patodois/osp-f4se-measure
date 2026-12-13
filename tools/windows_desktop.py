@@ -101,11 +101,12 @@ def game_windows(pid):
 
 
 def bring_to_front(pid, attempts=10, delay=0.3):
-    """Raise a visible top-level window of exactly this PID; verified by front_pid."""
+    """Raise a visible top-level window of exactly this PID; verified by front_pid. Returns how many Alt taps it
+    took (0 when the game was in front or a plain request raised it)."""
     native = api()
     for attempt in range(attempts):
         if native.foreground_pid() == pid:
-            return
+            return max(0, attempt - 1)
         windows = native.windows(pid)
         if not windows:
             raise RuntimeError("owned game has no visible window yet")
@@ -115,7 +116,7 @@ def bring_to_front(pid, attempts=10, delay=0.3):
         native.activate(windows[0], alt_tap=attempt > 0)
         time.sleep(delay)
         if native.foreground_pid() == pid:
-            return
+            return attempt
     raise RuntimeError("game window could not be brought to the front")
 
 
