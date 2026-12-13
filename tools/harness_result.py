@@ -166,6 +166,8 @@ def _build(run, platform, harness_commit, date, also=None):
         return build_cf8([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "cf9":
         return build_cf9([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "cf12":
+        return build_cf12([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -1992,6 +1994,58 @@ def build_cf9(runs, platform, harness_commit, date):
               + CF9_NOTES))
 
 
+CF12_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.log", "analysis-cf12.json")
+
+
+def build_cf12(runs, platform, harness_commit, date):
+    """CF12: confirmation batch 12, one part in one launch (docs/cf12.md), judged against docs/cf12-preregistration.md
+    by the analysis pinned there. A failed run is not judged. Records appear by role only."""
+    if len(runs) != 1:
+        raise ValueError("a CF12 summary takes its one run")
+    run = runs[0]
+    plan = json.loads((run / "plan.json").read_text())
+    if plan["name"] != "cf12":
+        raise ValueError("a CF12 summary takes CF12 runs only")
+    res = json.loads((run / "result.json").read_text())
+    if res.get("success") is not True or not (run / "analysis-cf12.json").is_file():
+        raise ValueError("a failed CF12 run is not judged (docs/cf12-preregistration.md)")
+    a = json.loads((run / "analysis-cf12.json").read_text())
+    e = plan["experiment"]
+    if e.get("preregistration_sha256") != a.get("preregistration_sha256"):
+        raise ValueError("the analysis and the plan name different pre-registrations")
+    ready = json.loads((run / "ready.json").read_text())
+    g, f = ready.get("game", {}), ready.get("f4se", {})
+    p = a.get("probe_log") or {}
+    part = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                preregistration_sha256=e["preregistration_sha256"], inputs_sha256=e["inputs_sha256"],
+                probe_sha256=e["probe"]["pex_sha256"], sequence_sha256=plan.get("sequence_sha256"),
+                probe_calls=p.get("calls"), probe_answered=p.get("answered"), rules=a.get("verdicts", {}),
+                reported=a.get("reported"))
+    verdicts = {rule: x["verdict"] for rule, x in a.get("verdicts", {}).items()}
+    return _cf4_words(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="CF12",
+        question="Confirmation batch 12: condition functions (actor value, cell, sex, faction, reference base, global, "
+                 "location, keyword) read by the console into the scratch global at subjects no earlier input named, "
+                 "and the records a reference answers from (keywords, base object), on Windows.",
+        game=dict(version=g.get("runtime_version") or g.get("version"),
+                  f4se_version=f.get("version") if isinstance(f, dict) else None),
+        platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_cf12.py", decision_rules="docs/cf12-preregistration.md",
+                     design="tools/cf12_design.py"),
+        plugin_dll_sha256=plan["plugin_installed_sha256"],
+        method=dict(parts=[a["part"]],
+                    read_outs="the probe's user log (papyrus/osp_probe.psc): GlobalValue of the scratch global after "
+                              "the console's set (C1's route), and Ask, RefInfo, GlobalValue and Values",
+                    start="a level-1 save, one fresh game process, never saved"),
+        models={a["part"]: part}, verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement=bool(verdicts),
+        status="see verdicts; a failed run is not judged",
+        evidence_sha256={f"part_{a['part']}/{n}": digest(run / n) for n in CF12_EVIDENCE if (run / n).is_file()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). Records "
+              "appear by role only."))
+
+
 def _cf3_after(analysis):
     """CF3, reported after the run (never judged): fits of the measured part that the pre-registration did not fix,
     read from the analysis's own samples, so that what the drop and the jump support can be stated plainly."""
@@ -2305,7 +2359,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4", "cf5", "cf6", "cf7", "cf8", "cf9"):
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4", "cf5", "cf6", "cf7", "cf8", "cf9", "cf12"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]
