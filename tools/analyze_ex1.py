@@ -926,7 +926,7 @@ def part_inv(found, reads, inputs):
     setc["outcome"] = _outcome(setc["judged"], D.MIN["inv_weights"], setc["wrong"])
     setc["note"] = "the additem half only: removeitem is not on the closed command list"
     out["inventory_carried_weight_v1"], out["inventory_set_by_caller_v1"] = weight, setc
-    out["natives_read"] = nat.get("read")
+    out["inventory_item_natives_v1"]["natives_read"] = nat.get("read")
     return out
 
 

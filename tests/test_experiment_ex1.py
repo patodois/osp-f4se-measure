@@ -782,6 +782,7 @@ class AnalysisTests(unittest.TestCase):
         a = self.run_part("INV", inv_lines)["rules"]
         self.assertEqual([a[k]["outcome"] for k in D.RULES["inv"]], ["supports"] * 4)
         self.assertEqual(a["inventory_carried_weight_v1"]["judged"], 6)
+        self.assertTrue(all(isinstance(v, dict) and "outcome" in v for v in a.values()))   # every entry a rule
         b = self.run_part("INV", lambda r: inv_lines(r, wrong_step=13, heavy=("w2",), short=("w4",)))["rules"]
         self.assertEqual(b["inventory_equip_natives_v1"]["outcome"], "contradicts")
         self.assertEqual(b["inventory_item_natives_v1"]["outcome"], "supports")
