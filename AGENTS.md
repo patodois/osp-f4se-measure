@@ -182,3 +182,28 @@ What a measuring agent must know there:
 - A Proton result goes to `results/EXPERIMENT-linux-proton-DATE.json` with a
   platform naming Linux and Proton; `harness_result.py` refuses anything else.
 
+
+## Measuring on macOS under Wine (Highball)
+
+The same harness drives the game under Wine in a Highball bottle named `Games`
+([docs/harness.md](docs/harness.md#macos-under-wine-highball)). What a
+measuring agent must know there:
+
+- `Saves/` in the documents folder holds the owner's own saves. Never open,
+  load, copy, move or write anything there; the harness refuses it, hashes it
+  before and after every run and fails the run if it changed. Pass
+  `--local-save-path NAME` for the test save folder (the harness writes it into
+  the journaled `Fallout4Custom.ini` for the run only).
+- Windows Steam must already be running in the bottle; never log in, never
+  touch its settings, store, Play, Install or Update.
+- The Accessibility and Screen Recording permissions belong to the owner; the
+  harness only reads them (`--preflight`) and refuses to launch without them.
+  Never answer a permission prompt.
+- Title and menu keys follow the Linux schedule (15 s, then every 5 s, at
+  most eight, Space and Return alternating); the pointer is parked once before
+  each key and its position never holds a key back. Pictures are JPEG.
+- Only the harness starts the game; never run `wine` or the game by hand, and
+  end only the game PID the harness recorded (`--recover` restores the files).
+- A macOS result goes to `results/EXPERIMENT-macos-wine-DATE.json` with a
+  platform naming macOS and Wine; it is a platform check and never changes a
+  Windows verdict.

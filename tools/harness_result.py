@@ -65,6 +65,14 @@ def proton_run(plan):
     return (plan.get("profile") or {}).get("platform") == "linux-proton"
 
 
+def wine_mac_run(plan):
+    """A run made on macOS under Wine (Highball): its launch profile says so, or, before the profile named its
+    platform, it started the game through a Wine binary in a bottle."""
+    profile = plan.get("profile") or {}
+    return profile.get("platform") == "macos-wine" or (
+        profile.get("platform") is None and "wine" in profile and "bottle" in profile)
+
+
 def human_input_runs(runs):
     """The runs whose result.json says a person may have touched the machine
     (an input device plugged in or out while the game ran)."""
@@ -93,6 +101,9 @@ def _build(run, platform, harness_commit, date, also=None):
     if proton_run(plan) and not ("linux" in platform.casefold() and "proton" in platform.casefold()):
         # Never passes as the Windows bench: the platform names Linux and Proton.
         raise ValueError("this run was made on Linux under Proton: --platform must name both")
+    if wine_mac_run(plan) and not ("macos" in platform.casefold() and "wine" in platform.casefold()):
+        # A platform check, never the Windows bench: the platform names macOS and Wine.
+        raise ValueError("this run was made on macOS under Wine: --platform must name both")
     result = json.loads((run / "result.json").read_text())
     analysis = json.loads((run / ("analysis-" + plan["name"] + ".json")).read_text())
     ready = json.loads((run / "ready.json").read_text())
@@ -1511,6 +1522,8 @@ def main(argv=None):
             also = also[0]
         if proton_run(json.loads((args.run / "plan.json").read_text())) and "-linux-proton-" not in args.out.name:
             raise SystemExit("a run made on Linux under Proton goes to a file named EXPERIMENT-linux-proton-DATE.json")
+        if wine_mac_run(json.loads((args.run / "plan.json").read_text())) and "-macos-wine-" not in args.out.name:
+            raise SystemExit("a run made on macOS under Wine goes to a file named EXPERIMENT-macos-wine-DATE.json")
         try:
             data = build(args.run, args.platform, args.harness_commit, args.date, also, args.accept_human_input)
         except ValueError as error:
