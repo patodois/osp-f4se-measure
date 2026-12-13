@@ -67,8 +67,10 @@ run; a recount from the raw logs gave the same analysis files byte for byte.
 - `inventory_container_fixed_only_copies_cf6_v1`: confirmed, 8 of 8 at the record's sums.
 
 After the run (reported, not judged): the refutation comes from the game, not the analysis. The extra forms are
-items the copies hold: in two of the three bases, each is the ammunition its listed weapon's own record names (every
-weapon of those bases that names one), one at 100 in every copy, the others between 3 and 11 and different between
-copies. The third base's record already holds its weapon's ammunition (50): it listed 50 and nothing more. CF6's
-bases held armor only, where the reading held. The distinct totals of the base with no added ammunition (5 of 8)
-show the draw per reference without the ammunition counts.
+items the copies hold: in two of the three bases, one for each weapon with an ammunition list (WEAP LNAM), of the kind
+its list gives and at a count within its list's range in 32 of 32 cases (one at 100 in every copy, the others between
+3 and 11 and different between copies), which is one draw of each weapon's list, as the engine's supported AM1 rule
+for a weapon a container record holds says. The third base's weapon also has a list (3 to 7 rounds of the ammunition
+its record already holds at 50): it listed 50 and nothing more in 8 of 8 copies, no draw, against that rule. The
+reading left out the weapons' ammunition lists; CF6's bases held armor only, where it held. The distinct totals of the
+base with no added ammunition (5 of 8) show the draw per reference without the ammunition counts.

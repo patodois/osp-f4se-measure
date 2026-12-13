@@ -1733,12 +1733,15 @@ CF7_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "prob
 CF7_NOTES = (
     "After the run (reported, not judged). The refuted listing: in every one of the 24 templated copies each record "
     "entry was listed at its record count; the copies of n1 and n3 listed besides them ammunition forms the record "
-    "does not hold (3 in every n1 copy, 1 in every n3 copy), each the ammunition its listed weapon's own record names "
-    "(every weapon of those bases whose record names one), one at 100 in every copy, the others between 3 and 11 and "
-    "different between copies. n2, whose record already holds its weapon's ammunition (50), listed it at 50 and "
-    "nothing else. The reading, not the analysis, is wrong: the extra forms are items the copies hold. CF6's bases "
-    "held armor only, where the reading held. The draw per reference: n2, with no added ammunition, read 5 distinct "
-    "totals among 8, so its confirmation does not rest on the ammunition counts.")
+    "does not hold (3 in every n1 copy, 1 in every n3 copy), one for each weapon of those bases with an ammunition "
+    "list (WEAP LNAM; the five other weapons have none), each of the kind its list gives and at a count within its list's "
+    "range in 32 of 32 cases (ranges 6 to 11, 3 to 7, exactly 100, 5 to 9; read 7 to 11, 3 to 7, 100, 5 to 9), "
+    "different between copies where the range allows: one draw of the weapon's list, as the engine's supported AM1 "
+    "rule for a weapon a container record holds says. n2, whose weapon also has a list (3 to 7 of the ammunition the "
+    "record already holds at 50), listed 50 and nothing else in 8 of 8 copies: no draw, against that rule. The "
+    "reading, not the analysis, is wrong: it left out the weapons' ammunition lists. CF6's bases held armor only, "
+    "where the reading held. The draw per reference: n2, with no added ammunition, read 5 distinct totals among 8, "
+    "so its confirmation does not rest on the ammunition counts.")
 
 
 def build_cf7(runs, platform, harness_commit, date):
