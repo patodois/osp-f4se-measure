@@ -1,10 +1,10 @@
 # EX1 protocol B2X: derived actor values and B2 with its actors loaded (parts B2X and B2L)
 
 Design 4, written after the design 2 and 3 sessions on macOS and Linux and before any run of B2X or B2L. Design
-digest `800aaadc4a5f67d7b969c5d6a74ef95bacf57841f0f72628c67308ace01ec6c9`; private input SHA-256 `728066bf63af162a79079317e847d35495a3ddba8bf2f54fa97a9809c42bb350`. Outcome at
+digest `92428f4d36951085e7578136ddea095b718028af05218e2730d07c978562570d`; private input SHA-256 `7d357310f5393feda7c3ef240beac4093eaafc41f69c051639f7cce0c4970118`. Outcome at
 best `observed`, labelled by platform; no registry status changes from these runs. A rule an outcome supports goes to
-a Windows confirmation with its own pre-registration. Design 5 adds parts AQC, APR and B6M (protocol B6M) and design 6
-part B4C (protocol B4C); the pins changed for those, this part is unchanged.
+a Windows confirmation with its own pre-registration. Design 5 adds parts AQC, APR and B6M (protocol B6M) design 6
+part B4C (protocol B4C) and design 7 parts MLT and MLR (protocol MLT); the pins changed for those, this part is unchanged.
 
 ## Why
 

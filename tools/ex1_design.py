@@ -36,22 +36,23 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 6
-PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L", "AQC", "APR", "B6M", "B4C")
+VERSION = 7
+PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L", "AQC", "APR", "B6M", "B4C", "MLT", "MLR")
 READ_ONLY_PARTS = ("B2R", "B3R", "AQR", "B2X", "AQC", "APR")
 # The four protocols, fixed before any session sheet existed (path, SHA-256).
 PROTOCOLS = {
-    "b1": ("docs/ex1-b1.md", "3f56f0aef6670577c0cd29bfa68c1cc4b1e518003563d5fdb6a7f65910536b4a"),
-    "b2": ("docs/ex1-b2.md", "47e100d2d293babcb77edca9e4c5e0add7fffa437a2d334c9c3b8cfdb529dffe"),
-    "b3": ("docs/ex1-b3.md", "8cbee4e14fcec7b2f336743acdf923cf55fdb84ef2a4b63f0ba58ead2ec2d3b1"),
-    "b6": ("docs/ex1-b6.md", "4c24c4ee28bd95962609455e5044634870c8a6f7be9957361d12b7209dfe859f"),
-    "b4c": ("docs/ex1-b4c.md", "65a1645835e2f0682005f08ac5dcd8bc45a3897be7a1454294cf50471bad49b1"),
-    "b6m": ("docs/ex1-b6m.md", "84fcf9d54d0135a3e5185fd2c45e9505501038f49dc8d6cc15327fb0a50c8d0b"),
-    "b2x": ("docs/ex1-b2x.md", "f96c7ccd9f38692e14e7a1ab76035ab7b46c14af99ea5a5143f11ba651faf38c"),
-    "b3c": ("docs/ex1-b3c.md", "e5f2a1f44e86571a504abc2d95d21c4285ab9dc36003d256a9966788e04d4df9"),
+    "b1": ("docs/ex1-b1.md", "826fbcd7d15f912d9eaae4223cbed5472e41ddcbfb481f97cae68de2f75f3742"),
+    "b2": ("docs/ex1-b2.md", "0a2d055eb1f6996e21bcafbcea2b169d0cf9fb24af4080c417a39f3a3cba857f"),
+    "b3": ("docs/ex1-b3.md", "759741fef4e7764f4ba3cabe1d760d3f976a2a36d19902c37bf4b4a3b59d2505"),
+    "b6": ("docs/ex1-b6.md", "b95804bf68f3f88901f5de2cc5fb981d552ec04eed8e2d721f185825a3da4936"),
+    "b4c": ("docs/ex1-b4c.md", "bbf722f11564681e3daf5849684db61af696fa7d6c5fe00d04b366cb73d3584d"),
+    "b6m": ("docs/ex1-b6m.md", "d6223487bdc0db24e1fc33a00a9a1838213cea7fbac453ad8766a8b23b887106"),
+    "b2x": ("docs/ex1-b2x.md", "a566ae5a59e178b33db250e88a945f47fd13ae2268de2f6278eb17bf9d85f6cb"),
+    "mlt": ("docs/ex1-mlt.md", "0586ca51d6190f45818fc9ace9cfaf41fd8322bbb6dae267a52a7c4d94e6e2ba"),
+    "b3c": ("docs/ex1-b3c.md", "8629526b57e7d16d8977dfbbafe56dadc2091623991c80412f482b0b34b67a1d"),
 }
 # The private input build/experiments/ex1.json, fixed with the protocols (each names its SHA-256).
-INPUTS_SHA256 = "728066bf63af162a79079317e847d35495a3ddba8bf2f54fa97a9809c42bb350"
+INPUTS_SHA256 = "7d357310f5393feda7c3ef240beac4093eaafc41f69c051639f7cce0c4970118"
 PLAYER_REF = 0x14
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load
@@ -73,7 +74,7 @@ MIN = dict(land_points=6, land_vertices=12, land_quads=12, borders=6, flags=12, 
            xesp_opposite=2, globals=20, positions=12, actors=4, av_pairs=20, attributes=24, containers=4,
            entry_loads=5, entry_reads=30, chance_trials=20, alias_one_row=6, alias_other=4, global_sets=12,
            toggles=20, b2x_attributes=12, b2x_clear_attributes=7, b2x_actors=6, b2l_actors=4, b2l_carried=2,
-           collections=8, actor_positions=12, cond_47=6, cond_56=8, cond_58=8, cond_59=8, cond_72=4, cond_14=9)
+           collections=8, actor_positions=12, cond_47=6, cond_56=8, cond_58=8, cond_59=8, cond_72=4, cond_14=9, mlt_targets=12, loc_cells=8)
 COND_FUNCTIONS = (47, 56, 58, 59, 72, 14)
 AGILITY, ENDURANCE, HEALTH_AV, ACTION_POINTS = 0x2C7, 0x2C4, 0x2D4, 0x2D5
 AUTO_STATS = 0x10           # the base's ACBS flag the plus-four hypothesis splits on (design 4, from B2R's reads)
@@ -86,10 +87,11 @@ GLOBAL_STEP = 7             # XGC: each non-constant global is set to its stored
 ALIAS_RULES = {1: "quest_alias_location_ref_v1", 2: "quest_alias_location_ref_placed_v1",
                3: "quest_alias_location_ref_distinct_v1", 4: "quest_alias_unique_actor_ref_v1"}
 TOGGLE = re.compile(r"[0-9a-f]{8}\.(disable|enable)")
-SAFE_ASK = ("sex", "keyword", "cell")
+SAFE_ASK = ("sex", "keyword", "cell", "location")
 PLUGINS = ("Fallout4.esm", "DLCRobot.esm", "DLCworkshop01.esm", "DLCCoast.esm", "DLCworkshop02.esm",
            "DLCworkshop03.esm", "DLCNukaWorld.esm")
 RULES = dict(
+    mlt=("world_moveto_target_v1", "world_location_native_v1"),
     b4c=("cond_fn_47_item_count_v1", "cond_fn_56_quest_running_v1", "cond_fn_58_quest_stage_v1",
          "cond_fn_59_stage_done_v1", "cond_fn_72_reference_base_v1", "cond_fn_14_actor_value_v1"),
     b6m=("npc_leveled_entry_seeded_pick_v1", "npc_leveled_item_chance_none_seeded_v1",
@@ -253,7 +255,27 @@ def check_inputs(inputs, part):
     _ident(inputs.get("health_av"), "health_av")
     return dict(B2R=check_b2, B3R=check_b3, B6S=check_b6, B1T=check_b1, B1U=check_b1, AQR=check_aqr,
                 XGC=check_b3, B2X=check_b2x, B2L=check_b2, AQC=check_aqc, APR=check_apr,
-                B6M=lambda x: check_b6(x, "b6m"), B4C=check_b4c)[part](inputs)
+                B6M=lambda x: check_b6(x, "b6m"), B4C=check_b4c, MLT=check_mlt, MLR=check_mlt)[part](inputs)
+
+
+def check_mlt(inputs):
+    s = inputs.get("mlt") or {}
+    stops = s.get("stops") or []
+    if not stops:
+        raise ValueError("ex1.json: MLT needs its stops")
+    _roles(stops, "MLT stops")
+    _ident(s.get("world_xlcn"), "the main worldspace's location")
+    for t in stops:
+        _ident(t.get("ref"), t["role"]); _ident(t.get("cell"), t["role"])
+        if t.get("xlcn") is not None:
+            _ident(t["xlcn"], t["role"])
+        if not isinstance(t.get("interior"), bool):
+            raise ValueError(f"ex1.json: {t['role']}: whether the stop is an interior")
+        if not isinstance(t.get("pos"), list) or len(t["pos"]) != 3 or not all(_number(x) for x in t["pos"]):
+            raise ValueError(f"ex1.json: {t['role']}: the marker's stored position")
+    if len({t["ref"] for t in stops}) != len(stops):
+        raise ValueError("ex1.json: MLT stops name distinct markers")
+    return inputs
 
 
 def check_b4c(inputs):
@@ -666,6 +688,29 @@ def part_b4c(b):
     natives("after")
 
 
+def part_mlt(b, reverse=False):
+    """Last part of a CHAIN (it moves the player): the player moved by the console to each stop's placed marker in
+    turn (its cell loads), health restored first; then the player's reference, its current location (asked against
+    the stop's location, or the last stop's, or the worldspace's), the marker's reference, and the player's reference
+    again one block later. MLR takes the stops in the reverse order."""
+    i, s = b.inputs, b.inputs["mlt"]
+    b.health()
+    prev = None
+    for t in (list(reversed(s["stops"])) if reverse else s["stops"]):
+        m = dict(role=t["role"], interior=t["interior"], cell=load_order_id(i, t["cell"]))
+        b.console(b.refill(), f"player.moveto {load_order_id(i, t['ref']):08x}", wait=WAIT_AFTER_LOAD)
+        b.call("RefInfo", [b.plugin, PLAYER_REF], question="m_player", at="first", **m)
+        b.call("Ask", ["player", b.plugin, 0, "location", t["xlcn"] or prev or s["world_xlcn"]], question="m_location",
+               xlcn=load_order_id(i, t["xlcn"]) if t.get("xlcn") else None,
+               previous=load_order_id(i, prev) if prev else None, world=load_order_id(i, s["world_xlcn"]), **m)
+        b.call("RefInfo", [b.plugin, t["ref"]], question="m_target", expect_ref=load_order_id(i, t["ref"]), pos=t["pos"], **m)
+        b.flush()
+        b.call("RefInfo", [b.plugin, PLAYER_REF], question="m_player", at="second", **m)
+        b.read_health(at=t["role"])
+        b.flush()
+        prev = t.get("xlcn") or prev
+
+
 def part_b6(b, key="b6s"):
     i, s = b.inputs, b.inputs[key]
     b.health()
@@ -713,7 +758,7 @@ def part_b1(b, reverse=False):
 
 def safety(step_list, inputs=None):
     """Every reason the steps could harm the player or the save; empty when none. Every console command is the
-    plugin's snapshot, a probe call of a function on SAFE_FUNCTIONS (Ask only for sex, a keyword or a cell), a load
+    plugin's snapshot, a probe call of a function on SAFE_FUNCTIONS (Ask only for sex, a keyword, a cell or a location), a load
     of a cell the private input lists, a console position of the player, or the player's health raised to CELL_HEALTH
     and restored (DM1's). Nothing places, moves or kills an actor other than the player, saves, fires or equips."""
     i = inputs or {}
@@ -742,8 +787,9 @@ def safety(step_list, inputs=None):
             mv = MOVETO.fullmatch(low)
             if mv:
                 refs = {f"{load_order_id(i, a['ref']):08x}" for a in (i.get("b2r") or {}).get("actors", [])}
+                refs |= {f"{load_order_id(i, t['ref']):08x}" for t in (i.get("mlt") or {}).get("stops", [])}
                 if mv.group(1) not in refs:
-                    out.append(f"step {n}: a move of the player to a reference that is not one of B2's actors")
+                    out.append(f"step {n}: a move of the player to a reference that is not one of B2's actors or MLT's markers")
                 continue
             if TOGGLE.fullmatch(low):
                 refs = {f"{load_order_id(i, x['parent']):08x}" for x in (i.get("b3r") or {}).get("xesp", [])}
@@ -758,7 +804,7 @@ def safety(step_list, inputs=None):
             elif m.group(1) == "setglobal" and not _xgc_global(m.group(2), i):
                 out.append(f"step {n}: a global set that is not one of B3's non-constant globals")
             elif m.group(1) == "ask" and not any(f'"{w}"' in m.group(2) for w in SAFE_ASK):
-                out.append(f"step {n}: an Ask that is not a sex, keyword or cell read")
+                out.append(f"step {n}: an Ask that is not a sex, keyword, cell or location read")
     return out
 
 
@@ -785,7 +831,7 @@ def steps(part, inputs, log):
     b.flush()
     dict(B2R=part_b2, B3R=part_b3, B6S=part_b6, B1T=part_b1, B1U=lambda x: part_b1(x, reverse=True), AQR=part_aqr,
          XGC=part_xgc, B2X=part_b2x, B2L=part_b2l, AQC=part_aqc, APR=part_apr,
-         B6M=lambda x: part_b6(x, "b6m"), B4C=part_b4c)[part](b)
+         B6M=lambda x: part_b6(x, "b6m"), B4C=part_b4c, MLT=part_mlt, MLR=lambda x: part_mlt(x, reverse=True))[part](b)
     b.call("Player", [], question="where", phase="end")
     b.flush(WAIT_AT_END)
     b.text.append("snapshot end")

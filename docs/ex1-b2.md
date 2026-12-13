@@ -1,9 +1,9 @@
 # EX1 protocol B2: holders never opened or loaded, and the player at the start (part B2R)
 
 Design 2 (after the first macOS session): the pins below changed because B1 and B6 changed; this part's reads and
-rules are unchanged. Design 3 adds parts AQR and XGC (protocol B3C), design 4 parts B2X and B2L (protocol B2X), design 5 parts AQC, APR and B6M (protocol B6M) and design 6 part B4C (protocol B4C); the pins below changed for those, this part is unchanged.
-Design digest `800aaadc4a5f67d7b969c5d6a74ef95bacf57841f0f72628c67308ace01ec6c9`; private
-input SHA-256 `728066bf63af162a79079317e847d35495a3ddba8bf2f54fa97a9809c42bb350`. Outcome at best `observed`,
+rules are unchanged. Design 3 adds parts AQR and XGC (protocol B3C), design 4 parts B2X and B2L (protocol B2X), design 5 parts AQC, APR and B6M (protocol B6M) design 6 part B4C (protocol B4C) and design 7 parts MLT and MLR (protocol MLT); the pins below changed for those, this part is unchanged.
+Design digest `92428f4d36951085e7578136ddea095b718028af05218e2730d07c978562570d`; private
+input SHA-256 `7d357310f5393feda7c3ef240beac4093eaafc41f69c051639f7cce0c4970118`. Outcome at best `observed`,
 labelled by platform (Linux under Proton); no registry status changes from this run.
 
 ## Rules

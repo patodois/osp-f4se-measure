@@ -1,0 +1,70 @@
+# EX1 protocol MLT: the console's move to a placed marker, and the current location (parts MLT and MLR)
+
+Design 7, written before any run of MLT or MLR. Design digest `92428f4d36951085e7578136ddea095b718028af05218e2730d07c978562570d`; private input SHA-256 `7d357310f5393feda7c3ef240beac4093eaafc41f69c051639f7cce0c4970118`. Outcome at
+best `observed`, labelled by platform; no registry status changes from these runs. A rule an outcome supports goes
+to a Windows confirmation with its own pre-registration.
+
+## Rules
+
+| Rule | Read as |
+|---|---|
+| `world_moveto_target_v1` | a move to a placed reference with no offset puts the receiver at the target's position, in the target's cell, and it stays there until something moves it |
+| `world_location_native_v1` | GetCurrentLocation answers the location (XLCN) of the receiver's parent cell; a cell without one is left undetermined |
+
+The rule `world_moveto_target_v1` is about the Papyrus native MoveTo. Here the move is the console's
+`player.moveto`, already on the closed list (design 4); the receiver is the player. That is a change of route: a
+supported outcome says what the console's move does, and the Windows confirmation reads the native from a script.
+
+## Stops, chosen before the run
+
+- Persistent placed references of the first master whose base is one of the game's two plain marker bases, not
+  disabled at start, with no script data, no enable parent and no location ref type, and named by nothing in the
+  seven official plugins: no quest's forced fill, no script data holding their ID, no DLC override (3,963 such
+  markers, 766 of them named somewhere, left out). None named by an earlier experiment's input, and no cell whose
+  name marks it as a test, holding or unused cell.
+- Each marker's cell: its own cell in an interior; in the main worldspace, the exterior cell whose grid square holds
+  its stored position. The cell's location is its XLCN after DLC overrides.
+- Four groups of 6, spread over the candidates in ID order, one marker per cell, distinct locations within a group:
+  interiors with a location (979 candidates), interiors without (9), exteriors with (1,035), exteriors without
+  (670). 24 stops, taken in the order interior with, interior without, exterior with, exterior without, six times.
+- Every stop's marker, base, flags, stored position and its cell's XLCN were checked through the engine's record
+  printer: all 24 agree.
+
+## Procedure
+
+The player's health is raised to 5,000 (DM1's). At each stop the console restores the player's health to full and
+moves the player to the marker (`player.moveto`, no offset); 30 s for the cell to load. Then the probe reads the
+player's reference (cell and position), asks the player's current location (IsInLocation against the stop's location;
+for a stop without one, the last location of the run, or the worldspace's; the answer read is GetCurrentLocation's
+form ID), and reads the marker's reference; one block later it reads the player's reference again and the player's
+health (recorded, never judged). MLR takes the same stops in the reverse order, so a stop without a location follows
+a different stop than in MLT.
+
+## Decision rules
+
+- **Move.** A stop is judged when the marker's reference is found and reads within 0.5 of its stored position (a
+  marker away from it leaves the rule's case open, counted apart). It agrees when the player's first read is in the
+  marker's cell, x and y within 2 and the height within 4 of the marker's. The named alternative is that the player
+  lands at the marker's x and y and settles to another height (falls or is lifted): same cell, x and y within 2, the
+  height more than 4 away.
+  - **contradicts** when any judged stop is in another cell or more than 2 away in x or y; or when the alternative
+    explains at least 2 stops and more than the rule does;
+  - **supports** when every judged stop agrees and at least 12 were judged;
+  - else open.
+  The second read (the player still within 2 of the first, same cell) is reported.
+- **Location.** A stop with a location is judged when the location read is answered and the player's first read is
+  in the marker's cell. It agrees when GetCurrentLocation is the cell's location.
+  - **supports** when every judged stop agrees and at least 8 were judged;
+  - **contradicts** when any judged stop disagrees;
+  - else open.
+  Stops without a location are reported by what the game answered: none, the last location of the run, the
+  worldspace's location, or another one.
+
+## What each outcome means
+
+- The same outcome in MLT and MLR, on two platforms, goes to a Windows confirmation for that rule (through the
+  native, for the move).
+- Stays open in any case: moves with an offset, targets that are actors or move themselves, the moment of the call
+  itself (the first read comes 30 s later), and locations of cells the rule leaves undetermined.
+
+Expected time: one launch of about 30 minutes (19 minutes of waits, 78 console batches, the rest launch and quit).

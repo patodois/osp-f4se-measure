@@ -108,7 +108,10 @@ def make_inputs():
             [dict(fn=56, quest=0xD100 + n) for n in range(8)] + [dict(fn=56, quest=0xD100, prefix=1)]
             + [dict(fn=58, quest=0xD100 + n) for n in range(8)] + [dict(fn=59, quest=0xD100 + n, stage=10 * n) for n in range(8)]
             + [dict(fn=47, item=0xD200 + n) for n in range(6)] + [dict(fn=72, base=0x7 if n == 0 else 0xD300 + n) for n in range(4)]
-            + [dict(fn=14, av=0x2C2 + n, av_edid=f"Value{n}") for n in range(9)])))
+            + [dict(fn=14, av=0x2C2 + n, av_edid=f"Value{n}") for n in range(9)])),
+        mlt=dict(world_xlcn=0xE300, stops=[
+            dict(role=f"t{n:02d}", ref=0xE000 + n, cell=0xE100 + n, xlcn=0xE200 + n if n % 2 == 0 else None,
+                 interior=n < 8, pos=[100.0 * n, 50.0, 10.0]) for n in range(16)]))
     for n, r in enumerate(_inputs["b4c"]["rows"]):
         r["role"] = f"c{n:02d}"
     return _inputs
@@ -466,6 +469,27 @@ def apr_lines(reads, moved=()):
     return out
 
 
+def mlt_lines(reads, fall=(), shift=(), wrong_loc=(), none_answer="previous"):
+    """The player lands on each marker (fall: 300 units lower; shift: 40 units off in x); the location answered is
+    the stop's, and for a stop without one the last stop's location (or none, or the worldspace's)."""
+    out = []
+    for r in reads:
+        q, role = r.get("question"), r.get("role")
+        if q == "m_target":
+            x, y, z = r["pos"]
+            out.append(f"{r['tag']} ref {r['expect_ref']} 59 {r['cell']} 0 1 {x} {y} {z}")
+        elif q == "m_player":
+            t = next(t for t in INPUTS["mlt"]["stops"] if t["role"] == role)
+            x, y, z = t["pos"]
+            out.append(f"{r['tag']} ref 20 7 {r['cell']} 0 1 {x + (40 if role in shift else 0)} {y} {z - (300 if role in fall else 0)}")
+        elif q == "m_location":
+            loc = r["xlcn"] if r["xlcn"] else {"previous": r["previous"] or 0, "none": 0, "world": r["world"]}[none_answer]
+            out.append(f"{r['tag']} ask 20 1 {999 if role in wrong_loc else loc}")
+        elif q == "health":
+            out.append(f"{r['tag']} values 5000 5000 1")
+    return out
+
+
 def b6m_lines(reads, present):
     out = []
     for r in reads:
@@ -627,6 +651,38 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual((b["outcome"], b["other_order"]), ("contradicts", 2))
         c = self.run_part("AQC", lambda r: aqc_lines(r, short=("q01",)))["rules"]["quest_collection_alias_location_refs_v1"]
         self.assertEqual(c["agree"], 9)
+
+    def test_mlt(self):
+        a = self.run_part("MLT", mlt_lines)["rules"]
+        m, l = a["world_moveto_target_v1"], a["world_location_native_v1"]
+        self.assertEqual((m["outcome"], m["judged"], m["held_at_second_read"]), ("supports", 16, 16))
+        self.assertEqual((l["outcome"], l["judged"], l["cells_without_location"]), ("supports", 8, {"previous": 8}))
+        self.assertEqual(self.run_part("MLT", lambda r: mlt_lines(r, none_answer="world"))["rules"]
+                         ["world_location_native_v1"]["cells_without_location"], {"world": 8})
+        b = self.run_part("MLT", lambda r: mlt_lines(r, fall=("t00", "t01", "t02")))["rules"]["world_moveto_target_v1"]
+        self.assertEqual((b["outcome"], b["height_only"]), ("open", 3))
+        c = self.run_part("MLT", lambda r: mlt_lines(r, fall=[f"t{n:02d}" for n in range(9)]))["rules"]
+        self.assertEqual(c["world_moveto_target_v1"]["outcome"], "contradicts")
+        d = self.run_part("MLT", lambda r: mlt_lines(r, shift=("t03",), wrong_loc=("t04",)))["rules"]
+        self.assertEqual(d["world_moveto_target_v1"]["outcome"], "contradicts")
+        self.assertEqual(d["world_location_native_v1"]["outcome"], "contradicts")
+
+    def test_mlr_takes_the_stops_in_reverse_and_only_moves_to_listed_markers(self):
+        cmds = lambda part: [c for s in D.steps(part, INPUTS, LOG)[0] for c in s.get("commands", []) if ".moveto " in c]
+        want = [f"player.moveto {t['ref']:08x}" for t in INPUTS["mlt"]["stops"]]
+        self.assertEqual(cmds("MLT"), want)
+        self.assertEqual(cmds("MLR"), want[::-1])
+        _, reads = D.steps("MLR", INPUTS, LOG)
+        prev = {r["role"]: r["previous"] for r in reads if r.get("question") == "m_location"}
+        self.assertEqual((prev["t15"], prev["t14"], prev["t13"]), (None, None, 0xE200 + 14))
+        self.assertTrue(D.safety([dict(commands=["player.moveto 0000e999"])], INPUTS))
+        ask = lambda what: f'cgf "osp_probe.Ask" "{LOG}" "k1" "player" "Fallout4.esm" 0 "{what}" 1'
+        self.assertEqual(D.safety([dict(commands=[ask("location")])], INPUTS), [])
+        for bad in ("kill", "setrank", "where"):
+            self.assertTrue(D.safety([dict(commands=[ask(bad)])], INPUTS), bad)
+        bad = json.loads(json.dumps(INPUTS)); bad["mlt"]["stops"][1]["ref"] = bad["mlt"]["stops"][0]["ref"]
+        with self.assertRaisesRegex(ValueError, "distinct markers"):
+            D.steps("MLT", bad, LOG)
 
     def test_apr(self):
         a = self.run_part("APR", apr_lines)["rules"]["world_actor_placed_position_v1"]

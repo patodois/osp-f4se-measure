@@ -253,6 +253,62 @@ def part_apr(found, reads, inputs):
             largest_difference=round(worst, 3), outcome=_outcome(judged, D.MIN["actor_positions"], bad))}
 
 
+def part_mlt(found, reads, inputs):
+    """MLT and MLR: the player against each stop's marker after the console's move, and its current location."""
+    stops = defaultdict(dict)
+    for r in reads:
+        q = r.get("question")
+        if q == "m_player":
+            stops[r["role"]][r["at"]] = ref_words(line(found, r, "ref"))
+        elif q == "m_target":
+            stops[r["role"]]["target"] = (r, ref_words(line(found, r, "ref")))
+        elif q == "m_location":
+            stops[r["role"]]["location"] = (r, line(found, r, "ask"))
+    judged, agree, z_only, wrong, off, absent, held, worst_z = 0, 0, 0, 0, 0, 0, 0, 0.0
+    for s in stops.values():
+        r, t = s.get("target", (None, None))
+        p = s.get("first")
+        if r is None or t is None or t["form"] != r["expect_ref"] or p is None:
+            absent += 1
+            continue
+        if max(abs(a - b) for a, b in zip(t["pos"], r["pos"])) > D.POS_TOL:
+            off += 1        # the marker is not at its stored position: the rule leaves the receiver open
+            continue
+        judged += 1
+        same = p["cell"] == t["cell"] and max(abs(p["pos"][k] - t["pos"][k]) for k in (0, 1)) <= D.XY_TOL
+        dz = abs(p["pos"][2] - t["pos"][2])
+        worst_z = max(worst_z, dz)
+        agree += same and dz <= D.Z_TOL
+        z_only += same and dz > D.Z_TOL
+        wrong += not same
+        q = s.get("second")
+        held += bool(q and q["cell"] == p["cell"] and max(abs(a - b) for a, b in zip(q["pos"], p["pos"])) <= D.XY_TOL)
+    mv = dict(judged=judged, agree=agree, height_only=z_only, disagree=wrong, target_not_at_record=off, not_found=absent,
+              held_at_second_read=held, largest_height_difference=round(worst_z, 3),
+              outcome="contradicts" if wrong else _outcome(judged, D.MIN["mlt_targets"], z_only, alternative=z_only))
+    n, bad, cell_off, unanswered = 0, 0, 0, 0
+    kinds, where = Counter(), Counter()
+    for s in stops.values():
+        r, w = s.get("location", (None, None))
+        p = s.get("first")
+        if r is None or not w or len(w) != 3 or not all(INTEGER.fullmatch(x) for x in w):
+            unanswered += 1
+            continue
+        loc = int(w[2])
+        if r["xlcn"] is None:
+            kinds["none" if loc == 0 else "previous" if loc == r["previous"] else "world" if loc == r["world"] else "other"] += 1
+            continue
+        if p is None or p["cell"] != r["cell"]:
+            cell_off += 1   # the player's cell is not the marker's cell: not this rule's case
+            continue
+        n += 1
+        bad += loc != r["xlcn"]
+        where["interior" if r["interior"] else "exterior"] += loc == r["xlcn"]
+    loc_rule = dict(judged=n, disagree=bad, other_cell=cell_off, unanswered=unanswered, agree_by_kind=dict(where),
+                    cells_without_location=dict(kinds), outcome=_outcome(n, D.MIN["loc_cells"], bad))
+    return {"world_moveto_target_v1": mv, "world_location_native_v1": loc_rule}
+
+
 COND_RULES = {47: "cond_fn_47_item_count_v1", 56: "cond_fn_56_quest_running_v1", 58: "cond_fn_58_quest_stage_v1",
               59: "cond_fn_59_stage_done_v1", 72: "cond_fn_72_reference_base_v1", 14: "cond_fn_14_actor_value_v1"}
 
@@ -704,8 +760,8 @@ def analyse(run):
     else:
         result["rules"] = dict(B2R=part_b2, B3R=part_b3, B1T=part_b1, B1U=part_b1, AQR=part_aqr,
                                XGC=part_xgc, B2X=part_b2x, B2L=part_b2l, AQC=part_aqc,
-                               APR=part_apr, B4C=part_b4c)[part](found, reads, inputs)
-        if part in ("B1T", "B1U", "B2L"):
+                               APR=part_apr, B4C=part_b4c, MLT=part_mlt, MLR=part_mlt)[part](found, reads, inputs)
+        if part in ("B1T", "B1U", "B2L", "MLT", "MLR"):
             result["health"] = health(found, reads)
     write_json(run / "analysis-ex1.json", result)
     return result

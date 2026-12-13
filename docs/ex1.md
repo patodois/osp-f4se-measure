@@ -34,6 +34,7 @@ cell. Each protocol is fixed before any run; its SHA-256 and the private input's
 | `APR` | at the save's place: 20 persistent actors of cells never loaded, their position (RefInfo) | yes | 1 ([ex1-b6m.md](ex1-b6m.md)) |
 | `B6M` | B6S on another interior cell: 11 leveled actors whose outfits list a chance list certain below | no | 4, judged across launches ([ex1-b6m.md](ex1-b6m.md)) |
 | `B4C` | at the save's place: 61 condition function reads (47, 56, 58, 59, 72, 14) by the console into a scratch global, against the Papyrus natives | no (sets the scratch global) | 1 ([ex1-b4c.md](ex1-b4c.md)) |
+| `MLT`, `MLR` | the player moved by the console to 24 placed markers in turn (interiors and exteriors, with and without a location): the player's cell and position against the marker's, and the current location | no (moves the player) | 2 ([ex1-mlt.md](ex1-mlt.md)) |
 
 Design 3 adds `AQR` and `XGC` and one closed-list change: the console verbs `disable` and `enable`, accepted only as
 `FORMID.disable` or `FORMID.enable` with an eight-digit form ID and no argument (`tools/experiment_core.py`); the
@@ -54,6 +55,13 @@ Design 6 adds `B4C` (protocol B4C): the backlog's batch B4 less what C1 read, th
 scratch global, read by the probe). The closed list's `set` pattern gains four read-only function shapes, form IDs
 only: `[REF.]getitemcount FORM`, `[player.]getquestrunning FORM`, `[player.]getstage FORM`, `getstagedone FORM
 STAGE`; the design's safety check accepts only the input's rows into the input's scratch global.
+
+Design 7 adds `MLT` and `MLR` (protocol MLT): the console's move of the player to placed markers no script or quest
+names (`world_moveto_target_v1`, through the console instead of the native) and the player's current location
+there (`world_location_native_v1`); MLR takes the stops in the reverse order. No closed-list change: the design's
+safety check accepts `player.moveto` only to B2's actors and MLT's markers, and Ask gains the location read (the
+probe's IsInLocation and GetCurrentLocation, both reads). The analysis of B2X now keeps protocol B2X's minimum of 6
+actors for the action-points hypothesis (design 4 code lowered it to B2L's 4 when fewer were judged).
 
 ## Where each part runs
 
