@@ -68,7 +68,7 @@ class CallTests(unittest.TestCase):
                                ("MoveRef", (("Test.esm", 1), ("slot", 1), 1)), ("HasEffect", (("slot", 1), ("T", 1))),
                                ("HasEffect", (("Test.esm", 1), ("player", 0))), ("Angle", (("slot", 1),)),
                                ("ScriptState", ("Test.esm", 1, -2, "S")), ("ScriptState", ("Test.esm", 1, 0, "A:B:C:D")),
-                               ("Fall", (0, 40, 50)), ("Fall", (2049, 40, 50)), ("Fall", (256, 61, 50)),
+                               ("Fall", (0, 40, 50)), ("Fall", (513, 40, 50)), ("Fall", (256, 61, 50)),
                                ("Fall", (256, 40, 9)), ("Fall", (256, 40, 1001)), ("Watch", (1,))):
             with self.assertRaises(ValueError, msg=f"{function} {args}"):
                 probe_reads.call(function, LOG, "r0", *args)
@@ -134,6 +134,11 @@ class ProbeSourceTests(unittest.TestCase):
         for name, (low, high) in probe_reads.FALL_LIMITS.items():
             arg = dict(height="aiHeight", samples="aiSamples", ms="aiMs")[name]
             self.assertIn(f"{arg} < {low} || {arg} > {high}", text)
+        # sample 0: the height read once at once after the raise, before any wait (CF20 part K's first Linux run)
+        raise_at = text.index("SetPosition(")
+        self.assertLess(raise_at, text.index("p.GetPositionZ()", raise_at))
+        self.assertLess(text.index("p.GetPositionZ()", raise_at), text.index("Wait(step)"))
+        self.assertIn("(aiSamples + 1)", text)
 
     def test_the_lock_watcher_in_the_second_script(self):
         self.assertIn('RegisterForRemoteEvent(akRef, "OnLockStateChanged")', HITS)

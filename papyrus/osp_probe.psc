@@ -2335,12 +2335,13 @@ Function MoveRef(string asLog, string asTag, string asPlugin, int aiId, string a
 EndFunction
 
 ; A timed fall of the player: once the game runs again (the first Wait returns after the console closes), raises the
-; player by aiHeight units (1 to 2048) where it stands (SetPosition), then reads its height aiSamples times (1 to 60),
-; aiMs milliseconds apart (10 to 1000) in real time: `fall X Y Z0 H T0 N T1 Z1 ... TN ZN` (the position before the
-; raise, the raise, the real time of the raise, then each sample's real time and height), or `fall none` for an
-; argument out of range. Changes the game (moves the player).
+; player by aiHeight units (1 to 512) where it stands (SetPosition), reads its height at once (sample 0, no wait), then
+; aiSamples times more (1 to 60), aiMs milliseconds apart (10 to 1000) in real time: `fall X Y Z0 H T0 N T0 Z0' T1 Z1
+; ... ` (the position before the raise, the raise, the real time of the raise, then N = aiSamples + 1 samples of real
+; time and height, sample 0 first), or `fall none` for an argument out of range. A wait lasts at least about one frame
+; (about 0.1 s on the Linux bench). Changes the game (moves the player).
 Function Fall(string asLog, string asTag, int aiHeight, int aiSamples, int aiMs) global
-	if aiHeight < 1 || aiHeight > 2048 || aiSamples < 1 || aiSamples > 60 || aiMs < 10 || aiMs > 1000
+	if aiHeight < 1 || aiHeight > 512 || aiSamples < 1 || aiSamples > 60 || aiMs < 10 || aiMs > 1000
 		Put(asLog, asTag + " fall none")
 		return
 	endif
@@ -2351,7 +2352,8 @@ Function Fall(string asLog, string asTag, int aiHeight, int aiSamples, int aiMs)
 	float z = p.GetPositionZ()
 	p.SetPosition(x, y, z + aiHeight)
 	float t0 = Utility.GetCurrentRealTime()
-	string s = asTag + " fall " + x + " " + y + " " + z + " " + aiHeight + " " + t0 + " " + aiSamples
+	string s = asTag + " fall " + x + " " + y + " " + z + " " + aiHeight + " " + t0 + " " + (aiSamples + 1)
+	s = s + " " + t0 + " " + p.GetPositionZ()
 	float step = (aiMs as float) / 1000.0
 	int i = 0
 	while i < aiSamples
