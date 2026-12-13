@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"tools"))
 import cf10_design as D
 import analyze_cf10
+import harness_result
 import run_experiment as harness
 
 LOG = "osp_" + "1" * 32
@@ -331,6 +332,42 @@ class PartBTests(unittest.TestCase):
             out = Path(tmp)/"across.json"
             self.assertEqual(analyze_cf10.main(["across", str(out)] + runs), 0)
             self.assertEqual(json.loads(out.read_text())["loads"], 5)
+
+
+class SummaryTests(unittest.TestCase):
+    def run_of(self, folder, part, lines):
+        folder.mkdir()
+        write_run(folder, part, lines)
+        plan = json.loads((folder / "plan.json").read_text())
+        plan.update(plugin_installed_sha256="3" * 64, sequence_sha256="4" * 64)
+        (folder / "plan.json").write_text(json.dumps(plan))
+        (folder / "result.json").write_text(json.dumps(dict(success=True)))
+        (folder / "ready.json").write_text(json.dumps(dict(game=dict(version="1.10.163.0"),
+                                                           f4se=dict(version="0.6.23"))))
+        analyze_cf10.analyse(folder)
+        return folder
+
+    def test_part_a_by_itself_and_part_b_across_its_launches(self):
+        roles = [f"b{n:02d}" for n in range(1, 9)]
+        with tempfile.TemporaryDirectory() as directory:
+            d = Path(directory)
+            a = self.run_of(d / "A", "A", lines_a())
+            b = [self.run_of(d / f"B{k}", "B", lines_b(present=roles[:6])) for k in range(5)]
+            s = harness_result.build_cf10([a] + b, "windows", "0123abc", "2026-12-13")
+            self.assertEqual(harness_result.check(s), [])
+            self.assertEqual(s["verdicts"], dict({r: "confirmed" for r in D.RULES_A.values() if isinstance(r, str)},
+                                                 **{r: "confirmed" for r in D.RULES_A["outfit"]},
+                                                 **{r: "confirmed" for r in D.RULES_B.values()}))
+            self.assertEqual((s["models"]["B"]["launches"], len(s["models"]["B"]["loads"])), (5, 5))
+            self.assertEqual(len(s["evidence_sha256"]), 6 * 5)  # no harness.jsonl in a synthetic run
+            # Too few launches leave part B open; part A stands by itself.
+            s = harness_result.build_cf10([a] + b[:4], "windows", "0123abc", "2026-12-13")
+            self.assertEqual({s["verdicts"][r] for r in D.RULES_B.values()}, {"inconclusive"})
+            with self.assertRaisesRegex(ValueError, "two runs"):
+                harness_result.build_cf10([a, a], "windows", "0123abc", "2026-12-13")
+            (b[0] / "result.json").write_text(json.dumps(dict(success=False)))
+            with self.assertRaisesRegex(ValueError, "not judged"):
+                harness_result.build_cf10([a] + b, "windows", "0123abc", "2026-12-13")
 
 
 if __name__ == "__main__":

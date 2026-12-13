@@ -166,6 +166,8 @@ def _build(run, platform, harness_commit, date, also=None):
         return build_cf8([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "cf9":
         return build_cf9([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "cf10":
+        return build_cf10([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "cf12":
         return build_cf12([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
@@ -1994,6 +1996,96 @@ def build_cf9(runs, platform, harness_commit, date):
               + CF9_NOTES))
 
 
+CF10_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.log", "analysis-cf10.json")
+CF10_NOTES = (
+    "After the run (reported, not judged). Part A: the eight actors share one level (6), every attribute listed at 0 "
+    "and read at a base of 4, health listed 140 and read at a base of 190, action points listed 50 and read at a base "
+    "of 150. So the health reading compared one group of eight and says nothing on how health changes with level or "
+    "endurance, and the action points reading saw one agility value, so it does not tell the term of 10 per agility "
+    "point from a constant. Five attribute reads had a current value above their base (6 at four actors and 5 at one "
+    "for two of the seven attributes); the rule concerns the base value. Part B: all 64 level reads were 1, the "
+    "level of the list's first entry only, and no actor read another entry in any load; at the player's level 1 the "
+    "reading confirms the premise (a level that is one entry's) but does not tell a seeded pick from a fixed first "
+    "entry. 48 of the 64 chance trials held a leaf (0.75; the band is 0.75 plus or minus 0.139). Every load reached "
+    "the listed place.")
+
+
+def build_cf10(runs, platform, harness_commit, date):
+    """CF10: confirmation batch 10 (docs/cf10.md): part A in one run, judged by itself; part B in one run per launch,
+    its rules judged across the launches by the pinned analysis's `across` (docs/cf10-preregistration.md). A failed
+    run is not judged and stays out. Records appear by role only."""
+    import analyze_cf10
+    parts, evidence, plugin, game, verdicts, loads = {}, {}, None, {}, {}, []
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "cf10":
+            raise ValueError("a CF10 summary takes CF10 runs only")
+        res = json.loads((run / "result.json").read_text())
+        if res.get("success") is not True or not (run / "analysis-cf10.json").is_file():
+            raise ValueError("a failed CF10 run is not judged (docs/cf10-preregistration.md)")
+        a = json.loads((run / "analysis-cf10.json").read_text())
+        e = plan["experiment"]
+        if e.get("preregistration_sha256") != a.get("preregistration_sha256"):
+            raise ValueError("the analysis and the plan name different pre-registrations")
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        p = a.get("probe_log") or {}
+        common = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                      preregistration_sha256=e["preregistration_sha256"], inputs_sha256=e["inputs_sha256"],
+                      probe_sha256=e["probe"]["pex_sha256"], sequence_sha256=plan.get("sequence_sha256"),
+                      probe_calls=p.get("calls"), probe_answered=p.get("answered"))
+        if a["part"] == "A":
+            if "A" in parts:
+                raise ValueError("two runs of CF10's part A")
+            evidence["part_A"] = {n: digest(run / n) for n in CF10_EVIDENCE if (run / n).is_file()}
+            parts["A"] = dict(common, rules=a["verdicts"], reported=a["reported"])
+            for rule, x in a["verdicts"].items():
+                verdicts[rule] = x["verdict"]
+        else:
+            k = len(loads) + 1
+            evidence[f"part_B/load_{k}"] = {n: digest(run / n) for n in CF10_EVIDENCE if (run / n).is_file()}
+            loads.append((common, a))
+    if loads:
+        if len({(c["design_sha256"], c["inputs_sha256"]) for c, _ in loads}) != 1:
+            raise ValueError("CF10 part B loads of different designs or inputs")
+        across = analyze_cf10.across([a for _, a in loads])
+        c0 = loads[0][0]
+        parts["B"] = dict({k: v for k, v in c0.items() if k not in ("sequence_sha256", "probe_calls", "probe_answered")},
+                          launches=len(loads), probe_calls=[c["probe_calls"] for c, _ in loads],
+                          probe_answered=[c["probe_answered"] for c, _ in loads],
+                          loads=[dict(a["load"], player_health=a["reported"]["player_health"]) for _, a in loads],
+                          rules=across["verdicts"])
+        for rule, x in across["verdicts"].items():
+            verdicts[rule] = x["verdict"]
+    return _cf4_words(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="CF10",
+        question="Confirmation batch 10: EX1's readings that macOS and Linux supported alike, at points no earlier "
+                 "input named, on Windows: placed actors read loaded after a move (attributes, level, action points, "
+                 "health, default outfit worn; part A) and one place's leveled actors over several launches (an "
+                 "entry's level and the outfit lists' chance of nothing; part B).",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_cf10.py", decision_rules="docs/cf10-preregistration.md",
+                     design="tools/cf10_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts),
+                    read_outs="the probe's user log (papyrus/osp_probe.psc): RefInfo, Level, Values, Holds, Ask and "
+                              "Inventory",
+                    start="a level-1 save, each run a fresh game process, never saved; part B one load per launch"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement=bool(verdicts),
+        status="see verdicts; part A judged by itself, part B across its launches; a failed run is absent",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). The runs "
+              "were made on the iMac by the Sol (the Codex agent there) through the session kit (sessions confirm-13 "
+              "and confirm-13b); a recount on the Mac from copies of the logs (byte-identical to the bench's) gave "
+              "the bench's analysis files. Records appear by role only. The text below was added after the run: "
+              "reported, not judged. " + CF10_NOTES))
+
+
 CF12_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.log", "analysis-cf12.json")
 
 
@@ -2351,7 +2443,7 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5, CF6, CF7, CF8 and CF9: each other part's run (CF3 has one run)")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5, CF6, CF7, CF8 and CF9: each other part's run; CF10: part A's and each part B launch's run (CF3 and CF12 have one run)")
     make.add_argument("--accept-human-input", metavar="REASON",
                       help="build although a run is flagged human_input_suspected; the reason goes into the summary")
     verify = sub.add_parser("check")
@@ -2359,7 +2451,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4", "cf5", "cf6", "cf7", "cf8", "cf9", "cf12"):
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4", "cf5", "cf6", "cf7", "cf8", "cf9", "cf10", "cf12"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]
