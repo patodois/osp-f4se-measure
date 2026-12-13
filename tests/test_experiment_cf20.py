@@ -40,6 +40,16 @@ def pose(ref_id, pos, rot):
     return f"{ref_id} 3000 {pos[0]} {pos[1]} {pos[2]} {rot[0]} {rot[1]} {rot[2]} 1.0"
 
 
+def fall_line(tag, height, samples, ms, rise=True):
+    """A synthetic Fall answer: sample 0 at the raise, then a drop under a constant pull (or no rise at all)."""
+    z0, t0, out = 100.0, 10.0, []
+    for n in range(samples + 1):
+        t = t0 + n * max(ms, 100) / 1000
+        z = max(z0, z0 + height - 343.3 * (t - t0) ** 2) if rise else z0 + 0.03
+        out += [f"{t:.3f}", f"{z:.3f}"]
+    return f"{tag} fall 1 2 {z0} {height} {t0} {samples + 1} " + " ".join(out)
+
+
 def lines(wrong=(), silent=()):
     """The known cases' answers; wrong: check names to break; silent: questions with no answer."""
     _, reads = D.steps("K", INPUTS, LOG)
@@ -76,13 +86,7 @@ def lines(wrong=(), silent=()):
                 n = 5
             out.append(f"{t} holds {n} 0")
         elif q == "fall":
-            z0, h = 100.0, r["height"]
-            samples, tm = [], 10.0
-            for n in range(r["samples"]):
-                tm += r["ms"] / 1000
-                z = max(z0, z0 + h - 343.3 * (tm - 10.0) ** 2)
-                samples += [f"{tm:.3f}", f"{z:.3f}"]
-            out.append(f"{t} fall 1 2 {z0} {h} 10.0 {r['samples']} " + " ".join(samples))
+            out.append(fall_line(t, r["height"], r["samples"], r["ms"]))
         elif q == "lockstate":
             locked = r["role"] == "locked"
             out.append(f"{t} lockstate {k[r['role']]['id']} {int(locked)} {k['locked']['lock'] if locked else 0} 0 1")
@@ -105,11 +109,24 @@ def lines(wrong=(), silent=()):
     return out + ["ev lock 1 12.5 40961 1 25"]
 
 
-def analyse(text_lines):
+def f_lines(rise=True):
+    _, reads = D.steps("F", INPUTS, LOG)
+    out = []
+    for r in reads:
+        if r["question"] == "level":
+            out.append(f"{r['tag']} player 1 2 3 0 0 0 1")
+        elif r["question"] == "angle":
+            out.append(f"{r['tag']} angle {pose(20, [1, 2, 3], [0, 0, 90])}")
+        else:
+            out.append(fall_line(r["tag"], r["height"], r["samples"], r["ms"], rise))
+    return out
+
+
+def analyse(text_lines, part="K"):
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        st, reads = D.steps("K", INPUTS, LOG)
-        plan = dict(name="cf20", experiment=dict(name="cf20", part="K", design_version=D.VERSION,
+        st, reads = D.steps(part, INPUTS, LOG)
+        plan = dict(name="cf20", experiment=dict(name="cf20", part=part, design_version=D.VERSION,
                     design_sha256=D.design_digest(), preregistration_sha256=D.PREREGISTRATION_SHA256, inputs=INPUTS,
                     inputs_sha256="2" * 64, reads=reads, probe=dict(log=LOG, pex_sha256="0" * 64)))
         (tmp/"plan.json").write_text(json.dumps(plan))
@@ -202,7 +219,26 @@ class DesignTests(unittest.TestCase):
 
     def test_declaration(self):
         b = batch_registry.batches()["cf20"]
-        self.assertEqual((b.label, b.parts, b.hits_parts, b.design), ("CF20", ("K",), ("K",), "cf20_design"))
+        self.assertEqual((b.label, b.parts, b.hits_parts, b.design), ("CF20", ("K", "F"), ("K",), "cf20_design"))
+
+
+class PartFTests(unittest.TestCase):
+    def test_part_f_is_fall_alone(self):
+        st, reads = D.steps("F", INPUTS, LOG)
+        cmds = [c for s in st for c in s.get("commands", [])]
+        falls = [c for c in cmds if "osp_probe.Fall" in c]
+        self.assertEqual([c.split('" ')[-1] for c in falls], [f"{h} {n} {ms}" for h, n, ms in D.FALLS_F])
+        self.assertFalse([c for c in cmds if not c.startswith(("cgf ", "ospsnap", "qqq"))])
+        self.assertEqual(D.safety(st, "F", INPUTS), [])
+        self.assertTrue(all(h <= 512 for h, _, _ in D.FALLS_F))
+
+    def test_a_rise_seen_at_sample_zero_passes_and_none_fails(self):
+        a = analyse(f_lines(), "F")
+        self.assertEqual({k: x["result"] for k, x in a["checks"].items() if k.startswith("fall")},
+                         {"fall:f0": "pass", "fall:f1": "pass"})
+        self.assertEqual(a["revision_3"], "pass")
+        a = analyse(f_lines(rise=False), "F")
+        self.assertEqual(a["checks"]["fall:f0"]["result"], "fail")
 
 
 class AnalysisTests(unittest.TestCase):

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
-"""CF20's declaration (docs/batches.md). Confirmation batch 20 (docs/cf20.md), design version 1: part K, the known cases
+"""CF20's declaration (docs/batches.md). Confirmation batch 20 (docs/cf20.md), design version 2: part K, the known cases
 of the probe's revision 3 (docs/probe-reads.md), each new call and closed-list change read once before any rule depends
-on it. Its checks are fixed in docs/cf20-preregistration.md, whose SHA-256 and the private input's
+on it, and part F, Fall alone after the probe's fix. Its checks are fixed in docs/cf20-preregistration.md, whose SHA-256 and the private input's
 (build/experiments/cf20.json) are pinned in cf20_design.py and checked by the harness before anything is launched.
 """
 import json
@@ -34,7 +34,7 @@ def build_result(runs, platform, harness_commit, date):
                 checks={k: x["result"] for k, x in a["checks"].items()}, revision_3=a["revision_3"])
     return _cf4_words(dict(
         result_format=FORMAT, kind="harness_experiment", experiment="CF20",
-        question="Confirmation batch 20, part K: the known cases of the probe's revision 3 (its reads, lock watcher, "
+        question=f"Confirmation batch 20, part {e['part']}: the known cases of the probe's revision 3 (its reads, lock watcher, "
                  "three named changes and the console's removeitem and weather read), before any rule depends on them.",
         game=dict(version=g.get("runtime_version") or g.get("version"),
                   f4se_version=f.get("version") if isinstance(f, dict) else None),
@@ -43,10 +43,10 @@ def build_result(runs, platform, harness_commit, date):
                      analysis="tools/analyze_cf20.py", decision_rules="docs/cf20-preregistration.md",
                      design="tools/cf20_design.py"),
         plugin_dll_sha256=plan["plugin_installed_sha256"],
-        method=dict(parts=["K"], read_outs="the probe's user log (papyrus/osp_probe.psc, revision 3) and our second "
+        method=dict(parts=[e["part"]], read_outs="the probe's user log (papyrus/osp_probe.psc, revision 3) and our second "
                     "script's lock events (papyrus/osp_hits.psc)",
                     start="the level-1 save, one fresh game process, never saved; one cell load by the console"),
-        models=dict(K=part), verdicts={}, negative_controls_pass=None, accepted_measurement=False,
+        models={e["part"]: part}, verdicts={}, negative_controls_pass=None, accepted_measurement=False,
         status=f"probe revision 3 known cases: {a['revision_3']}; no rule judged",
         evidence_sha256={f"K/{n}": digest(run / n) for n in EVIDENCE if (run / n).is_file()},
         notes="Evidence files stay private with the person who measured (they hold record identifiers). Records "
@@ -56,11 +56,11 @@ def build_result(runs, platform, harness_commit, date):
 BATCH = dict(
     name="cf20",
     design="cf20_design",
-    parts=("K",),
-    part_help="CF20: part K (the probe's revision 3 known cases; design version 1); docs/cf20.md",
+    parts=("K", "F"),
+    part_help="CF20: part K (the probe's revision 3 known cases) or F (Fall alone); design version 2; docs/cf20.md",
     hits_parts=("K",),
     build_result=build_result,
-    measures=("Confirmation batch 20, part K: the probe's revision 3 calls and the console's removeitem and weather "
+    measures=("Confirmation batch 20, parts K and F: the probe's revision 3 calls and the console's removeitem and weather "
               "read against known cases (no rule judged)"),
     run_line="python3 tools/run_experiment.py CF20 --part K --probe build/probe/osp_probe.pex",
 )
