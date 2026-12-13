@@ -45,6 +45,17 @@ V2_REVIEW = dict(
 )
 
 
+# CF14 version 4's one run (2026-12-13, Windows, confirm-26): 166 of 166 probe calls answered and the counter's
+# control held (22 of 22 drops on the player matched), but none of the player's 86 shots lowered a target's health.
+# Read after the run against every earlier FireAt run on the bench: the same gun, cell, facing and probe call hit 63
+# of 64 (DM1), 47 of 60 (PK1) and 47 of 60 (CF6) at one victim base, and 0 in every CF14 run (versions 2 to 4), whose
+# victim bases all carry ACBS flag bit 0x20000000. Nothing is judged; version 5 tests that bit and shoots bases
+# without it. Keyed by the run's probe log, so no other run takes this review.
+V4_RUN_PROBE_LOG = "f553eae7a2066e52918413fdcb74258f4f685b08b60e639a2f5f6abe8e85c1fd"
+V4_REVIEW = ("not judged: the targets could not be hit (0 of 86 shots lowered a target's health; every victim base "
+             "of the run carries the ACBS bit version 5 tests)")
+
+
 def build_result(runs, platform, harness_commit, date):
     import harness_result
     out = harness_result.build_cf14(runs, platform, harness_commit, date)
@@ -63,6 +74,23 @@ def build_result(runs, platform, harness_commit, date):
         out["status"] = ("a run the design failed: one rule judged (timeline_dead_actor_left_out_v1 refuted); the rest "
                          "inconclusive, with what was missing")
         out["accepted_measurement"] = True
+    if isinstance(out, dict) and out.get("evidence_sha256", {}).get("probe.log") == V4_RUN_PROBE_LOG:
+        pinned = out["verdicts"]
+        out["verdicts"] = {r: V4_REVIEW for r in pinned}
+        out["review_after_run"] = dict(
+            what=("judged nothing: the targets could not be hit. The run answered every call (166 of 166) and the "
+                  "counter's control held (22 of 22 drops on the player matched), but none of the player's 86 shots "
+                  "lowered a target's health; the pinned analysis's verdicts (all four inconclusive) are kept in "
+                  "models.A.rules"),
+            pinned_verdicts=pinned,
+            after_the_run=("every FireAt run on the bench compared line by line: the same gun, arena, facing "
+                           "(read at 0, 8 of 8), probe call and arguments hit 63 of 64 shots (DM1), 47 of 60 (PK1) and "
+                           "47 of 60 (CF6) at one victim base, and 0 of 76, 0 of 87 and 0 of 86 in CF14 versions 2, 3 "
+                           "and 4, whose victim bases all carry ACBS flag bit 0x20000000 (117 bases of the first master "
+                           "carry it); version 5 tests that bit (damage_acbs_bit29_no_shot_hit_v1) and shoots bases "
+                           "without it"))
+        out["status"] = "judged nothing: the targets could not be hit"
+        out["accepted_measurement"] = False
     return out
 
 
