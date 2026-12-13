@@ -1,0 +1,78 @@
+# EX1 protocol B2X: derived actor values and B2 with its actors loaded (parts B2X and B2L)
+
+Design 4, written after the design 2 and 3 sessions on macOS and Linux and before any run of B2X or B2L. Design
+digest `6cb2c4bed6bd6f0949fc6f8a6da992eb2ce2a32b0a62cdc5e524280306c7c1c5`; private input SHA-256 `5fa3e7018e922e3fdbf35ffce99be5de464bf1c6c58746c7292cdd1a8013553b`. Outcome at
+best `observed`, labelled by platform; no registry status changes from these runs. A rule an outcome supports goes to
+a Windows confirmation with its own pre-registration.
+
+## Why
+
+Part B2R, read at the save's place on macOS and Linux with the same numbers, left five rules contradicted or open for
+reasons that are not the rules': the actors had never been loaded (outfit worn: items held, nothing equipped; carried
+weight: negative totals), and the values that differed from the listed sums were all derived ones. Those reads
+suggest the hypotheses below; they are named `hyp_` because no registry rule states them yet.
+
+## Rules and hypotheses
+
+| Name | Part | Read as |
+|---|---|---|
+| `av_npc_attributes_plus_four_v1` | B2X, B2L | on a base whose ACBS flags carry bit 0x10, each of the seven attributes' base value is the race's and the base's listed sum plus 4 |
+| `hyp_attr_flag_clear_floor_one` | B2X, B2L | with bit 0x10 clear, each attribute's base value is the listed sum, raised to 1 when the sum is below 1 |
+| `hyp_action_points_agility` | B2X, B2L | the action points' base value is the listed sum plus 60 plus 10 times the agility base value read |
+| `hyp_health_flag_clear_listed` | B2X, B2L | with bit 0x10 clear, the health base value is the listed sum |
+| `hyp_health_same_level_endurance` | B2X, B2L | with bit 0x10 set, two actors of the same level and the same endurance base value read show the same health base value minus listed sum |
+| `inventory_outfit_worn_v1`, `npc_default_outfit_worn_v1` | B2L | a loaded actor holds and has equipped every armour of its default outfit |
+| `inventory_carried_weight_v1` | B2L | a loaded actor's carried weight is the sum over its inventory of count times the item's listed weight |
+
+## Actors, chosen before the run
+
+- B2X: the first master's placed actors that are enabled, carry no script, have no alias and were named by no earlier
+  experiment's input, whose base has no template and a fixed level (bit 7 clear). Taken: every one whose base has bit
+  0x10 set and a nonzero listed attribute (9 references, 5 bases), every one with bit 0x10 clear (3), and 3 more with
+  the bit set at levels not yet covered; one reference per base. 8 actors: 6 with the bit set (levels 3 to 50, two
+  pairs at the same level), 2 with it clear. Each reference and base (flags, level, no template, base named) was
+  re-read through the engine's record printer: 8 of 8 agree.
+- B2L: B2R's six actors (5 with the bit set, 1 with it clear), unchanged.
+
+## Procedure
+
+- B2X (read only, at the save's place, first part of a CHAIN): per actor its reference, level, and the value and base
+  value of the seven attributes, health and action points. Nothing is moved or loaded.
+- B2L (last part of the CHAIN): the player's health is raised to 5,000 (DM1's). For each B2R actor in turn: the
+  console restores the player's health, moves the player to the actor (its cell loads), waits 30 s; the probe reads
+  the actor's reference (enabled, loaded), level, the listed values (value and base value), each default-outfit
+  armour (count, equipped), the inventory (carried weight and items), then the player's health (recorded, never
+  judged). The only new console command is the player's move to a reference, accepted only for B2R's actors.
+
+## Decision rules
+
+- A B2X actor is judged when its reference reads as the expected one and enabled; a B2L actor when it also reads as
+  loaded. Base values agree within 0.001.
+- Attributes plus four: **supports** when every judged attribute of a bit-set actor agrees and at least 12 were
+  judged; **contradicts** when the reads that disagree outnumber the agreeing ones and at least 2 agree with the listed
+  sum alone (the alternative); else open.
+- Flag clear, floor one: judged over every attribute of a bit-clear actor (at least 7); alternatives the listed sum,
+  the sum plus 1 and the sum plus 4. Same supports and contradicts rule as above, against the best alternative.
+- Action points: **supports** when every judged actor agrees and at least 6 (B2X) or 4 (B2L) were judged;
+  **contradicts** when at least 2 disagree and they outnumber the agreeing; else open.
+- Health, flag clear: **supports** when every judged bit-clear actor agrees (at least 1); **contradicts** on 2 or more
+  disagreeing that outnumber the agreeing; else open.
+- Health, same level and endurance: **contradicts** when any group of 2 or more actors of one level and one endurance
+  shows two different differences; **supports** when at least one such group exists and none differs; else open. All
+  differences are reported with their level and endurance, so a formula can be proposed for a later design.
+- Outfit worn: **supports** when every armour of every judged actor is held and equipped and at least 4 actors were
+  judged; **contradicts** on 2 or more actors with an armour not held or not equipped that outnumber the others.
+- Carried weight: an actor is judged when every inventory item's weight is in the private weight table (else it is
+  counted as unjudged); the read total agrees within the design's weight tolerances. **supports** with at least 2
+  judged and none disagreeing; **contradicts** on 2 or more disagreeing that outnumber the agreeing.
+
+## What each outcome means
+
+- The same outcome on two platforms (macOS and Linux) goes to a Windows confirmation for that rule or hypothesis; a
+  hypothesis that is supported there still needs a registry rule written before it can count.
+- Stays open in any case: actors with templates or levelled bases, scripted actors, and every derived value other
+  than these three.
+- Risk: B2L loads up to six cells with the player present. With health at 5,000 and restored before each move, a death
+  is unlikely; if the game loads a save the harness stops the run and nothing of it is judged.
+
+Expected time: one launch of about 18 minutes (B2X about 5, B2L about 10, the rest launch and quit).

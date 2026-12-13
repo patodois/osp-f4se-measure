@@ -138,6 +138,99 @@ def carried(inv, weights):
     return weight_agrees(inv[1], total)
 
 
+def _value_reads(found, reads, question):
+    """{role: {av: (value, base, listed, attribute, flag, level)}} of the answered Values reads of one question."""
+    out = defaultdict(dict)
+    for r in reads:
+        if r.get("question") == question:
+            v = _nums(line(found, r, "values") or [], 3)
+            if v is not None:
+                out[r["role"]][r["av"]] = (v[0], v[1], r["listed"], r["attribute"], r["flag"], r["level"])
+    return out
+
+
+def value_hypotheses(per):
+    """Protocol B2X's value rules over {role: {av: read}} (shared by B2X and B2L). Bases are compared within 1e-3."""
+    eq = lambda a, b: abs(a - b) <= 1e-3
+    out = {}
+    at = [(base, listed) for avs in per.values() for av, (val, base, listed, attr, flag, lv) in avs.items() if attr and flag]
+    plus4 = sum(1 for base, listed in at if eq(base, listed + 4))
+    plain = sum(1 for base, listed in at if eq(base, listed))
+    out["av_npc_attributes_plus_four_v1"] = dict(judged=len(at), plus_four=plus4, listed_only=plain,
+        neither=len(at) - plus4 - plain, outcome=_outcome(len(at), D.MIN["b2x_attributes"], len(at) - plus4, alternative=plain))
+    cl = [(base, listed) for avs in per.values() for av, (val, base, listed, attr, flag, lv) in avs.items() if attr and not flag]
+    cands = dict(floor_one=lambda l: max(l, 1.0), listed=lambda l: l, plus_one=lambda l: l + 1, plus_four=lambda l: l + 4)
+    counts = {k: sum(1 for base, listed in cl if eq(base, f(listed))) for k, f in cands.items()}
+    alt = max((counts[k] for k in cands if k != "floor_one"), default=0)
+    out["hyp_attr_flag_clear_floor_one"] = dict(judged=len(cl), **{"agree_" + k: n for k, n in counts.items()},
+        outcome=_outcome(len(cl), D.MIN["b2x_clear_attributes"], len(cl) - counts["floor_one"], alternative=alt))
+    ap = []
+    for role, avs in per.items():
+        if D.ACTION_POINTS in avs and D.AGILITY in avs:
+            base, listed, agility = avs[D.ACTION_POINTS][1], avs[D.ACTION_POINTS][2], avs[D.AGILITY][1]
+            ap.append(eq(base, listed + 60 + 10 * agility))
+    out["hyp_action_points_agility"] = dict(judged=len(ap), disagree=ap.count(False),
+        outcome=_outcome(len(ap), D.MIN["b2x_actors"] if len(per) >= D.MIN["b2x_actors"] else D.MIN["b2l_actors"], ap.count(False)))
+    hc = [eq(avs[D.HEALTH_AV][1], avs[D.HEALTH_AV][2]) for avs in per.values() if D.HEALTH_AV in avs and not avs[D.HEALTH_AV][4]]
+    out["hyp_health_flag_clear_listed"] = dict(judged=len(hc), disagree=hc.count(False), outcome=_outcome(len(hc), 1, hc.count(False)))
+    groups = defaultdict(list)
+    for avs in per.values():
+        if D.HEALTH_AV in avs and avs[D.HEALTH_AV][4] and D.ENDURANCE in avs:
+            h = avs[D.HEALTH_AV]
+            groups[(h[5], avs[D.ENDURANCE][1])].append(round(h[1] - h[2], 3))
+    multi = {k: v for k, v in groups.items() if len(v) >= 2}
+    bad = sum(1 for v in multi.values() if len(set(v)) > 1)
+    out["hyp_health_same_level_endurance"] = dict(groups=len(groups), compared=len(multi), differing=bad,
+        differences=[dict(level=k[0], endurance=k[1], minus_listed=v) for k, v in sorted(groups.items())],
+        outcome="contradicts" if bad else "supports" if multi else "open")
+    return out
+
+
+def part_b2x(found, reads, inputs):
+    ok = {r["role"] for r in reads if r.get("question") == "x_ref"
+          and (lambda w: w is not None and w["form"] == r["expect_ref"] and not w["disabled"])(ref_words(line(found, r, "ref")))}
+    per = {role: avs for role, avs in _value_reads(found, reads, "x_av").items() if role in ok}
+    out = value_hypotheses(per)
+    lv = [r for r in reads if r.get("question") == "x_level" and r["role"] in ok]
+    got = [(lambda v: v and INTEGER.fullmatch(v[0]) and int(v[0]) == r["expect_level"])(line(found, r, "level")) for r in lv]
+    out["level_read"] = dict(judged=len(got), disagree=got.count(False), outcome="report")
+    return out
+
+
+def part_b2l(found, reads, inputs):
+    weights = inputs["b2r"]["weights"]
+    loaded = {}
+    for r in reads:
+        if r.get("question") == "l_ref":
+            w = ref_words(line(found, r, "ref"))
+            loaded[r["role"]] = bool(w and w["form"] == r["expect_ref"] and not w["disabled"] and w["loaded"])
+    per = {role: avs for role, avs in _value_reads(found, reads, "l_av").items() if loaded.get(role)}
+    out = value_hypotheses(per)
+    worn = defaultdict(list)
+    for r in reads:
+        if r.get("question") == "l_outfit" and loaded.get(r["role"]):
+            v = line(found, r, "holds")
+            if v and len(v) == 2 and all(INTEGER.fullmatch(x) for x in v):
+                worn[r["role"]].append(int(v[0]) >= 1 and v[1] == "1")
+    full = [role for role, xs in worn.items() if xs]
+    bad = sum(1 for role in full if not all(worn[role]))
+    for rule in ("inventory_outfit_worn_v1", "npc_default_outfit_worn_v1"):
+        out[rule] = dict(judged=len(full), disagree=bad, outcome=_outcome(len(full), D.MIN["b2l_actors"], bad))
+    cw, unjudged = [], 0
+    for r in reads:
+        if r.get("question") == "l_inventory" and loaded.get(r["role"]):
+            inv = inventory(line(found, r, "inventory"))
+            c = carried(inv, weights) if inv is not None and inv[3] else None
+            if c is None:
+                unjudged += 1
+            else:
+                cw.append(c)
+    out["inventory_carried_weight_v1"] = dict(judged=len(cw), disagree=cw.count(False), unjudged=unjudged,
+        outcome=_outcome(len(cw), D.MIN["b2l_carried"], cw.count(False)))
+    out["loaded"] = dict(actors=len(loaded), loaded=sum(loaded.values()), outcome="report")
+    return out
+
+
 def part_b2(found, reads, inputs):
     s = inputs["b2r"]
     weights = s["weights"]
@@ -484,8 +577,8 @@ def analyse(run):
         result["sample"] = part_b6(found, reads, inputs)
     else:
         result["rules"] = dict(B2R=part_b2, B3R=part_b3, B1T=part_b1, B1U=part_b1, AQR=part_aqr,
-                               XGC=part_xgc)[part](found, reads, inputs)
-        if part in ("B1T", "B1U"):
+                               XGC=part_xgc, B2X=part_b2x, B2L=part_b2l)[part](found, reads, inputs)
+        if part in ("B1T", "B1U", "B2L"):
             result["health"] = health(found, reads)
     write_json(run / "analysis-ex1.json", result)
     return result

@@ -92,7 +92,11 @@ def make_inputs():
                  entries=[dict(level=1, id=0x8400, npc_level=2, pc_mult=0), dict(level=9, id=0x8401, npc_level=9, pc_mult=0)],
                  chance=[dict(id=0x8500, lvld=50, leaves=[0x8600]), dict(id=0x8501, lvld=50, leaves=[0x8601])])
             for n in range(8)]),
-        b1t=dict(cells=cells, points=pts))
+        b1t=dict(cells=cells, points=pts),
+        b2x=[dict(role=f"x{n}", ref=0x9000 + n, base=0x9100 + n, level=6 if n < 6 else 1 + n, acbs_flags=0x10 if n < 6 else 0,
+                  values=[dict(av=0x2c2 + k, listed=float((n + k) % 3), attribute=1) for k in range(7)]
+                  + [dict(av=0x2d4, listed=100.0 + 20 * n, attribute=0), dict(av=0x2d5, listed=50.0, attribute=0)])
+             for n in range(8)])
 
 
 INPUTS = make_inputs()
@@ -324,6 +328,41 @@ def b2_lines(reads, plus=4):
     return out
 
 
+def model_base(r, by_role, flag_plus=4, ap_extra=60, health_step=0):
+    """The fake game's base of a Values read under protocol B2X's hypotheses."""
+    if r["attribute"]:
+        return r["listed"] + flag_plus if r["flag"] else max(r["listed"], 1.0)
+    if r["av"] == D.ACTION_POINTS:
+        return r["listed"] + ap_extra + 10 * model_base(by_role[r["role"]][D.AGILITY], by_role, flag_plus)
+    if r["av"] == D.HEALTH_AV and r["flag"]:
+        return r["listed"] + 50 + health_step * int(r["role"][1:] or 0)
+    return r["listed"]
+
+
+def b2x_lines(reads, **kw):
+    by_role = {}
+    for r in reads:
+        if r.get("question") in ("x_av", "l_av"):
+            by_role.setdefault(r["role"], {})[r["av"]] = r
+    out = []
+    for r in reads:
+        t, q = r["tag"], r.get("question")
+        if q in ("x_ref", "l_ref"):
+            out.append(f"{t} ref {r['expect_ref']} 1 2 0 1 0 0 0")
+        elif q in ("x_level", "l_level"):
+            out.append(f"{t} level {r['expect_level']}")
+        elif q in ("x_av", "l_av"):
+            b = model_base(r, by_role, **kw)
+            out.append(f"{t} values {b} {b} 1")
+        elif q == "l_outfit":
+            out.append(f"{t} holds 1 1")
+        elif q == "l_inventory":
+            out.append(f"{t} inventory 1 2.0 5 1 {0x5001} 2 1")
+        elif q == "health":
+            out.append(f"{t} values 500 500 1")
+    return out
+
+
 def b1_lines(reads, inputs, diagonal="swne", lost=()):
     cells = {c["role"]: c for c in inputs["b1t"]["cells"]}
     pts = {p["role"]: p for p in inputs["b1t"]["points"]}
@@ -409,6 +448,30 @@ class AnalysisTests(unittest.TestCase):
         c = self.run_part("AQR", lambda r: aqr_lines(r, stopped=("a00", "a01")))["rules"]
         self.assertEqual(c["quest_alias_location_ref_v1"]["running"], 5)
         self.assertEqual(c["quest_alias_location_ref_v1"]["outcome"], "open")
+
+    def test_b2x(self):
+        a = self.run_part("B2X", b2x_lines)["rules"]
+        for rule in ("av_npc_attributes_plus_four_v1", "hyp_attr_flag_clear_floor_one", "hyp_action_points_agility",
+                     "hyp_health_flag_clear_listed", "hyp_health_same_level_endurance"):
+            self.assertEqual(a[rule]["outcome"], "supports", rule)
+        self.assertEqual(a["av_npc_attributes_plus_four_v1"]["judged"], 42)
+        self.assertEqual(a["hyp_attr_flag_clear_floor_one"]["judged"], 14)
+        b = self.run_part("B2X", lambda r: b2x_lines(r, flag_plus=0, ap_extra=50, health_step=1))["rules"]
+        self.assertEqual(b["av_npc_attributes_plus_four_v1"]["outcome"], "contradicts")
+        self.assertEqual(b["hyp_action_points_agility"]["outcome"], "contradicts")
+        self.assertEqual(b["hyp_health_same_level_endurance"]["outcome"], "contradicts")
+
+    def test_b2l_moves_the_player_to_each_actor_and_judges_the_loaded_reads(self):
+        st, reads = D.steps("B2L", INPUTS, LOG)
+        cmds = [c for s in st for c in s.get("commands", [])]
+        self.assertEqual([c for c in cmds if ".moveto " in c], [f"player.moveto {a['ref']:08x}" for a in INPUTS["b2r"]["actors"]])
+        self.assertTrue(D.safety([dict(commands=["player.moveto 00009999"])], INPUTS))
+        a = self.run_part("B2L", b2x_lines)["rules"]
+        for rule in ("hyp_attr_flag_clear_floor_one", "hyp_action_points_agility", "inventory_outfit_worn_v1",
+                     "npc_default_outfit_worn_v1", "inventory_carried_weight_v1"):
+            self.assertEqual(a[rule]["outcome"], "supports", rule)
+        self.assertEqual(a["loaded"]["loaded"], 6)
+        self.assertEqual(a["av_npc_attributes_plus_four_v1"]["outcome"], "open")
 
     def test_xgc(self):
         a = self.run_part("XGC", xgc_lines)["rules"]

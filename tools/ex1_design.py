@@ -36,19 +36,20 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 3
-PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC")
-READ_ONLY_PARTS = ("B2R", "B3R", "AQR")
+VERSION = 4
+PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L")
+READ_ONLY_PARTS = ("B2R", "B3R", "AQR", "B2X")
 # The four protocols, fixed before any session sheet existed (path, SHA-256).
 PROTOCOLS = {
-    "b1": ("docs/ex1-b1.md", "0360ba52bcd578478c733b2379284410e72cf7f00dbd37e337fcfa4d1bf439c9"),
-    "b2": ("docs/ex1-b2.md", "330aa04719c54b80124e793c89020ca93165ce9f3e453b630812f038d55d3001"),
-    "b3": ("docs/ex1-b3.md", "79c1f087fe00920422e46fbaf553ba994417e6080b6a45f550e5e8a5ce113ded"),
-    "b6": ("docs/ex1-b6.md", "9091c1f9d9d14513f4d29ec7a8c6206c566fa55b04cb193ef3bc60853e7eeb76"),
-    "b3c": ("docs/ex1-b3c.md", "eeb6ea8d4ae418458cffd314afbfc1a4b88a82e56b5f14991b39f33d164b2e65"),
+    "b1": ("docs/ex1-b1.md", "23d05998f3350c4805eb3f82770782b1dfdb8d323eebaf4018d532486c5cb604"),
+    "b2": ("docs/ex1-b2.md", "f983cb2d25512dcd2a314d3d08b32555e7684f7ac99555f730bf798c402a8a41"),
+    "b3": ("docs/ex1-b3.md", "913698be87633e5e9d1960b0612a3a78a2672095ced1e4cb242a7b62bfbe6926"),
+    "b6": ("docs/ex1-b6.md", "e362249d3660f5712793a3d1a9b5a39f3954daa826eb3d40de45183678471355"),
+    "b2x": ("docs/ex1-b2x.md", "b29ddfdf122f34304876415ecb1038f152fee9abe612c80d2acca409b8b8bb38"),
+    "b3c": ("docs/ex1-b3c.md", "62e6dd6038c1f9904de7eeaae57dfcad5b0a160011856ee6761520657e8ba316"),
 }
 # The private input build/experiments/ex1.json, fixed with the protocols (each names its SHA-256).
-INPUTS_SHA256 = "8f8208b1c142a516a5fdcc4894e812e4a3a46443e155f4bfc10a292ff1dadbd2"
+INPUTS_SHA256 = "5fa3e7018e922e3fdbf35ffce99be5de464bf1c6c58746c7292cdd1a8013553b"
 PLAYER_REF = 0x14
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load
@@ -69,7 +70,10 @@ WEIGHT_ABS, WEIGHT_REL = 0.01, 1e-5
 MIN = dict(land_points=6, land_vertices=12, land_quads=12, borders=6, flags=12, flag_class=6, xesp=14, xesp_separating=4,
            xesp_opposite=2, globals=20, positions=12, actors=4, av_pairs=20, attributes=24, containers=4,
            entry_loads=5, entry_reads=30, chance_trials=20, alias_one_row=6, alias_other=4, global_sets=12,
-           toggles=20)
+           toggles=20, b2x_attributes=12, b2x_clear_attributes=7, b2x_actors=6, b2l_actors=4, b2l_carried=2)
+AGILITY, ENDURANCE, HEALTH_AV, ACTION_POINTS = 0x2C7, 0x2C4, 0x2D4, 0x2D5
+AUTO_STATS = 0x10           # the base's ACBS flag the plus-four hypothesis splits on (design 4, from B2R's reads)
+MOVETO = re.compile(r"player\.moveto ([0-9a-f]{8})")
 CHANCE_Z = 2.576            # the two-sided 99% band of a binomial fraction (normal approximation)
 LAND_CANDIDATES = ("swne", "nwse", "units4", "units16", "north", "east", "colfirst", "stream", "spacing124")
 SAFE_FUNCTIONS = ("open", "player", "mark", "ask", "refinfo", "globalvalue", "level", "values", "inventory", "holds",
@@ -82,6 +86,9 @@ SAFE_ASK = ("sex", "keyword", "cell")
 PLUGINS = ("Fallout4.esm", "DLCRobot.esm", "DLCworkshop01.esm", "DLCCoast.esm", "DLCworkshop02.esm",
            "DLCworkshop03.esm", "DLCNukaWorld.esm")
 RULES = dict(
+    b2x=("av_npc_attributes_plus_four_v1", "hyp_attr_flag_clear_floor_one", "hyp_action_points_agility",
+         "hyp_health_flag_clear_listed", "hyp_health_same_level_endurance", "inventory_outfit_worn_v1",
+         "npc_default_outfit_worn_v1", "inventory_carried_weight_v1"),
     b3c=("quest_alias_location_ref_v1", "quest_alias_location_ref_placed_v1", "quest_alias_location_ref_distinct_v1",
          "quest_alias_unique_actor_ref_v1", "xesp_script_change_propagates_v1", "vm_global_runtime_value_v1"),
     b1=("land_vhgt_row_accumulation_v1", "land_vhgt_units_8_v1", "land_grid_origin_southwest_v1",
@@ -237,7 +244,22 @@ def check_inputs(inputs, part):
         raise ValueError("ex1.json: health names the health actor value for the console")
     _ident(inputs.get("health_av"), "health_av")
     return dict(B2R=check_b2, B3R=check_b3, B6S=check_b6, B1T=check_b1, B1U=check_b1, AQR=check_aqr,
-                XGC=check_b3)[part](inputs)
+                XGC=check_b3, B2X=check_b2x, B2L=check_b2)[part](inputs)
+
+
+def check_b2x(inputs):
+    rows = inputs.get("b2x") or []
+    _roles(rows, "B2X actors")
+    if len(rows) < MIN["b2x_actors"]:
+        raise ValueError("ex1.json: too few B2X actors")
+    for a in rows:
+        _ident(a.get("ref"), a["role"])
+        if a.get("acbs_flags", 0) & 0x80 or type(a.get("level")) is not int:
+            raise ValueError(f"ex1.json: {a['role']}: a base with bit 7 clear and its level")
+        avs = {v["av"] for v in a.get("values", [])}
+        if not {AGILITY, ENDURANCE, HEALTH_AV, ACTION_POINTS} <= avs or not all(_number(v["listed"]) for v in a["values"]):
+            raise ValueError(f"ex1.json: {a['role']}: the listed attributes, health and action points")
+    return inputs
 
 
 def check_aqr(inputs):
@@ -452,6 +474,42 @@ def part_xgc(b):
         b.flush()
 
 
+def part_b2x(b):
+    """Read only, at the save: B2X's actors (never loaded), level and the listed attributes, health and action
+    points (base and value), for the hypotheses protocol B2X fixes."""
+    i = b.inputs
+    for a in i["b2x"]:
+        b.call("RefInfo", [b.plugin, a["ref"]], question="x_ref", role=a["role"], expect_ref=load_order_id(i, a["ref"]))
+        b.call("Level", [b.plugin, a["ref"]], question="x_level", role=a["role"], expect_level=a["level"])
+        for v in a["values"]:
+            b.call("Values", [b.plugin, a["ref"], b.plugin, v["av"]], question="x_av", role=a["role"], av=v["av"],
+                   attribute=v["attribute"], listed=v["listed"], flag=int(bool(a["acbs_flags"] & AUTO_STATS)),
+                   level=a["level"])
+        b.flush()
+
+
+def part_b2l(b):
+    """Last part of a CHAIN (it loads cells): the player is moved to each B2 actor in turn (its cell loads), health
+    restored first; then the actor's reference, level, listed values, outfit armours (count and equipped) and
+    inventory are read with the actor loaded."""
+    i, s = b.inputs, b.inputs["b2r"]
+    b.health()
+    for a in s["actors"]:
+        b.console(b.refill(), f"player.moveto {load_order_id(i, a['ref']):08x}", wait=WAIT_AFTER_LOAD)
+        b.call("RefInfo", [b.plugin, a["ref"]], question="l_ref", role=a["role"], expect_ref=load_order_id(i, a["ref"]))
+        b.call("Level", [b.plugin, a["ref"]], question="l_level", role=a["role"], expect_level=a["level"])
+        for v in a["attrs"]:
+            b.call("Values", [b.plugin, a["ref"], b.plugin, v["av"]], question="l_av", role=a["role"], av=v["av"],
+                   attribute=v["attribute"], listed=v["race"] + v["base"],
+                   flag=int(bool(a["acbs_flags"] & AUTO_STATS)), level=a["level"])
+        for o in a["outfit"]:
+            b.call("Holds", [b.plugin, a["ref"], b.plugin, o["id"]], question="l_outfit", role=a["role"], item=o["id"])
+        b.flush()
+        b.call("Inventory", [b.plugin, a["ref"]], question="l_inventory", role=a["role"])
+        b.read_health(at=a["role"])
+        b.flush()
+
+
 def part_b2(b):
     i, s = b.inputs, b.inputs["b2r"]
     p = s["player"]
@@ -559,6 +617,12 @@ def safety(step_list, inputs=None):
                 if low[4:] not in cocs:
                     out.append(f"step {n}: a cell load the input does not list")
                 continue
+            mv = MOVETO.fullmatch(low)
+            if mv:
+                refs = {f"{load_order_id(i, a['ref']):08x}" for a in (i.get("b2r") or {}).get("actors", [])}
+                if mv.group(1) not in refs:
+                    out.append(f"step {n}: a move of the player to a reference that is not one of B2's actors")
+                continue
             if TOGGLE.fullmatch(low):
                 refs = {f"{load_order_id(i, x['parent']):08x}" for x in (i.get("b3r") or {}).get("xesp", [])}
                 if low.split(".")[0] not in refs:
@@ -584,7 +648,7 @@ def _xgc_global(args, inputs):
 
 def moves(step_list):
     """Whether the steps load a cell or set a position (a CHAIN part that does may only come last)."""
-    return any(c.casefold().startswith(("coc ", "player.setpos ", "player.setav ")) or TOGGLE.fullmatch(c.casefold())
+    return any(c.casefold().startswith(("coc ", "player.setpos ", "player.setav ", "player.moveto ")) or TOGGLE.fullmatch(c.casefold())
                or '"osp_probe.setglobal"' in c.casefold() for s in step_list for c in s.get("commands", []))
 
 
@@ -598,7 +662,7 @@ def steps(part, inputs, log):
     b.call("Player", [], question="where", phase="start")
     b.flush()
     dict(B2R=part_b2, B3R=part_b3, B6S=part_b6, B1T=part_b1, B1U=lambda x: part_b1(x, reverse=True), AQR=part_aqr,
-         XGC=part_xgc)[part](b)
+         XGC=part_xgc, B2X=part_b2x, B2L=part_b2l)[part](b)
     b.call("Player", [], question="where", phase="end")
     b.flush(WAIT_AT_END)
     b.text.append("snapshot end")

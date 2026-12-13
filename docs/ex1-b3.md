@@ -1,9 +1,9 @@
 # EX1 protocol B3: enable flags, enable parents, globals and placed positions (part B3R)
 
 Design 2 (after the first macOS session): the pins below changed because B1 and B6 changed; this part's reads and
-rules are unchanged. Design 3 adds parts AQR and XGC (protocol B3C); the pins below changed for that, this part is unchanged.
-Design digest `b4d2032c9169b599598b8d159a22611afc9bf856511c6aae62471a21c260f6b0`; private
-input SHA-256 `8f8208b1c142a516a5fdcc4894e812e4a3a46443e155f4bfc10a292ff1dadbd2`. Outcome at best `observed`,
+rules are unchanged. Design 3 adds parts AQR and XGC (protocol B3C) and design 4 parts B2X and B2L (protocol B2X); the pins below changed for those, this part is unchanged.
+Design digest `6cb2c4bed6bd6f0949fc6f8a6da992eb2ce2a32b0a62cdc5e524280306c7c1c5`; private
+input SHA-256 `5fa3e7018e922e3fdbf35ffce99be5de464bf1c6c58746c7292cdd1a8013553b`. Outcome at best `observed`,
 labelled by platform (macOS under Wine); no registry status changes from this run.
 
 ## Rules

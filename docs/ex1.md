@@ -28,12 +28,19 @@ cell. Each protocol is fixed before any run; its SHA-256 and the private input's
 
 | `AQR` | at the save's place: 46 reference aliases of quests that start with the game (AliasRef) | yes | 4 ([ex1-b3c.md](ex1-b3c.md)) |
 | `XGC` | B3's 16 non-constant globals set and read back; B3's 17 enable parents disabled then enabled by the console, parents and children read | no (last of a CHAIN) | 2 ([ex1-b3c.md](ex1-b3c.md)) |
+| `B2X` | at the save's place: 8 actors never loaded, their level and the base values of the seven attributes, health and action points | yes | 5 ([ex1-b2x.md](ex1-b2x.md)) |
+| `B2L` | B2R's 6 actors, the player moved to each in turn (its cell loads): values, outfit worn, inventory and carried weight | no (last of a CHAIN) | 7 ([ex1-b2x.md](ex1-b2x.md)) |
 
 Design 3 adds `AQR` and `XGC` and one closed-list change: the console verbs `disable` and `enable`, accepted only as
 `FORMID.disable` or `FORMID.enable` with an eight-digit form ID and no argument (`tools/experiment_core.py`); the
 design's safety check further limits them to B3's enable parents. It also aligns the analysis with protocols B1 and
 B2: where a rule names an alternative (B1's vertex rules, B2's attributes plus four), reads that agree with neither
 the rule nor the alternative leave the rule open (design 1 and 2 code counted them against the rule).
+
+Design 4 adds `B2X` and `B2L` (protocol B2X): the derived values B2R found (attributes plus four on bases with ACBS
+bit 0x10, action points from agility, health) as hypotheses named `hyp_`, and B2's outfit and carried-weight rules
+read with the actors loaded. One closed-list use is added to the design's safety check: `player.moveto FORMID`, only
+to B2R's actors (the verb was already on the closed list).
 
 ## Where each part runs
 
