@@ -1,0 +1,361 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF15",
+  "question": "Confirmation batch 15: quest aliases filled when a quest starts (one location-ref row, several rows naming one reference, aliases sharing a location and a ref type, the location's placed references, unique actors, forced references, created references, borrowed aliases, collection aliases, and the voice-type condition), read at the level-1 save and right after a safe quest start, on Windows.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "windows",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "6974882",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf15.py",
+    "decision_rules": "docs/cf15-preregistration.md",
+    "design": "tools/cf15_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): AliasRef, AliasCollection, StartQuest (restart 0) and Inventory",
+    "start": "the level-1 save, one fresh game process, never saved, the player never moved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "31f2b58df49f2e2b664d5b004367156cbde3dd54a1138bdc20965ab3f84d4675",
+      "design_version": 1,
+      "preregistration_sha256": "68db0a2e371c15f45b858e0257d7d0a7755565c89b54ab122b1c3d08e7559d55",
+      "inputs_sha256": "fb7d08a4b58cbd7e3659c6106b82f4798d85d08c74390d82d1bfd1d3213b4a89",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "e87264db38d02f61a70c55aac6d9a3cadb12c2dca69d712bdb8204529bdf13fc",
+      "probe_calls": 300,
+      "probe_answered": 300,
+      "rules": {
+        "quest_alias_location_ref_v1": {
+          "read": 32,
+          "judged": 32,
+          "agree": 31,
+          "disagree": 1,
+          "states": {
+            "ref": 31,
+            "empty": 1
+          },
+          "verdict": "inconclusive"
+        },
+        "quest_alias_location_ref_distinct_v1": {
+          "read": 20,
+          "judged": 1,
+          "agree": 1,
+          "disagree": 0,
+          "states": {
+            "ref": 5,
+            "quest_not_running": 15
+          },
+          "verdict": "inconclusive"
+        },
+        "quest_alias_location_ref_shared_v1": {
+          "read": 49,
+          "judged": 49,
+          "agree": 24,
+          "disagree": 25,
+          "states": {
+            "ref": 49
+          },
+          "verdict": "refuted",
+          "groups": 16,
+          "groups_judged": 16,
+          "groups_same_set": 16,
+          "groups_same_order": 7
+        },
+        "quest_alias_location_ref_placed_v1": {
+          "read": 16,
+          "judged": 16,
+          "agree": 16,
+          "disagree": 0,
+          "states": {
+            "ref": 16
+          },
+          "verdict": "confirmed"
+        },
+        "quest_alias_unique_actor_ref_v1": {
+          "read": 41,
+          "judged": 38,
+          "agree": 38,
+          "disagree": 0,
+          "states": {
+            "ref": 40,
+            "start_not_judged": 1
+          },
+          "verdict": "confirmed",
+          "player_base_judged": 6,
+          "player_base_agree": 6
+        },
+        "quest_alias_forced_reference_v1": {
+          "read": 27,
+          "judged": 27,
+          "agree": 27,
+          "disagree": 0,
+          "states": {
+            "ref": 17,
+            "empty": 10
+          },
+          "verdict": "confirmed",
+          "running_judged": 17,
+          "stopped": {
+            "read": 10,
+            "judged": 10,
+            "agree": 10,
+            "disagree": 0,
+            "states": {
+              "empty": 10
+            },
+            "verdict": "confirmed"
+          }
+        },
+        "quest_alias_created_reference_v1": {
+          "read": 12,
+          "judged": 12,
+          "agree": 11,
+          "disagree": 1,
+          "states": {
+            "ref": 12
+          },
+          "verdict": "inconclusive",
+          "created_index": 12,
+          "same_base": 11,
+          "kept": 12
+        },
+        "quest_alias_external_live_v1": {
+          "read": 24,
+          "judged": 24,
+          "agree": 24,
+          "disagree": 0,
+          "states": {
+            "empty": 17,
+            "ref": 7
+          },
+          "verdict": "confirmed",
+          "with_reference": 7,
+          "with_reference_agree": 7
+        },
+        "quest_collection_alias_location_refs_v1": {
+          "read": 14,
+          "judged": 14,
+          "agree": 0,
+          "disagree": 14,
+          "states": {
+            "collection": 14
+          },
+          "verdict": "refuted",
+          "counts": [
+            1,
+            1,
+            1,
+            3,
+            3,
+            4,
+            4,
+            5,
+            6,
+            6,
+            6,
+            9,
+            21,
+            24
+          ]
+        },
+        "cond_fn_426_voice_type_v1": {
+          "read": 3,
+          "judged": 3,
+          "agree": 3,
+          "disagree": 0,
+          "states": {
+            "ref": 3
+          },
+          "verdict": "confirmed"
+        }
+      },
+      "reported": {
+        "control": {
+          "as_reference_alias": "empty",
+          "as_collection": "collection",
+          "count": 0,
+          "members_as_predicted": false
+        },
+        "starts": {
+          "q00": {
+            "start": [
+              "0",
+              "-1",
+              "1",
+              "1",
+              "0"
+            ],
+            "judged": true,
+            "before": [
+              "empty",
+              "empty",
+              "empty"
+            ],
+            "kept_at_end": true
+          },
+          "q01": {
+            "start": [
+              "0",
+              "-1",
+              "0",
+              "0",
+              "0"
+            ],
+            "judged": false,
+            "before": [
+              "empty"
+            ],
+            "kept_at_end": true
+          },
+          "q02": {
+            "start": [
+              "0",
+              "-1",
+              "1",
+              "1",
+              "0"
+            ],
+            "judged": true,
+            "before": [
+              "empty",
+              "empty"
+            ],
+            "kept_at_end": true
+          },
+          "q03": {
+            "start": [
+              "0",
+              "-1",
+              "1",
+              "1",
+              "0"
+            ],
+            "judged": true,
+            "before": [
+              "empty",
+              "empty"
+            ],
+            "kept_at_end": false
+          },
+          "q04": {
+            "start": [
+              "0",
+              "-1",
+              "1",
+              "1",
+              "10"
+            ],
+            "judged": true,
+            "before": [
+              "empty",
+              "empty",
+              "empty",
+              "empty"
+            ],
+            "kept_at_end": true
+          },
+          "q05": {
+            "start": [
+              "0",
+              "-1",
+              "1",
+              "1",
+              "0"
+            ],
+            "judged": true,
+            "before": [
+              "empty",
+              "empty",
+              "empty"
+            ],
+            "kept_at_end": true
+          },
+          "q06": {
+            "start": [
+              "0",
+              "-1",
+              "1",
+              "1",
+              "0"
+            ],
+            "judged": true,
+            "before": [
+              "empty",
+              "empty"
+            ],
+            "kept_at_end": false
+          },
+          "q07": {
+            "start": [
+              "0",
+              "-1",
+              "1",
+              "1",
+              "0"
+            ],
+            "judged": true,
+            "before": [
+              "empty",
+              "empty",
+              "empty"
+            ],
+            "kept_at_end": true
+          }
+        },
+        "inventory_entries": {
+          "q00": {
+            "before": null,
+            "after": 8
+          }
+        },
+        "player": [
+          [
+            "-1792.000000"
+          ],
+          [
+            "-1792.000000"
+          ]
+        ],
+        "dropped": {
+          "quest_alias_match_conditions_v1": "no case a start-safe quest fills by conditions the engine evaluates",
+          "cond_fn_561_ref_type_v1": "every alias carrying it is in an event or scripted quest"
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "quest_alias_location_ref_v1": "inconclusive",
+    "quest_alias_location_ref_distinct_v1": "inconclusive",
+    "quest_alias_location_ref_shared_v1": "refuted",
+    "quest_alias_location_ref_placed_v1": "confirmed",
+    "quest_alias_unique_actor_ref_v1": "confirmed",
+    "quest_alias_forced_reference_v1": "confirmed",
+    "quest_alias_created_reference_v1": "inconclusive",
+    "quest_alias_external_live_v1": "confirmed",
+    "quest_collection_alias_location_refs_v1": "refuted",
+    "cond_fn_426_voice_type_v1": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; a failed run is not judged",
+  "evidence_sha256": {
+    "A/plan.json": "66928874ddc80813e409c101fd852f29fd49b88717f91a0d87495bb013c5cfa1",
+    "A/result.json": "f6dcf81e5e8917e1637f3ca466fa9722b65febba35ba8102696f8ab9a57d7d19",
+    "A/ready.json": "383ee1e86bbb9bc16aaf0f1217d0d429eff58f09c9a337f67d25e5c865ae772a",
+    "A/harness.jsonl": "c8f71b0c562247d729a1148204ab333a7cf636b5ca73f59c051a995708524600",
+    "A/probe.log": "562f6765de90ece3ffa1e8860c9969bac7d9bf84096674477349339440b550ca",
+    "A/analysis-cf15.json": "a9b5dababced986b38ad69260f888f35675c8aa23670adf66595fdd20b3cda79"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only."
+}

@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Experiment harness for Fallout 4 1.10.163 with F4SE 0.6.23 and this plugin.
 
-Runs SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF3, CF4, CF5, CF6, CF7, CF8, CF9, CF10, CF12 and CF13 (docs/harness.md) on native Windows,
-and all but M1, CF3, CF5 part B and IT1 part B (key holds) on macOS under Wine (Highball) and on Linux under Proton (X11). --dry-run
+Runs SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1 and TP (docs/harness.md), and the confirmation
+batches CF1, CF2, ..., each declared by its own file in tools/batches/ (docs/batches.md), on native Windows, and all but
+M1, CF3, CF5 part B and IT1 part B (key holds) on macOS under Wine (Highball) and on Linux under Proton (X11). --dry-run
 performs no writes, launch, UI or signals. A person starts it; it never saves the game."""
 import argparse
 import ctypes
@@ -17,6 +18,7 @@ import signal
 import subprocess
 import sys
 import time
+from types import SimpleNamespace
 import uuid
 
 from experiment_core import (FileTransaction, atomic_bytes, latest_save, load_launch_profile,
@@ -29,8 +31,11 @@ from burst_validation import (context as validation_context, make_proof, require
 import windows_desktop as windows
 import linux_desktop as linux
 import test_profile
+import batch_registry
 
 ROOT = Path(__file__).resolve().parents[1]
+# The confirmation batches, each declared by its own file in tools/batches/ (docs/batches.md), in batch order.
+BATCHES = batch_registry.batches()
 # Native Windows replaces the macOS desktop boundary (ps, AppKit, CGEvent,
 # ioreg, screencapture) with windows_desktop; the experiment logic is shared.
 WINDOWS = sys.platform == "win32"
@@ -1256,25 +1261,6 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         steps=motion_steps(design)
         experiment=dict(name=name,design=design,snapshot_count=1,scene_count=sum("scene" in s for s in steps))
         sequence=json.dumps(design,sort_keys=True)
-    elif name=="cf3":
-        # Confirmation batch 3 (docs/cf3.md): M1's speeds and camera at rest
-        # predicted at new points, the drop and the jump measured; the
-        # pre-registration's SHA-256 is pinned in cf3_design.py and checked
-        # here, before anything is launched. No private input: no record is named.
-        if not WINDOWS:raise ValueError("CF3 holds movement keys through the native Windows boundary only")
-        import cf3_design
-        prereg=(ROOT/cf3_design.PREREGISTRATION).read_bytes()
-        if hashlib.sha256(prereg).hexdigest()!=cf3_design.PREREGISTRATION_SHA256:
-            raise ValueError("CF3: "+cf3_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
-        design=cf3_design.make_design()
-        if design["sha256"]!=cf3_design.design_digest(design):raise ValueError("CF3: the design does not match its digest")
-        steps=cf3_design.steps(design)
-        for step in steps:
-            for line in step.get("commands",()):validate_command(line)
-        experiment=dict(name=name,design=design,design_version=cf3_design.VERSION,design_sha256=design["sha256"],
-                        preregistration_sha256=cf3_design.PREREGISTRATION_SHA256,snapshot_count=1,
-                        scene_count=sum("scene" in s for s in steps))
-        sequence=json.dumps(design,sort_keys=True)
     elif name=="jump":
         # A situation file (tools/situation.py) as console batches: the cell
         # load alone, the forced changes, the read-outs; the console output
@@ -1487,162 +1473,6 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         experiment=dict(name=name,part=part,design_version=pk1_design.VERSION,design_sha256=pk1_design.design_digest(),
                         inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
                         snapshot_count=1+sum("tag" in step for step in steps))
-    elif name=="cf1":
-        # Confirmation batch 1 (docs/cf1.md): five rules written after C1's,
-        # AV1's and DM1's data, predicted before this run in
-        # docs/cf1-preregistration.md, whose SHA-256 and the private input's
-        # (build/experiments/cf1.json) are pinned in cf1_design.py and checked
-        # here, before anything is launched. Part B uses osp_hits.pex as DM1 did.
-        import cf1_design
-        prereg=(ROOT/cf1_design.PREREGISTRATION).read_bytes()
-        if hashlib.sha256(prereg).hexdigest()!=cf1_design.PREREGISTRATION_SHA256:
-            raise ValueError("CF1: "+cf1_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
-        inputs_file=args.prepared/"cf1.json"
-        raw=inputs_file.read_bytes();inputs=json.loads(raw)
-        if hashlib.sha256(raw).hexdigest()!=cf1_design.INPUTS_SHA256:
-            raise ValueError("CF1: cf1.json is not the input fixed in the pre-registration (SHA-256 differs)")
-        part=getattr(args,"cf1_part","A")
-        part=part if part in cf1_design.PARTS else "A"
-        probe_log="osp_"+token
-        steps,reads=cf1_design.steps(part,inputs,probe_log)
-        sequence=json.dumps(dict(steps=steps),sort_keys=True)
-        pex=getattr(args,"probe",None)
-        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF1 needs --probe FILE (the compiled osp_probe.pex)")
-        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
-        if part=="B":
-            hits=pex.parent/(HITS_SCRIPT+".pex")
-            if not hits.is_file():raise ValueError("CF1 part B needs "+HITS_SCRIPT+".pex next to the probe")
-            probe["extra"]=[dict(script=HITS_SCRIPT,pex=str(hits),pex_sha256=hashlib.sha256(hits.read_bytes()).hexdigest())]
-        experiment=dict(name=name,part=part,design_version=cf1_design.VERSION,design_sha256=cf1_design.design_digest(),
-                        preregistration_sha256=cf1_design.PREREGISTRATION_SHA256,
-                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
-                        snapshot_count=1+sum("tag" in step for step in steps))
-    elif name=="cf2":
-        # Confirmation batch 2 (docs/cf2.md): three rules written after IT1's
-        # and AM1's data, predicted before this run in
-        # docs/cf2-preregistration.md, whose SHA-256 and the private input's
-        # (build/experiments/cf2.json) are pinned in cf2_design.py and checked
-        # here, before anything is launched. The probe alone (no hits script).
-        import cf2_design
-        prereg=(ROOT/cf2_design.PREREGISTRATION).read_bytes()
-        if hashlib.sha256(prereg).hexdigest()!=cf2_design.PREREGISTRATION_SHA256:
-            raise ValueError("CF2: "+cf2_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
-        inputs_file=args.prepared/"cf2.json"
-        raw=inputs_file.read_bytes();inputs=json.loads(raw)
-        if hashlib.sha256(raw).hexdigest()!=cf2_design.INPUTS_SHA256:
-            raise ValueError("CF2: cf2.json is not the input fixed in the pre-registration (SHA-256 differs)")
-        part=getattr(args,"cf2_part","A")
-        part=part if part in cf2_design.PARTS else "A"
-        probe_log="osp_"+token
-        steps,reads=cf2_design.steps(part,inputs,probe_log)
-        sequence=json.dumps(dict(steps=steps),sort_keys=True)
-        pex=getattr(args,"probe",None)
-        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF2 needs --probe FILE (the compiled osp_probe.pex)")
-        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
-        experiment=dict(name=name,part=part,design_version=cf2_design.VERSION,design_sha256=cf2_design.design_digest(),
-                        preregistration_sha256=cf2_design.PREREGISTRATION_SHA256,
-                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
-                        snapshot_count=1+sum("tag" in step for step in steps))
-    elif name=="cf4":
-        # Confirmation batch 4 (docs/cf4.md): two rules written after DM1's
-        # and EF1's data, predicted before this run, and two first
-        # measurements with their criteria fixed beforehand, in
-        # docs/cf4-preregistration.md, whose SHA-256 and the private input's
-        # (build/experiments/cf4.json) are pinned in cf4_design.py and checked
-        # here, before anything is launched. Part B uses osp_hits.pex as EF1 did.
-        import cf4_design
-        prereg=(ROOT/cf4_design.PREREGISTRATION).read_bytes()
-        if hashlib.sha256(prereg).hexdigest()!=cf4_design.PREREGISTRATION_SHA256:
-            raise ValueError("CF4: "+cf4_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
-        inputs_file=args.prepared/"cf4.json"
-        raw=inputs_file.read_bytes();inputs=json.loads(raw)
-        if hashlib.sha256(raw).hexdigest()!=cf4_design.INPUTS_SHA256:
-            raise ValueError("CF4: cf4.json is not the input fixed in the pre-registration (SHA-256 differs)")
-        part=getattr(args,"cf4_part","A")
-        part=part if part in cf4_design.PARTS else "A"
-        probe_log="osp_"+token
-        steps,reads=cf4_design.steps(part,inputs,probe_log)
-        sequence=json.dumps(dict(steps=steps),sort_keys=True)
-        pex=getattr(args,"probe",None)
-        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF4 needs --probe FILE (the compiled osp_probe.pex)")
-        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
-        if part=="B":
-            hits=pex.parent/(HITS_SCRIPT+".pex")
-            if not hits.is_file():raise ValueError("CF4 part B needs "+HITS_SCRIPT+".pex next to the probe")
-            probe["extra"]=[dict(script=HITS_SCRIPT,pex=str(hits),pex_sha256=hashlib.sha256(hits.read_bytes()).hexdigest())]
-        experiment=dict(name=name,part=part,design_version=cf4_design.VERSION,design_sha256=cf4_design.design_digest(),
-                        preregistration_sha256=cf4_design.PREREGISTRATION_SHA256,
-                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
-                        snapshot_count=1+sum("tag" in step for step in steps))
-    elif name=="cf5":
-        # Confirmation batch 5 (docs/cf5.md): five rules written after CF3's
-        # and CF4's data, predicted before this run in
-        # docs/cf5-preregistration.md, whose SHA-256 and the private input's
-        # (build/experiments/cf5.json, part A) are pinned in cf5_design.py and
-        # checked here, before anything is launched. Part A reads through the
-        # probe (CF4's routes); part B moves the player (CF3's routes, no probe).
-        import cf5_design
-        prereg=(ROOT/cf5_design.PREREGISTRATION).read_bytes()
-        if hashlib.sha256(prereg).hexdigest()!=cf5_design.PREREGISTRATION_SHA256:
-            raise ValueError("CF5: "+cf5_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
-        part=getattr(args,"cf5_part","A")
-        part=part if part in cf5_design.PARTS else "A"
-        common=dict(name=name,part=part,design_version=cf5_design.VERSION,design_sha256=cf5_design.design_digest(),
-                    preregistration_sha256=cf5_design.PREREGISTRATION_SHA256)
-        if part=="A":
-            inputs_file=args.prepared/"cf5.json"
-            raw=inputs_file.read_bytes();inputs=json.loads(raw)
-            if hashlib.sha256(raw).hexdigest()!=cf5_design.INPUTS_SHA256:
-                raise ValueError("CF5: cf5.json is not the input fixed in the pre-registration (SHA-256 differs)")
-            probe_log="osp_"+token
-            steps,reads=cf5_design.steps(part,inputs,probe_log)
-            sequence=json.dumps(dict(steps=steps),sort_keys=True)
-            pex=getattr(args,"probe",None)
-            if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF5 part A needs --probe FILE (the compiled osp_probe.pex)")
-            probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
-            experiment=dict(common,inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
-                            snapshot_count=1+sum("tag" in step for step in steps))
-        else:
-            if not WINDOWS:raise ValueError("CF5 part B holds movement keys through the native Windows boundary only")
-            design=cf5_design.make_design()
-            if design["sha256"]!=cf5_design.M.design_digest(design):raise ValueError("CF5: the design does not match its digest")
-            steps,_=cf5_design.steps(part,None,None)
-            for step in steps:
-                for line in step.get("commands",()):validate_command(line)
-            experiment=dict(common,design=design,snapshot_count=1,scene_count=sum("scene" in s for s in steps))
-            sequence=json.dumps(design,sort_keys=True)
-    elif name=="cf6":
-        # Confirmation batch 6 (docs/cf6.md): the perk rank rule PK1 left
-        # unjudged (part A, PK1's part C route, osp_hits.pex as PK1) and a
-        # first measurement of what a never-opened container's record fixes
-        # against what is drawn for it (part B), predicted before this run in
-        # docs/cf6-preregistration.md, whose SHA-256 and the private input's
-        # (build/experiments/cf6.json) are pinned in cf6_design.py and checked
-        # here, before anything is launched.
-        import cf6_design
-        prereg=(ROOT/cf6_design.PREREGISTRATION).read_bytes()
-        if hashlib.sha256(prereg).hexdigest()!=cf6_design.PREREGISTRATION_SHA256:
-            raise ValueError("CF6: "+cf6_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
-        inputs_file=args.prepared/"cf6.json"
-        raw=inputs_file.read_bytes();inputs=json.loads(raw)
-        if hashlib.sha256(raw).hexdigest()!=cf6_design.INPUTS_SHA256:
-            raise ValueError("CF6: cf6.json is not the input fixed in the pre-registration (SHA-256 differs)")
-        part=getattr(args,"cf6_part","A")
-        part=part if part in cf6_design.PARTS else "A"
-        probe_log="osp_"+token
-        steps,reads=cf6_design.steps(part,inputs,probe_log)
-        sequence=json.dumps(dict(steps=steps),sort_keys=True)
-        pex=getattr(args,"probe",None)
-        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF6 needs --probe FILE (the compiled osp_probe.pex)")
-        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
-        if part=="A":
-            hits=pex.parent/(HITS_SCRIPT+".pex")
-            if not hits.is_file():raise ValueError("CF6 part A needs "+HITS_SCRIPT+".pex next to the probe")
-            probe["extra"]=[dict(script=HITS_SCRIPT,pex=str(hits),pex_sha256=hashlib.sha256(hits.read_bytes()).hexdigest())]
-        experiment=dict(name=name,part=part,design_version=cf6_design.VERSION,design_sha256=cf6_design.design_digest(),
-                        preregistration_sha256=cf6_design.PREREGISTRATION_SHA256,
-                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
-                        snapshot_count=1+sum("tag" in step for step in steps))
     elif name=="tp":
         # The test profile (docs/test-profile.md, docs/tp.md): our test plugin, its scripts and the plugin list for
         # this run only. The protocol's SHA-256 and the plugin's are pinned in tp_design.py and checked here, before
@@ -1696,176 +1526,23 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
                         design_sha256=other.digest_of(part,inputs) if walk else tp_design.digest_of(part,inputs["lab"]),
                         protocol_sha256=protocol_sha,inputs=inputs,reads=reads,probe=probe,
                         snapshot_count=1+sum("tag" in step for step in steps))
-    elif name=="cf7":
-        # Confirmation batch 7 (docs/cf7.md): EX1's B3R rules at new points
-        # (part A, reads only) and three of CF6's container readings at new
-        # bases (part B, placed copies), predicted before this run in
-        # docs/cf7-preregistration.md, whose SHA-256 and the private input's
-        # (build/experiments/cf7.json) are pinned in cf7_design.py and checked
-        # here, before anything is launched.
-        import cf7_design
-        prereg=(ROOT/cf7_design.PREREGISTRATION).read_bytes()
-        if hashlib.sha256(prereg).hexdigest()!=cf7_design.PREREGISTRATION_SHA256:
-            raise ValueError("CF7: "+cf7_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
-        inputs_file=args.prepared/"cf7.json"
-        raw=inputs_file.read_bytes();inputs=json.loads(raw)
-        if hashlib.sha256(raw).hexdigest()!=cf7_design.INPUTS_SHA256:
-            raise ValueError("CF7: cf7.json is not the input fixed in the pre-registration (SHA-256 differs)")
-        part=getattr(args,"cf7_part","A")
-        part=part if part in cf7_design.PARTS else "A"
-        probe_log="osp_"+token
-        steps,reads=cf7_design.steps(part,inputs,probe_log)
-        sequence=json.dumps(dict(steps=steps),sort_keys=True)
-        pex=getattr(args,"probe",None)
-        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF7 needs --probe FILE (the compiled osp_probe.pex)")
-        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
-        experiment=dict(name=name,part=part,design_version=cf7_design.VERSION,design_sha256=cf7_design.design_digest(),
-                        preregistration_sha256=cf7_design.PREREGISTRATION_SHA256,
-                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
-                        snapshot_count=1+sum("tag" in step for step in steps))
-    elif name=="cf8":
-        # Confirmation batch 8 (docs/cf8.md): EX1's land readings at new
-        # points (part A, cell loads and console positions) and CF7's two
-        # observed container readings at new bases (part B, placed copies),
-        # predicted before this run in docs/cf8-preregistration.md, whose
-        # SHA-256 and the private input's (build/experiments/cf8.json) are
-        # pinned in cf8_design.py and checked here, before anything is launched.
-        import cf8_design
-        prereg=(ROOT/cf8_design.PREREGISTRATION).read_bytes()
-        if hashlib.sha256(prereg).hexdigest()!=cf8_design.PREREGISTRATION_SHA256:
-            raise ValueError("CF8: "+cf8_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
-        inputs_file=args.prepared/"cf8.json"
-        raw=inputs_file.read_bytes();inputs=json.loads(raw)
-        if hashlib.sha256(raw).hexdigest()!=cf8_design.INPUTS_SHA256:
-            raise ValueError("CF8: cf8.json is not the input fixed in the pre-registration (SHA-256 differs)")
-        part=getattr(args,"cf8_part","AT")
-        part=part if part in cf8_design.PARTS else "AT"
-        probe_log="osp_"+token
-        steps,reads=cf8_design.steps(part,inputs,probe_log)
-        sequence=json.dumps(dict(steps=steps),sort_keys=True)
-        pex=getattr(args,"probe",None)
-        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF8 needs --probe FILE (the compiled osp_probe.pex)")
-        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
-        experiment=dict(name=name,part=part,design_version=cf8_design.VERSION,design_sha256=cf8_design.design_digest(),
-                        preregistration_sha256=cf8_design.PREREGISTRATION_SHA256,
-                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
-                        snapshot_count=1+sum("tag" in step for step in steps))
-    elif name=="cf9":
-        # Confirmation batch 9 (docs/cf9.md): children whose own flag differs
-        # from their enable chain (part O, cell loads and console toggles) and
-        # three rules EX1's design 3 supported (part X: aliases, globals set
-        # and read back, console toggles), predicted before this run in docs/cf9-preregistration.md, whose
-        # SHA-256 and the private input's (build/experiments/cf9.json) are
-        # pinned in cf9_design.py and checked here, before anything is launched.
-        import cf9_design
-        prereg=(ROOT/cf9_design.PREREGISTRATION).read_bytes()
-        if hashlib.sha256(prereg).hexdigest()!=cf9_design.PREREGISTRATION_SHA256:
-            raise ValueError("CF9: "+cf9_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
-        inputs_file=args.prepared/"cf9.json"
-        raw=inputs_file.read_bytes();inputs=json.loads(raw)
-        if hashlib.sha256(raw).hexdigest()!=cf9_design.INPUTS_SHA256:
-            raise ValueError("CF9: cf9.json is not the input fixed in the pre-registration (SHA-256 differs)")
-        part=getattr(args,"cf9_part","O")
-        part=part if part in cf9_design.PARTS else "O"
-        probe_log="osp_"+token
-        steps,reads=cf9_design.steps(part,inputs,probe_log)
-        sequence=json.dumps(dict(steps=steps),sort_keys=True)
-        pex=getattr(args,"probe",None)
-        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF9 needs --probe FILE (the compiled osp_probe.pex)")
-        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
-        experiment=dict(name=name,part=part,design_version=cf9_design.VERSION,design_sha256=cf9_design.design_digest(),
-                        preregistration_sha256=cf9_design.PREREGISTRATION_SHA256,
-                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
-                        snapshot_count=1+sum("tag" in step for step in steps))
-    elif name=="cf10":
-        # Confirmation batch 10 (docs/cf10.md): EX1's B2L and B6M readings that
-        # macOS and Linux supported alike (part A: placed actors read loaded after
-        # a move; part B: one cell load per launch), predicted before this run in
-        # docs/cf10-preregistration.md, whose SHA-256 and the private input's
-        # (build/experiments/cf10.json) are pinned in cf10_design.py and checked here, before anything is launched.
-        import cf10_design
-        prereg=(ROOT/cf10_design.PREREGISTRATION).read_bytes()
-        if hashlib.sha256(prereg).hexdigest()!=cf10_design.PREREGISTRATION_SHA256:
-            raise ValueError("CF10: "+cf10_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
-        inputs_file=args.prepared/"cf10.json"
-        raw=inputs_file.read_bytes();inputs=json.loads(raw)
-        if hashlib.sha256(raw).hexdigest()!=cf10_design.INPUTS_SHA256:
-            raise ValueError("CF10: cf10.json is not the input fixed in the pre-registration (SHA-256 differs)")
-        part=getattr(args,"cf10_part","A")
-        part=part if part in cf10_design.PARTS else "A"
-        probe_log="osp_"+token
-        steps,reads=cf10_design.steps(part,inputs,probe_log)
-        sequence=json.dumps(dict(steps=steps),sort_keys=True)
-        pex=getattr(args,"probe",None)
-        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF10 needs --probe FILE (the compiled osp_probe.pex)")
-        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
-        experiment=dict(name=name,part=part,design_version=cf10_design.VERSION,design_sha256=cf10_design.design_digest(),
-                        preregistration_sha256=cf10_design.PREREGISTRATION_SHA256,
-                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
-                        snapshot_count=1+sum("tag" in step for step in steps))
-    elif name=="cf12":
-        # Confirmation batch 12 (docs/cf12.md): condition functions read by the
-        # console into the scratch global (C1's route) and the records a
-        # reference answers from, predicted before this run in docs/cf12-preregistration.md, whose SHA-256 and the
-        # private input's (build/experiments/cf12.json) are pinned in cf12_design.py and checked here, before anything is launched.
-        import cf12_design
-        prereg=(ROOT/cf12_design.PREREGISTRATION).read_bytes()
-        if hashlib.sha256(prereg).hexdigest()!=cf12_design.PREREGISTRATION_SHA256:
-            raise ValueError("CF12: "+cf12_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
-        inputs_file=args.prepared/"cf12.json"
-        raw=inputs_file.read_bytes();inputs=json.loads(raw)
-        if hashlib.sha256(raw).hexdigest()!=cf12_design.INPUTS_SHA256:
-            raise ValueError("CF12: cf12.json is not the input fixed in the pre-registration (SHA-256 differs)")
-        part=getattr(args,"cf12_part","A")
-        part=part if part in cf12_design.PARTS else "A"
-        probe_log="osp_"+token
-        steps,reads=cf12_design.steps(part,inputs,probe_log)
-        sequence=json.dumps(dict(steps=steps),sort_keys=True)
-        pex=getattr(args,"probe",None)
-        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF12 needs --probe FILE (the compiled osp_probe.pex)")
-        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
-        experiment=dict(name=name,part=part,design_version=cf12_design.VERSION,design_sha256=cf12_design.design_digest(),
-                        preregistration_sha256=cf12_design.PREREGISTRATION_SHA256,
-                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
-                        snapshot_count=1+sum("tag" in step for step in steps))
-    elif name=="cf13":
-        # Confirmation batch 13 (docs/cf13.md): AV1's, E1's and EF1's cases at new
-        # bases, values and levels (part V: actor values; part E: effects, the
-        # hit counter beside the probe), predicted before this run in
-        # docs/cf13-preregistration.md, whose SHA-256 and the private input's
-        # (build/experiments/cf13.json) are pinned in cf13_design.py and checked here, before anything is launched.
-        import cf13_design
-        prereg=(ROOT/cf13_design.PREREGISTRATION).read_bytes()
-        if hashlib.sha256(prereg).hexdigest()!=cf13_design.PREREGISTRATION_SHA256:
-            raise ValueError("CF13: "+cf13_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
-        inputs_file=args.prepared/"cf13.json"
-        raw=inputs_file.read_bytes();inputs=json.loads(raw)
-        if hashlib.sha256(raw).hexdigest()!=cf13_design.INPUTS_SHA256:
-            raise ValueError("CF13: cf13.json is not the input fixed in the pre-registration (SHA-256 differs)")
-        part=getattr(args,"cf13_part","V")
-        part=part if part in cf13_design.PARTS else "V"
-        probe_log="osp_"+token
-        steps,reads=cf13_design.steps(part,inputs,probe_log)
-        sequence=json.dumps(dict(steps=steps),sort_keys=True)
-        pex=getattr(args,"probe",None)
-        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF13 needs --probe FILE (the compiled osp_probe.pex)")
-        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
-        if part=="E":
-            hits=pex.parent/(HITS_SCRIPT+".pex")
-            if not hits.is_file():raise ValueError("CF13 part E needs "+HITS_SCRIPT+".pex next to the probe")
-            probe["extra"]=[dict(script=HITS_SCRIPT,pex=str(hits),pex_sha256=hashlib.sha256(hits.read_bytes()).hexdigest())]
-        experiment=dict(name=name,part=part,design_version=cf13_design.VERSION,design_sha256=cf13_design.design_digest(),
-                        preregistration_sha256=cf13_design.PREREGISTRATION_SHA256,
-                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
-                        snapshot_count=1+sum("tag" in step for step in steps))
+    elif name in BATCHES:
+        # A confirmation batch (tools/batches/cfN.py, docs/batches.md): its declaration's plan, the common one
+        # (tools/batch_registry.py) unless the batch gives its own. The pre-registration's SHA-256 and the private
+        # input's are pinned in the batch's design module and checked there, before anything is launched.
+        declared=BATCHES[name]
+        context=SimpleNamespace(root=ROOT,windows=WINDOWS,token=token,hits_script=HITS_SCRIPT,part=batch_registry.chosen_part(declared,args))
+        experiment,steps,sequence=batch_registry.plan(declared,args,context)
     else:
         experiment=json.loads((args.prepared/(name+".json")).read_text())
         sequence=(args.prepared/experiment["sequence"]).read_text()
         steps=parse_sequence(sequence)
         if not any("tag" in step for step in steps):raise ValueError("experiment has no snapshots")
         experiment["snapshot_count"]=1+sum("tag" in step for step in steps)
-    if any("hold" in s for s in steps) and name not in ("m1","it1","cf3","cf5"):raise ValueError("key holds are M1, IT1, CF3 and CF5 only")
-    if any("scene" in s for s in steps) and name not in ("m1","jump","it1","cf3","cf5"):raise ValueError("scene dumps are M1, JUMP, IT1, CF3 and CF5 only")
+    hold_names=("m1","it1")+tuple(b.name for b in BATCHES.values() if b.holds)
+    if any("hold" in s for s in steps) and name not in hold_names:raise ValueError("key holds are "+batch_registry.words(n.upper() for n in hold_names)+" only")
+    scene_names=("m1","jump","it1")+tuple(b.name for b in BATCHES.values() if b.scenes)
+    if any("scene" in s for s in steps) and name not in scene_names:raise ValueError("scene dumps are "+batch_registry.words(n.upper() for n in scene_names)+" only")
     batch="osp_"+token
     if any(c in save.stem for c in '\r\n";'):
         raise ValueError("unsafe save filename for console load")
@@ -1948,8 +1625,10 @@ def probe_places(plan):
 
 
 PROBE_SCRIPT="osp_probe"
-# Experiments that read through the probe (installed and removed by the run).
-PROBE_EXPERIMENTS=("jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4","cf5","cf6","cf7","cf8","cf9","cf10","cf12","cf13","tp")
+# Experiments that read through the probe (installed and removed by the run): the batches with a part that does.
+PROBE_EXPERIMENTS=("jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","tp")+tuple(b.name for b in BATCHES.values() if b.probe_parts)
+# Experiments whose ready snapshot must show a level-1 player (setlevel cannot lower the level).
+LEVEL_ONE_EXPERIMENTS=("av1","it1","c1","al1","dm1","am1","ef1","pk1")+tuple(b.name for b in BATCHES.values() if b.level_one)
 # DM1's hit counter (docs/dm1.md), our second script, installed beside the probe.
 HITS_SCRIPT="osp_hits"
 # The test profile's log helper (papyrus/test/osp_tplog.psc), installed with our test plugin's scripts.
@@ -2132,7 +1811,8 @@ def execute(plan,args):
         events.flush()
     log('preflight',**preflight)
     write_json(run/"plan.json",plan)
-    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf3","cf4","cf5","cf6","cf7","cf8","cf9","cf10","cf12","cf13","tp") else json.loads(Path(plan["provenance_file"]).read_text())
+    # Only E1 and E2 read provenance.json; a confirmation batch's inputs are pinned by its design instead.
+    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","tp") or plan["name"] in BATCHES else json.loads(Path(plan["provenance_file"]).read_text())
     write_json(run/"provenance.json",provenance)
     transaction=FileTransaction(journal)
     saves=Path(plan.get("saves_directory") or Path(plan["documents"])/"Saves")
@@ -2251,8 +1931,8 @@ def execute(plan,args):
         if test and test_profile.read_baseline(ROOT) is None:
             problems.append("no baseline of the plugin list (run --test-profile-baseline first)")
         if problems:raise RuntimeError("the game is not in its measurement state: "+"; ".join(problems)+"; nothing changed")
-        if WINDOWS and plan["name"] in ("m1","cf3","cf5") and (plan["experiment"].get("design") or {}).get("toggle"):
-            # M1 v2, CF3 and CF5's part B tap Caps Lock in the game; the lock is put back after the run.
+        if WINDOWS and (plan["name"]=="m1" or plan["name"] in BATCHES and BATCHES[plan["name"]].caps_toggle) and (plan["experiment"].get("design") or {}).get("toggle"):
+            # M1 v2 and the batches that declare it (CF3, CF5's part B) tap Caps Lock in the game; the lock is put back after the run.
             caps_before=windows.caps_lock_on();log("caps_lock_before",on=caps_before)
         if isinstance(getattr(args,"input_source",None),str) and args.input_source:
             # The console key did not open under the Brazilian input source in any
@@ -2479,15 +2159,16 @@ def execute(plan,args):
                     console.close()
                     screen_capture(run/(step["screenshot"]+".png"),game.pid)
                     log("screenshot",name=step["screenshot"]);continue
-                if (plan["name"] in PROBE_EXPERIMENTS and plan["name"]!="jump" or plan["name"]=="cf3"
+                if (plan["name"] in PROBE_EXPERIMENTS and plan["name"]!="jump" or plan["name"] in BATCHES
                         or macos() and plan["name"]!="jump") and not step.get("wait_ms"):
                     # A save loaded again mid-run (the player died and the game reloaded it, as in PK1's first pilot):
                     # the probe's script instance and log are gone, so every later read is lost. Stop at once and say so.
                     # On macOS every experiment but JUMP stops so (E2's windows would go on from a reloaded game).
+                    # Every confirmation batch stops so too, those without the probe (CF3) included.
                     extra=index.unexpected()
                     if extra:raise RuntimeError("the game loaded a save during the run (the player died and the game reloaded, or a load): "+extra.name+"; stopped before step "+str(i)+", nothing more sent")
                 if "wait_ms" in step:
-                    quick=step.get("quick_close") is True and plan["name"]=="cf3"
+                    quick=step.get("quick_close") is True and plan["name"] in BATCHES and BATCHES[plan["name"]].quick_close
                     console.close(pause=not quick);began=time.monotonic_ns();time.sleep(step["wait_ms"]/1000)
                     log("wait",step=i,requested_ms=step["wait_ms"],actual_ms=(time.monotonic_ns()-began)/1e6,
                         **({"quick_close":True} if quick else {}))
@@ -2596,7 +2277,7 @@ def execute(plan,args):
                         if required-catalog:raise RuntimeError("required commands absent from SDK table: "+repr(sorted(required-catalog)))
                         if proof and ready_projection(value)!=proof["ready_settings"]:
                             raise RuntimeError("ready settings differ from burst validation; revalidate")
-                        if plan["name"] in ("av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4","cf5","cf6","cf7","cf8","cf9","cf10","cf12","cf13") and value.get("player",{}).get("level")!=1:
+                        if plan["name"] in LEVEL_ONE_EXPERIMENTS and value.get("player",{}).get("level")!=1:
                             raise RuntimeError(plan["name"].upper()+" starts from a level-one save (setlevel cannot lower the level); no change sent")
                         if plan["name"]=="e1":
                             level=value.get("player",{}).get("level")
@@ -2705,9 +2386,36 @@ def execute(plan,args):
     return run
 
 
+# The experiments that are not confirmation batches (those are in BATCHES).
+OTHER_EXPERIMENTS=("AL1","AM1","AV1","C1","DM1","E1","E2","EF1","IT1","JUMP","M1","PK1","SMOKE","TP")
+
+
+def resolve_part(args,batch):
+    """The part of a confirmation batch: --part, or the batch's own --cfN-part spelling (the same option, kept for
+    recorded command lines). Another batch's --cfN-part is refused, as is --part for an experiment that is no batch.
+    Both spellings are set to the part chosen, so the plan reads the same either way."""
+    for b in BATCHES.values():
+        if b.parts and b is not batch and getattr(args,b.name+"_part")!=b.parts[0]:
+            raise ValueError("--"+b.name+"-part is "+b.label+"-only")
+    if batch is None:
+        if args.part is not None:raise ValueError("--part is for the confirmation batches ("+", ".join(BATCHES[n].label for n in BATCHES)+")")
+        return None
+    if not batch.parts:
+        if args.part is not None:raise ValueError(batch.label+" has one part; leave out --part")
+        return None
+    own=getattr(args,batch.name+"_part")
+    if args.part is not None and args.part not in batch.parts:
+        raise ValueError("--part for "+batch.label+" is one of "+", ".join(batch.parts))
+    if args.part is not None and own!=batch.parts[0] and own!=args.part:
+        raise ValueError("--part and --"+batch.name+"-part name different parts")
+    part=args.part if args.part is not None else own
+    args.part=part;setattr(args,batch.name+"_part",part)
+    return part
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AV1","C1","CF1","CF2","CF3","CF4","CF5","CF6","CF7","CF8","CF9","CF10","CF12","CF13","DM1","E1","E2","EF1","IT1","JUMP","M1","PK1","SMOKE","TP"))
+    parser.add_argument("experiment",nargs="?",type=str.upper,choices=tuple(sorted(OTHER_EXPERIMENTS+tuple(b.label for b in BATCHES.values()))))
     parser.add_argument("--dry-run",action="store_true")
     parser.add_argument("--preflight",action="store_true")
     parser.add_argument("--validate-burst",action="store_true")
@@ -2754,17 +2462,11 @@ def main(argv=None):
     parser.add_argument("--dm1-part",choices=("P","A","B"),default="P",help="DM1: part P (pilot), A (hits: weapons, resistances, damage types, armour) or B (actors: the player's shots, death, Kill, derived values, IsDead at start); docs/dm1.md")
     parser.add_argument("--am1-part",choices=("P","A","B"),default="P",help="AM1: part P (pilot), A (the ammunition that comes with a weapon) or B (LVLM lists with chances, a list global that is not constant); docs/am1.md")
     parser.add_argument("--ef1-part",choices=("P","A","B","C"),default="P",help="EF1: part P (pilot), A (shapes: rates, instants, layers, signs, durations, stacking, conditions, AddSpell, rads, condition functions), B (start spells, addiction) or C (design 3: the sign and AddSpell cases with the attributes raised); docs/ef1.md")
-    parser.add_argument("--cf1-part",choices=("A","B"),default="A",help="CF1: part A (functions 359, 73 and 560, relative levels) or B (the player's energy shots); docs/cf1.md")
-    parser.add_argument("--cf5-part",choices=("A","B"),default="A",help="CF5: part A (the cell tour: current location, containers) or B (the diagonal and sneaking); docs/cf5.md")
-    parser.add_argument("--cf6-part",choices=("A","B"),default="A",help="CF6: part A (the player's shots: the perk rank rule, one removal) or B (never-opened containers: reads and placed copies); docs/cf6.md")
-    parser.add_argument("--cf8-part",choices=("AT","AU","B"),default="AT",help="CF8: part AT or AU (cell loads and console positions: land heights and cell borders, the tour in the input order or reversed) or B (placed copies of new container bases); docs/cf8.md")
-    parser.add_argument("--cf9-part",choices=("O","X"),default="O",help="CF9: part O (cell loads and console toggles: children whose own flag differs from their enable chain) or X (aliases, globals set and read back, console toggles of enable parents); docs/cf9.md")
-    parser.add_argument("--cf10-part",choices=("A","B"),default="A",help="CF10: part A (placed actors read loaded after a move: attributes, level, derived values, default outfit worn) or B (one cell load per launch: leveled actors' level and outfit chance lists); docs/cf10.md")
-    parser.add_argument("--cf12-part",choices=("A",),default="A",help="CF12: part A (one launch: condition functions read by the console into the scratch global, and the records a reference answers from); docs/cf12.md")
-    parser.add_argument("--cf13-part",choices=("V","E"),default="V",help="CF13: part V (actor values: unlisted defaults, relative levels, Change and RewardXP, derived values above level 50 and attribute 10) or E (effects: layers, an ability, two items of one effect, another actor, addiction cycles); docs/cf13.md")
-    parser.add_argument("--cf7-part",choices=("A","B"),default="A",help="CF7: part A (reads only: initial flags, enable parents, globals, placed positions) or B (placed copies of new container bases); docs/cf7.md")
-    parser.add_argument("--cf4-part",choices=("A","B"),default="A",help="CF4: part A (the cell tour: dead-at-start flag, current location, containers) or B (addiction odds); docs/cf4.md")
-    parser.add_argument("--cf2-part",choices=("A","B"),default="A",help="CF2: part A (containers never opened) or B (weapons given directly, use-all lists with a maximum count); docs/cf2.md")
+    parser.add_argument("--part",help="a confirmation batch's part (docs/batches.md); the first part when left out: "+"; ".join(
+        b.label+": "+", ".join(b.parts) for b in BATCHES.values() if b.parts))
+    for b in BATCHES.values():
+        # Each batch's own spelling, --cfN-part, kept so that recorded command lines stay valid (same as --part).
+        if b.parts:parser.add_argument("--"+b.name+"-part",choices=b.parts,default=b.parts[0],help=b.part_help or None)
     parser.add_argument("--pk1-part",choices=("P","A","B","C"),default="P",help="PK1: part P (pilot), A (the player: requirements, abilities, function 277, the XP reward, an item's magnitude and duration, order, tabs, function 14), B (hits: damage taken, the placed attacker's perk) or C (shots: damage dealt, rank); docs/pk1.md")
     parser.add_argument("--profile",choices=("measure","test"),default="measure",help="measure (default): the game as installed; test: our test plugin, its scripts and the plugin list for the run only (docs/test-profile.md), TP only")
     parser.add_argument("--test-plugin",type=Path,help="test profile: our test plugin under build/, its side files beside it (.sha256, .ids.json, .scripts.json, the case file)")
@@ -2817,7 +2519,12 @@ def main(argv=None):
         if args.validate_burst:
             if args.experiment not in (None,"E1"):raise ValueError("--validate-burst is only for E1")
             args.experiment="E1"
-        if not args.experiment:parser.error("choose SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF3, CF4, CF5, CF6, TP or --preflight")
+        if not args.experiment:parser.error("choose "+", ".join(("SMOKE","E1","E2","M1","JUMP","AV1","IT1","C1","AL1","DM1","AM1","EF1","PK1")+tuple(b.label for b in BATCHES.values())+("TP",))+" or --preflight")
+        batch=BATCHES.get(args.experiment.casefold())
+        # The part asked for (checked below with the other options): --part, else the batch's own --cfN-part.
+        asked=None if batch is None or not batch.parts else args.part if args.part is not None else getattr(args,batch.name+"_part")
+        if batch is not None and batch.parts and asked not in batch.parts:
+            raise ValueError("--part for "+batch.label+" is one of "+", ".join(batch.parts))
         if args.experiment=="JUMP":
             if args.situation is None or not args.situation.resolve().is_relative_to((ROOT/"build").resolve()):
                 raise ValueError("JUMP needs --situation FILE under build/ (a situation file names records)")
@@ -2831,12 +2538,12 @@ def main(argv=None):
         elif (args.situation is not None or args.load_order is not None or args.jump_from_menu
               or args.trace_changes or args.extra_changes is not None or args.position_order!="xyza" or args.readout!="probe"):
             raise ValueError("--situation, --load-order, --jump-from-menu, --readout, --trace-changes, --position-order and --extra-changes are JUMP-only")
-        if args.experiment in ("AV1","IT1","C1","AL1","DM1","AM1","EF1","PK1","CF1","CF2","CF4","CF6","CF7","CF8","CF9","CF10","CF12","CF13") or (
-                args.experiment=="CF5" and args.cf5_part=="A"):
+        if args.experiment in ("AV1","IT1","C1","AL1","DM1","AM1","EF1","PK1") or batch is not None and batch_registry.needs_probe(batch,asked):
             if args.probe is None or not args.probe.resolve().is_relative_to((ROOT/"build").resolve()):
                 raise ValueError(args.experiment+" needs --probe FILE under build/ (the compiled osp_probe.pex)")
         elif args.experiment not in ("JUMP","TP") and args.probe is not None:
-            raise ValueError("--probe is for JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5's part A, CF6, CF7, CF8, CF9, CF10, CF12, CF13 and TP")
+            raise ValueError("--probe is for "+batch_registry.words(("JUMP","AV1","IT1","C1","AL1","DM1","AM1","EF1","PK1")+tuple(
+                w for w in map(batch_registry.probe_words,BATCHES.values()) if w)+("TP",)))
         if args.experiment!="IT1" and args.it1_part!="P":
             raise ValueError("--it1-part is IT1-only")
         if args.experiment!="C1" and args.c1_part!="P":
@@ -2851,16 +2558,7 @@ def main(argv=None):
             raise ValueError("--ef1-part is EF1-only")
         if args.experiment!="PK1" and args.pk1_part!="P":
             raise ValueError("--pk1-part is PK1-only")
-        if args.experiment!="CF1" and args.cf1_part!="A":
-            raise ValueError("--cf1-part is CF1-only")
-        if args.experiment!="CF2" and args.cf2_part!="A":
-            raise ValueError("--cf2-part is CF2-only")
-        if args.experiment!="CF4" and args.cf4_part!="A":
-            raise ValueError("--cf4-part is CF4-only")
-        if args.experiment!="CF5" and args.cf5_part!="A":
-            raise ValueError("--cf5-part is CF5-only")
-        if args.experiment!="CF6" and args.cf6_part!="A":
-            raise ValueError("--cf6-part is CF6-only")
+        resolve_part(args,batch)
         if (args.experiment=="TP")!=(args.profile=="test"):
             raise ValueError("TP runs in the test profile (--profile test), and the test profile runs TP only")
         if args.experiment!="TP" and (args.tp_part!="0" or args.test_plugin is not None or args.test_plugin_sha256 is not None
@@ -2875,18 +2573,6 @@ def main(argv=None):
                 raise ValueError("TP needs --test-plugin-sha256 and --test-plugin-index")
             if not WINDOWS and args.plugins_txt is None:
                 raise ValueError("the test profile off Windows needs --plugins-txt")
-        if args.experiment!="CF7" and args.cf7_part!="A":
-            raise ValueError("--cf7-part is CF7-only")
-        if args.experiment!="CF8" and args.cf8_part!="AT":
-            raise ValueError("--cf8-part is CF8-only")
-        if args.experiment!="CF9" and args.cf9_part!="O":
-            raise ValueError("--cf9-part is CF9-only")
-        if args.experiment!="CF10" and args.cf10_part!="A":
-            raise ValueError("--cf10-part is CF10-only")
-        if args.experiment!="CF12" and args.cf12_part!="A":
-            raise ValueError("--cf12-part is CF12-only")
-        if args.experiment!="CF13" and args.cf13_part!="V":
-            raise ValueError("--cf13-part is CF13-only")
         if args.experiment!="AV1" and args.av1_part!="A":
             raise ValueError("--av1-part is AV1-only")
         if args.jump_from_menu and args.load_by_startup_command:
@@ -2953,15 +2639,11 @@ def main(argv=None):
                 except ExperimentFailed as failed:
                     # PK1 (design 2): a failed run's probe log is still analysed and reported (never judged), so a
                     # death or reload is named with the last read answered; the run stays failed (exit 2).
-                    # CF1, CF2, CF4, CF5's part A, CF6, CF7, CF8, CF9, CF10, CF12, CF13 and TP likewise: their verdicts stand only for a run that ended well.
-                    if plan["name"] in ("pk1","cf1","cf2","cf4","cf5","cf6","cf7","cf8","cf9","cf10","cf12","cf13","tp") and (failed.run/"probe.log").is_file():
+                    # TP likewise, and every confirmation batch as its declaration says (a probe log there, or CF3's
+                    # and CF5's part B's dumps): their verdicts stand only for a run that ended well.
+                    if (plan["name"] in ("pk1","tp") and (failed.run/"probe.log").is_file()
+                            or plan["name"] in BATCHES and batch_registry.analyze_failed(BATCHES[plan["name"]],plan,failed.run)):
                         subprocess.run([sys.executable,str(ROOT/"tools"/("analyze_"+plan["name"]+".py")),str(failed.run)],check=False)
-                    # CF3: a run that stops after the judged blocks keeps their dumps (docs/cf3-preregistration.md).
-                    if plan["name"]=="cf3" and (failed.run/"plan.json").is_file():
-                        subprocess.run([sys.executable,str(ROOT/"tools"/"analyze_cf3.py"),str(failed.run)],check=False)
-                    # CF5's part B: a failed run's dumps are analysed and reported, never judged (docs/cf5-preregistration.md).
-                    if plan["name"]=="cf5" and plan["experiment"].get("part")=="B" and (failed.run/"plan.json").is_file():
-                        subprocess.run([sys.executable,str(ROOT/"tools"/"analyze_cf5.py"),str(failed.run)],check=False)
                     raise
                 if args.validate_burst:
                     print("Waiting for 120 seconds HID inactivity before the fresh burst session",flush=True)
