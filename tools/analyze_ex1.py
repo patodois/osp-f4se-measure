@@ -873,6 +873,57 @@ def part_lvl(found, reads, inputs):
                                               outcome=_outcome(judged, D.MIN["lvl_cases"], wrong))}
 
 
+def _am_rule(verdict):
+    return {"confirmed": "supports", "corrected": "contradicts", "unexplained": "contradicts"}.get(verdict, "open")
+
+
+def part_amd(found, reads, inputs):
+    """AMD (design 15): AM2's decision rules (docs/am2.md, tools/analyze_am2.py, unchanged) on its draws.
+    - inventory_weapon_ammo_use_all_untemplated_v1 (the rule leaves the ammunition open; AM2 asks the cause): AM2's
+      claim on direct_7's cause, its verdict and cause reported as the reading (decided, unexplained or inconclusive),
+      with its claim that untemplated use-all weapons bring none.
+    - inventory_weapon_ammo_two_draws_v1: the single-weapon list of count 1 and flags 0, expected `k=2`: supports when
+      confirmed, contradicts when corrected or unexplained, otherwise open; AM2's whole list-count claim reported.
+    - inventory_leveled_max_count_first_forms_v1: AM2's `first_forms` claim over its ten lists: supports when
+      confirmed, contradicts when corrected or unexplained, otherwise open."""
+    import analyze_am2 as M
+    s = inputs["am2"]
+    rows = M.ammo_rows(found, [r for r in reads if r.get("question") == "ammo"], s)
+    claims = M.ammo_claims(rows)
+    lists = M.list_rows(found, [r for r in reads if r.get("question") == "lvlm"], s)
+    lclaims = M.list_claims(lists)
+    cause = claims["direct_7's cause (templated use-all against untemplated flags 3)"]
+    none = claims["untemplated use-all weapons bring none (AM1's seventh again)"]
+    two = next((r for r in rows if r["group"] == "list_count" and r["count"] == 1), None)
+    slim = lambda r: {k: v for k, v in r.items() if k not in ("models", "variants", "tag")}
+    return {
+        "inventory_weapon_ammo_use_all_untemplated_v1": dict(
+            outcome=cause["verdict"], cause=cause.get("cause"), untemplated_use_all_none=none["verdict"],
+            note="the rule leaves this ammunition open; the outcome is AM2's reading of the cause, not a support",
+            cases=[slim(r) for r in rows if r["group"] in ("templated_use_all", "untemplated_flags3",
+                                                            "untemplated_use_all")]),
+        "inventory_weapon_ammo_two_draws_v1": dict(
+            outcome=_am_rule(two.get("verdict")) if two else "open", case=slim(two) if two else None,
+            list_count_claim=claims["a weapon a list gives: two draws per weapon (count 1 and 2, flags 0 and 3)"]["verdict"],
+            cases=[slim(r) for r in rows if r["group"] == "list_count"]),
+        "inventory_leveled_max_count_first_forms_v1": dict(
+            outcome=_am_rule(lclaims["lvlm first_forms"]["verdict"]), claim=lclaims["lvlm first_forms"],
+            first_gave_in_scope=lclaims["lvlm first_gave in the engine's scope"]["verdict"],
+            cases=[slim(r) for r in lists]),
+    }
+
+
+def part_amo(found, reads, inputs):
+    """AMO (design 15): AM2's claim on an actor's own directly held weapon (the larger of two draws), its rule
+    unchanged: supports when confirmed, contradicts when corrected or unexplained, otherwise open."""
+    import analyze_am2 as M
+    rows = M.ammo_rows(found, [r for r in reads if r.get("question") == "ammo"], inputs["am2"])
+    claim = M.ammo_claims(rows)["an actor's own directly held weapon: the larger of two draws"]
+    return {"inventory_weapon_ammo_actor_own_v1": dict(
+        outcome=_am_rule(claim["verdict"]), claim=claim,
+        cases=[{k: v for k, v in r.items() if k not in ("models", "tag")} for r in rows])}
+
+
 ITEM_NATIVES = ("AddItem", "RemoveItem", "RemoveAllItems", "GetContainer")
 EQUIP_NATIVES = ("EquipItem", "UnequipItem")
 
@@ -1044,7 +1095,7 @@ def analyse(run):
         result["rules"] = dict(B2R=part_b2, B3R=part_b3, B1T=part_b1, B1U=part_b1, AQR=part_aqr,
                                XGC=part_xgc, B2X=part_b2x, B2L=part_b2l, AQC=part_aqc,
                                APR=part_apr, B4C=part_b4c, MLT=part_mlt, MLR=part_mlt, QSR=part_qsr,
-                               SAS=part_sas, INV=part_inv, LVL=part_lvl, GRD=part_grd, GRU=part_grd)[part](found, reads, inputs)
+                               SAS=part_sas, INV=part_inv, LVL=part_lvl, AMD=part_amd, AMO=part_amo, GRD=part_grd, GRU=part_grd)[part](found, reads, inputs)
         if part in ("B1T", "B1U", "B2L", "MLT", "MLR", "GRD", "GRU", "SAS"):
             result["health"] = health(found, reads)
     write_json(run / "analysis-ex1.json", result)

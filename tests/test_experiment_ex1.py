@@ -61,6 +61,44 @@ def land_points(cells):
     return pts
 
 
+def am2_input():
+    """AM2's shape (docs/am2.md) in synthetic records: a DLC and the first master."""
+    dlc = "DLCworkshop01.esm"
+    def lst(i, entries, plugin="Fallout4.esm", **more):
+        out = dict(id=0x4000 + i, plugin=plugin, lvld=0, lvlm=0, lvlf=3, lvlg=None, llkc=0, lvsg=[], onam=0, entries=entries)
+        out.update(more); return out
+    def e(item=None, count=1, b10=0, lst_=None):
+        out = dict(level=1, count=count, b10=b10); out.update(dict(item=item) if item else dict(list=lst_)); return out
+    def actor(i, plugin="Fallout4.esm"):
+        return dict(id=0x9000 + i, plugin=plugin, level=1, aggression=0, enemy_to_player=False, script=False, template_flags=0)
+    items = dict(wt=dict(id=0x8011, plugin=dlc, type="WEAP", lnam="lone", templated=True),
+                 wu=dict(id=0x8012, plugin=dlc, type="WEAP", lnam="lone", templated=False),
+                 w3=dict(id=0x8013, type="WEAP", lnam="l59", templated=False),
+                 w4=dict(id=0x8014, type="WEAP", lnam="l59", templated=False),
+                 wl=dict(id=0x8015, type="WEAP", lnam="l37", templated=True),
+                 ad=dict(id=0x8021, plugin=dlc, type="AMMO"), a1=dict(id=0x8022, type="AMMO"), a2=dict(id=0x8023, type="AMMO"),
+                 m1=dict(id=0x8031, type="MISC"), m2=dict(id=0x8032, type="MISC"), m3=dict(id=0x8033, type="MISC"),
+                 m4=dict(id=0x8034, type="MISC"))
+    lists = dict(lone=lst(1, [e("ad")], plugin=dlc, lvlf=4), l59=lst(2, [e("a1", c) for c in (5, 6, 7, 8, 9)]),
+                 l37=lst(3, [e("a2", c) for c in (3, 4, 5, 6, 7)]), lw3=lst(4, [e("wl")]), lw0=lst(5, [e("wl")], lvlf=0),
+                 pick=lst(6, [e("m2"), e("m3"), e("m4")]),
+                 lf=lst(7, [e("m1", b10=50), e(lst_="pick", count=3)], lvlf=4, lvlm=2),
+                 ls=lst(8, [e("m1", b10=50), e("m2", b10=50), e("m3", b10=50), e("m1")], lvlf=4, lvlm=2),
+                 lsh=lst(9, [e("m2", b10=50), e(lst_="pick", b10=30), e("m1"), e("m4")], lvlf=4, lvlm=2))
+    d = lambda role, w, g, **k: dict(role=role, kind="direct", weapon=w, group=g, part="A", **k)
+    cases = [d("direct_tu", "wt", "templated_use_all"), d("direct_uu", "wu", "untemplated_use_all", expect="k=0"),
+             d("direct_u3", "w3", "untemplated_flags3"), d("direct_u4", "w4", "untemplated_flags3"),
+             dict(role="listed_f0_1", kind="listed", weapon="wl", list="lw0", group="list_count", part="A", expect="k=2"),
+             dict(role="listed_f0_2", kind="listed", weapon="wl", list="lw0", count=2, group="list_count", part="A", expect="k=4"),
+             dict(role="listed_f3_2", kind="listed", weapon="wl", list="lw3", count=2, group="list_count", part="A", expect="k=4")]
+    cases += [dict(role=f"own_{n}", kind="start_actor", weapon=w, actor=f"act{n}", group="actor_own", part="A")
+              for n, w in ((1, "w3"), (2, "wl"), (3, "w4"))]
+    lv = [dict(role=f"lvlm_{n}", list=l, part="B", scope=l == "ls") for n, l in enumerate(["lf", "ls", "lsh"] * 3)]
+    return dict(plugins={"Fallout4.esm": 0, dlc: 1}, holders={"Fallout4.esm": 0x8001, dlc: 0x8002}, items=items,
+                lists=lists, actors={f"act{n}": actor(n, dlc if n == 2 else "Fallout4.esm") for n in (1, 2, 3)},
+                ammo_cases=cases, lvlm_cases=lv)
+
+
 def make_inputs():
     cells = [land_cell("t1", -3, 2, 0x100, 1), land_cell("t2", 4, -1, 0x200, 2), land_cell("t3", 0, 5, 0x300, 3)]
     pts = []
@@ -115,6 +153,7 @@ def make_inputs():
             dict(role=f"t{n:02d}", ref=0xE000 + n, cell=0xE100 + n, xlcn=0xE200 + n if n % 2 == 0 else None,
                  interior=n < 8, pos=[100.0 * n, 50.0, 10.0]) for n in range(16)]),
         qsr=[dict(role=f"q{n:02d}", quest=0xF000 + n, flagged=n < 40) for n in range(56)],
+        am2=am2_input(),
         lvl=dict(holder=0xF900, level=20, draws=60, level_cases=["levels", "all_levels"],
                  items={f"j{n}": dict(id=0xF910 + n) for n in range(6)},
                  lists={"l0": dict(id=0xF920, lvlf=0, lvld=0, lvlm=0, entries=[dict(level=1, count=1, b10=0, item="j0")]),
@@ -588,6 +627,51 @@ def qsr_lines(reads, stopped=(), controls_running=()):
     return out
 
 
+AM_TRUTH = dict(templated_use_all="k=0", untemplated_use_all="k=0", untemplated_flags3="k=1", actor_own="larger of two",
+                list_count="k=2", lvlm="first_forms")
+
+
+def am_lines(reads, truth=AM_TRUTH, seed=5):
+    import random
+    import am2_lists
+    import analyze_am2
+    s = INPUTS["am2"]; rng = random.Random(seed)
+    def rid(role):
+        it = s["items"][role]
+        return (s["plugins"][it.get("plugin", "Fallout4.esm")] << 24) | it["id"]
+    inv = lambda pairs: " ".join([str(len(pairs))] + [f"{f} {c}" for f, c in pairs])
+    out = []
+    for r in reads:
+        t = r["tag"]
+        if r.get("question") == "lvlm":
+            d = am2_lists.Lists2(s, dict(b10="chance_none_to_100", lvlg="replaces", lvlm=truth["lvlm"]), 1, {}).give(r["list"], 1)
+            out.append(f"{t} drawstart 1 1.0 -1")
+            for k, o in enumerate(analyze_am2._sample(d, r["draws"], rng).elements()):
+                out.append(f"{t} draw {k} -1 1 {inv([(rid(x), c) for x, c in o])}")
+            out.append(f"{t} drawend {r['draws']} 1 50.0 -1")
+        elif r.get("question") == "ammo":
+            case = next(c for c in s["ammo_cases"] if c["role"] == r["case"])
+            models = analyze_am2.ammo_models(s, case)
+            want = truth[case["group"]]
+            if case["group"] == "list_count" and case.get("count", 1) == 2 and want == "k=2":
+                want = "k=4"
+            label = next(x for x in models if want in x.split(" = "))
+            sample = list(analyze_am2._sample(models[label], r["draws"], rng).elements())
+            w = (rid(case["weapon"]), case.get("count", 1))
+            if case["kind"] == "start_actor":
+                out.append(f"{t} pstart 1 1.0")
+                for k, o in enumerate(sample):
+                    held = [w] + [(rid(x), c) for x, c in o]
+                    out.append(f"{t} pnow {k} {inv(held)}"); out.append(f"{t} pdraw {k} 2 {inv(held)}")
+                out.append(f"{t} pend {r['draws']} 1 52.0")
+            else:
+                out.append(f"{t} drawstart 1 1.0 -1")
+                for k, o in enumerate(sample):
+                    out.append(f"{t} draw {k} 0 10 {inv([w] + [(rid(x), c) for x, c in o])}")
+                out.append(f"{t} drawend {r['draws']} 1 50.0 -1")
+    return out
+
+
 def lvl_lines(reads, outside=(), level=1, raised=20):
     import random
     import analyze_it1 as I
@@ -764,6 +848,27 @@ class AnalysisTests(unittest.TestCase):
         st, reads = D.steps("QSR", INPUTS, LOG)
         self.assertFalse(D.moves(st))
         self.assertEqual(sum(r.get("question") == "q_running" for r in reads), 56)
+
+    def test_am(self):
+        a = self.run_part("AMD", am_lines)["rules"]
+        u = a["inventory_weapon_ammo_use_all_untemplated_v1"]
+        self.assertEqual((u["outcome"], u["cause"]), ("decided", "the use-all flag alone stops the ammunition"))
+        self.assertEqual(a["inventory_weapon_ammo_two_draws_v1"]["outcome"], "supports")
+        self.assertEqual(a["inventory_leveled_max_count_first_forms_v1"]["outcome"], "supports")
+        o = self.run_part("AMO", am_lines)["rules"]["inventory_weapon_ammo_actor_own_v1"]
+        self.assertEqual(o["outcome"], "supports")
+        other = dict(AM_TRUTH, templated_use_all="k=1", untemplated_flags3="k=0", actor_own="k=1", lvlm="first_gave")
+        b = self.run_part("AMD", lambda r: am_lines(r, other))["rules"]
+        self.assertEqual(b["inventory_weapon_ammo_use_all_untemplated_v1"]["cause"],
+                         "a weapon without an object template brings none")
+        self.assertNotEqual(b["inventory_leveled_max_count_first_forms_v1"]["outcome"], "supports")
+        self.assertEqual(self.run_part("AMO", lambda r: am_lines(r, other))["rules"]
+                         ["inventory_weapon_ammo_actor_own_v1"]["outcome"], "contradicts")
+        st, reads = D.steps("AMO", INPUTS, LOG)
+        self.assertEqual(sum('"osp_probe.placedmany"' in c.casefold() for x in st for c in x.get("commands", [])), 3)
+        bad = json.loads(json.dumps(INPUTS)); bad["am2"]["actors"]["act1"]["script"] = True
+        with self.assertRaisesRegex(ValueError, "script"):
+            D.steps("AMO", bad, LOG)
 
     def test_lvl(self):
         a = self.run_part("LVL", lvl_lines)["rules"]["inventory_leveled_list_v1"]

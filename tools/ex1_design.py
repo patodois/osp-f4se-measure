@@ -36,28 +36,29 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 14
+VERSION = 15
 PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L", "AQC", "APR", "B6M", "B4C", "MLT", "MLR",
-         "QSR", "GRD", "GRU", "SAS", "INV", "LVL")
+         "QSR", "GRD", "GRU", "SAS", "INV", "LVL", "AMD", "AMO")
 READ_ONLY_PARTS = ("B2R", "B3R", "AQR", "B2X", "AQC", "APR", "QSR")
 # The four protocols, fixed before any session sheet existed (path, SHA-256).
 PROTOCOLS = {
-    "b1": ("docs/ex1-b1.md", "cdab79842238bdc4b0fa116541060688c3476e72dd338fd19fdb0a2b0116ae49"),
-    "b2": ("docs/ex1-b2.md", "0f84deebf68d2eb031d63c4a8e6b7aeaf408112cef01bf7a5a71711a71c13e04"),
-    "b3": ("docs/ex1-b3.md", "89b05235e2b6ccdfe7809925e0d1b281ab9f8fc52f48fb83448555fba55c5227"),
-    "b6": ("docs/ex1-b6.md", "13a72c93d20483fee4d53356ce16610f70b75c46b9d213b36f874f89d213736b"),
-    "b4c": ("docs/ex1-b4c.md", "07180b7c4adf185b1d54c31026a4af1c26e98fb55e89e7e6708c4e56c2acbebe"),
-    "b6m": ("docs/ex1-b6m.md", "1a44e187f490975a6f64a74dab030fca8f843b30be54998656c06c28ffda30a3"),
-    "b2x": ("docs/ex1-b2x.md", "4df91294be781c8d8adb3f94d07d526dcb5f1750fc17e29e1478ea466e4e87cc"),
-    "mlt": ("docs/ex1-mlt.md", "195b01c5088c7687850ed531c01c97f84789e6b51ae8da3d9ee04065898253ca"),
-    "b3c": ("docs/ex1-b3c.md", "e6fbb73fc0560cb598645e567851a73ed99d8d2eed3d9831fc04ee66b9766f3b"),
-    "grd": ("docs/ex1-grd.md", "66be38726ef45ef232e74353e69d119fcc753f6b5f319d88fa4d2195513ea83f"),
-    "lvl": ("docs/ex1-lvl.md", "4ae735b484148d207da298b86fd1defbc9a688f96bb9ed694792ecc2d0823124"),
-    "inv": ("docs/ex1-inv.md", "c95fa862484b30dad2fe63dacbfbfeb69476a6be75d6ce9cdc9ab3008a6add74"),
-    "sas": ("docs/ex1-sas.md", "353ee60f5e0bb0c2b1d69936e89203fcd50db96ff269ed34cabe1254ce5a43b7"),
+    "b1": ("docs/ex1-b1.md", "6ddcbdbb9af209c0e82ee61e183fffc4c598c3377a66db2aac323cea8ce0cb61"),
+    "b2": ("docs/ex1-b2.md", "4bf973c690632bcf8c27ea473df731602b33845efe4979981925f9235af96803"),
+    "b3": ("docs/ex1-b3.md", "a9a24f57966c1d577e459bb6a5cb576c02a306cad8dc7512ba47b93fcb2e10eb"),
+    "b6": ("docs/ex1-b6.md", "0065c1643e9a5c9cf38bf76478f33964a0922605c0dfe890d4e2548c6158b956"),
+    "b4c": ("docs/ex1-b4c.md", "57af9ad1ef4c73e5c8626bc8f7db7eb4f9dfe47143cdd309006497fd862389e2"),
+    "b6m": ("docs/ex1-b6m.md", "d6c1749f90b4c5a9a92bb8f0f9f822e5d05e70f471872e3d8ecc495d953b377b"),
+    "b2x": ("docs/ex1-b2x.md", "9f115d87cb150432178296723e41ef7918abbae6ef4f5403aaa1c6511d4c0b17"),
+    "mlt": ("docs/ex1-mlt.md", "1c722727a294fa451fee963e810632a6c65e20809270070b8dced817c90b25df"),
+    "b3c": ("docs/ex1-b3c.md", "515887336940596a14cd60628317b24fe33faf77962177e724ad8abaa989dce5"),
+    "grd": ("docs/ex1-grd.md", "8c24149826427964dd86d498b734b42b3b85d8cbce33c7412fe0c5a3e6ab7249"),
+    "am": ("docs/ex1-am.md", "8ff4abfea95548bff70d1d8be6f9d534e68e63b94de3b1eda322f06b97849f63"),
+    "lvl": ("docs/ex1-lvl.md", "e946a2e8350f4f63d4a88fd991e4ee53f3a58169d671eaba737dc17e110b5fb7"),
+    "inv": ("docs/ex1-inv.md", "97410ddeca327bd19b56778551ac6ed66a973d54a54d358c15073e77a91974ac"),
+    "sas": ("docs/ex1-sas.md", "850e385b77f9f774eb575b6d75147b58c1577282d8595ce15d86f94dab478b9b"),
 }
 # The private input build/experiments/ex1.json, fixed with the protocols (each names its SHA-256).
-INPUTS_SHA256 = "390d81601c4c27d2776b1053dd16943c32d015999f9848a9a45bb9570596da8e"
+INPUTS_SHA256 = "039ab4b60aed428e81024e3626105861bfa633a24c2f4401afb53a80540ddb7f"
 PLAYER_REF = 0x14
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load (design 7 and before; design 8: LOAD_WAITS)
@@ -87,7 +88,7 @@ MIN = dict(land_points=6, land_vertices=12, land_quads=12, borders=6, flags=12, 
            entry_loads=5, entry_reads=30, chance_trials=20, alias_one_row=6, alias_other=4, global_sets=12,
            toggles=20, b2x_attributes=12, b2x_clear_attributes=7, b2x_actors=6, b2l_actors=4, b2l_carried=2,
            collections=8, actor_positions=12, cond_47=6, cond_56=8, cond_58=8, cond_59=8, cond_72=4, cond_14=9, mlt_targets=12, loc_cells=8,
-           start_quests=30, start_alive=40, start_persistent_in=20, inv_weights=5, lvl_cases=6, lvl_draws=50, grid_stops=8, grid_near=4, grid_far=4, grid_reads=60, persistent_reads=20, persistent_in=6)
+           start_quests=30, start_alive=40, start_persistent_in=20, inv_weights=5, lvl_cases=6, lvl_draws=50, am_direct=6, am_lvlm=8, am_bases=3, grid_stops=8, grid_near=4, grid_far=4, grid_reads=60, persistent_reads=20, persistent_in=6)
 GRID_CANDIDATES = (1, 2, 3, 4)   # design 9: the load window's half-width in squares the grid rule's caller names
 SQUARE = 4096.0
 HOP_MAX = 3        # design 11: squares between two console positions of the player on GRD's way to its row
@@ -131,12 +132,18 @@ RULES = dict(
     grd=("quest_start_game_enabled_v1", "world_load_exterior_grid_v1", "world_persistent_refs_drawn_in_square_v1"),
     sas=("damage_alive_at_start_v1", "world_persistent_refs_drawn_in_square_v1"),
     lvl=("inventory_leveled_list_v1",),
+    amd=("inventory_weapon_ammo_use_all_untemplated_v1", "inventory_weapon_ammo_two_draws_v1",
+         "inventory_leveled_max_count_first_forms_v1"),
+    amo=("inventory_weapon_ammo_actor_own_v1",),
     inv=("inventory_item_natives_v1", "inventory_equip_natives_v1", "inventory_carried_weight_v1",
          "inventory_set_by_caller_v1"),
 )
 NATIVE_ROLES = ("misc", "armour_a", "armour_b", "armour_unheld", "weapon_a", "weapon_b")
 WAIT_AFTER_NATIVES = 60000   # IT1's (120 s for its two calls), per call
 MS_PER_DRAW, DRAW_MARGIN_MS, WAIT_AFTER_SETLEVEL = 250, 5000, 1500   # IT1's
+# Design 15 (AMD, AMO): AM2's cases (its private input, never run); the waits per draw and per placed actor are this
+# bench's (Linux draws took 0.07 s each in design 14, Windows placed an actor every 1.23 s in AM1), not AM2's.
+AM_MS_PER_DRAW, AM_MS_PER_PLACED, AM_DRAWS, AM_PLACED = 120, 2000, 200, 100
 WEIGHT_KINDS = ("MISC", "KEYM", "BOOK", "NOTE", "AMMO", "ARMO", "ALCH")
 ROLE = re.compile(r"[a-z][a-z0-9_]{0,31}")
 EDID = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,99}")
@@ -282,6 +289,7 @@ def check_inputs(inputs, part):
     return dict(B2R=check_b2, B3R=check_b3, B6S=check_b6, B1T=check_b1, B1U=check_b1, AQR=check_aqr,
                 XGC=check_b3, B2X=check_b2x, B2L=check_b2, AQC=check_aqc, APR=check_apr,
                 B6M=lambda x: check_b6(x, "b6m"), B4C=check_b4c, MLT=check_mlt, MLR=check_mlt, QSR=check_qsr, SAS=check_sas, INV=check_inv, LVL=check_lvl,
+                AMD=lambda x: check_am(x, "AMD"), AMO=lambda x: check_am(x, "AMO"),
                 GRD=check_grd, GRU=check_grd)[part](inputs)
 
 
@@ -391,6 +399,24 @@ def check_lvl(inputs):
             type(s.get("draws")) is not int or not MIN["lvl_draws"] <= s["draws"] <= 200 or \
             type(s.get("level")) is not int or not 2 <= s["level"] <= 100:
         raise ValueError("ex1.json: LVL's cases, level cases, draws and second level")
+    return inputs
+
+
+def check_am(inputs, part):
+    """Design 15: AM2's private input (docs/am2.md, its own shape check) under `am2`; AMD draws its direct, listed and
+    maximum-count cases, AMO places actors of its bases (each unaggressive, in no faction hostile to the player's,
+    without script or template flags: AM2's own conditions, checked again by the safety check)."""
+    import am2_design
+    s = inputs.get("am2")
+    if not isinstance(s, dict):
+        raise ValueError("ex1.json: AMD and AMO need AM2's input under am2")
+    am2_design.check_inputs(s)
+    direct = [c for c in s["ammo_cases"] if c["kind"] in ("direct", "listed") and "A" in c["part"]]
+    own = [c for c in s["ammo_cases"] if c["kind"] == "start_actor"]
+    if part == "AMD" and (len(direct) < MIN["am_direct"] or len(s["lvlm_cases"]) < MIN["am_lvlm"]):
+        raise ValueError("ex1.json: AMD needs at least the minimum of direct or listed cases and of maximum-count lists")
+    if part == "AMO" and len({c["actor"] for c in own}) < MIN["am_bases"]:
+        raise ValueError("ex1.json: AMO needs at least the minimum of actor bases")
     return inputs
 
 
@@ -628,7 +654,8 @@ def design_digest():
         load_waits=LOAD_WAITS, load_gate=LOAD_GATE,
         cell_health=CELL_HEALTH, lift=LIFT, tolerances=[Z_TOL, Z_SEP, XY_TOL, POS_TOL, GLOBAL_ABS, GLOBAL_REL,
         WEIGHT_ABS, WEIGHT_REL], minimums=MIN, chance_z=CHANCE_Z, land=LAND_CANDIDATES, safe=SAFE_FUNCTIONS,
-        safe_ask=SAFE_ASK, rules=RULES, grid=GRID_CANDIDATES, square=SQUARE, hop=HOP_MAX, moved=MOVED_MIN), sort_keys=True)
+        safe_ask=SAFE_ASK, rules=RULES, grid=GRID_CANDIDATES, square=SQUARE, hop=HOP_MAX, moved=MOVED_MIN,
+        am=[AM_MS_PER_DRAW, AM_MS_PER_PLACED, AM_DRAWS, AM_PLACED]), sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -994,6 +1021,49 @@ def part_lvl(b):
         draw(cases[role], f"level{s['level']}")
 
 
+def _am_draws(b, rec, count, n, **meaning):
+    s = b.inputs["am2"]
+    plugin = rec.get("plugin", "Fallout4.esm")
+    tag = b.call("Draws", [plugin, s["holders"][plugin], rec["id"], count, n], draws=n, count=count, **meaning)
+    b.flush(n * AM_MS_PER_DRAW + DRAW_MARGIN_MS)
+    return tag
+
+
+def part_amd(b):
+    """Design 15, at the save's place: AM2's part A draws (docs/am2.md) and its part B lists, each by the probe's Draws
+    into an empty container of the record's plugin placed disabled at the player: the weapons given directly and the
+    single-weapon lists (200 draws each), then the use-all lists with a maximum count (200 each). The harness stops the
+    run at once when the first call does not answer."""
+    s = b.inputs["am2"]
+    first = True
+    for c in s["ammo_cases"]:
+        if c["kind"] not in ("direct", "listed") or "A" not in c["part"]:
+            continue
+        rec = s["items"][c["weapon"]] if c["kind"] == "direct" else s["lists"][c["list"]]
+        tag = _am_draws(b, rec, c.get("count", 1), AM_DRAWS, question="ammo", case=c["role"], kind=c["kind"])
+        if first:
+            b.assert_answered([tag]); first = False
+    for c in s["lvlm_cases"]:
+        _am_draws(b, s["lists"][c["list"]], 1, AM_DRAWS, question="lvlm", case=c["role"], list=c["list"])
+
+
+def part_amo(b):
+    """Design 15, at the save's place: AM2's actor cases, 100 actors of each base placed (enabled) at the player one at
+    a time by the probe's PlacedMany, each inventory written at once and one second later, each actor deleted; the run
+    stops at once when the first call does not answer."""
+    s = b.inputs["am2"]
+    first = True
+    for c in s["ammo_cases"]:
+        if c["kind"] != "start_actor":
+            continue
+        a = s["actors"][c["actor"]]
+        tag = b.call("PlacedMany", [a.get("plugin", "Fallout4.esm"), a["id"], AM_PLACED], question="ammo",
+                     case=c["role"], kind=c["kind"], draws=AM_PLACED, actor=c["actor"])
+        b.flush(AM_PLACED * AM_MS_PER_PLACED + DRAW_MARGIN_MS)
+        if first:
+            b.assert_answered([tag]); first = False
+
+
 def part_grd(b, reverse=False):
     """Last of a CHAIN (it moves the player). Design 11: the console's load of B1's first cell (its 3 x 3 block holds no
     placed actor), then the player set by the console (z, x, y, z) at most 3 squares at a time along the way the input
@@ -1122,8 +1192,13 @@ def safety(step_list, inputs=None):
                 lv = i.get("lvl") or {}
                 ok = {f'{lv.get("holder")} {l["id"]} {c["count"]} {lv.get("draws")}' for c in lv.get("cases") or []
                       for l in [(lv.get("lists") or {}).get(c["list"], {"id": None})]}
+                ok |= _am_draw_args(i)
                 if not any(m.group(2).strip().endswith(x) for x in ok):
-                    out.append(f"step {n}: a Draws call that is not one of LVL's cases")
+                    out.append(f"step {n}: a Draws call that is not one of LVL's or AM2's cases")
+            elif m.group(1) == "placedmany":
+                why = _am_placed_refused(m.group(2), i)
+                if why:
+                    out.append(f"step {n}: {why}")
             elif m.group(1) not in SAFE_FUNCTIONS:
                 out.append(f"step {n}: probe function {m.group(1)} is not on the safe list")
             elif m.group(1) == "setglobal" and not _xgc_global(m.group(2), i):
@@ -1133,6 +1208,44 @@ def safety(step_list, inputs=None):
     return out
 
 
+def _am_draw_args(inputs):
+    """The ends of the Draws calls AM2's input allows (plugin, the plugin's empty holder, the record, count, draws)."""
+    s = inputs.get("am2") or {}
+    out = set()
+    def add(rec, count):
+        plugin = rec.get("plugin", "Fallout4.esm")
+        holder = (s.get("holders") or {}).get(plugin)
+        if holder:
+            out.add(f'"{plugin.casefold()}" {holder} {rec["id"]} {count} {AM_DRAWS}')
+    for c in s.get("ammo_cases") or []:
+        if c["kind"] == "direct":
+            add(s["items"][c["weapon"]], c.get("count", 1))
+        elif c["kind"] == "listed":
+            add(s["lists"][c["list"]], c.get("count", 1))
+    for c in s.get("lvlm_cases") or []:
+        add(s["lists"][c["list"]], 1)
+    return out
+
+
+def _am_placed_refused(args, inputs):
+    """Why a PlacedMany call is refused (None when allowed): only AM2's bases, at most AM_PLACED actors, each base
+    unaggressive, in no faction hostile to the player's, without script or template flags (AM2's safety)."""
+    words = re.findall(r'"[^"]*"|-?[0-9]+', args)[1:]   # after the tag
+    actors = (inputs.get("am2") or {}).get("actors") or {}
+    if len(words) != 3:
+        return "a PlacedMany call that is not plugin, base, count"
+    hit = [a for a in actors.values() if a.get("plugin", "Fallout4.esm").casefold() == words[0].strip('"')
+           and a["id"] == int(words[1])]
+    if not hit:
+        return "PlacedMany of a base AM2's input does not name"
+    a = hit[0]
+    if int(words[2]) > AM_PLACED:
+        return "more actors in one PlacedMany call than the design places"
+    if a["aggression"] != 0 or a["enemy_to_player"] or a["script"] or a["template_flags"]:
+        return "PlacedMany of a base that is not unaggressive, friendly, without script and without template flags"
+    return None
+
+
 def _xgc_global(args, inputs):
     m = re.search(r'"fallout4\.esm" (\d+) (-?\d+)$', args)
     ok = {g["id"] for g in (inputs.get("b3r") or {}).get("globals", []) if not g["constant"]}
@@ -1140,10 +1253,12 @@ def _xgc_global(args, inputs):
 
 
 def moves(step_list):
-    """Whether the steps load a cell or set a position (a CHAIN part that does may only come last)."""
+    """Whether the steps load a cell, set a position or a value, or place references by the probe (Draws, PlacedMany);
+    a CHAIN part that does may only come last."""
     return any(c.casefold().startswith(("coc ", "player.setpos ", "player.setav ", "player.moveto ", "set ", "player.additem ", "player.setlevel "))
                or TOGGLE.fullmatch(c.casefold())
-               or '"osp_probe.setglobal"' in c.casefold() for s in step_list for c in s.get("commands", []))
+               or any(f'"osp_probe.{f}"' in c.casefold() for f in ("setglobal", "placedmany", "draws"))
+               for s in step_list for c in s.get("commands", []))
 
 
 def steps(part, inputs, log, platform="macos"):
@@ -1161,7 +1276,7 @@ def steps(part, inputs, log, platform="macos"):
     dict(B2R=part_b2, B3R=part_b3, B6S=part_b6, B1T=part_b1, B1U=lambda x: part_b1(x, reverse=True), AQR=part_aqr,
          XGC=part_xgc, B2X=part_b2x, B2L=part_b2l, AQC=part_aqc, APR=part_apr,
          B6M=lambda x: part_b6(x, "b6m"), B4C=part_b4c, MLT=part_mlt, MLR=lambda x: part_mlt(x, reverse=True),
-         QSR=part_qsr, SAS=part_sas, INV=part_inv, LVL=part_lvl, GRD=part_grd, GRU=lambda x: part_grd(x, reverse=True))[part](b)
+         QSR=part_qsr, SAS=part_sas, INV=part_inv, LVL=part_lvl, AMD=part_amd, AMO=part_amo, GRD=part_grd, GRU=lambda x: part_grd(x, reverse=True))[part](b)
     b.call("Player", [], question="where", phase="end")
     b.flush(WAIT_AT_END)
     b.text.append("snapshot end")

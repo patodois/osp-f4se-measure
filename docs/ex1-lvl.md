@@ -1,5 +1,7 @@
 # EX1 protocol LVL: leveled item lists (part LVL)
 
+Design 15, written before any run of design 15: parts AMD and AMO are added (protocol AM) and the private input gains AM2's input (SHA-256 `039ab4b60aed428e81024e3626105861bfa633a24c2f4401afb53a80540ddb7f`); this part's reads, rules and decisions are unchanged; design digest `0a444d2062c715ed7e7175b8b4f1e42cd17a44c1cbb4b67330716a0b96e11647`.
+
 Design 14, written before any run of design 14. Design digest `023e151c593f3055692da079d9336bfa03415a1ee1a59a4f883c145b92bc6047`; private input SHA-256 `390d81601c4c27d2776b1053dd16943c32d015999f9848a9a45bb9570596da8e`. Linux under
 Proton only (the coordinator's order of 13/12). Outcome at best `observed`, labelled by platform; no registry status
 changes from these runs. A rule an outcome supports goes to a Windows confirmation with its own pre-registration (the
