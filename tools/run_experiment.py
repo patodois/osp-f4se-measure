@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Experiment harness for Fallout 4 1.10.163 with F4SE 0.6.23 and this plugin.
 
-Runs SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF3, CF4, CF5, CF6 and CF7 (docs/harness.md) on native Windows,
+Runs SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF3, CF4, CF5, CF6, CF7 and CF8 (docs/harness.md) on native Windows,
 and all but M1, CF3, CF5 part B and IT1 part B (key holds) on macOS under Wine (Highball) and on Linux under Proton (X11). --dry-run
 performs no writes, launch, UI or signals. A person starts it; it never saves the game."""
 import argparse
@@ -1631,6 +1631,33 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
                         preregistration_sha256=cf7_design.PREREGISTRATION_SHA256,
                         inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
                         snapshot_count=1+sum("tag" in step for step in steps))
+    elif name=="cf8":
+        # Confirmation batch 8 (docs/cf8.md): EX1's land readings at new
+        # points (part A, cell loads and console positions) and CF7's two
+        # observed container readings at new bases (part B, placed copies),
+        # predicted before this run in docs/cf8-preregistration.md, whose
+        # SHA-256 and the private input's (build/experiments/cf8.json) are
+        # pinned in cf8_design.py and checked here, before anything is launched.
+        import cf8_design
+        prereg=(ROOT/cf8_design.PREREGISTRATION).read_bytes()
+        if hashlib.sha256(prereg).hexdigest()!=cf8_design.PREREGISTRATION_SHA256:
+            raise ValueError("CF8: "+cf8_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
+        inputs_file=args.prepared/"cf8.json"
+        raw=inputs_file.read_bytes();inputs=json.loads(raw)
+        if hashlib.sha256(raw).hexdigest()!=cf8_design.INPUTS_SHA256:
+            raise ValueError("CF8: cf8.json is not the input fixed in the pre-registration (SHA-256 differs)")
+        part=getattr(args,"cf8_part","AT")
+        part=part if part in cf8_design.PARTS else "AT"
+        probe_log="osp_"+token
+        steps,reads=cf8_design.steps(part,inputs,probe_log)
+        sequence=json.dumps(dict(steps=steps),sort_keys=True)
+        pex=getattr(args,"probe",None)
+        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF8 needs --probe FILE (the compiled osp_probe.pex)")
+        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
+        experiment=dict(name=name,part=part,design_version=cf8_design.VERSION,design_sha256=cf8_design.design_digest(),
+                        preregistration_sha256=cf8_design.PREREGISTRATION_SHA256,
+                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
+                        snapshot_count=1+sum("tag" in step for step in steps))
     else:
         experiment=json.loads((args.prepared/(name+".json")).read_text())
         sequence=(args.prepared/experiment["sequence"]).read_text()
@@ -1719,7 +1746,7 @@ def probe_places(plan):
 
 PROBE_SCRIPT="osp_probe"
 # Experiments that read through the probe (installed and removed by the run).
-PROBE_EXPERIMENTS=("jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4","cf5","cf6","cf7")
+PROBE_EXPERIMENTS=("jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4","cf5","cf6","cf7","cf8")
 # DM1's hit counter (docs/dm1.md), our second script, installed beside the probe.
 HITS_SCRIPT="osp_hits"
 # The game's own INI lists only the strings folder among the loose data
@@ -1825,7 +1852,7 @@ def execute(plan,args):
         events.flush()
     log('preflight',**preflight)
     write_json(run/"plan.json",plan)
-    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf3","cf4","cf5","cf6","cf7") else json.loads(Path(plan["provenance_file"]).read_text())
+    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf3","cf4","cf5","cf6","cf7","cf8") else json.loads(Path(plan["provenance_file"]).read_text())
     write_json(run/"provenance.json",provenance)
     transaction=FileTransaction(journal)
     saves=Path(plan.get("saves_directory") or Path(plan["documents"])/"Saves")
@@ -2205,7 +2232,7 @@ def execute(plan,args):
                         if required-catalog:raise RuntimeError("required commands absent from SDK table: "+repr(sorted(required-catalog)))
                         if proof and ready_projection(value)!=proof["ready_settings"]:
                             raise RuntimeError("ready settings differ from burst validation; revalidate")
-                        if plan["name"] in ("av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4","cf5","cf6","cf7") and value.get("player",{}).get("level")!=1:
+                        if plan["name"] in ("av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4","cf5","cf6","cf7","cf8") and value.get("player",{}).get("level")!=1:
                             raise RuntimeError(plan["name"].upper()+" starts from a level-one save (setlevel cannot lower the level); no change sent")
                         if plan["name"]=="e1":
                             level=value.get("player",{}).get("level")
@@ -2292,7 +2319,7 @@ def execute(plan,args):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AV1","C1","CF1","CF2","CF3","CF4","CF5","CF6","CF7","DM1","E1","E2","EF1","IT1","JUMP","M1","PK1","SMOKE"))
+    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AV1","C1","CF1","CF2","CF3","CF4","CF5","CF6","CF7","CF8","DM1","E1","E2","EF1","IT1","JUMP","M1","PK1","SMOKE"))
     parser.add_argument("--dry-run",action="store_true")
     parser.add_argument("--preflight",action="store_true")
     parser.add_argument("--validate-burst",action="store_true")
@@ -2342,6 +2369,7 @@ def main(argv=None):
     parser.add_argument("--cf1-part",choices=("A","B"),default="A",help="CF1: part A (functions 359, 73 and 560, relative levels) or B (the player's energy shots); docs/cf1.md")
     parser.add_argument("--cf5-part",choices=("A","B"),default="A",help="CF5: part A (the cell tour: current location, containers) or B (the diagonal and sneaking); docs/cf5.md")
     parser.add_argument("--cf6-part",choices=("A","B"),default="A",help="CF6: part A (the player's shots: the perk rank rule, one removal) or B (never-opened containers: reads and placed copies); docs/cf6.md")
+    parser.add_argument("--cf8-part",choices=("AT","AU","B"),default="AT",help="CF8: part AT or AU (cell loads and console positions: land heights and cell borders, the tour in the input order or reversed) or B (placed copies of new container bases); docs/cf8.md")
     parser.add_argument("--cf7-part",choices=("A","B"),default="A",help="CF7: part A (reads only: initial flags, enable parents, globals, placed positions) or B (placed copies of new container bases); docs/cf7.md")
     parser.add_argument("--cf4-part",choices=("A","B"),default="A",help="CF4: part A (the cell tour: dead-at-start flag, current location, containers) or B (addiction odds); docs/cf4.md")
     parser.add_argument("--cf2-part",choices=("A","B"),default="A",help="CF2: part A (containers never opened) or B (weapons given directly, use-all lists with a maximum count); docs/cf2.md")
@@ -2391,12 +2419,12 @@ def main(argv=None):
         elif (args.situation is not None or args.load_order is not None or args.jump_from_menu
               or args.trace_changes or args.extra_changes is not None or args.position_order!="xyza" or args.readout!="probe"):
             raise ValueError("--situation, --load-order, --jump-from-menu, --readout, --trace-changes, --position-order and --extra-changes are JUMP-only")
-        if args.experiment in ("AV1","IT1","C1","AL1","DM1","AM1","EF1","PK1","CF1","CF2","CF4","CF6","CF7") or (
+        if args.experiment in ("AV1","IT1","C1","AL1","DM1","AM1","EF1","PK1","CF1","CF2","CF4","CF6","CF7","CF8") or (
                 args.experiment=="CF5" and args.cf5_part=="A"):
             if args.probe is None or not args.probe.resolve().is_relative_to((ROOT/"build").resolve()):
                 raise ValueError(args.experiment+" needs --probe FILE under build/ (the compiled osp_probe.pex)")
         elif args.experiment!="JUMP" and args.probe is not None:
-            raise ValueError("--probe is for JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5's part A, CF6 and CF7")
+            raise ValueError("--probe is for JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5's part A, CF6, CF7 and CF8")
         if args.experiment!="IT1" and args.it1_part!="P":
             raise ValueError("--it1-part is IT1-only")
         if args.experiment!="C1" and args.c1_part!="P":
@@ -2423,6 +2451,8 @@ def main(argv=None):
             raise ValueError("--cf6-part is CF6-only")
         if args.experiment!="CF7" and args.cf7_part!="A":
             raise ValueError("--cf7-part is CF7-only")
+        if args.experiment!="CF8" and args.cf8_part!="AT":
+            raise ValueError("--cf8-part is CF8-only")
         if args.experiment!="AV1" and args.av1_part!="A":
             raise ValueError("--av1-part is AV1-only")
         if args.jump_from_menu and args.load_by_startup_command:
@@ -2489,8 +2519,8 @@ def main(argv=None):
                 except ExperimentFailed as failed:
                     # PK1 (design 2): a failed run's probe log is still analysed and reported (never judged), so a
                     # death or reload is named with the last read answered; the run stays failed (exit 2).
-                    # CF1, CF2, CF4, CF5's part A, CF6 and CF7 likewise: their verdicts stand only for a run that ended well.
-                    if plan["name"] in ("pk1","cf1","cf2","cf4","cf5","cf6","cf7") and (failed.run/"probe.log").is_file():
+                    # CF1, CF2, CF4, CF5's part A, CF6, CF7 and CF8 likewise: their verdicts stand only for a run that ended well.
+                    if plan["name"] in ("pk1","cf1","cf2","cf4","cf5","cf6","cf7","cf8") and (failed.run/"probe.log").is_file():
                         subprocess.run([sys.executable,str(ROOT/"tools"/("analyze_"+plan["name"]+".py")),str(failed.run)],check=False)
                     # CF3: a run that stops after the judged blocks keeps their dumps (docs/cf3-preregistration.md).
                     if plan["name"]=="cf3" and (failed.run/"plan.json").is_file():

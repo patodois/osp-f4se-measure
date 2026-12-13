@@ -29,6 +29,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `CF5` | Confirmation batch 5: the current location after a cell load (refuted), containers with leveled lists read where they stand (vendor chests included) and in loaded cells, the diagonal and sneaking speeds (confirmed), each `observed` after CF3 or CF4, predicted at new points ([cf5.md](cf5.md), [cf5-preregistration.md](cf5-preregistration.md)) |
 | `CF6` | Confirmation batch 6: the perk rank rule PK1 left unjudged, decided on the hits of five shots a point (confirmed), and one removal (confirmed: the whole perk goes) (part A); a first measurement of what a never-opened container's record fixes against what is drawn for it, by reads where it stands (kept within a run: confirmed) and placed copies of its base (inconclusive: the copies' negative form IDs were not parsed; repaired after the run) (part B) ([cf6.md](cf6.md), [cf6-preregistration.md](cf6-preregistration.md)) |
 | `CF7` | Confirmation batch 7: nine rules EX1 supported on macOS (initial enable flags, enable-parent chains, globals, placed positions) read at new points by RefInfo and GlobalValue (all nine confirmed) (part A, reads only); three of CF6's container readings judged for the first time on placed copies of new bases (the draw per reference and the fixed-only sums confirmed; the listing refuted: copies of weapon holders also list their weapons' ammunition) (part B) ([cf7.md](cf7.md), [cf7-preregistration.md](cf7-preregistration.md)) |
+| `CF8` | Confirmation batch 8: the land readings EX1 supported (the engine's height decode against every alternative family, the quads' south-west to north-east split, GetParentCell at cell borders), at new points in two launches, the tour in each order (parts AT and AU, cell loads and console positions); CF7's two observed container readings at new bases (part B, placed copies) ([cf8.md](cf8.md), [cf8-preregistration.md](cf8-preregistration.md)) |
 
 ## What a run needs
 
@@ -85,6 +86,7 @@ python3 tools/run_experiment.py CF4 --cf4-part A --probe build/probe/osp_probe.p
 python3 tools/run_experiment.py CF5 --cf5-part A --probe build/probe/osp_probe.pex  # then --cf5-part B (no probe)
 python3 tools/run_experiment.py CF6 --cf6-part A --probe build/probe/osp_probe.pex  # then B (part A: osp_hits.pex next to the probe)
 python3 tools/run_experiment.py CF7 --cf7-part A --probe build/probe/osp_probe.pex  # then B
+python3 tools/run_experiment.py CF8 --cf8-part AT --probe build/probe/osp_probe.pex  # AU in a second launch; B
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
