@@ -1201,6 +1201,21 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
                 documents=str(documents),saves_directory=str(saves),run_directory=str(args.output/(name+"-"+token)))
 
 
+MAX_DIAGNOSTIC_CAPTURES=12
+
+
+def diagnostic_tags(plan,text):
+    """--diagnostic-captures: snapshot tags of the plan after which the screen
+    is pictured; the plan's experiment, steps and waits stay as they are."""
+    tags=[t.strip() for t in text.split(",") if t.strip()]
+    known={s["tag"] for s in plan["steps"] if "tag" in s}
+    unknown=[t for t in tags if t not in known]
+    if unknown:raise ValueError("--diagnostic-captures names no snapshot of this plan: "+", ".join(unknown))
+    if not tags or len(tags)>MAX_DIAGNOSTIC_CAPTURES or len(set(tags))!=len(tags):
+        raise ValueError("--diagnostic-captures takes 1 to %d distinct snapshot tags"%MAX_DIAGNOSTIC_CAPTURES)
+    return tags
+
+
 def guard_combat_capture(provenance,tag,value,run):
     """Stop at the first crippled/paused endpoint; never count later windows."""
     if not provenance.get("time_probe"):return
@@ -1384,6 +1399,11 @@ def execute(plan,args):
         log("snapshot",tag=tag,sequence=value["sequence"],path=str(capture.path))
         if tag in plan["experiment"].get("screen_capture_tags",[]):
             screen_capture(run/(tag+".png"),game.pid)
+        elif tag in plan.get("diagnostic_capture_tags",()):
+            # Asked on the command line, outside the experiment's design: a
+            # picture right after the snapshot (the console is open, the world
+            # paused), so the measured windows are not touched.
+            screen_capture(run/(tag+".png"),game.pid);log("diagnostic_capture",tag=tag)
         if save_metadata(saves)!=before_metadata:raise RuntimeError("save inventory changed; aborting without touching saves")
         if plan["name"]=="e2":
             try:guard_combat_capture(provenance,tag,value,run)
@@ -1774,6 +1794,7 @@ def main(argv=None):
     parser.add_argument("--proton",type=Path,help="Linux only: the proton script (default Proton 7.0 in the Steam folder)")
     parser.add_argument("--proton-logs",type=Path,help="Linux only: folder under build/ for Proton's log, DXVK logs and shader caches (default build/proton)")
     parser.add_argument("--saves-dir",help="save folder under --documents that CONTINUE loads; Windows default follows sLocalSavePath of Fallout4Custom.ini, macOS default Saves")
+    parser.add_argument("--diagnostic-captures",help="comma-separated snapshot tags of the plan (at most 12) after which the screen is pictured; a diagnostic outside the design")
     parser.add_argument("--start-timeout",type=float)
     parser.add_argument("--snapshot-timeout",type=float)
     parser.add_argument("--run-timeout",type=float)
@@ -1890,6 +1911,8 @@ def main(argv=None):
             raise ValueError("invalid console key scan")
         if not args.dry_run:require_accessibility()
         plan=prepare_plan(args,validation=args.validate_burst,mode="step" if args.validate_burst else None)
+        if args.diagnostic_captures:
+            plan["diagnostic_capture_tags"]=diagnostic_tags(plan,args.diagnostic_captures)
         if args.dry_run:
             display={k:v for k,v in plan.items() if k!="steps"}
             display.update(step_count=3 if plan["execution_mode"]=="burst" else len(plan["steps"])+1,

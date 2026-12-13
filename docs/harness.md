@@ -184,6 +184,18 @@ E2, AV1 parts A and B, C1 part C, AM1 part B and PK1 part A followed on
 [results/README.md](../results/README.md). The other experiments and parts
 share the code and have not been run there yet.
 
+Which bench decides: the Linux and Mac benches may run first measurements and
+explorations as well as repeats, but what they find is at best `observed`,
+labelled by platform, and only generates hypotheses. Every confirmation that
+changes a verdict of the engine's registry runs on the Windows bench.
+
+`--diagnostic-captures TAG,...` (any platform, at most 12 snapshot tags of the
+plan) pictures the screen right after each named snapshot, while the console
+is open and the world paused, and logs `diagnostic_capture`; the plan's
+experiment, steps and waits are unchanged, so the run still repeats the
+published one. It is a diagnostic outside the design (first use: E2's
+resistance-0 profile under Proton).
+
 | Windows | Linux |
 | --- | --- |
 | `f4se_loader.exe` started directly | `proton run f4se_loader.exe` from the game folder, with `STEAM_COMPAT_CLIENT_INSTALL_PATH`, `STEAM_COMPAT_DATA_PATH` (app 377160), `SteamAppId`, `SteamGameId`, `PROTON_LOG=1`, and `PROTON_USE_WINED3D` removed; Proton's log, the DXVK logs and state cache and the shader caches go to `build/proton/` (`--proton-logs`), never the game folder |
