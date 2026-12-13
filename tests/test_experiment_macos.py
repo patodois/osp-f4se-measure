@@ -159,7 +159,8 @@ class PreflightTests(unittest.TestCase):
                  contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(h.main(["--preflight"]), code)
                 self.assertEqual(json.loads(out.getvalue()),
-                                 dict(trusted=trusted, api="AXIsProcessTrusted", screen_capture=capture, idle_seconds=200.0))
+                                 dict(trusted=trusted, api="AXIsProcessTrusted", screen_capture=capture, idle_seconds=200.0,
+                                      person_idle_seconds=200.0))
 
 
 class LaunchTests(unittest.TestCase):
@@ -359,6 +360,91 @@ class BottleTests(unittest.TestCase):
     def test_ps_evidence_needs_no_lsof(self):
         found, calls = self.check("/b/Games/drive_c/Steam/steam.exe\n", AssertionError("lsof"), AssertionError("lsof"))
         self.assertTrue(found); self.assertEqual(len(calls), 1)
+
+
+class OwnInputTests(unittest.TestCase):
+    """The harness's own keys reset HIDIdleTime as a person's do; the ledger counts them out only while
+    HIDIdleTime proves nothing else came, so a person at the machine still holds the launch back."""
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory(); self.addCleanup(self.directory.cleanup)
+        patcher = mock.patch.object(h, "OWN_INPUT_LEDGER", Path(self.directory.name)/"build"/"own-input.json")
+        patcher.start(); self.addCleanup(patcher.stop)
+
+    def burst(self, at, idle, length=2.0):
+        with mock.patch.object(h, "mac_idle_seconds", return_value=idle), mock.patch.object(h.time, "time", return_value=at):
+            chain = h.own_input_begin()
+        with mock.patch.object(h.time, "time", return_value=at + length):
+            h.own_input_end(chain)
+
+    def person(self, at, idle):
+        with mock.patch.object(h.time, "time", return_value=at):
+            return h.person_idle_seconds(idle)
+
+    def test_own_keys_do_not_count_and_a_person_does(self):
+        self.burst(1000, 300.0)                   # the first burst: 300 s without input before it
+        self.burst(1010, 8.0)                     # 8 s since the last burst ended: only the harness's input
+        self.assertEqual(self.person(1100, 88.0), 400.0)
+        self.assertEqual(self.person(1100, 20.0), 20.0)       # someone touched the Mac after the last burst
+        self.burst(1200, 3.0)                     # someone 3 s before this burst: a new chain
+        self.assertEqual(self.person(1300, 98.0), 103.0)
+        self.assertEqual(self.person(1300, 97.0), 103.0)      # within the tolerance
+        self.assertEqual(self.person(1300, 96.0), 96.0)       # outside it: HIDIdleTime itself
+
+    def test_no_ledger_a_broken_one_or_a_clock_behind_give_hid_idle_time(self):
+        self.assertEqual(self.person(1100, 30.0), 30.0)
+        h.OWN_INPUT_LEDGER.parent.mkdir(parents=True)
+        for text in ("{", "[]", json.dumps(dict(chain_start=1, idle_before_chain=True, last_own=2))):
+            h.OWN_INPUT_LEDGER.write_text(text)
+            self.assertEqual(self.person(1100, 30.0), 30.0)
+        self.burst(1000, 300.0)
+        self.assertEqual(self.person(990, 0.0), 0.0)
+        with mock.patch.object(h, "mac_idle_seconds", return_value=None):
+            self.assertIsNone(h.person_idle_seconds())
+
+    def test_unknown_idle_at_a_burst_starts_a_chain_that_proves_nothing_before_it(self):
+        self.burst(1000, None)
+        self.assertEqual(self.person(1100, 98.0), 100.0)
+
+    def test_off_and_on_other_platforms_nothing_is_written(self):
+        with mock.patch.object(h, "OWN_INPUT_LEDGER", None):
+            self.assertIsNone(h.own_input_begin()); h.own_input_end(dict(chain_start=1, idle_before_chain=1))
+            self.assertEqual(h.person_idle_seconds(5.0), 5.0)
+        for flag in ("WINDOWS", "LINUX"):
+            with mock.patch.object(h, flag, True):
+                self.assertIsNone(h.own_input_begin())
+        self.assertFalse(h.OWN_INPUT_LEDGER.exists())
+
+    def test_console_keys_and_the_pointer_park_are_bursts(self):
+        console = h.Console(mock.Mock(pid=7, alive=mock.Mock(return_value=True)), 50, mock.Mock())
+        console.title_key = h.MAC_RETURN
+        clock = iter(range(1000, 1100))
+        with mock.patch.object(h, "mac_idle_seconds", return_value=500.0), \
+             mock.patch.object(h.time, "time", side_effect=lambda: next(clock)), \
+             mock.patch.object(h.Console, "bring_to_front"), mock.patch.object(h, "front_pid", return_value=7), \
+             mock.patch.object(h, "press_key"), mock.patch.object(h, "mac_pointer", return_value=None), \
+             mock.patch.object(h, "mac_park_pointer", return_value=([1.0, 2.0], [1.0, 2.0])), \
+             mock.patch.object(h.time, "sleep"):
+            self.assertTrue(console.nudge())
+        ledger = json.loads(h.OWN_INPUT_LEDGER.read_text())
+        self.assertEqual(sorted(ledger), ["chain_start", "idle_before_chain", "last_own"])
+        self.assertEqual(ledger["idle_before_chain"], 500.0)
+
+    def test_the_launch_guard_counts_only_a_person(self):
+        self.burst(1000, 300.0)
+        profile = dict(bottle="/b/Games"); steam = {1: "/b/Games/drive_c/Steam/steam.exe"}
+        def check(at, idle):
+            outputs = {"ioreg": '"HIDIdleTime" = %d' % int(idle * 1e9), "osascript": "synthetic, window"}
+            with mock.patch.object(h, "require_accessibility", return_value=dict(trusted=True)), \
+                 mock.patch.object(h, "screen_capture_allowed", return_value=True), \
+                 mock.patch.object(h, "process_list", return_value=steam), mock.patch.object(h, "in_bottle", return_value=True), \
+                 mock.patch.object(h, "process_comm", side_effect=lambda pid: steam[pid]), \
+                 mock.patch.object(h.time, "time", return_value=at), \
+                 mock.patch.object(h.subprocess, "check_output",
+                                   side_effect=lambda c, **kw: outputs["ioreg" if "ioreg" in c[0] else "osascript"]):
+                return h.launch_preflight(profile)
+        self.assertEqual(check(1032, 30.0)["person_idle_seconds"], 332.0)   # 30 s after the harness's last key
+        with self.assertRaisesRegex(RuntimeError, "below 120"):
+            check(1032, 5.0)                                                # a person 5 s ago
 
 
 class ResultPlatformTests(unittest.TestCase):

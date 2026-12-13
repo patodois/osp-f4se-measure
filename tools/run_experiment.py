@@ -177,6 +177,73 @@ def mac_park_pointer(pid):
     return target, mac_pointer()
 
 
+# macOS: the harness's own keys and pointer moves are posted as HID events, so
+# they reset HIDIdleTime like a person's. The ledger tells them apart without
+# trusting anything but HIDIdleTime itself: right before each burst of its own
+# input the harness reads HIDIdleTime; if it equals the time since the end of
+# its previous burst, nothing came in between and the chain of own-only input
+# goes on, else a new chain starts (a person, or input the harness does not
+# count, came in between). After the burst it records the time. A person's
+# idle time is then the time since the chain started plus the idle time read
+# when it started, but only while HIDIdleTime still equals the time since the
+# last own burst; otherwise it is HIDIdleTime itself. Input inside a burst
+# (typing one console command, a menu key, a pointer park: at most a few
+# seconds) is counted as the harness's own.
+OWN_INPUT_LEDGER = ROOT/"build"/"own-input.json"  # None turns the ledger off (the test suite does)
+OWN_INPUT_TOLERANCE = 1.5  # seconds
+
+
+def read_own_input():
+    if OWN_INPUT_LEDGER is None:
+        return None
+    try:
+        data = json.loads(OWN_INPUT_LEDGER.read_text())
+    except (OSError, ValueError):
+        return None
+    keys = ("chain_start", "idle_before_chain", "last_own")
+    if not isinstance(data, dict) or not all(isinstance(data.get(k), (int, float)) and not isinstance(data.get(k), bool)
+                                             for k in keys):
+        return None
+    return data
+
+
+def own_input_begin():
+    """macOS, right before the harness posts its own input: the chain this burst belongs to."""
+    if WINDOWS or LINUX or OWN_INPUT_LEDGER is None:
+        return None
+    idle, now, ledger = mac_idle_seconds(), time.time(), read_own_input()
+    if idle is not None and ledger and now >= ledger["last_own"] and \
+            abs(idle - (now - ledger["last_own"])) <= OWN_INPUT_TOLERANCE:
+        return dict(chain_start=ledger["chain_start"], idle_before_chain=ledger["idle_before_chain"])
+    return dict(chain_start=now, idle_before_chain=idle if idle is not None else 0.0)
+
+
+def own_input_end(chain):
+    """macOS, right after the burst: its end time. A ledger that cannot be written only costs the next wait."""
+    if chain is None or OWN_INPUT_LEDGER is None:
+        return
+    data = dict(chain, last_own=time.time())
+    try:
+        OWN_INPUT_LEDGER.parent.mkdir(parents=True, exist_ok=True)
+        temporary = OWN_INPUT_LEDGER.with_name(OWN_INPUT_LEDGER.name + ".tmp")
+        temporary.write_text(json.dumps(data))
+        os.replace(temporary, OWN_INPUT_LEDGER)
+    except OSError:
+        pass
+
+
+def person_idle_seconds(idle=None):
+    """macOS: seconds without input from anyone but this harness (see OWN_INPUT_LEDGER), never more than the
+    ledger proves; HIDIdleTime itself when the ledger does not match it. None when HIDIdleTime is unknown."""
+    idle = mac_idle_seconds() if idle is None else idle
+    if idle is None:
+        return None
+    ledger, now = read_own_input(), time.time()
+    if ledger and now >= ledger["last_own"] and abs(idle - (now - ledger["last_own"])) <= OWN_INPUT_TOLERANCE:
+        return round(max(idle, now - ledger["chain_start"] + ledger["idle_before_chain"]), 1)
+    return idle
+
+
 def mac_idle_seconds():
     """macOS: seconds since the last keyboard or mouse input (HIDIdleTime), or None."""
     try:
@@ -383,6 +450,13 @@ class Console:
         # Keys go to whatever application is in front. Observed live (2026-11-09):
         # activation can silently fail and the keys then land elsewhere. Never
         # type unless the game is verifiably in front, and recheck while typing.
+        chain = own_input_begin()
+        try:
+            self._press(presses, keys, toggle, hold, pause)
+        finally:
+            own_input_end(chain)
+
+    def _press(self, presses, keys, toggle, hold, pause):
         for index,(code, shift) in enumerate(presses):
             if front_pid() != self.game.pid:
                 raise RuntimeError("game window is not in front; no further keys sent")
@@ -527,10 +601,13 @@ class Console:
             self.log("title_key", sent=False, reason=str(error))
             return False
         before = mac_pointer()
+        chain = own_input_begin()
         try:
             target, after = mac_park_pointer(self.game.pid)
         except (RuntimeError, OSError, AttributeError, subprocess.SubprocessError) as error:
             target, after = None, repr(error)
+        finally:
+            own_input_end(chain)
         sent = self.nudges + 1
         key, name = (MAC_SPACE, "space") if sent % 2 else (self.title_key, "return")
         try:
@@ -781,7 +858,7 @@ def wait_for_idle(seconds=120):
         result=subprocess.check_output(["/usr/sbin/ioreg","-c","IOHIDSystem"],text=True)
         values=re.findall(r'"HIDIdleTime"\s*=\s*(\d+)',result)
         if not values:raise RuntimeError("cannot establish HID inactivity; no launch")
-        idle=min(int(n)/1e9 for n in values)
+        idle=person_idle_seconds(min(int(n)/1e9 for n in values))
         if idle>=seconds:
             front=subprocess.check_output(["/usr/bin/osascript","-e",
                 'tell application "System Events"\nset targetProcess to first application process whose frontmost is true\nreturn {name of targetProcess, name of every window of targetProcess}\nend tell'],text=True)
@@ -844,12 +921,14 @@ def launch_preflight(profile):
     values=re.findall(r'"HIDIdleTime"\s*=\s*(\d+)',raw)
     if not values:raise RuntimeError('cannot establish HID inactivity; no launch')
     idle=min(int(n)/1e9 for n in values)
-    if idle<120:raise RuntimeError('HIDIdleTime below 120 seconds; no launch')
+    # The harness's own keys of an earlier run do not count (person_idle_seconds); a person's input does.
+    person=person_idle_seconds(idle)
+    if person<120:raise RuntimeError('HIDIdleTime below 120 seconds; no launch')
     front=subprocess.check_output(['/usr/bin/osascript','-e',
         'tell application "System Events"\nset p to first application process whose frontmost is true\nreturn {name of p, name of every window of p}\nend tell'],text=True,timeout=15).strip()
     if not front:raise RuntimeError('cannot establish front application; no launch')
     if 'problem reporter' in front.casefold():raise RuntimeError('Problem Reporter blocks launch')
-    return dict(processes=processes,steam=steam,idle_seconds=idle,front=front,accessibility=permission)
+    return dict(processes=processes,steam=steam,idle_seconds=idle,person_idle_seconds=person,front=front,accessibility=permission)
 
 
 def windows_preflight(profile):
@@ -2077,6 +2156,8 @@ def main(argv=None):
                 # Both permissions a macOS run needs, read without a prompt.
                 status["screen_capture"]=screen_capture_allowed()
                 status["idle_seconds"]=mac_idle_seconds()
+                # Without this harness's own keys of earlier runs (what the launch guard uses).
+                status["person_idle_seconds"]=person_idle_seconds(status["idle_seconds"]) if status["idle_seconds"] is not None else None
             print(json.dumps(status,indent=2))
             return 0 if status["trusted"] and status.get("screen_capture",True) else 1
         if args.recover:

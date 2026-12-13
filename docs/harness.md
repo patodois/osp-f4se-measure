@@ -381,8 +381,22 @@ What changed on 2026-12-12, from the Linux and Windows sessions of that day:
   its next command, as probe experiments already did on every platform.
 - A `f4se_loader.exe` process already running refuses the launch, and the
   harness waits 30 s (not 10) for the game to end after `qqq`.
-- `--preflight` prints `trusted` (Accessibility), `screen_capture` and
-  `idle_seconds`, and fails without either permission.
+- `--preflight` prints `trusted` (Accessibility), `screen_capture`,
+  `idle_seconds` and `person_idle_seconds`, and fails without either
+  permission.
+- The 120 s idle guard counts a person's input only (2026-12-13). The
+  harness's own keys and pointer moves reset `HIDIdleTime` like a person's, so
+  each run used to wait two minutes after the last. Before each burst of its
+  own input (one console command, one menu key, one pointer park) the harness
+  reads `HIDIdleTime`; when it equals the time since its previous burst ended,
+  nothing else came in between and the chain of its own input goes on,
+  otherwise a new chain starts. `build/own-input.json` keeps the chain's start,
+  the idle time read then and the end of the last burst. The guard then uses
+  the time since the chain started plus that idle time, but only while
+  `HIDIdleTime` still equals the time since the last burst (within 1.5 s);
+  any other input since then, and any break in the chain, falls back to
+  `HIDIdleTime` itself. Input during a burst, at most a few seconds, is
+  counted as the harness's own.
 
 ## JUMP: a situation file as a console batch
 
