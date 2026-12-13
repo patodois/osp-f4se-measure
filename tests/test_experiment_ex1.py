@@ -545,6 +545,20 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(b["hyp_action_points_agility"]["outcome"], "contradicts")
         self.assertEqual(b["hyp_health_same_level_endurance"]["outcome"], "contradicts")
 
+    def test_b2x_keeps_its_own_action_points_minimum(self):
+        # five B2X actors judged (one reference not found): protocol B2X asks 6, so the rule stays open
+        def lines(reads):
+            out = b2x_lines(reads)
+            tag = next(r["tag"] for r in reads if r.get("question") == "x_ref" and r["role"] == "x0")
+            return [l for l in out if not l.startswith(tag + " ")]
+        inputs = json.loads(json.dumps(INPUTS)); inputs["b2x"] = inputs["b2x"][:6]
+        with tempfile.TemporaryDirectory() as d:
+            _, reads = D.steps("B2X", inputs, LOG)
+            write_run(Path(d), "B2X", lines(reads), inputs)
+            a = A.analyse(d)["rules"]
+        self.assertEqual(a["hyp_action_points_agility"]["judged"], 5)
+        self.assertEqual(a["hyp_action_points_agility"]["outcome"], "open")
+
     def test_b2l_moves_the_player_to_each_actor_and_judges_the_loaded_reads(self):
         st, reads = D.steps("B2L", INPUTS, LOG)
         cmds = [c for s in st for c in s.get("commands", [])]

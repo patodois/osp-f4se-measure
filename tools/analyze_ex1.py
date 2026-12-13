@@ -149,7 +149,7 @@ def _value_reads(found, reads, question):
     return out
 
 
-def value_hypotheses(per):
+def value_hypotheses(per, ap_minimum):
     """Protocol B2X's value rules over {role: {av: read}} (shared by B2X and B2L). Bases are compared within 1e-3."""
     eq = lambda a, b: abs(a - b) <= 1e-3
     out = {}
@@ -170,7 +170,7 @@ def value_hypotheses(per):
             base, listed, agility = avs[D.ACTION_POINTS][1], avs[D.ACTION_POINTS][2], avs[D.AGILITY][1]
             ap.append(eq(base, listed + 60 + 10 * agility))
     out["hyp_action_points_agility"] = dict(judged=len(ap), disagree=ap.count(False),
-        outcome=_outcome(len(ap), D.MIN["b2x_actors"] if len(per) >= D.MIN["b2x_actors"] else D.MIN["b2l_actors"], ap.count(False)))
+        outcome=_outcome(len(ap), ap_minimum, ap.count(False)))
     hc = [eq(avs[D.HEALTH_AV][1], avs[D.HEALTH_AV][2]) for avs in per.values() if D.HEALTH_AV in avs and not avs[D.HEALTH_AV][4]]
     out["hyp_health_flag_clear_listed"] = dict(judged=len(hc), disagree=hc.count(False), outcome=_outcome(len(hc), 1, hc.count(False)))
     groups = defaultdict(list)
@@ -312,7 +312,7 @@ def part_b2x(found, reads, inputs):
     ok = {r["role"] for r in reads if r.get("question") == "x_ref"
           and (lambda w: w is not None and w["form"] == r["expect_ref"] and not w["disabled"])(ref_words(line(found, r, "ref")))}
     per = {role: avs for role, avs in _value_reads(found, reads, "x_av").items() if role in ok}
-    out = value_hypotheses(per)
+    out = value_hypotheses(per, D.MIN["b2x_actors"])
     lv = [r for r in reads if r.get("question") == "x_level" and r["role"] in ok]
     got = [(lambda v: v and INTEGER.fullmatch(v[0]) and int(v[0]) == r["expect_level"])(line(found, r, "level")) for r in lv]
     out["level_read"] = dict(judged=len(got), disagree=got.count(False), outcome="report")
@@ -327,7 +327,7 @@ def part_b2l(found, reads, inputs):
             w = ref_words(line(found, r, "ref"))
             loaded[r["role"]] = bool(w and w["form"] == r["expect_ref"] and not w["disabled"] and w["loaded"])
     per = {role: avs for role, avs in _value_reads(found, reads, "l_av").items() if loaded.get(role)}
-    out = value_hypotheses(per)
+    out = value_hypotheses(per, D.MIN["b2l_actors"])
     worn = defaultdict(list)
     for r in reads:
         if r.get("question") == "l_outfit" and loaded.get(r["role"]):
