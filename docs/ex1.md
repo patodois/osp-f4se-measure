@@ -70,6 +70,8 @@ well. The analysis now lists each load (a cell load or a move of the player) wit
 answered, and a run in which no read answers after a load, there or later, is not OK: its analysis says so and exits
 3, so the harness fails the run and the kit's step with it.
 
+Design 8 puts CF9 version 2's gate after every cell load or move of the player: the platform's wait (macOS 30 seconds as before, Linux 60, Windows 120; `ex1_design.LOAD_WAITS`, chosen by the harness from the platform it runs on and recorded in the plan) and then the plugin's snapshot, confirmed by the harness's retries, before any probe call. On Linux, five of ten B6M launches of design 5 met loads of 31 to 36 seconds; the console's key went out of step at 30 seconds and every later read was lost, while the end snapshot's retry put the console back in step. `describe(inputs, platform)` gives each part's expected seconds as the waits, plus the console batches times the platform's cost per batch (macOS 5.7 s, Linux 8.0 s, Windows 7 s assumed), plus 300 seconds for the launch.
+
 ## Where each part runs
 
 - Linux bench: `B2R` + `B6S` (B2 and B6). B6 needs about ten separate loads and the Linux bench has the longest record

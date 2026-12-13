@@ -1399,7 +1399,9 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         part=getattr(args,"ex1_part","B2R")
         part=part if part in ex1_design.PARTS else "B2R"
         probe_log="osp_"+token
-        steps,reads=ex1_design.steps(part,inputs,probe_log)
+        # Design 8: the wait after a load is the platform's (ex1_design.LOAD_WAITS), then a confirmed snapshot.
+        load_platform="linux" if LINUX else "windows" if WINDOWS else "macos"
+        steps,reads=ex1_design.steps(part,inputs,probe_log,load_platform)
         sequence=json.dumps(dict(steps=steps),sort_keys=True)
         pex=getattr(args,"probe",None)
         if not isinstance(pex,Path) or not pex.is_file():raise ValueError("EX1 needs --probe FILE (the compiled osp_probe.pex)")
@@ -1407,6 +1409,7 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         experiment=dict(name=name,part=part,design_version=ex1_design.VERSION,design_sha256=ex1_design.design_digest(),
                         protocols_sha256={k:v[1] for k,v in ex1_design.PROTOCOLS.items()},
                         inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
+                        load_platform=load_platform,load_wait_ms=ex1_design.LOAD_WAITS[load_platform],
                         snapshot_count=1+sum("tag" in step for step in steps))
     else:
         experiment=json.loads((args.prepared/(name+".json")).read_text())

@@ -36,26 +36,31 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 7
+VERSION = 8
 PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L", "AQC", "APR", "B6M", "B4C", "MLT", "MLR")
 READ_ONLY_PARTS = ("B2R", "B3R", "AQR", "B2X", "AQC", "APR")
 # The four protocols, fixed before any session sheet existed (path, SHA-256).
 PROTOCOLS = {
-    "b1": ("docs/ex1-b1.md", "826fbcd7d15f912d9eaae4223cbed5472e41ddcbfb481f97cae68de2f75f3742"),
-    "b2": ("docs/ex1-b2.md", "0a2d055eb1f6996e21bcafbcea2b169d0cf9fb24af4080c417a39f3a3cba857f"),
-    "b3": ("docs/ex1-b3.md", "759741fef4e7764f4ba3cabe1d760d3f976a2a36d19902c37bf4b4a3b59d2505"),
-    "b6": ("docs/ex1-b6.md", "b95804bf68f3f88901f5de2cc5fb981d552ec04eed8e2d721f185825a3da4936"),
-    "b4c": ("docs/ex1-b4c.md", "bbf722f11564681e3daf5849684db61af696fa7d6c5fe00d04b366cb73d3584d"),
-    "b6m": ("docs/ex1-b6m.md", "d6223487bdc0db24e1fc33a00a9a1838213cea7fbac453ad8766a8b23b887106"),
-    "b2x": ("docs/ex1-b2x.md", "a566ae5a59e178b33db250e88a945f47fd13ae2268de2f6278eb17bf9d85f6cb"),
-    "mlt": ("docs/ex1-mlt.md", "0586ca51d6190f45818fc9ace9cfaf41fd8322bbb6dae267a52a7c4d94e6e2ba"),
-    "b3c": ("docs/ex1-b3c.md", "8629526b57e7d16d8977dfbbafe56dadc2091623991c80412f482b0b34b67a1d"),
+    "b1": ("docs/ex1-b1.md", "0b3120880338b7741ba752f97fb2328d834fb5b9846f31f1c40d73436be7f1db"),
+    "b2": ("docs/ex1-b2.md", "8de2c2445b877523ad365ed11fc0b0d75b4d68482e536ccda69f92f0b579cbbf"),
+    "b3": ("docs/ex1-b3.md", "c9358a23ad81e82c6e8959424ef645ab3312084f4bf5bcf1483ce4add4c4d589"),
+    "b6": ("docs/ex1-b6.md", "e497e043b64591d6b91a6e33a244b8d83da2f7b32b2c815cd8368742b96823c3"),
+    "b4c": ("docs/ex1-b4c.md", "ba4f5fa7f8657a981330a833c7652789b1af34643a9dee9f6209e6cef74f3329"),
+    "b6m": ("docs/ex1-b6m.md", "e915e46cd9f8bab28d8088f23ed0a81b60a505c1514e173586acb06feb56158a"),
+    "b2x": ("docs/ex1-b2x.md", "54a183933e6ea032785cb70565bac74205cde6a6a22d3531fc8fbc291bc28b12"),
+    "mlt": ("docs/ex1-mlt.md", "6f4d72190b74b1fc14537f1abc552ac1d711733a2126b1f312f952fc617df9ca"),
+    "b3c": ("docs/ex1-b3c.md", "8dbc1b502699e6ebd46693aaf58291212923c696238484cd9dc6c1e8f71c9fa6"),
 }
 # The private input build/experiments/ex1.json, fixed with the protocols (each names its SHA-256).
 INPUTS_SHA256 = "7d357310f5393feda7c3ef240beac4093eaafc41f69c051639f7cce0c4970118"
 PLAYER_REF = 0x14
 WAIT_AFTER_OPEN = 2000
-WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load
+WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load (design 8: macOS's, see LOAD_WAITS)
+# Design 8: the wait after a cell load or a move of the player, by platform, then the plugin's snapshot, which the
+# harness confirms with its retries (CF9 version 2's gate). Linux's B6M (design 5) met loads of 31 to 36 s: the
+# console's key went out of step at 30 s and every later read was lost; the snapshot's retry puts it back in step.
+LOAD_WAITS = dict(macos=WAIT_AFTER_LOAD, linux=60000, windows=120000)
+LOAD_GATE = "snapshot"
 WAIT_AFTER_CONSOLE = 3000
 WAIT_PER_CALL = 2500        # the slowest probe call seen on the benches, per call of a block
 WAIT_SETTLE = 5000          # after the console's last position: a fall of at most LIFT
@@ -464,6 +469,7 @@ def design_digest():
     protocol names this digest)."""
     text = json.dumps(dict(version=VERSION, parts=PARTS, read_only=READ_ONLY_PARTS,
         waits=[WAIT_AFTER_OPEN, WAIT_AFTER_LOAD, WAIT_AFTER_CONSOLE, WAIT_PER_CALL, WAIT_SETTLE, WAIT_AT_END, BLOCK],
+        load_waits=LOAD_WAITS, load_gate=LOAD_GATE,
         cell_health=CELL_HEALTH, lift=LIFT, tolerances=[Z_TOL, Z_SEP, XY_TOL, POS_TOL, GLOBAL_ABS, GLOBAL_REL,
         WEIGHT_ABS, WEIGHT_REL], minimums=MIN, chance_z=CHANCE_Z, land=LAND_CANDIDATES, safe=SAFE_FUNCTIONS,
         safe_ask=SAFE_ASK, rules=RULES), sort_keys=True)
@@ -473,9 +479,10 @@ def design_digest():
 # ---------------------------------------------------------------------------------------------------- the steps
 
 class _Builder:
-    def __init__(self, inputs, log):
+    def __init__(self, inputs, log, load_wait=WAIT_AFTER_LOAD):
         self.inputs, self.log, self.plugin = inputs, log, inputs["plugin"]
         self.text, self.reads, self.pending, self.marks = [], [], 0, 0
+        self.load_wait, self.loads = load_wait, 0
 
     def call(self, function, arguments, **meaning):
         tag = f"k{len(self.reads)}"
@@ -503,6 +510,13 @@ class _Builder:
         self.flush()
         self.text += list(commands)
         self.wait(wait)
+
+    def load(self, *commands):
+        """A cell load or a move of the player (with the commands of its batch), the platform's wait, then the
+        plugin's snapshot (confirmed by the harness's retries, or the run stops) before any probe call (design 8)."""
+        self.console(*commands, wait=self.load_wait)
+        self.loads += 1
+        self.text.append(f"snapshot load-{self.loads}")
 
     def health(self):
         h = self.inputs["health"]
@@ -585,7 +599,7 @@ def part_b2l(b):
     i, s = b.inputs, b.inputs["b2r"]
     b.health()
     for a in s["actors"]:
-        b.console(b.refill(), f"player.moveto {load_order_id(i, a['ref']):08x}", wait=WAIT_AFTER_LOAD)
+        b.load(b.refill(), f"player.moveto {load_order_id(i, a['ref']):08x}")
         b.call("RefInfo", [b.plugin, a["ref"]], question="l_ref", role=a["role"], expect_ref=load_order_id(i, a["ref"]))
         b.call("Level", [b.plugin, a["ref"]], question="l_level", role=a["role"], expect_level=a["level"])
         for v in a["attrs"]:
@@ -698,7 +712,7 @@ def part_mlt(b, reverse=False):
     prev = None
     for t in (list(reversed(s["stops"])) if reverse else s["stops"]):
         m = dict(role=t["role"], interior=t["interior"], cell=load_order_id(i, t["cell"]))
-        b.console(b.refill(), f"player.moveto {load_order_id(i, t['ref']):08x}", wait=WAIT_AFTER_LOAD)
+        b.load(b.refill(), f"player.moveto {load_order_id(i, t['ref']):08x}")
         b.call("RefInfo", [b.plugin, PLAYER_REF], question="m_player", at="first", **m)
         b.call("Ask", ["player", b.plugin, 0, "location", t["xlcn"] or prev or s["world_xlcn"]], question="m_location",
                xlcn=load_order_id(i, t["xlcn"]) if t.get("xlcn") else None,
@@ -714,7 +728,7 @@ def part_mlt(b, reverse=False):
 def part_b6(b, key="b6s"):
     i, s = b.inputs, b.inputs[key]
     b.health()
-    b.console(f"coc {s['coc']}", wait=WAIT_AFTER_LOAD)
+    b.load(f"coc {s['coc']}")
     b.call("Ask", ["player", b.plugin, 0, "cell", s["cell"]], question="cell", expect_cell=load_order_id(i, s["cell"]))
     b.read_health(at="load")
     b.flush()
@@ -737,7 +751,7 @@ def part_b1(b, reverse=False):
     cells = list(reversed(s["cells"])) if reverse else s["cells"]
     b.health()
     for c in cells:
-        b.console(f"coc {c['coc']}", wait=WAIT_AFTER_LOAD)
+        b.load(f"coc {c['coc']}")
         b.call("Ask", ["player", b.plugin, 0, "cell", c["cell"]], question="tour_cell", cell=c["role"],
                expect_cell=load_order_id(i, c["cell"]))
         b.read_health(at=c["role"])
@@ -820,12 +834,15 @@ def moves(step_list):
                or '"osp_probe.setglobal"' in c.casefold() for s in step_list for c in s.get("commands", []))
 
 
-def steps(part, inputs, log):
-    """(steps, reads) of one part; refuses a design that safety() does not pass."""
+def steps(part, inputs, log, platform="macos"):
+    """(steps, reads) of one part on a platform (macos, linux or windows: the wait after a load); refuses a design
+    that safety() does not pass."""
     if part not in PARTS:
         raise ValueError("EX1 part is one of " + ", ".join(PARTS))
+    if platform not in LOAD_WAITS:
+        raise ValueError("EX1 platform is one of " + ", ".join(LOAD_WAITS))
     check_inputs(inputs, part)
-    b = _Builder(inputs, log)
+    b = _Builder(inputs, log, LOAD_WAITS[platform])
     b.text += [probe_command("Open", log, "open"), f"wait {WAIT_AFTER_OPEN}", "snapshot start"]
     b.call("Player", [], question="where", phase="start")
     b.flush()
@@ -849,10 +866,18 @@ def wait_seconds(step_list):
     return sum(s.get("wait_ms", 0) for s in step_list) / 1000
 
 
-def describe(inputs):
-    """Counts of the design for this input (no names)."""
+BATCH_COST_S = dict(macos=5.7, linux=8.0, windows=7.0)   # the console's cost per batch measured (Windows assumed)
+LAUNCH_S = 300
+
+
+def describe(inputs, platform="macos"):
+    """Counts of the design for this input (no names): reads, console batches, the waits' minutes and the expected
+    seconds of a run = waits + batches x the platform's cost per batch + the launch (a run's time limit is never the
+    waits alone)."""
     out = {}
     for p in PARTS:
-        st, reads = steps(p, inputs, "osp_" + "0" * 32)
-        out[p] = dict(reads=len(reads), minutes=round(wait_seconds(st) / 60, 1))
+        st, reads = steps(p, inputs, "osp_" + "0" * 32, platform)
+        batches = sum(1 for s in st if "commands" in s)
+        out[p] = dict(reads=len(reads), batches=batches, minutes=round(wait_seconds(st) / 60, 1),
+                      expected_seconds=round(wait_seconds(st) + BATCH_COST_S[platform] * batches + LAUNCH_S))
     return out

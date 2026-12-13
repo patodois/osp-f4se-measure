@@ -1,6 +1,8 @@
 # EX1 protocol B4C: condition functions through the console (part B4C)
 
-Design 6, written before any run of B4C. Design digest `92428f4d36951085e7578136ddea095b718028af05218e2730d07c978562570d`; private input SHA-256 `7d357310f5393feda7c3ef240beac4093eaafc41f69c051639f7cce0c4970118`. Design 7 adds parts MLT and MLR (protocol MLT); the pins
+Design 8, written before any run of design 8: after every cell load or move of the player, the platform's wait (macOS 30 seconds, Linux 60, Windows 120) and then the plugin's snapshot, confirmed by the harness's retries (the run stops otherwise), before any probe call: CF9 version 2's gate. Linux's B6M of design 5 lost every read after loads of 31 to 36 seconds against the 30-second wait. Reads, rules and decisions are unchanged; design digest `88242476b407a1950b559993005a581c4deaf0149bab55f5a8fe25d7093bc67f`.
+
+Design 6, written before any run of B4C. Design digest `88242476b407a1950b559993005a581c4deaf0149bab55f5a8fe25d7093bc67f`; private input SHA-256 `7d357310f5393feda7c3ef240beac4093eaafc41f69c051639f7cce0c4970118`. Design 7 adds parts MLT and MLR (protocol MLT); the pins
 changed for those, this part is unchanged. Outcome at best `observed`, labelled by platform; no registry status
 changes from these runs. A rule an outcome supports goes to a
 Windows confirmation with its own pre-registration.

@@ -230,6 +230,31 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(set(d), set(D.PARTS))
         self.assertTrue(all(v["reads"] > 0 for v in d.values()))
 
+    def test_design_8_gates_every_load(self):
+        """After every cell load or move of the player: the platform's wait, then the plugin's snapshot (the harness
+        confirms it with its retries), then the probe calls; parts without a load are unchanged."""
+        for platform, wait in (("macos", 30000), ("linux", 60000), ("windows", 120000)):
+            for part in ("B6M", "B6S", "MLT", "MLR", "B2L", "B1T"):
+                st, _ = D.steps(part, INPUTS, LOG, platform)
+                loads = [k for k, x in enumerate(st) if any(c.startswith(("coc ", "player.moveto ")) for c in x.get("commands", []))]
+                self.assertTrue(loads, part)
+                for n, k in enumerate(loads, 1):
+                    j = k + 1
+                    while "wait_ms" in st[j]:
+                        j += 1
+                    self.assertEqual(sum(x["wait_ms"] for x in st[k + 1:j]), wait, (platform, part))
+                    self.assertEqual((st[j]["commands"], st[j]["tag"]), (["ospsnap"], f"load-{n}"), (platform, part))
+                    self.assertTrue(all(c.startswith("cgf") for c in st[j + 1]["commands"]), (platform, part))
+        self.assertEqual(D.steps("B3R", INPUTS, LOG, "linux"), D.steps("B3R", INPUTS, LOG, "macos"))
+        with self.assertRaises(ValueError):
+            D.steps("B6M", INPUTS, LOG, "other")
+        mac, lin = D.describe(INPUTS), D.describe(INPUTS, "linux")
+        st, _ = D.steps("MLT", INPUTS, LOG, "linux")
+        batches = sum(1 for x in st if "commands" in x)
+        self.assertEqual(lin["MLT"]["batches"], batches)
+        self.assertEqual(lin["MLT"]["expected_seconds"], round(D.wait_seconds(st) + 8.0 * batches + 300))
+        self.assertGreater(lin["MLT"]["expected_seconds"], mac["MLT"]["expected_seconds"])
+
 
 class PlanTests(unittest.TestCase):
     def plan(self, part, inputs_sha=None, protocol_sha=None):
@@ -252,6 +277,13 @@ class PlanTests(unittest.TestCase):
                  mock.patch.object(D, "INPUTS_SHA256", inputs_sha or hashlib.sha256(raw).hexdigest()), \
                  mock.patch.object(D, "PROTOCOLS", protocols):
                 return harness.prepare_plan(args)
+
+    def test_the_plan_records_the_platform_load_wait(self):
+        e = self.plan("B6M")["experiment"]
+        self.assertEqual((e["load_platform"], e["load_wait_ms"]), ("windows", 120000))
+        with mock.patch.object(harness, "LINUX", True):
+            st, _ = D.steps("B6M", INPUTS, LOG, "linux")
+            self.assertIn(dict(wait_ms=60000), st)
 
     def test_plan(self):
         for part in D.PARTS:

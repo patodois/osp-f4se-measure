@@ -1,8 +1,10 @@
 # EX1 protocol B2: holders never opened or loaded, and the player at the start (part B2R)
 
+Design 8, written before any run of design 8: after every cell load or move of the player, the platform's wait (macOS 30 seconds, Linux 60, Windows 120) and then the plugin's snapshot, confirmed by the harness's retries (the run stops otherwise), before any probe call: CF9 version 2's gate. Linux's B6M of design 5 lost every read after loads of 31 to 36 seconds against the 30-second wait. Reads, rules and decisions are unchanged; design digest `88242476b407a1950b559993005a581c4deaf0149bab55f5a8fe25d7093bc67f`.
+
 Design 2 (after the first macOS session): the pins below changed because B1 and B6 changed; this part's reads and
 rules are unchanged. Design 3 adds parts AQR and XGC (protocol B3C), design 4 parts B2X and B2L (protocol B2X), design 5 parts AQC, APR and B6M (protocol B6M) design 6 part B4C (protocol B4C) and design 7 parts MLT and MLR (protocol MLT); the pins below changed for those, this part is unchanged.
-Design digest `92428f4d36951085e7578136ddea095b718028af05218e2730d07c978562570d`; private
+Design digest `88242476b407a1950b559993005a581c4deaf0149bab55f5a8fe25d7093bc67f`; private
 input SHA-256 `7d357310f5393feda7c3ef240beac4093eaafc41f69c051639f7cce0c4970118`. Outcome at best `observed`,
 labelled by platform (Linux under Proton); no registry status changes from this run.
 
