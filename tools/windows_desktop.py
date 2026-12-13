@@ -220,6 +220,13 @@ def idle_seconds():
     return api().idle_milliseconds() / 1000
 
 
+def input_ticks():
+    """(the tick of the last input event in this session, the tick now), GetLastInputInfo's dwTime and
+    GetTickCount, both milliseconds since boot modulo 2**32. Input sent with SendInput moves dwTime like a
+    person's; the call tells nobody apart."""
+    return api().input_ticks()
+
+
 def interactive_status():
     """Input reaches a window only from the logged-in desktop session (a
     scheduled task with the interactive user's principal), never from SSH."""
@@ -513,6 +520,13 @@ class _Native:
         thread = self.window_pid(window)[1]
         value = self.u.GetKeyboardLayout(thread)
         return None if not value else "%08x" % (value & 0xffffffff)
+
+    def input_ticks(self):
+        info = self.LASTINPUTINFO()
+        info.cbSize = self.ctypes.sizeof(info)
+        if not self.u.GetLastInputInfo(self.ctypes.byref(info)):
+            raise RuntimeError("cannot establish input inactivity")
+        return int(info.dwTime) & 0xffffffff, int(self.k.GetTickCount()) & 0xffffffff
 
     def idle_milliseconds(self):
         info = self.LASTINPUTINFO()

@@ -153,7 +153,7 @@ Win32 calls only:
 | `ps` command and start time | Toolhelp process list, `QueryFullProcessImageNameW`, `GetProcessTimes` |
 | AppKit / System Events activation | `SetForegroundWindow` on a visible window of the owned PID, with thread attach and an Alt tap as fallbacks; `GetForegroundWindow` checked before every key |
 | held CGEvent key codes | held `SendInput` set-1 scancodes (`KEYEVENTF_SCANCODE`); console key 0x29 (left of 1), Return 0x1C; M1 holds W (0x11), left Shift (0x2A, version 1), Space (0x39) and taps Caps Lock (0x3A, version 2; its Windows state, `GetKeyState`, is put back after the run) |
-| `ioreg` HIDIdleTime | `GetLastInputInfo` |
+| `ioreg` HIDIdleTime | `GetLastInputInfo`, with the own-input ledger on its input tick (below) |
 | Problem Reporter | a visible `WerFault.exe` window blocks the launch |
 | Accessibility permission | an interactive desktop (session other than 0 and `OpenInputDesktop`) |
 | SIGTERM/SIGKILL | `WM_CLOSE`, then `TerminateProcess` of the owned PID |
@@ -161,6 +161,25 @@ Win32 calls only:
 
 Windows timeouts are longer (SMOKE: start 120 s, work 300 s; others: start
 300 s, snapshot 60 s). Text keys are held 0.08 s, the console key 0.15 s.
+
+The 120 s idle guard counts a person's input only on Windows too (2026-12-13).
+Keys sent with `SendInput` move `GetLastInputInfo` like a person's, and nothing
+in that call tells them apart; a low-level keyboard hook sees an injected
+flag, but only while it runs (not for the minutes before a launch) and for
+every key a person types as well, so the harness does not install one. It
+keeps the macOS ledger (`build/own-input.json`) on the input tick itself:
+before each burst of its own input (one console command, a key hold, a menu
+key, a pointer park, the Caps Lock restore) it reads `dwTime` and
+`GetTickCount`; after the burst and a 0.05 s settle it records `dwTime`, the
+tick of the burst's last event. While `dwTime` has not moved since (250 ms of
+slack for an event of the burst still in flight), the chain of its own input
+goes on and a person's idle time is the time since the chain started plus the
+idle time read then; any later input, a wrapped or restarted tick, a wall clock
+that disagrees with the tick or a broken ledger give `GetLastInputInfo`'s own
+idle time. The launch guard and the wait between sessions use it, and
+`--preflight` prints `idle_seconds` and `person_idle_seconds`. A session kit
+that waits for idle before each step reads the same ledger of the repository it
+runs.
 
 The load through the main menu on Windows. Until 2026-12-12 the harness
 pressed Return every 3 s, with no limit, until the save had loaded. CF1's
