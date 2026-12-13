@@ -26,3 +26,12 @@ Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource
 ; For the test profile (docs/tp.md): OnInit, listed on ScriptObject_Script (copy 2024-12-11, not fetched again for
 ; this change): "Event called when the script has been created and all its properties have been initialized"
 Event OnInit() native
+; For the probe's reads of quest script properties (docs/probe-reads.md). Listed among the member functions (not the
+; "F4SE Member Functions") of ScriptObject_Script (copy 2024-12-11), each line as that listing gives it:
+; https://falloutck.uesp.net/wiki/CastAs_-_ScriptObject (copy 2024-12-29): "Attempts to cast this script as a different
+; script, but without adding a dependency on the calling script"; returns "The casted script, if possible, otherwise
+; None"; "If the script doesn't exist, or isn't attached to the form in question the function will simply return None"
+ScriptObject Function CastAs(string asScriptName) native
+; GetPropertyValue, listed on ScriptObject_Script (copy 2024-12-11): "Obtains the value of a property on this script by
+; name." (its own page has no Wayback Machine copy; what it does for a name the script does not declare is not given)
+Var Function GetPropertyValue(string asPropertyName) native

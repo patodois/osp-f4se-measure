@@ -598,8 +598,10 @@ changes) are test aids for the start's position.
 Each line is `osp TAG KIND VALUE...` or `osp TAG KIND none` (no form of that
 kind for the plugin and ID given). Forms go in as the plugin file name and the
 ID within it (decimal), so a quest named only by editor ID cannot be read
-(`plugin:XXXXXXXX/EDITOR_ID` can); quest variables cannot be read at all (no
-script function of the game reads one by name). Calls finish out of order and
+(`plugin:XXXXXXXX/EDITOR_ID` can); a quest variable that is not a property
+cannot be read at all (no script function of the game reads one by name; a
+property, auto properties' backing variables included, is read by revision 2's
+`QuestProperty`, not by a situation's `read var`). Calls finish out of order and
 the game keeps one spelling per string whatever its case (a tag `b4` came back
 `B4`), so `tools/analyze_jump.py RUN` matches lines by tag without case and
 writes, per read-out, the value before and after the changes (or null with
@@ -613,6 +615,20 @@ read-out and the counts.
 The closed pattern of `cgf` (`JUMP_PATTERNS`) takes only the probe's own
 functions, the run's log name, and then quoted plain names and decimal whole
 numbers, as many as the function declares (`PROBE_ARITY`).
+
+Probe revision 2 ([probe-reads.md](probe-reads.md), `PROBE_REVISION` in
+`tools/experiment_core.py`) adds four reads that change nothing, each one line:
+`Distance TAG PLUGIN_A ID_A PLUGIN_B ID_B` (`distance D CELL_A CELL_B`),
+`Combat TAG PLUGIN ID` (`combat ID INCOMBAT STATE TARGET DEAD`; `slot` as the
+plugin name reads a slot of `osp_hits`), `QuestProperty TAG PLUGIN QUEST_ID
+SPACE1 SPACE2 SCRIPT PROPERTY` (`qprop RUNNING STAGE 1 TYPE VALUE`, or `qprop
+RUNNING STAGE 0` when the script is not attached) and `QuestState TAG PLUGIN
+QUEST_ID STAGE` (`queststate RUNNING STAGE STAGEDONE`); each writes `KIND
+none` when a form is missing. `tools/probe_reads.py` builds the calls and
+parses the lines. They are Papyrus natives, not the condition functions of the
+same meaning: probe-reads.md says which pending rules they can and cannot
+judge. Earlier probe changes carried no number (the `.pex`'s SHA-256 pins the
+build a run used); revision 1 is the probe before these reads.
 
 What the probe showed about the start's position (Windows machine,
 2026-12-05, two traced runs, the private comparison situation): the first
