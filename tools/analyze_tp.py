@@ -344,7 +344,7 @@ def analyse(run):
             result["void"] = True
         write_json(run / "analysis-tp.json", result)
         return result
-    if part == "B":
+    if part in ("B", "S"):
         import analyze_tc
         result["bisection"] = analyze_tc.analyse_v3(run, plan, own)
         problems = [f"{v['room']} visit {v['visit']}: {m}" for v in result["bisection"]["visits"] for m in v["problems"]]
@@ -622,7 +622,7 @@ def main(argv):
         import analyze_tc
         print(f"{head}; {analyze_tc.summary(a)}")
         return 0
-    if a["part"] == "B":
+    if a["part"] in ("B", "S"):
         import analyze_tc
         print(f"{head}; {analyze_tc.summary_v3(a)}")
         return 0

@@ -1639,9 +1639,9 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         index=getattr(args,"test_plugin_index",None)
         # One test plugin per run; the design is the plugin's: the walk gym's (tw_design.py), the talk stage's
         # (tt_design.py), the cell check plugin's (tc_design.py) or the quest lab's.
-        other={tw_design.PLUGIN_FILE:tw_design,tt_design.PLUGIN_FILE:tt_design,tc_design.PLUGIN_FILE:tc_design}.get(info["file"])
+        other={tw_design.PLUGIN_FILE:tw_design,tt_design.PLUGIN_FILE:tt_design,**{f:tc_design for f in tc_design.GIVEN_FILES}}.get(info["file"])
         if (getattr(other,"ALL_PARTS",other.PARTS) if other else tp_design.PARTS).count(part)!=1:
-            raise ValueError("TP: part W runs the walk gym, part T the talk stage, parts C and B the cell check plugin, parts 0 to 2 the quest lab")
+            raise ValueError("TP: part W runs the walk gym, part T the talk stage, parts C and B the cell check plugin, part S the split's seventh room, parts 0 to 2 the quest lab")
         walk=other is not None   # a design of its own module (not the quest lab's)
         if walk:
             # Part B (the bisection, docs/tp11-protocol.md) loads five more test plugins of ours, named and pinned by
@@ -2528,10 +2528,10 @@ def main(argv=None):
     parser.add_argument("--profile",choices=("measure","test"),default="measure",help="measure (default): the game as installed; test: our test plugin, its scripts and the plugin list for the run only (docs/test-profile.md), TP only")
     parser.add_argument("--test-plugin",type=Path,help="test profile: our test plugin under build/, its side files beside it (.sha256, .ids.json, .scripts.json, the case file)")
     parser.add_argument("--test-plugin-sha256",help="test profile: the test plugin's SHA-256, checked before anything is written")
-    parser.add_argument("--test-plugin-index",type=int,help="test profile: the plugin's expected load-order index (the count of the game's own full plugins; part B: the first of its six test plugins)")
+    parser.add_argument("--test-plugin-index",type=int,help="test profile: the plugin's expected load-order index (the count of the game's own full plugins; parts B and S: the first of their test plugins)")
     parser.add_argument("--plugins-txt",type=Path,help="the user's plugin list (default on Windows: plugins.txt in %%LOCALAPPDATA%%\\Fallout4)")
     parser.add_argument("--test-profile-baseline",action="store_true",help="record the plugin list's SHA-256 as the measurement state (build/test-profile/baseline.json); refused when a test file of ours is present")
-    parser.add_argument("--tp-part",choices=("0","1","2","W","T","C","B"),default="0",help="TP: part 0 (the smoke cell), 1 (the quest lab, first measurement), 2 (TP2: aliases, objectives, properties, functions 56, 72 and 47), W (the walk gym: placements and rest heights), T (the talk stage: a smoke of its actor, hello, scenes and greeting), C (the cell check plugin: why the player does not rest) or B (the bisection: six test plugins from the walk gym to the cell check plugin, the given one last); docs/tp.md")
+    parser.add_argument("--tp-part",choices=("0","1","2","W","T","C","B","S"),default="0",help="TP: part 0 (the smoke cell), 1 (the quest lab, first measurement), 2 (TP2: aliases, objectives, properties, functions 56, 72 and 47), W (the walk gym: placements and rest heights), T (the talk stage: a smoke of its actor, hello, scenes and greeting), C (the cell check plugin: why the player does not rest), B (the bisection: six test plugins from the walk gym to the cell check plugin, the given one last) or S (the split: the walk gym and seven rooms, each with one group of the gym's references, the seventh given and last); docs/tp.md")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
     args=parser.parse_args(argv)
     try:

@@ -1976,7 +1976,7 @@ def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date)
         models.update(_tp_walk(analysis["walk"]))
     elif part == "C":
         models.update(_tp_rooms(analysis["cellcheck"]))
-    elif part == "B":
+    elif part in ("B", "S"):
         models.update(_tp_bisection(analysis["bisection"]))
     elif part == "0":
         models["activations"] = {role: dict(result=a["result"], events=len(a["events"]))
@@ -2005,6 +2005,9 @@ def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date)
                  "point, varying one record field each, read in report mode." if part == "C" else
                  "Which change from our walk gym to our failing room stops the player resting: six single-room test "
                  "plugins loaded together, the walk gym first and last as the control, one change per row." if part == "B" else
+                 "Which of our walk gym's references that are neither floor nor entry let its floor hold the player: "
+                 "seven single-room test plugins, each the failing floor plus one group, and the walk gym as the "
+                 "control." if part == "S" else
                  "The test profile's room check on our quest lab test plugin" + (
             " and whether its activator, which has no model, can be activated." if part == "0" else
             ", then a first observation of a reference's own script entry, the alias quest's forced references, "
@@ -2077,7 +2080,8 @@ def _tp_bisection(b):
     and the run's own variables (the probe's SHA-256, the count of loose test scripts and of test plugins)."""
     rows = {k: dict(outcome=v["outcome"], min_z=_tp_number(v["min_z"]), max_z=_tp_number(v["max_z"]))
             for k, v in b["rows"].items()}
-    cause = {k: v for k, v in b["cause"].items() if k in ("verdict", "reading", "row")}
+    cause = {k: v for k, v in b["cause"].items() if k in ("verdict", "reading", "row", "holding", "prediction_check",
+                                                          "disabled_counts", "minimal_floor")}
     cause["prediction"] = b.get("prediction")
     run = {k: b["run"][k] for k in ("probe_pex_sha256", "loose_scripts", "plugins")}
     return dict(rows=rows, cause=cause, run=run)

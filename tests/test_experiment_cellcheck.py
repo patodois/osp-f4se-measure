@@ -323,12 +323,13 @@ V3_FILES = ("osp_test_walkgym.esp", "osp_test_bisect1.esp", "osp_test_bisect2.es
             "osp_test_bisect4.esp", tc_design.PLUGIN_FILE)
 
 
-def write_v3(folder):
+def write_v3(folder, table=None, files=V3_FILES, name="V3_ROWS"):
     """Six synthetic single-room plugins (the cell check plugin's room F as the first of two cells), their side files,
-    and the design's rows patched to their pins: (the cell check plugin, its SHA-256, the patches)."""
+    and the design's rows patched to their pins: (the cell check plugin, its SHA-256, the patches). With `table`,
+    `files` and `name`: another version's rows the same way (the last row's room is a one-cell plugin then)."""
     folder.mkdir(parents=True, exist_ok=True)
     rows = []
-    for n, (row, file) in enumerate(zip(tc_design.V3_ROWS, V3_FILES)):
+    for n, (row, file) in enumerate(zip(table or tc_design.V3_ROWS, files)):
         plugin = folder/file
         plugin.write_bytes(b"synthetic bisection plugin %d" % n)
         cell_role = row[5]
@@ -354,8 +355,8 @@ def write_v3(folder):
         case_digest = hashlib.sha256(case.read_bytes()).hexdigest()
         (folder/(file + ".sha256")).write_text(f"{digest}  {file}\n{case_digest}  {case.name}\n")
         rows.append((row[0], file, digest, case_digest) + row[4:])
-    patches = [mock.patch.object(tc_design, "V3_ROWS", tuple(rows))]
-    return folder/tc_design.PLUGIN_FILE, rows[-1][2], patches
+    patches = [mock.patch.object(tc_design, name, tuple(rows))]
+    return folder/files[-1], rows[-1][2], patches
 
 
 def v3_log(inputs, reads, heights=None, wrong_room=(), late_trace=()):
@@ -369,7 +370,7 @@ def v3_log(inputs, reads, heights=None, wrong_room=(), late_trace=()):
         n, label = r.get("visit"), r.get("room")
         room = inputs["rooms"].get(label, {})
         base = room.get("mod_index", 0) << 24
-        key = label + ("_again" if n == len(inputs["visits"]) - 1 else "") if label else None
+        key = label + ("_again" if label in inputs["visits"][:n] else "") if label else None
         z = heights.get(key, [0.0] * 9)
         if q == "stand":
             out.append(f"osp {t} player 0 -256 {z[0 if r['phase'] == 'first' else 1]} 0 0 0 1")
@@ -571,3 +572,120 @@ class BisectionTests(unittest.TestCase):
         self.assertEqual(data["models"]["run"], dict(probe_pex_sha256="e" * 64, loose_scripts=1, plugins=6))
         self.assertEqual(len(data["test_plugins"]), 6)
         self.assertEqual(harness_result.check(data), [])
+
+
+
+# ------------------------------------------------------------------------------------------- version 4 (tp-12)
+
+V4_ROWS = tc_design.V4_ROWS
+V4_FILES = ("osp_test_walkgym.esp",) + tuple(f"osp_test_split{n}.esp" for n in range(1, 8))
+
+
+def write_v4(folder):
+    plugin, digest, patches = write_v3(folder, V4_ROWS, V4_FILES, "V4_ROWS")
+    return plugin, digest, patches + [mock.patch.object(tc_design, "GIVEN_FILES", (tc_design.PLUGIN_FILE, V4_FILES[-1]))]
+
+
+def v4_log(inputs, reads, heights=None, **k):
+    """As v3_log; the control (the walk gym, visited last) is row P0."""
+    return v3_log(inputs, reads, heights=heights, **k)
+
+
+PREDICTED = {"S1": SINKING, "S6": SINKING}
+
+
+class SplitTests(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        self.dir = Path(d.name)
+        plugin, digest, patches = write_v4(self.dir/"plugins")
+        for p in patches:
+            p.start(); self.addCleanup(p.stop)
+        self.inputs = tc_design.make_inputs(tp.load_test_plugin(plugin, digest), 7, "S")
+
+    def test_the_protocol_is_pinned(self):
+        text = (REPO/tc_design.V4_PROTOCOL).read_bytes()
+        self.assertEqual(hashlib.sha256(text).hexdigest(), tc_design.V4_PROTOCOL_SHA256)
+        for row in V4_ROWS:
+            self.assertIn(row[2].encode(), text)
+            self.assertIn(row[3].encode(), text)
+        self.assertEqual(V4_ROWS[0], tc_design.V3_ROWS[0])
+        self.assertEqual([r[1] for r in V4_ROWS], list(V4_FILES))
+        self.assertIn(tc_design.V4_WRITER_COMMIT.encode(), text)
+        for name, _ in tc_design.V4_READINGS:
+            self.assertIn(f"`{name}`".encode(), text)
+        with mock.patch.object(tc_design, "V4_ROWS", V4_ROWS):
+            self.assertIn(tc_design.v4_digest().encode(), text)
+
+    def test_the_rows_visits_and_safety(self):
+        i = self.inputs
+        self.assertEqual(i["version"], 4)
+        self.assertEqual([p["mod_index"] for p in i["plugins"]], list(range(7, 15)))
+        self.assertEqual(i["plugin"], V4_FILES[-1])
+        st, reads = tc_design.steps("S", i, LOG)
+        self.assertEqual(tc_design.safety_v3(st, i), [])
+        commands = [c for s in st for c in s.get("commands", [])]
+        self.assertEqual([c for c in commands if c.startswith("coc ")],
+                         [f"coc osptb{n}Room" for n in (1, 2, 3, 4, 5, 6, 7, 0)])
+        self.assertEqual(sum(r["question"] == "settle" for r in reads), 8)
+        self.assertLessEqual(tc_design.describe(i)["S"]["expected_minutes"], 15)
+        with self.assertRaises(ValueError):
+            tc_design.steps("B", i, LOG)
+        self.assertEqual((tc_design.version_of("S", i), tc_design.protocol_of("S", i)[0]), (4, "docs/tp12-protocol.md"))
+
+    def run_folder(self, heights):
+        st, reads = tc_design.steps("S", self.inputs, LOG)
+        run = self.dir/"T-tp-s"; run.mkdir()
+        plan = dict(experiment=dict(part="S", reads=reads, inputs=self.inputs, design_sha256="d", protocol_sha256="p",
+                                    design_version=4, probe=dict(pex_sha256="e" * 64)),
+                    test_profile=dict(plugins=[dict(file=f) for f in V4_FILES], scripts=[dict(script="osp_tplog")]))
+        (run/"plan.json").write_text(json.dumps(plan))
+        items = [dict(name="Synthetic.esm", kind="full", mod_index=0)] + [
+            dict(name=f"S{n}.esm", kind="full", mod_index=n) for n in range(1, 7)] + [
+            dict(name=f, kind="full", mod_index=7 + n) for n, f in enumerate(V4_FILES)]
+        (run/"ready.json").write_text(json.dumps(dict(plugins=dict(items=items))))
+        (run/"probe.log").write_text(v4_log(self.inputs, reads, heights=heights))
+        (run/"papyrus.log").write_text("")
+        return run
+
+    def cause(self, heights):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); self.dir = Path(d.name)
+        return analyze_tp.analyse(self.run_folder(heights))["bisection"]["cause"]
+
+    def test_the_predicted_pattern(self):
+        a = analyze_tp.analyse(self.run_folder(PREDICTED))
+        self.assertTrue(a["cell"]["passed"], a["cell"])
+        b = a["bisection"]
+        self.assertEqual(list(b["rows"]), ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "P0"])
+        w = b["cause"]
+        self.assertEqual((w["verdict"], w["reading"], w["prediction_check"], w["disabled_counts"], w["minimal_floor"]),
+                         ("observed", "geometry_height", "supported", False, True))
+        self.assertIn("prediction supported", analyze_tc.summary_v3(a))
+        plan = json.loads((self.dir/"T-tp-s"/"plan.json").read_text())
+        plan["test_profile"]["plugins"] = [dict(file=f, sha256="a" * 64, case_sha256="b" * 64, writer_commit="57f25fb60cf3")
+                                           for f in V4_FILES]
+        plan["plugin_installed_sha256"] = "c" * 64
+        data = harness_result.build_tp(self.dir/"T-tp-s", plan, dict(success=True), a, {}, "Windows 10, test profile",
+                                       "c", "2026-12-13")
+        self.assertEqual(data["experiment"], "TPS")
+        self.assertEqual(data["models"]["cause"]["holding"], ["S2", "S3", "S4", "S5"])
+        self.assertEqual(harness_result.check(data), [])
+
+    def test_the_other_readings(self):
+        everything = {f"S{n}": SINKING for n in range(1, 7)}
+        for heights, reading, check in (
+                ({k: v for k, v in everything.items() if k != "S5"}, "door", "refuted"),
+                ({k: v for k, v in everything.items() if k not in ("S3", "S4")}, "turned", "refuted"),
+                ({"S7": SINKING}, "named_references", "refuted"),
+                ({}, "all_hold", "refuted"),
+                (dict(everything), "none_hold", "refuted"),
+                ({"S1": SINKING, "S2": SINKING, "S6": SINKING}, "other", "refuted"),
+                ({"S1": SINKING}, "other", "refuted")):
+            with self.subTest(reading=reading, heights=sorted(heights)):
+                w = self.cause(heights)
+                self.assertEqual((w["verdict"], w["reading"], w["prediction_check"]), ("observed", reading, check))
+        self.assertTrue(self.cause({"S1": SINKING})["disabled_counts"])
+
+    def test_the_control_and_a_void_room(self):
+        self.assertEqual(self.cause(dict(PREDICTED, P0=SINKING))["reading"], "control_fails")
+        self.assertEqual(self.cause(dict(PREDICTED, S3=[0.0, 0.0, -1.5] + [0.0] * 6))["verdict"], "inconclusive")

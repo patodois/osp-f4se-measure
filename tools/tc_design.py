@@ -97,22 +97,32 @@ def _v2(inputs):
 
 
 def _v3(inputs):
-    return bool(inputs) and inputs.get("version") == V3_VERSION
+    return bool(inputs) and inputs.get("version") in (V3_VERSION, V4_VERSION)
+
+
+def _v4(inputs):
+    return bool(inputs) and inputs.get("version") == V4_VERSION
 
 
 def protocol_of(part, inputs=None):
+    if _v4(inputs) or part in V4_PARTS:
+        return V4_PROTOCOL, V4_PROTOCOL_SHA256
     if _v3(inputs) or part in V3_PARTS:
         return V3_PROTOCOL, V3_PROTOCOL_SHA256
     return (V2_PROTOCOL, V2_PROTOCOL_SHA256) if _v2(inputs) else (PROTOCOL, PROTOCOL_SHA256)
 
 
 def version_of(part, inputs=None):
+    if _v4(inputs) or part in V4_PARTS:
+        return V4_VERSION
     if _v3(inputs) or part in V3_PARTS:
         return V3_VERSION
     return V2_VERSION if _v2(inputs) else VERSION
 
 
 def digest_of(part, inputs=None):
+    if _v4(inputs) or part in V4_PARTS:
+        return v4_digest()
     if _v3(inputs) or part in V3_PARTS:
         return v3_digest()
     return v2_digest() if _v2(inputs) else design_digest()
@@ -123,6 +133,8 @@ def make_inputs(plugin, mod_index, part="C"):
     entry point and its floor references' first object ID. Part B is version 3 (make_inputs_v3)."""
     if part in V3_PARTS:
         return make_inputs_v3(plugin, mod_index)
+    if part in V4_PARTS:
+        return make_inputs_v3(plugin, mod_index, V4_VERSION)
     pins = {(PLUGIN_SHA256, CASE_SHA256): VERSION, (V2_PLUGIN_SHA256, V2_CASE_SHA256): V2_VERSION}
     version = pins.get((plugin["sha256"], plugin["case_sha256"]))
     if version is None or plugin["file"] != PLUGIN_FILE:
@@ -221,7 +233,7 @@ def visit(b, n, role):
 
 
 def steps(part, inputs, log):
-    if part in V3_PARTS and _v3(inputs):
+    if (part in V3_PARTS and _v3(inputs) and not _v4(inputs)) or (part in V4_PARTS and _v4(inputs)):
         return steps_v3(part, inputs, log)
     if part not in PARTS or inputs.get("design") != "tc" or _v3(inputs):
         raise ValueError("the cell check plugin runs part C")
@@ -269,7 +281,7 @@ def safety(step_list, inputs):
 
 
 def describe(inputs):
-    part = V3_PARTS[0] if _v3(inputs) else "C"
+    part = V4_PARTS[0] if _v4(inputs) else V3_PARTS[0] if _v3(inputs) else "C"
     st, reads = steps(part, inputs, "osp_" + "0" * 32)
     batches = sum(1 for s in st if "commands" in s)
     wait = tp_design.wait_seconds(st)
@@ -288,7 +300,6 @@ def describe(inputs):
 
 V3_VERSION = 3
 V3_PARTS = ("B",)
-ALL_PARTS = PARTS + V3_PARTS
 V3_PROTOCOL = "docs/tp11-protocol.md"
 V3_PROTOCOL_SHA256 = "e8e4cadd23c7c489ee6f12b744ecfba44cc12eb989dcea9ecc93981187a34e44"
 V3_WRITER_COMMIT = "f718b3e96e76"   # the first 12 digits of the bisection generator's SHA-256 (not in a repository)
@@ -353,17 +364,21 @@ def _room_of(info, label, cell_role, mod_index):
                 tiles=len(tiles), references=len(cell["references"]))
 
 
-def make_inputs_v3(plugin, mod_index):
-    """The six rows: the cell check plugin given (version 2's pins) and the other five beside it under build/, each
-    checked against its pins and its side files; their load-order indexes from mod_index (the first row's) on."""
+def make_inputs_v3(plugin, mod_index, version=None):
+    """The rows: the plugin given (the last row's pins: version 3 the cell check plugin's version 2, version 4 the
+    split's seventh room) and the others beside it under build/, each checked against its pins and its side files;
+    their load-order indexes from mod_index (the first row's) on."""
     import test_profile
-    if (plugin["file"], plugin["sha256"], plugin["case_sha256"]) != V3_ROWS[-1][1:4]:
-        raise ValueError("part B is given the cell check plugin's version 2 (tools/tc_design.py)")
-    if type(mod_index) is not int or not 1 <= mod_index <= 0xFD - len(V3_ROWS) + 1:
-        raise ValueError("the first test plugin's load-order index is 1..%d" % (0xFD - len(V3_ROWS) + 1))
+    version = version or V3_VERSION
+    table, visits = (V4_ROWS, V4_VISITS) if version == V4_VERSION else (V3_ROWS, V3_VISITS)
+    if (plugin["file"], plugin["sha256"], plugin["case_sha256"]) != table[-1][1:4]:
+        raise ValueError("part %s is given the last row's plugin (tools/tc_design.py)" %
+                         (V4_PARTS[0] if version == V4_VERSION else V3_PARTS[0]))
+    if type(mod_index) is not int or not 1 <= mod_index <= 0xFD - len(table) + 1:
+        raise ValueError("the first test plugin's load-order index is 1..%d" % (0xFD - len(table) + 1))
     folder = Path(plugin["path"]).parent
     rows, rooms = [], {}
-    for n, (label, file, sha, case_sha, writer, cell_role, parent) in enumerate(V3_ROWS):
+    for n, (label, file, sha, case_sha, writer, cell_role, parent) in enumerate(table):
         info = plugin if file == plugin["file"] else test_profile.load_test_plugin(folder/file, sha)
         if info["case_sha256"] != case_sha:
             raise ValueError(f"{label}: the case file is not the one the design pins")
@@ -372,9 +387,9 @@ def make_inputs_v3(plugin, mod_index):
         rows.append(dict(label=label, file=file, sha256=info["sha256"], bytes=info["bytes"], case_sha256=case_sha,
                          writer_commit=writer, mod_index=mod_index + n, parent=parent))
         rooms[label] = _room_of(info, label, cell_role, mod_index + n)
-    return dict(design="tc", version=V3_VERSION, plugin=PLUGIN_FILE, mod_index=mod_index,
-                last_index=mod_index + len(V3_ROWS) - 1, plugins=rows, rooms=rooms, visits=list(V3_VISITS),
-                extra_scripts=[], writer_commit=V2_WRITER_COMMIT)
+    return dict(design="tc", version=version, plugin=table[-1][1], mod_index=mod_index,
+                last_index=mod_index + len(table) - 1, plugins=rows, rooms=rooms, visits=list(visits),
+                extra_scripts=[], writer_commit=table[-1][4])
 
 
 def visit_v3(b, n, label):
@@ -444,3 +459,52 @@ def safety_v3(step_list, inputs):
                 if not a or (a.group(1), int(a.group(2))) not in cells:
                     out.append(f"step {n}: Ask other than the player's room against a row's room")
     return out
+
+
+# ------------------------------------------------------------------------------------------- version 4 (tp-12)
+# The split (docs/tp12-protocol.md), part S: which of the walk gym's 25 references that are neither floor nor entry
+# lets the floor hold. Seven single-room plugins, each tp-11's failing B3 plus one group of the 25 (S1 to S6, every
+# one of the 25 once) or a minimal room (S7: a 3 x 3 floor, the entry and one high flat tile); the walk gym loads
+# first, at the index it had in tp-5, and is visited last as the control. Visits and reads as version 3.
+
+V4_VERSION = 4
+V4_PARTS = ("S",)
+V4_PROTOCOL = "docs/tp12-protocol.md"
+V4_PROTOCOL_SHA256 = "bcafab5b49c5aa00adc7d849b5698fc07687decd30f3194fd543c4fb2efb2892"
+V4_WRITER_COMMIT = "57f25fb60cf3"   # the first 12 digits of the split generator's SHA-256 (not in a repository)
+V4_ROWS = (V3_ROWS[0],) + tuple(
+    (f"S{n}", f"osp_test_split{n}.esp", sha, case, V4_WRITER_COMMIT, "room" if n == 7 else "gym", None if n == 7 else "B3")
+    for n, sha, case in (
+        (1, "e7ed6042242ecaa2c58df5fe836272f95634becd1ffbaf8698c039b9a67187fd",
+         "227f727f68e5a0c80a0f720720c9581b7daf430028fac8bb9b16ea436210bd6a"),
+        (2, "1f9c87a6a002975e2bd5f325f305345a52997c57f65e93c7bc1d8befcdeed73a",
+         "df1f56dab5e124e732745e2a302399ce91f0ea2346a7528ba73909c4e12bdebe"),
+        (3, "a4be16b635d8452ece611f08fd0e676257f2c7738d2e2faa0e72f31815e75071",
+         "1f713f0e5e5de2570640a6dd82d60b8e0166a4b60508bf932eeddf99f912bbe1"),
+        (4, "940d79cfbc1cab8c2e9b855ee85a6d86ef93bddd52a4991a07b5808c5d90841b",
+         "0127861a608b960df8870ecc948956da81ec0dd1f895fbc3ecbc5b80f69c5f71"),
+        (5, "28e1ae31ee4472b0504a3fa648ad8d06940d2dcc8129b839d3353472fbedd0e7",
+         "d7ec8a27e19f1f9646ad048e76d7ae3c0488d2965c453f71fd4544fb5d876321"),
+        (6, "f6a78f7927070b46cd0d0efa48c1e11896eb3b1712d791b8368fe42b26846e75",
+         "768841ef013c37d735e51f19e3584b8d6f14d944fd3321b7093b8e85664d7867"),
+        (7, "4c383e8ad98a87c16838dd553e4da5a4464a2fe339fb276095e330a8c7b7cd62",
+         "43eaf5d1afcaa729a389cd3f951bf1e6448916c6182ff54c31c61ff6dfcbe68c")))
+V4_VISITS = ("S1", "S2", "S3", "S4", "S5", "S6", "S7", "P0")
+V4_GROUPS = ("S1", "S2", "S3", "S4", "S5", "S6")     # the 25, one group each; S7 is the minimal room
+# The readings by which of S1 to S6 hold (the builder's table, fixed before the run); any other set: `other`.
+V4_READINGS = (("geometry_height", ("S2", "S3", "S4", "S5")), ("door", ("S5",)), ("turned", ("S3", "S4")),
+               ("none_hold", ()))
+V4_PREDICTION = dict(S1="fails", S2="holds", S3="holds", S4="holds", S5="holds", S6="fails", S7="holds")
+# The plugins the harness may be given (--test-plugin) for this module's designs: each version's last row.
+GIVEN_FILES = (PLUGIN_FILE, V4_ROWS[-1][1])
+ALL_PARTS = PARTS + V3_PARTS + V4_PARTS
+
+
+def v4_digest():
+    text = json.dumps(dict(version=V4_VERSION, parts=V4_PARTS, rows=V4_ROWS, visits=V4_VISITS, groups=V4_GROUPS,
+                           readings=V4_READINGS, prediction=V4_PREDICTION, entry=V3_ENTRY, hold=V3_HOLD,
+                           fail=V3_FAIL, counted=V3_COUNTED_TILES, trace=TRACE_GAME_MS, wait=V3_WAIT_PER_TRACE,
+                           scripts=[], check=[tp_design.STAND_MS, tp_design.POSITION_TOLERANCE,
+                                              tp_design.WAIT_AFTER_LOAD]),
+                      sort_keys=True)
+    return hashlib.sha256(text.encode()).hexdigest()

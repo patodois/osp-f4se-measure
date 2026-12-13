@@ -108,3 +108,7 @@ batch included).
   Ran clean ([TPB](../results/tpb-test-profile-2026-12-13.json)): the walk gym holds on both visits, so the run is not
   the cause; the editor IDs and an extra record hold; removing the gym's 25 references that are neither floor nor
   entry makes the room fail (z about -63), and the later rows fail too. Observed: `extra_references`.
+- **tp-12** (the split, [tp12-protocol.md](tp12-protocol.md), part S): which of the walk gym's 25 references that are
+  neither floor nor entry let its floor hold: seven single-room plugins, each tp-11's failing room plus one group (or a
+  minimal room with one high tile), the walk gym visited last as the control; the reading from which groups hold,
+  the builder's prediction (`geometry_height`) fixed before the run.

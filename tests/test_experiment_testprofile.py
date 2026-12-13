@@ -923,6 +923,34 @@ class TestProfileRunTests(Fake):
         self.assertEqual(a["bisection"]["cause"]["reading"], "no_row_fails")
         self.assertEqual(a["bisection"]["run"]["loose_scripts"], 1)
 
+    def test_the_split_installs_eight_plugins_for_the_run_only(self):
+        import test_experiment_cellcheck as cc
+        import tc_design
+        plugin, digest, patches = cc.write_v4(self.repo/"build"/"tp")
+        protocol = b"synthetic split protocol"
+        (self.repo/tc_design.V4_PROTOCOL).write_bytes(protocol)
+        for p in patches + [mock.patch.object(tc_design, "V4_PROTOCOL_SHA256", hashlib.sha256(protocol).hexdigest())]:
+            p.start(); self.addCleanup(p.stop)
+        args = self.args("S"); args.test_plugin, args.test_plugin_sha256 = plugin, digest
+        plan = harness.prepare_plan(args)
+        e, test = plan["experiment"], plan["test_profile"]
+        self.assertEqual((e["part"], e["design_version"], e["design_sha256"]), ("S", 4, tc_design.v4_digest()))
+        self.assertEqual([p["file"] for p in test["plugins"]], list(cc.V4_FILES))
+        log = lambda r, i: "".join("[12/13/2026 - 01:00:00AM] " + l + "\n"
+                                   for l in cc.v4_log(i, r, heights=cc.PREDICTED).splitlines())
+        run, seen = self.run_tp(args=args, log=log, loaded=cc.V4_FILES)
+        result = json.loads((run/"result.json").read_text())
+        self.assertTrue(result["success"], result)
+        self.assertEqual(seen["data"], sorted(["Base.esm", "Scripts"] + list(cc.V4_FILES)))
+        self.assertEqual(seen["list"], ORIGINAL_LIST + b"".join(b"*" + f.encode() + b"\r\n" for f in cc.V4_FILES))
+        self.assert_as_found(run)
+        a = analyze_tp.analyse(run)
+        self.assertTrue(a["cell"]["passed"], a["cell"])
+        self.assertEqual(a["bisection"]["cause"]["reading"], "geometry_height")
+        args = self.args("B"); args.test_plugin, args.test_plugin_sha256 = plugin, digest
+        with self.assertRaises(ValueError):
+            harness.prepare_plan(args)                    # the split's room is part S only
+
     def test_the_bisection_stops_on_a_row_out_of_its_place(self):
         import test_experiment_cellcheck as cc
         import tc_design

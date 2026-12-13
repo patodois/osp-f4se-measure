@@ -268,24 +268,55 @@ def decide_v3(rows):
     return dict(verdict="observed", reading="no_row_fails", outcomes=outcomes)
 
 
+def decide_v4(rows):
+    """docs/tp12-protocol.md: the control (the walk gym, visited last) must hold: fails is `control_fails`, void or
+    unclear inconclusive; any room void or unclear is inconclusive; else the reading by which of S1 to S6 hold (all
+    six: `named_references` when S7 fails, `all_hold` when it holds; a set not in the table: `other`), the prediction
+    supported only by exactly its pattern, and two flags: S6 holds (a disabled reference counts), S7 holds (the
+    minimal room holds)."""
+    outcomes = {k: v["outcome"] for k, v in rows.items()}
+    control = outcomes.get("P0")
+    if control == "fails":
+        return dict(verdict="observed", reading="control_fails", outcomes=outcomes)
+    if control != "holds":
+        return dict(verdict="inconclusive", why=f"the control {control}", outcomes=outcomes)
+    rooms = [f"S{n}" for n in range(1, 8)]
+    bad = [r for r in rooms if outcomes.get(r) not in ("holds", "fails")]
+    if bad:
+        return dict(verdict="inconclusive", why="void or unclear: " + ", ".join(bad), outcomes=outcomes)
+    holding = tuple(r for r in C.V4_GROUPS if outcomes[r] == "holds")
+    if holding == C.V4_GROUPS:
+        reading = "all_hold" if outcomes["S7"] == "holds" else "named_references"
+    else:
+        reading = next((name for name, pattern in C.V4_READINGS if pattern == holding), "other")
+    supported = all(outcomes[r] == o for r, o in C.V4_PREDICTION.items())
+    return dict(verdict="observed", reading=reading, holding=list(holding),
+                prediction_check="supported" if supported else "refuted",
+                disabled_counts=outcomes["S6"] == "holds", minimal_floor=outcomes["S7"] == "holds", outcomes=outcomes)
+
+
 def analyse_v3(run, plan, own):
     inputs, reads = plan["experiment"]["inputs"], plan["experiment"]["reads"]
     order = _line_order(run)
     visits = [visit_v3(n, label, inputs, reads, own, order) for n, label in enumerate(inputs["visits"])]
     rows = rows_v3(visits)
+    v4 = inputs.get("version") == C.V4_VERSION
     test = plan.get("test_profile") or {}
     probe = plan["experiment"].get("probe") or {}
     # The run's own variables (DIAGNOSIS-2: tp-5 had one loose test script and an older probe), for the P0 branch.
     run_record = dict(probe_pex_sha256=probe.get("pex_sha256"), loose_scripts=len(test.get("scripts", [])),
                       loose_script_names=sorted(s["script"] for s in test.get("scripts", [])),
                       plugins=len(inputs["plugins"]))
-    return dict(version=C.V3_VERSION, visits=visits, rows=rows, cause=decide_v3(rows), prediction="undecided",
-                run=run_record, profile="test")
+    return dict(version=inputs.get("version", C.V3_VERSION), visits=visits, rows=rows,
+                cause=decide_v4(rows) if v4 else decide_v3(rows),
+                prediction="geometry_height" if v4 else "undecided", run=run_record, profile="test")
 
 
 def summary_v3(a):
     b = a["bisection"]
     rows = "; ".join(f"{k} {v['outcome']} (min z {v['min_z']})" for k, v in b["rows"].items())
     w = b["cause"]
-    return (f"{rows}; cause: {w.get('reading', w['verdict'])} (predicted undecided); probe "
+    if "prediction_check" in w:
+        rows += f"; prediction {w['prediction_check']}"
+    return (f"{rows}; cause: {w.get('reading', w['verdict'])} (predicted {b['prediction']}); probe "
             f"{(b['run']['probe_pex_sha256'] or '')[:8]}, loose scripts {b['run']['loose_scripts']}")
