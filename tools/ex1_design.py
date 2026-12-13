@@ -41,25 +41,27 @@ PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L", "AQC", "
 READ_ONLY_PARTS = ("B2R", "B3R", "AQR", "B2X", "AQC", "APR")
 # The four protocols, fixed before any session sheet existed (path, SHA-256).
 PROTOCOLS = {
-    "b1": ("docs/ex1-b1.md", "0b3120880338b7741ba752f97fb2328d834fb5b9846f31f1c40d73436be7f1db"),
-    "b2": ("docs/ex1-b2.md", "8de2c2445b877523ad365ed11fc0b0d75b4d68482e536ccda69f92f0b579cbbf"),
-    "b3": ("docs/ex1-b3.md", "c9358a23ad81e82c6e8959424ef645ab3312084f4bf5bcf1483ce4add4c4d589"),
-    "b6": ("docs/ex1-b6.md", "e497e043b64591d6b91a6e33a244b8d83da2f7b32b2c815cd8368742b96823c3"),
-    "b4c": ("docs/ex1-b4c.md", "ba4f5fa7f8657a981330a833c7652789b1af34643a9dee9f6209e6cef74f3329"),
-    "b6m": ("docs/ex1-b6m.md", "e915e46cd9f8bab28d8088f23ed0a81b60a505c1514e173586acb06feb56158a"),
-    "b2x": ("docs/ex1-b2x.md", "54a183933e6ea032785cb70565bac74205cde6a6a22d3531fc8fbc291bc28b12"),
-    "mlt": ("docs/ex1-mlt.md", "6f4d72190b74b1fc14537f1abc552ac1d711733a2126b1f312f952fc617df9ca"),
-    "b3c": ("docs/ex1-b3c.md", "8dbc1b502699e6ebd46693aaf58291212923c696238484cd9dc6c1e8f71c9fa6"),
+    "b1": ("docs/ex1-b1.md", "c258aaedc563a491683045b8a60bfbffaf94c95d89f96703cc6154497ebe28ee"),
+    "b2": ("docs/ex1-b2.md", "48293aeb2b2a901f81b7722f9b7b8716656cc6b0ee3677248d32d60c42598ed2"),
+    "b3": ("docs/ex1-b3.md", "153a75673da49bba9583bd937ea8dfdebfeda36a8686ea65bf575102091b8932"),
+    "b6": ("docs/ex1-b6.md", "dbba2541b553f15fa2cadcada3f7a822789c2c8f3be0348b906432e063d4e4d2"),
+    "b4c": ("docs/ex1-b4c.md", "639234af4ee2176950033972e7d37e71748ca517d16050c0a85c46a75fe172ac"),
+    "b6m": ("docs/ex1-b6m.md", "2051e2e93fe38e15e00f29274f04a4f6548c3fe3e7ca12ae4f9b5693b387f2f8"),
+    "b2x": ("docs/ex1-b2x.md", "144ee4fef4e3be13b434f0b7e5829826fe6c31e7c56abd942afa5ba8f1fb38ef"),
+    "mlt": ("docs/ex1-mlt.md", "c18267636bf43a20efb91b542f4e9810bcf54fb476b214492fc42c68622b87b2"),
+    "b3c": ("docs/ex1-b3c.md", "a4450627be390148683e0ecca12adf727a364ce607257fccb81766023dbfabd4"),
 }
 # The private input build/experiments/ex1.json, fixed with the protocols (each names its SHA-256).
 INPUTS_SHA256 = "7d357310f5393feda7c3ef240beac4093eaafc41f69c051639f7cce0c4970118"
 PLAYER_REF = 0x14
 WAIT_AFTER_OPEN = 2000
-WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load (design 8: macOS's, see LOAD_WAITS)
+WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load (design 7 and before; design 8: LOAD_WAITS)
 # Design 8: the wait after a cell load or a move of the player, by platform, then the plugin's snapshot, which the
 # harness confirms with its retries (CF9 version 2's gate). Linux's B6M (design 5) met loads of 31 to 36 s: the
 # console's key went out of step at 30 s and every later read was lost; the snapshot's retry puts it back in step.
-LOAD_WAITS = dict(macos=WAIT_AFTER_LOAD, linux=60000, windows=120000)
+# Second commit, before any macOS run of design 8: macOS 60 s too (an MLT launch of design 7 lost every read after
+# its sixth move of 24, the same way); a key lost in a load would otherwise type the gate's characters into the world.
+LOAD_WAITS = dict(macos=60000, linux=60000, windows=120000)
 LOAD_GATE = "snapshot"
 WAIT_AFTER_CONSOLE = 3000
 WAIT_PER_CALL = 2500        # the slowest probe call seen on the benches, per call of a block

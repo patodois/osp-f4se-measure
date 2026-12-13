@@ -233,7 +233,7 @@ class DesignTests(unittest.TestCase):
     def test_design_8_gates_every_load(self):
         """After every cell load or move of the player: the platform's wait, then the plugin's snapshot (the harness
         confirms it with its retries), then the probe calls; parts without a load are unchanged."""
-        for platform, wait in (("macos", 30000), ("linux", 60000), ("windows", 120000)):
+        for platform, wait in (("macos", 60000), ("linux", 60000), ("windows", 120000)):
             for part in ("B6M", "B6S", "MLT", "MLR", "B2L", "B1T"):
                 st, _ = D.steps(part, INPUTS, LOG, platform)
                 loads = [k for k, x in enumerate(st) if any(c.startswith(("coc ", "player.moveto ")) for c in x.get("commands", []))]
