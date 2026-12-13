@@ -124,6 +124,8 @@ def _build(run, platform, harness_commit, date, also=None):
         return build_cf3(run, plan, result, analysis, ready, platform, harness_commit, date)
     if plan["name"] == "cf4":
         return build_cf4([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "cf5":
+        return build_cf5([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -1458,6 +1460,145 @@ def _cf4_words(data):
     return _short(json.loads(text))
 
 
+CF5_EVIDENCE_A = CF2_EVIDENCE[:4] + ("analysis-cf5.json",) + CF2_EVIDENCE[5:]
+CF5_EVIDENCE_B = ("plan.json", "result.json", "ready.json", "harness.jsonl", "analysis-cf5.json")
+CF5_NOTES = (
+    "After the run (reported, not judged). Current location: the radius cell read its own location, not the parent "
+    "its parent location's radius gave radius_parent; own held at all 10 judged places, and over CF4 and CF5 together "
+    "(27 places) the parent was read at one place only, CF1's. Of the record features the input names, what sets that "
+    "place apart from the radius cell read here is open: its own location holds no LCSR where the radius cell's does, "
+    "and its parent location's radius is 6000 where the radius cell's is 1600. Read where they stand: units_off held at "
+    "all 16, entries in place of units at the 7 whose units equal their entries; the vendor chests whose lists cannot "
+    "give nothing by the records' chances at level 1 listed nothing as well. Loaded: 14 of 20 read weight 0 and value "
+    "0 with nothing listed (12.1 expected empty from the records' chances, computed outside the harness), 6 listed 1 "
+    "to 13 units; the zero class weighed 0 where listed. In the radius place two actors of the game stood near the "
+    "player and the screen showed a dialogue menu at one point; the run's reads there were all answered.")
+
+
+def _cf5_key_sets(o):
+    return {k: dict(accepted_segments=d.get("accepted_segments"), planned_segments=d.get("planned_segments"),
+                    hold_times=d.get("hold_times"), speed=d.get("speed"), speed_se=d.get("speed_se"),
+                    intercept=d.get("intercept"), max_abs_residual=d.get("max_abs_residual"),
+                    relative_error=d.get("relative_error"), bearing_error_deg=d.get("bearing_error_deg"),
+                    within=d.get("within"))
+            for k, d in o["key_sets"].items()}
+
+
+def _cf5_gait(o):
+    return dict(predicted=o["predicted"], verdict=o["verdict"], judged_key_sets=o["judged_key_sets"], needed=o["needed"],
+                pooled_speed=o.get("pooled_speed"), pooled_relative_error=o.get("pooled_relative_error"),
+                refuted_by=o.get("refuted_by"), per_key_set=_cf5_key_sets(o))
+
+
+def build_cf5(runs, platform, harness_commit, date):
+    """CF5: confirmation batch 5, parts A and B (docs/cf5.md), judged against docs/cf5-preregistration.md. A part
+    whose run failed is not judged and stays out. Part A's places and containers appear by the private input's roles;
+    part B gives no position of the player in the world (the place is the save's)."""
+    parts, evidence, plugin, game, verdicts = {}, {}, None, {}, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "cf5":
+            raise ValueError("a CF5 summary takes CF5 runs only")
+        res = json.loads((run / "result.json").read_text())
+        if res.get("success") is not True or not (run / "analysis-cf5.json").is_file():
+            raise ValueError("a failed CF5 run is not judged (docs/cf5-preregistration.md, After the run)")
+        a = json.loads((run / "analysis-cf5.json").read_text())
+        e = plan["experiment"]
+        if a["part"] in parts:
+            raise ValueError("two runs of the same CF5 part")
+        if e.get("preregistration_sha256") != a.get("preregistration_sha256"):
+            raise ValueError("the analysis and the plan name different pre-registrations")
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        names = CF5_EVIDENCE_A if a["part"] == "A" else CF5_EVIDENCE_B
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in names if (run / n).is_file()}
+        common = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                      preregistration_sha256=e["preregistration_sha256"], sequence_sha256=plan.get("sequence_sha256"))
+        if a["part"] == "A":
+            v = a["verdicts"]
+            p = a.get("probe_log") or {}
+            cl = v["current_location"]
+            location = dict(rule=cl["rule"], verdict=cl["verdict"], judged=cl["judged"], needed=8,
+                            radius_places_judged=cl["radius_cells_judged"], outcomes=cl["outcomes"],
+                            candidates_hold=cl["candidates_hold"], fails=cl["fails"],
+                            places=[dict(role=r["cell"], chosen_to_tell_apart=r["why"], judged=r["judged"],
+                                         outcome=r.get("outcome"),
+                                         candidates={k: bool(x) for k, x in (r.get("candidates") or {}).items()},
+                                         in_root_location=r.get("in_root_location")) for r in cl["cells"]])
+            def rows(rs, loaded):
+                out = []
+                for r in rs:
+                    row = dict(role=r["container"], group=r["group"], units=r["units"], entries=r["entries"],
+                               fixed_part_above_zero=r["fixed_nonzero"], judged=r["judged"], weight=r["weight"],
+                               value=r["value"], units_listed=r["listed"], agrees=r.get("agrees"),
+                               readings={k: bool(x) for k, x in (r.get("readings") or {}).items()})
+                    if not loaded:
+                        row["predicted_weight_value"] = r.get("predicted")
+                    out.append(row)
+                return out
+            st, lo = v["containers_standing"], v["containers_loaded"]
+            standing = dict(rule=st["rule"], verdict=st["verdict"], judged=st["judged"],
+                            judged_by_group=st["judged_by_group"], units_apart_judged=st["units_apart_judged"],
+                            fixed_part_above_zero_judged=st["fixed_nonzero_judged"], disagree=st["disagree"],
+                            readings_hold=st["readings_hold"], containers=rows(st["rows"], False))
+            loaded = dict(rule=lo["rule"], verdict=lo["verdict"], judged=lo["judged"],
+                          listing_something=lo["listing_something"], empty=lo["empty"], disagree=lo["disagree"],
+                          readings_hold=lo["readings_hold"], containers=rows(lo["rows"], True))
+            for k, x in (("current_location", location), ("containers_standing", standing),
+                         ("containers_loaded", loaded)):
+                verdicts[x["rule"]] = x["verdict"]
+            parts["A"] = dict(common, inputs_sha256=e["inputs_sha256"], probe_sha256=e["probe"]["pex_sha256"],
+                              probe_calls=p.get("calls"), probe_answered=p.get("answered"),
+                              player_levels=a.get("player_levels"),
+                              rules=dict(current_location=location, containers_standing=standing,
+                                         containers_loaded=loaded))
+        else:
+            v = a["verdicts"]
+            d, sn = v["diagonal"], v["sneak"]
+            dumps = {n: dict(height=(c.get("offset") or [None] * 3)[2], horizontal_offset=c.get("horizontal_offset"),
+                             sneaking=c.get("sneaking"), complete=c.get("camera_complete"))
+                     for n, c in a["camera_dumps"].items()}
+            verdicts[d["rule"]] = d["verdict"]
+            verdicts[sn["rule"]] = sn["verdict"]
+            parts["B"] = dict(common, movement_sha256=a.get("movement_sha256"),
+                              segments_accepted=sum(1 for r in a["segments"] if r.get("accepted")),
+                              segments_planned=len(a["segments"]),
+                              tolerance=e["design"]["tolerance"],
+                              rules=dict(diagonal=dict(rule=d["rule"], verdict=d["verdict"], run=_cf5_gait(d["run"]),
+                                                       walk=_cf5_gait(d["walk"])),
+                                         sneak=dict(rule=sn["rule"], verdict=sn["verdict"], run=_cf5_gait(sn["run"]),
+                                                    walk=_cf5_gait(sn["walk"]), eye=sn["eye"])),
+                              camera_dumps=dumps)
+    return _cf4_words(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="CF5",
+        question="Confirmation batch 5: five rules written after CF3's and CF4's data, each set as a prediction "
+                 "before the run at points no earlier run read: the current location after a console load into an "
+                 "interior place (radius_parent); a persistent container with leveled lists read where it stands "
+                 "(fixed sums less the list units, nothing listed), ordinary ones and vendor chests; a container with "
+                 "leveled lists in a loaded place (the listing's sums); two movement keys held together (one key's "
+                 "speed, 45 degrees off); sneaking (205 and 90 units per second, camera 80.486 over the root).",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_cf5.py", decision_rules="docs/cf5-preregistration.md",
+                     design="tools/cf5_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts),
+                    read_outs="part A: the probe's user log (papyrus/osp_probe.psc): Ask, Inventory and InventoryNear "
+                              "after console loads, Player; part B: node dumps of the player's root and camera "
+                              "between timed key holds (M1's and CF3's routes)",
+                    start="a level-1 save, each part a fresh game process, never saved"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement=bool(verdicts),
+        status="see verdicts; a part whose run failed is absent",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers and positions in "
+              "the save's place). Both runs were made on the iMac by the Sol (the Codex agent there). The text below "
+              "was added after the run: reported, not judged. " + CF5_NOTES))
+
+
 def _cf3_after(analysis):
     """CF3, reported after the run (never judged): fits of the measured part that the pre-registration did not fix,
     read from the analysis's own samples, so that what the drop and the jump support can be stated plainly."""
@@ -1623,7 +1764,7 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2 and CF4: each other part's run (CF3 has one run)")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4 and CF5: each other part's run (CF3 has one run)")
     make.add_argument("--accept-human-input", metavar="REASON",
                       help="build although a run is flagged human_input_suspected; the reason goes into the summary")
     verify = sub.add_parser("check")
@@ -1631,7 +1772,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4"):
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4", "cf5"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]

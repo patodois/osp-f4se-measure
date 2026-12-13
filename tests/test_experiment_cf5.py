@@ -18,6 +18,7 @@ import cf3_design
 import cf4_design as P4
 import cf5_design as D
 import analyze_cf5
+import harness_result
 import run_experiment as harness
 import windows_desktop as win
 from test_experiment_cf3 import SimulatedGame, scalar, transform, node_dump
@@ -224,6 +225,7 @@ def write_run(folder, lines, inputs=INPUTS, success=True):
                                 probe=dict(log=LOG, pex_sha256="0" * 64)))
     (folder/"plan.json").write_text(json.dumps(plan))
     (folder/"result.json").write_text(json.dumps(dict(success=success, captures=[])))
+    (folder/"ready.json").write_text(json.dumps(dict(game=dict(version="1.10.163.0"), f4se=dict(version="0.6.23"))))
     (folder/"probe.log").write_text("\n".join(f"[12/13/2026 - 03:00:00PM] osp {l}" for l in lines) + "\n")
     return reads
 
@@ -417,6 +419,7 @@ class SimulatedRunTests(Fake):
              mock.patch.object(harness.windows, "tap_caps_lock", lambda: setattr(model, "caps_os", not model.caps_os)):
             run = harness.execute(plan, args)
         self.assertFalse(model.caps_os)
+        self.last_run = run
         return analyze_cf5.analyse(run)
 
     def test_a_game_that_follows_the_rules_confirms_both(self):
@@ -446,6 +449,21 @@ class SimulatedRunTests(Fake):
             v = self.run_cf5(Path(directory), SneakingGame(sneak_takes=False))["verdicts"]
             self.assertEqual(v["sneak"]["verdict"], "inconclusive")
             self.assertEqual(v["diagonal"]["verdict"], "confirmed")
+
+    def test_the_summary_of_both_parts_passes_the_check(self):
+        with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as a:
+            self.run_cf5(Path(directory), SneakingGame())
+            _, reads = D.steps("A", INPUTS, LOG)
+            write_run(Path(a), part_a_lines(reads, location="own"))
+            analyze_cf5.analyse(a)
+            s = harness_result.build_cf5([Path(a), self.last_run], "windows", "0123abc", "2026-12-13")
+            self.assertEqual(harness_result.check(s), [])
+            self.assertEqual(s["verdicts"][D.RULES["location"]], "refuted")
+            self.assertEqual(s["verdicts"][D.RULES["sneak"]], "confirmed")
+            self.assertEqual(s["models"]["A"]["rules"]["current_location"]["fails"]["radius_parent"], ["c05"])
+            self.assertEqual(s["models"]["B"]["segments_accepted"], 112)
+            with self.assertRaises(ValueError):
+                harness_result.build_cf5([Path(a), Path(a)], "windows", "0123abc", "2026-12-13")
 
 
 if __name__ == "__main__":

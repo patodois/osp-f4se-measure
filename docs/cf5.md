@@ -98,3 +98,30 @@ python3 tools/run_experiment.py CF5 --cf5-part B
 
 Each from the level-1 test save, on native Windows; part A needs
 `build/experiments/cf5.json` with the pinned SHA-256.
+
+## Result (2026-12-13 UTC)
+
+Both parts ran at 59448a3 on the bench and ended well (58 of 58 probe calls
+answered; 112 of 112 segments accepted):
+[results/cf5-windows-2026-12-13.json](../results/cf5-windows-2026-12-13.json).
+
+- `world_current_location_radius_parent_cf4_v1`: refuted. The radius cell
+  (`c05`) read its own location, not the parent. The own location (none
+  without one) held at all 10 cells; `own_or_previous` failed at the 3 cells
+  without a location, `lcsr_or_parent` at the 6 whose location has a parent
+  and no LCSR.
+- `inventory_unopened_container_units_off_cf4_v1`: confirmed (16 of 16,
+  8 ordinary and 8 vendor chests; nothing listed; 9 with units apart from
+  entries and 4 with a fixed part above 0 read as predicted).
+- `inventory_loaded_container_listing_sums_cf4_v1`: confirmed (20 of 20; 6
+  listed 1 to 13 units and read the listing's sums, 14 read 0 and 0).
+- `walk_diagonal_one_key_speed_cf3_v1`: confirmed (pooled 372.38 running and
+  92.38 walking, -0.16 and -0.18 %; bearings within 0.85 degrees).
+- `walk_sneak_speed_cf3_v1`: confirmed (pooled 204.87 and 89.91, -0.06 and
+  -0.10 %; camera 80.48597 in 3 of 3 dumps).
+
+After the run (reported, not judged): over CF4 and CF5 (27 cells) the parent
+location was read at one cell only, CF1's. Of the record features in the
+input, two set it apart from `c05`: its own location holds no LCSR (`c05`'s
+does), and its parent's radius is 6000 (`c05`'s parent: 1600). Neither is
+tested; a reading drawn from them is `observed` at most.

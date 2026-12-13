@@ -1,0 +1,1390 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF5",
+  "question": "Confirmation batch 5: five rules written after CF3's and CF4's data, each set as a prediction before the run at points no earlier run read: the current location after a console load into an interior place (radius_parent); a persistent container with leveled lists read where it stands (fixed sums less the list units, nothing listed), ordinary ones and vendor chests; a container with leveled lists in a loaded place (the listing's sums); two movement keys held together (one key's speed, 45 degrees off); sneaking (205 and 90 units per second, camera 80.486 over the root).",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "59448a3",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf5.py",
+    "decision_rules": "docs/cf5-preregistration.md",
+    "design": "tools/cf5_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A",
+      "B"
+    ],
+    "read_outs": "part A: the probe's user log (papyrus/osp_probe.psc): Ask, Inventory and InventoryNear after console loads, Player; part B: node dumps of the player's root and camera between timed key holds (M1's and CF3's routes)",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "a86c38343f80fef8eaff270747cbf8d41b37d24feefacc82d7b5506b1aaf07e2",
+      "design_version": 1,
+      "preregistration_sha256": "45b081b67261a73f5f9b583a1a2a4d8fc51c745324ca31d190f745fe5e093c80",
+      "sequence_sha256": "80a5381d97234a4f6c3eae3cbc150f428bf1225f3db84a100e4055e4f36509ed",
+      "inputs_sha256": "e0b799ac44266fe0e4abac8480c8bd9ce76b349277db531d76028d5731c432c5",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "probe_calls": 58,
+      "probe_answered": 58,
+      "player_levels": [
+        1,
+        1
+      ],
+      "rules": {
+        "current_location": {
+          "rule": "world_current_location_radius_parent_cf4_v1",
+          "verdict": "refuted",
+          "judged": 10,
+          "needed": 8,
+          "radius_places_judged": 1,
+          "outcomes": {
+            "own": 7,
+            "none": 3
+          },
+          "candidates_hold": {
+            "own": 10,
+            "own_or_previous": 7,
+            "lcsr_or_parent": 4,
+            "radius_parent": 9
+          },
+          "fails": {
+            "own": [],
+            "own_or_previous": [
+              "c02",
+              "c04",
+              "c06"
+            ],
+            "lcsr_or_parent": [
+              "c01",
+              "c03",
+              "c07",
+              "c08",
+              "c09",
+              "c10"
+            ],
+            "radius_parent": [
+              "c05"
+            ]
+          },
+          "places": [
+            {
+              "role": "c01",
+              "chosen_to_tell_apart": "lcsr",
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": false,
+                "radius_parent": true
+              },
+              "in_root_location": null
+            },
+            {
+              "role": "c02",
+              "chosen_to_tell_apart": "none",
+              "judged": true,
+              "outcome": "none",
+              "candidates": {
+                "own": true,
+                "own_or_previous": false,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              },
+              "in_root_location": 0
+            },
+            {
+              "role": "c03",
+              "chosen_to_tell_apart": "lcsr",
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": false,
+                "radius_parent": true
+              },
+              "in_root_location": null
+            },
+            {
+              "role": "c04",
+              "chosen_to_tell_apart": "none",
+              "judged": true,
+              "outcome": "none",
+              "candidates": {
+                "own": true,
+                "own_or_previous": false,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              },
+              "in_root_location": 0
+            },
+            {
+              "role": "c05",
+              "chosen_to_tell_apart": "radius",
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": true,
+                "radius_parent": false
+              },
+              "in_root_location": null
+            },
+            {
+              "role": "c06",
+              "chosen_to_tell_apart": "none",
+              "judged": true,
+              "outcome": "none",
+              "candidates": {
+                "own": true,
+                "own_or_previous": false,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              },
+              "in_root_location": 0
+            },
+            {
+              "role": "c07",
+              "chosen_to_tell_apart": "lcsr",
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": false,
+                "radius_parent": true
+              },
+              "in_root_location": null
+            },
+            {
+              "role": "c08",
+              "chosen_to_tell_apart": "lcsr",
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": false,
+                "radius_parent": true
+              },
+              "in_root_location": null
+            },
+            {
+              "role": "c09",
+              "chosen_to_tell_apart": "lcsr",
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": false,
+                "radius_parent": true
+              },
+              "in_root_location": null
+            },
+            {
+              "role": "c10",
+              "chosen_to_tell_apart": "lcsr",
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": false,
+                "radius_parent": true
+              },
+              "in_root_location": null
+            }
+          ]
+        },
+        "containers_standing": {
+          "rule": "inventory_unopened_container_units_off_cf4_v1",
+          "verdict": "confirmed",
+          "judged": 16,
+          "judged_by_group": {
+            "u": 8,
+            "v": 8
+          },
+          "units_apart_judged": 9,
+          "fixed_part_above_zero_judged": 4,
+          "disagree": {
+            "u": [],
+            "v": []
+          },
+          "readings_hold": {
+            "fixed_sums": 0,
+            "units_off": 16,
+            "entries_off": 7,
+            "listing_sums": 0,
+            "listing_sums_zero": 0
+          },
+          "containers": [
+            {
+              "role": "u01",
+              "group": "u",
+              "units": 4,
+              "entries": 3,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": -4.0,
+              "value": -4,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                -4,
+                -4
+              ]
+            },
+            {
+              "role": "u02",
+              "group": "u",
+              "units": 4,
+              "entries": 3,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": -4.0,
+              "value": -4,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                -4,
+                -4
+              ]
+            },
+            {
+              "role": "u03",
+              "group": "u",
+              "units": 4,
+              "entries": 4,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": -4.0,
+              "value": -4,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": true,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                -4,
+                -4
+              ]
+            },
+            {
+              "role": "u04",
+              "group": "u",
+              "units": 3,
+              "entries": 3,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": -3.0,
+              "value": -3,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": true,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                -3,
+                -3
+              ]
+            },
+            {
+              "role": "u05",
+              "group": "u",
+              "units": 4,
+              "entries": 4,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": -4.0,
+              "value": -4,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": true,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                -4,
+                -4
+              ]
+            },
+            {
+              "role": "u06",
+              "group": "u",
+              "units": 4,
+              "entries": 4,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": -4.0,
+              "value": -4,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": true,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                -4,
+                -4
+              ]
+            },
+            {
+              "role": "u07",
+              "group": "u",
+              "units": 4,
+              "entries": 4,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": -4.0,
+              "value": -4,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": true,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                -4,
+                -4
+              ]
+            },
+            {
+              "role": "u08",
+              "group": "u",
+              "units": 3,
+              "entries": 3,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": -3.0,
+              "value": -3,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": true,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                -3,
+                -3
+              ]
+            },
+            {
+              "role": "v01",
+              "group": "v",
+              "units": 7,
+              "entries": 4,
+              "fixed_part_above_zero": true,
+              "judged": true,
+              "weight": -6.8,
+              "value": 83,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                -6.8,
+                83
+              ]
+            },
+            {
+              "role": "v02",
+              "group": "v",
+              "units": 11,
+              "entries": 2,
+              "fixed_part_above_zero": true,
+              "judged": true,
+              "weight": -6.0,
+              "value": 189,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                -6.0,
+                189
+              ]
+            },
+            {
+              "role": "v03",
+              "group": "v",
+              "units": 15,
+              "entries": 6,
+              "fixed_part_above_zero": true,
+              "judged": true,
+              "weight": -11.15,
+              "value": 29,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                -11.15,
+                29
+              ]
+            },
+            {
+              "role": "v04",
+              "group": "v",
+              "units": 41,
+              "entries": 6,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": -41.0,
+              "value": -41,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                -41,
+                -41
+              ]
+            },
+            {
+              "role": "v05",
+              "group": "v",
+              "units": 9,
+              "entries": 6,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": -9.0,
+              "value": -9,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                -9,
+                -9
+              ]
+            },
+            {
+              "role": "v06",
+              "group": "v",
+              "units": 17,
+              "entries": 4,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": -17.0,
+              "value": -17,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                -17,
+                -17
+              ]
+            },
+            {
+              "role": "v07",
+              "group": "v",
+              "units": 17,
+              "entries": 5,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": -17.0,
+              "value": -17,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                -17,
+                -17
+              ]
+            },
+            {
+              "role": "v08",
+              "group": "v",
+              "units": 2,
+              "entries": 2,
+              "fixed_part_above_zero": true,
+              "judged": true,
+              "weight": 8.0,
+              "value": 423,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": true,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              },
+              "predicted_weight_value": [
+                8.0,
+                423
+              ]
+            }
+          ]
+        },
+        "containers_loaded": {
+          "rule": "inventory_loaded_container_listing_sums_cf4_v1",
+          "verdict": "confirmed",
+          "judged": 20,
+          "listing_something": 6,
+          "empty": 14,
+          "disagree": [],
+          "readings_hold": {
+            "fixed_sums": 14,
+            "units_off": 0,
+            "entries_off": 0,
+            "listing_sums": 6,
+            "listing_sums_zero": 6
+          },
+          "containers": [
+            {
+              "role": "l01",
+              "group": "l",
+              "units": 4,
+              "entries": 4,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.0,
+              "value": 0,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "role": "l02",
+              "group": "l",
+              "units": 2,
+              "entries": 2,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.5,
+              "value": 60,
+              "units_listed": 5,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": true,
+                "listing_sums_zero": true
+              }
+            },
+            {
+              "role": "l03",
+              "group": "l",
+              "units": 3,
+              "entries": 3,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.0,
+              "value": 0,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "role": "l04",
+              "group": "l",
+              "units": 3,
+              "entries": 3,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.0,
+              "value": 0,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "role": "l05",
+              "group": "l",
+              "units": 4,
+              "entries": 4,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.0,
+              "value": 0,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "role": "l06",
+              "group": "l",
+              "units": 4,
+              "entries": 4,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.0,
+              "value": 0,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "role": "l07",
+              "group": "l",
+              "units": 1,
+              "entries": 1,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.5,
+              "value": 1,
+              "units_listed": 1,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": true,
+                "listing_sums_zero": true
+              }
+            },
+            {
+              "role": "l08",
+              "group": "l",
+              "units": 1,
+              "entries": 1,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.5,
+              "value": 1,
+              "units_listed": 1,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": true,
+                "listing_sums_zero": true
+              }
+            },
+            {
+              "role": "l09",
+              "group": "l",
+              "units": 4,
+              "entries": 3,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.0,
+              "value": 0,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "role": "l10",
+              "group": "l",
+              "units": 4,
+              "entries": 3,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.0,
+              "value": 0,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "role": "l11",
+              "group": "l",
+              "units": 4,
+              "entries": 4,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.0,
+              "value": 0,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "role": "l12",
+              "group": "l",
+              "units": 4,
+              "entries": 4,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.0,
+              "value": 0,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "role": "l13",
+              "group": "l",
+              "units": 3,
+              "entries": 3,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 1.1,
+              "value": 10,
+              "units_listed": 2,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": true,
+                "listing_sums_zero": true
+              }
+            },
+            {
+              "role": "l14",
+              "group": "l",
+              "units": 3,
+              "entries": 3,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.0,
+              "value": 104,
+              "units_listed": 13,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": true,
+                "listing_sums_zero": true
+              }
+            },
+            {
+              "role": "l15",
+              "group": "l",
+              "units": 3,
+              "entries": 3,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.0,
+              "value": 0,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "role": "l16",
+              "group": "l",
+              "units": 2,
+              "entries": 2,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.3,
+              "value": 36,
+              "units_listed": 3,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": true,
+                "listing_sums_zero": true
+              }
+            },
+            {
+              "role": "l17",
+              "group": "l",
+              "units": 4,
+              "entries": 4,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.0,
+              "value": 0,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "role": "l18",
+              "group": "l",
+              "units": 4,
+              "entries": 4,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.0,
+              "value": 0,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "role": "l19",
+              "group": "l",
+              "units": 1,
+              "entries": 1,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.0,
+              "value": 0,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "role": "l20",
+              "group": "l",
+              "units": 1,
+              "entries": 1,
+              "fixed_part_above_zero": false,
+              "judged": true,
+              "weight": 0.0,
+              "value": 0,
+              "units_listed": 0,
+              "agrees": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    "B": {
+      "design_sha256": "a86c38343f80fef8eaff270747cbf8d41b37d24feefacc82d7b5506b1aaf07e2",
+      "design_version": 1,
+      "preregistration_sha256": "45b081b67261a73f5f9b583a1a2a4d8fc51c745324ca31d190f745fe5e093c80",
+      "sequence_sha256": "4b02044cbf3ddedea605ac845c75d488bf809cf7748c65e410b3837d5791d46f",
+      "movement_sha256": "88dba232684874054905bcbf9bb2669d50065b3d746bbad467bde4393e23994a",
+      "segments_accepted": 112,
+      "segments_planned": 112,
+      "tolerance": {
+        "per_keys": 0.03,
+        "pooled": 0.0125,
+        "eye": 0.05,
+        "eye_horizontal": 0.05,
+        "bearing_deg": 3.0
+      },
+      "rules": {
+        "diagonal": {
+          "rule": "walk_diagonal_one_key_speed_cf3_v1",
+          "verdict": "confirmed",
+          "run": {
+            "predicted": 372.98,
+            "verdict": "confirmed",
+            "judged_key_sets": 3,
+            "needed": 2,
+            "pooled_speed": 372.3798,
+            "pooled_relative_error": -0.001609,
+            "refuted_by": [],
+            "per_key_set": {
+              "forward_left": {
+                "accepted_segments": 8,
+                "planned_segments": 8,
+                "hold_times": [
+                  1.0,
+                  1.7,
+                  2.2,
+                  2.7
+                ],
+                "speed": 370.6335,
+                "speed_se": 1.683121,
+                "intercept": -25.252538,
+                "max_abs_residual": 5.718665,
+                "relative_error": -0.006291,
+                "bearing_error_deg": 0.646,
+                "within": true
+              },
+              "back_right": {
+                "accepted_segments": 8,
+                "planned_segments": 8,
+                "hold_times": [
+                  1.0,
+                  1.7,
+                  2.2,
+                  2.7
+                ],
+                "speed": 373.5703,
+                "speed_se": 2.498862,
+                "intercept": -29.126347,
+                "max_abs_residual": 7.790146,
+                "relative_error": 0.001583,
+                "bearing_error_deg": 0.842,
+                "within": true
+              },
+              "back_left": {
+                "accepted_segments": 8,
+                "planned_segments": 8,
+                "hold_times": [
+                  1.0,
+                  1.7,
+                  2.2,
+                  2.7
+                ],
+                "speed": 372.9354,
+                "speed_se": 1.284451,
+                "intercept": -29.382779,
+                "max_abs_residual": 5.02527,
+                "relative_error": -0.00012,
+                "bearing_error_deg": -0.593,
+                "within": true
+              }
+            }
+          },
+          "walk": {
+            "predicted": 92.550003,
+            "verdict": "confirmed",
+            "judged_key_sets": 3,
+            "needed": 2,
+            "pooled_speed": 92.381512,
+            "pooled_relative_error": -0.001821,
+            "refuted_by": [],
+            "per_key_set": {
+              "forward_left": {
+                "accepted_segments": 8,
+                "planned_segments": 8,
+                "hold_times": [
+                  1.2,
+                  2.2,
+                  3.4,
+                  4.4
+                ],
+                "speed": 92.242413,
+                "speed_se": 0.165755,
+                "intercept": 0.974598,
+                "max_abs_residual": 0.992782,
+                "relative_error": -0.003323,
+                "bearing_error_deg": 0.416,
+                "within": true
+              },
+              "back_right": {
+                "accepted_segments": 8,
+                "planned_segments": 8,
+                "hold_times": [
+                  1.2,
+                  2.2,
+                  3.4,
+                  4.4
+                ],
+                "speed": 92.642082,
+                "speed_se": 0.275934,
+                "intercept": -0.408281,
+                "max_abs_residual": 1.350157,
+                "relative_error": 0.000995,
+                "bearing_error_deg": 0.261,
+                "within": true
+              },
+              "back_left": {
+                "accepted_segments": 8,
+                "planned_segments": 8,
+                "hold_times": [
+                  1.2,
+                  2.2,
+                  3.4,
+                  4.4
+                ],
+                "speed": 92.2601,
+                "speed_se": 0.417094,
+                "intercept": 0.172427,
+                "max_abs_residual": 1.946989,
+                "relative_error": -0.003132,
+                "bearing_error_deg": -0.091,
+                "within": true
+              }
+            }
+          }
+        },
+        "sneak": {
+          "rule": "walk_sneak_speed_cf3_v1",
+          "verdict": "confirmed",
+          "run": {
+            "predicted": 205.0,
+            "verdict": "confirmed",
+            "judged_key_sets": 4,
+            "needed": 3,
+            "pooled_speed": 204.8673,
+            "pooled_relative_error": -0.000647,
+            "refuted_by": [],
+            "per_key_set": {
+              "forward": {
+                "accepted_segments": 8,
+                "planned_segments": 8,
+                "hold_times": [
+                  1.2,
+                  2.1,
+                  3.0,
+                  3.9
+                ],
+                "speed": 203.9351,
+                "speed_se": 0.670196,
+                "intercept": -8.642045,
+                "max_abs_residual": 2.284272,
+                "relative_error": -0.005195,
+                "bearing_error_deg": 0.0,
+                "within": true
+              },
+              "back": {
+                "accepted_segments": 8,
+                "planned_segments": 8,
+                "hold_times": [
+                  1.2,
+                  2.1,
+                  3.0,
+                  3.9
+                ],
+                "speed": 205.8642,
+                "speed_se": 0.53579,
+                "intercept": -12.318361,
+                "max_abs_residual": 2.146778,
+                "relative_error": 0.004216,
+                "bearing_error_deg": 0.0,
+                "within": true
+              },
+              "left": {
+                "accepted_segments": 8,
+                "planned_segments": 8,
+                "hold_times": [
+                  1.2,
+                  2.1,
+                  3.0,
+                  3.9
+                ],
+                "speed": 204.8548,
+                "speed_se": 0.179435,
+                "intercept": -11.352259,
+                "max_abs_residual": 0.841898,
+                "relative_error": -0.000708,
+                "bearing_error_deg": 0.0,
+                "within": true
+              },
+              "right": {
+                "accepted_segments": 8,
+                "planned_segments": 8,
+                "hold_times": [
+                  1.2,
+                  2.1,
+                  3.0,
+                  3.9
+                ],
+                "speed": 204.8141,
+                "speed_se": 0.85227,
+                "intercept": -10.866111,
+                "max_abs_residual": 3.913118,
+                "relative_error": -0.000907,
+                "bearing_error_deg": 0.0,
+                "within": true
+              }
+            }
+          },
+          "walk": {
+            "predicted": 90.0,
+            "verdict": "confirmed",
+            "judged_key_sets": 4,
+            "needed": 3,
+            "pooled_speed": 89.90834,
+            "pooled_relative_error": -0.001018,
+            "refuted_by": [],
+            "per_key_set": {
+              "forward": {
+                "accepted_segments": 8,
+                "planned_segments": 8,
+                "hold_times": [
+                  1.3,
+                  2.4,
+                  3.6,
+                  4.6
+                ],
+                "speed": 90.199967,
+                "speed_se": 0.422536,
+                "intercept": -2.696549,
+                "max_abs_residual": 2.04846,
+                "relative_error": 0.002222,
+                "bearing_error_deg": 0.0,
+                "within": true
+              },
+              "back": {
+                "accepted_segments": 8,
+                "planned_segments": 8,
+                "hold_times": [
+                  1.3,
+                  2.4,
+                  3.6,
+                  4.6
+                ],
+                "speed": 90.166736,
+                "speed_se": 0.205425,
+                "intercept": -2.454191,
+                "max_abs_residual": 1.240869,
+                "relative_error": 0.001853,
+                "bearing_error_deg": 0.0,
+                "within": true
+              },
+              "left": {
+                "accepted_segments": 8,
+                "planned_segments": 8,
+                "hold_times": [
+                  1.3,
+                  2.4,
+                  3.6,
+                  4.6
+                ],
+                "speed": 89.757048,
+                "speed_se": 0.177167,
+                "intercept": -1.583847,
+                "max_abs_residual": 0.916164,
+                "relative_error": -0.002699,
+                "bearing_error_deg": 0.0,
+                "within": true
+              },
+              "right": {
+                "accepted_segments": 8,
+                "planned_segments": 8,
+                "hold_times": [
+                  1.3,
+                  2.4,
+                  3.6,
+                  4.6
+                ],
+                "speed": 89.509546,
+                "speed_se": 0.122665,
+                "intercept": -1.18494,
+                "max_abs_residual": 0.82192,
+                "relative_error": -0.005449,
+                "bearing_error_deg": 0.0,
+                "within": true
+              }
+            }
+          },
+          "eye": {
+            "predicted": 80.48597,
+            "tolerance": 0.05,
+            "judged": 3,
+            "disagree": [],
+            "verdict": "confirmed"
+          }
+        }
+      },
+      "camera_dumps": {
+        "sneak_a": {
+          "height": 80.485968,
+          "horizontal_offset": 0.000122,
+          "sneaking": true,
+          "complete": true
+        },
+        "sneak_b": {
+          "height": 80.485971,
+          "horizontal_offset": 0.000173,
+          "sneaking": true,
+          "complete": true
+        },
+        "sneak_c": {
+          "height": 80.485967,
+          "horizontal_offset": 0.0,
+          "sneaking": true,
+          "complete": true
+        },
+        "rest_start": {
+          "height": 120.4859,
+          "horizontal_offset": 0.0,
+          "sneaking": false,
+          "complete": true
+        },
+        "rest_a": {
+          "height": 120.4859,
+          "horizontal_offset": 0.000173,
+          "sneaking": false,
+          "complete": true
+        },
+        "rest_b": {
+          "height": 120.4859,
+          "horizontal_offset": 0.000122,
+          "sneaking": false,
+          "complete": true
+        },
+        "rest_end": {
+          "height": 120.4859,
+          "horizontal_offset": 0.0,
+          "sneaking": false,
+          "complete": true
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "world_current_location_radius_parent_cf4_v1": "refuted",
+    "inventory_unopened_container_units_off_cf4_v1": "confirmed",
+    "inventory_loaded_container_listing_sums_cf4_v1": "confirmed",
+    "walk_diagonal_one_key_speed_cf3_v1": "confirmed",
+    "walk_sneak_speed_cf3_v1": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; a part whose run failed is absent",
+  "evidence_sha256": {
+    "part_A/plan.json": "0e14367db246b7358dfa3327a7a117276357e32b72b2e6c11c961308e8093b04",
+    "part_A/result.json": "74486644b8d9b8d9a8cb7cae35c2062423f5ec9bce4cc3a42ccb532bb7c1f019",
+    "part_A/ready.json": "115c5625472419b33696aa07ee3a02d460ff51ad5d5312abf98fdb5386d2781c",
+    "part_A/harness.jsonl": "4ce50cac0f2b854d7260c0cc75d7b35ef3420b16018b58e71e1766447410d26e",
+    "part_A/analysis-cf5.json": "8d4a1ada852ec0f98c878205d8b69f9329cdc74f38dd13a0a5810ce54f630add",
+    "part_A/probe-log.json": "74df8b055e51a2467b556d1bdfe0acadd949f25b576715806542236ff83e7a9d",
+    "part_A/probe.log": "6508a44cb7898da40f74a8a3e014ac294395fc6f1c790c879d1b4e4f7a853e58",
+    "part_A/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_A/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/plan.json": "a1b8f02fdd40af9c5cba7ca1a86168a2b5e142f95be9e20220e130d6b21f9f44",
+    "part_B/result.json": "16ea37e07dbc652eca26806b18400d29f794adad2aeccc616f6a3cbc22c236ff",
+    "part_B/ready.json": "ab512bd986176c16587640e79dff48af99fd656d2e60c65985fef514d3cd5f2d",
+    "part_B/harness.jsonl": "f6a0e80452ae1f95c6b32d948ab534931934fb26ddbbf2a3eb09ca161a2ea7b4",
+    "part_B/analysis-cf5.json": "b28f9de8e73b06fdd0e2b64ee170dc5b0a134f2c36d5343520ab3e4efe0517ba"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers and positions in the save's place). Both runs were made on the iMac by the Sol (the Codex agent there). The text below was added after the run: reported, not judged. After the run (reported, not judged). Current location: the radius place read its own location, not the parent its parent location's radius gave radius_parent; own held at all 10 judged places, and over CF4 and CF5 together (27 places) the parent was read at one place only, CF1's. Of the record features the input names, what sets that place apart from the radius place read here is open: its own location holds no LCSR where the radius place's does, and its parent location's radius is 6000 where the radius place's is 1600. Read where they stand: units_off held at all 16, entries in place of units at the 7 whose units equal their entries; the vendor chests whose lists cannot give nothing by the records' chances at level 1 listed nothing as well. Loaded: 14 of 20 read weight 0 and value 0 with nothing listed (12.1 expected empty from the records' chances, computed outside the harness), 6 listed 1 to 13 units; the zero class weighed 0 where listed. In the radius place two actors of the game stood near the player and the screen showed a dialogue menu at one point; the run's reads there were all answered."
+}
