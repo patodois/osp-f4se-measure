@@ -1543,6 +1543,9 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
     if any("hold" in s for s in steps) and name not in hold_names:raise ValueError("key holds are "+batch_registry.words(n.upper() for n in hold_names)+" only")
     scene_names=("m1","jump","it1")+tuple(b.name for b in BATCHES.values() if b.scenes)
     if any("scene" in s for s in steps) and name not in scene_names:raise ValueError("scene dumps are "+batch_registry.words(n.upper() for n in scene_names)+" only")
+    check_early_steps(steps)
+    if any("assert_answered" in s or "assert_moved" in s for s in steps) and name not in PROBE_EXPERIMENTS:
+        raise ValueError("the early checks read the probe's log: only a batch that runs the probe takes them")
     batch="osp_"+token
     if any(c in save.stem for c in '\r\n";'):
         raise ValueError("unsafe save filename for console load")
@@ -1615,6 +1618,47 @@ def console_places(plan):
     game folder (its working folder) and the documents folder."""
     name=plan["experiment"]["console_file"]
     return [("game folder",Path(plan["game_directory"])/name),("documents folder",Path(plan["documents"])/name)]
+
+
+def probe_positions(path,start,tag):
+    """(x, y) of the probe's lines for start and tag (a `player` line: x y z ...; a `ref` line: form base cell disabled
+    loaded x y z), or None until both are written (EX1 design 11, common since CF17)."""
+    try:text=Path(path).read_bytes().decode("latin-1")
+    except OSError:return None
+    pos={}
+    for line in text.splitlines():
+        w=line.split("] ",1)[-1].split()
+        if len(w)<3 or w[0]!="osp" or w[1].lower() not in (start.lower(),tag.lower()):continue
+        try:
+            if w[2]=="player" and len(w)>=5:pos[w[1].lower()]=(float(w[3]),float(w[4]))
+            elif w[2]=="ref" and len(w)>=11:pos[w[1].lower()]=(float(w[8]),float(w[9]))
+        except ValueError:pass
+    a,b=start.lower(),tag.lower()
+    return (pos[a],pos[b]) if a in pos and b in pos else None
+
+
+def probe_missing(path,tags):
+    """The tags among `tags` with no line in the probe's log yet (all of them while the log is not there)."""
+    try:text=Path(path).read_bytes().decode("latin-1")
+    except OSError:return list(tags)
+    seen={w[1].lower() for w in (l.split("] ",1)[-1].split() for l in text.splitlines()) if len(w)>=3 and w[0]=="osp"}
+    return [t for t in tags if t.lower() not in seen]
+
+
+def check_early_steps(steps):
+    """The early checks' steps as the harness runs them: tags of probe reads and a timeout of at most two minutes;
+    a moved check's distance in game units. A ValueError names the first malformed one."""
+    for k,s in enumerate(steps):
+        for key in ("assert_answered","assert_moved"):
+            if key not in s:continue
+            a=s[key]
+            if set(s)!={key} or not isinstance(a,dict) or type(a.get("timeout_ms")) is not int or not 0<a["timeout_ms"]<=120000:
+                raise ValueError(f"step {k}: {key} takes its fields and a timeout of at most 120000 ms")
+            tags=a.get("tags") if key=="assert_answered" else [a.get("start"),a.get("tag")]
+            if not tags or not all(isinstance(x,str) and re.fullmatch(r"[a-z][a-z0-9]{0,15}",x) for x in tags):
+                raise ValueError(f"step {k}: {key} names probe read tags")
+            if key=="assert_moved" and not (isinstance(a.get("min_units"),(int,float)) and a["min_units"]>0):
+                raise ValueError(f"step {k}: assert_moved needs a positive min_units")
 
 
 def probe_places(plan):
@@ -2154,6 +2198,30 @@ def execute(plan,args):
                         if not found[1]:time.sleep(1)
                     log("gate",name=step["gate"],complete=found[1],mismatches=found[0])
                     if found[0]:raise RuntimeError("the cell check failed: "+"; ".join(found[0])+"; nothing measured")
+                    continue
+                if "assert_answered" in step or "assert_moved" in step:
+                    # Early checks (EX1 designs 11 and 12, common since CF17): the run stops in its first minutes
+                    # when the probe wrote no line for a block's tags (the probe or the console is not answering),
+                    # or when the player's read after a load lies within min_units of an earlier read (no load took
+                    # effect). Nothing more is sent after a failed check.
+                    if probe_user_log is None:raise RuntimeError("an early check needs the probe's log")
+                    if "assert_answered" in step:
+                        a=step["assert_answered"];missing=[]
+                        def answered():
+                            missing[:]=probe_missing(probe_user_log,a["tags"]);return not missing
+                        try:bounded_poll(answered,a["timeout_ms"]/1000,"assert_answered")
+                        except TimeoutError as e:
+                            if "overall" in str(e):raise
+                            raise RuntimeError("the probe did not answer %d of %d reads (%s); stopped before step %d, nothing more sent"%(len(missing),len(a["tags"]),", ".join(missing[:4]),i+1))
+                        log("assert_answered",step=i,tags=len(a["tags"]))
+                    else:
+                        a=step["assert_moved"]
+                        got=bounded_poll(lambda:probe_positions(probe_user_log,a["start"],a["tag"]),a["timeout_ms"]/1000,
+                                         "assert_moved: no probe line for "+a["start"]+" and "+a["tag"])
+                        moved=math.hypot(got[1][0]-got[0][0],got[1][1]-got[0][1])
+                        log("assert_moved",step=i,start=a["start"],tag=a["tag"],moved_units=round(moved,1),min_units=a["min_units"])
+                        if moved<a["min_units"]:
+                            raise RuntimeError("the player did not move: %.1f units between probe reads %s and %s (at least %s needed); stopped before step %d, nothing more sent"%(moved,a["start"],a["tag"],a["min_units"],i+1))
                     continue
                 if "screenshot" in step:
                     console.close()
