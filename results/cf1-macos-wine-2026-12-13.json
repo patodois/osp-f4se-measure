@@ -1,0 +1,1889 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF1",
+  "question": "Confirmation batch 1: five rules written after C1's, AV1's and DM1's data (function 359 for the parent and grandparent of the current location, function 73 of -2 for an unlisted faction, HasKeyword on an actor base, a relative level's lower bound of 0, typed energy loss), with the pending floor rule of relative levels reported apart, read at points no earlier run read against predictions fixed before the run.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "macOS 26.6.2 (Apple M5), Highball 0.10.26, Wine 10.0 (Sikarugir) r28 under Rosetta 2, DXVK",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "9200e58",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf1.py",
+    "decision_rules": "docs/cf1-preregistration.md",
+    "design": "tools/cf1_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): Ask, GlobalValue (the console's own evaluation set into a scratch global), Player, Placed; part B: Setv, FireAt and the hit counter (papyrus/osp_hits.psc)",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "989e826a1fd11b804988168c84a64a623d693c47556b02f0fdfd51775a51deaf",
+      "design_version": 1,
+      "preregistration_sha256": "250af05b665e5b59b94298e5a5b65646b5e0a9118e8bcab76fd796196dba4208",
+      "inputs_sha256": "5e92b843c95f656f18126bc929375388ef5b00e33d1eacc1e3df0cb7ef34445c",
+      "probe_sha256": "213df6a57c980b726de1474d865e19fa3a8606ba43ca1471971b01d2a29a6f19",
+      "sequence_sha256": "0be03261029b641ad484b2a65e5efc4d9ccc1d5d0c8d1aec602c25b6d438328a",
+      "probe_calls": 177,
+      "probe_answered": 177,
+      "rules": {
+        "cond_fn_359_parent_grandparent_c1_v1": {
+          "verdict": "confirmed",
+          "judged": 24,
+          "judged_parent_grandparent": 12,
+          "disagree": [],
+          "not_located": [
+            "p1/player",
+            "p1/s1",
+            "p1/s2",
+            "p1/s3"
+          ],
+          "cases": [
+            {
+              "place": "p1",
+              "subject": "player",
+              "route": "console",
+              "case": "own",
+              "expect": 1,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "player",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "player",
+              "route": "console",
+              "case": "parent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "player",
+              "route": "papyrus",
+              "case": "parent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "player",
+              "route": "console",
+              "case": "grandparent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "player",
+              "route": "papyrus",
+              "case": "grandparent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "player",
+              "route": "console",
+              "case": "unrelated",
+              "expect": 0,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "player",
+              "route": "papyrus",
+              "case": "unrelated",
+              "expect": 0,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s1",
+              "route": "console",
+              "case": "own",
+              "expect": 1,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s1",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s1",
+              "route": "console",
+              "case": "parent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s1",
+              "route": "papyrus",
+              "case": "parent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s1",
+              "route": "console",
+              "case": "grandparent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s1",
+              "route": "papyrus",
+              "case": "grandparent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s1",
+              "route": "console",
+              "case": "unrelated",
+              "expect": 0,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s1",
+              "route": "papyrus",
+              "case": "unrelated",
+              "expect": 0,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s2",
+              "route": "console",
+              "case": "own",
+              "expect": 1,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s2",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s2",
+              "route": "console",
+              "case": "parent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s2",
+              "route": "papyrus",
+              "case": "parent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s2",
+              "route": "console",
+              "case": "grandparent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s2",
+              "route": "papyrus",
+              "case": "grandparent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s2",
+              "route": "console",
+              "case": "unrelated",
+              "expect": 0,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s2",
+              "route": "papyrus",
+              "case": "unrelated",
+              "expect": 0,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s3",
+              "route": "console",
+              "case": "own",
+              "expect": 1,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s3",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s3",
+              "route": "console",
+              "case": "parent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s3",
+              "route": "papyrus",
+              "case": "parent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s3",
+              "route": "console",
+              "case": "grandparent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s3",
+              "route": "papyrus",
+              "case": "grandparent",
+              "expect": 1,
+              "value": 1,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s3",
+              "route": "console",
+              "case": "unrelated",
+              "expect": 0,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p1",
+              "subject": "s3",
+              "route": "papyrus",
+              "case": "unrelated",
+              "expect": 0,
+              "value": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "p2",
+              "subject": "player",
+              "route": "console",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "player",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "player",
+              "route": "console",
+              "case": "parent",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "player",
+              "route": "papyrus",
+              "case": "parent",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "player",
+              "route": "console",
+              "case": "grandparent",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "player",
+              "route": "papyrus",
+              "case": "grandparent",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "player",
+              "route": "console",
+              "case": "unrelated",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "player",
+              "route": "papyrus",
+              "case": "unrelated",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s4",
+              "route": "console",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s4",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s4",
+              "route": "console",
+              "case": "parent",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s4",
+              "route": "papyrus",
+              "case": "parent",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s4",
+              "route": "console",
+              "case": "grandparent",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s4",
+              "route": "papyrus",
+              "case": "grandparent",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s4",
+              "route": "console",
+              "case": "unrelated",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s4",
+              "route": "papyrus",
+              "case": "unrelated",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s5",
+              "route": "console",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s5",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s5",
+              "route": "console",
+              "case": "parent",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s5",
+              "route": "papyrus",
+              "case": "parent",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s5",
+              "route": "console",
+              "case": "grandparent",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s5",
+              "route": "papyrus",
+              "case": "grandparent",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s5",
+              "route": "console",
+              "case": "unrelated",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "p2",
+              "subject": "s5",
+              "route": "papyrus",
+              "case": "unrelated",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            }
+          ]
+        },
+        "place_reads": [
+          {
+            "place": "p1",
+            "subject": "player",
+            "route": "console",
+            "value": 1
+          },
+          {
+            "place": "p1",
+            "subject": "player",
+            "route": "papyrus",
+            "value": 1
+          },
+          {
+            "place": "p1",
+            "subject": "s1",
+            "route": "console",
+            "value": 1
+          },
+          {
+            "place": "p1",
+            "subject": "s1",
+            "route": "papyrus",
+            "value": 1
+          },
+          {
+            "place": "p1",
+            "subject": "s2",
+            "route": "console",
+            "value": 1
+          },
+          {
+            "place": "p1",
+            "subject": "s2",
+            "route": "papyrus",
+            "value": 1
+          },
+          {
+            "place": "p1",
+            "subject": "s3",
+            "route": "console",
+            "value": 1
+          },
+          {
+            "place": "p1",
+            "subject": "s3",
+            "route": "papyrus",
+            "value": 1
+          },
+          {
+            "place": "p2",
+            "subject": "player",
+            "route": "console",
+            "value": 1
+          },
+          {
+            "place": "p2",
+            "subject": "player",
+            "route": "papyrus",
+            "value": 1
+          },
+          {
+            "place": "p2",
+            "subject": "s4",
+            "route": "console",
+            "value": 1
+          },
+          {
+            "place": "p2",
+            "subject": "s4",
+            "route": "papyrus",
+            "value": 1
+          },
+          {
+            "place": "p2",
+            "subject": "s5",
+            "route": "console",
+            "value": 1
+          },
+          {
+            "place": "p2",
+            "subject": "s5",
+            "route": "papyrus",
+            "value": 1
+          }
+        ],
+        "faction_rank_not_member_c1_v1": {
+          "verdict": "confirmed",
+          "judged": 20,
+          "disagree": [],
+          "in_faction": {
+            "0": 10
+          },
+          "cases": [
+            {
+              "subject": "s1",
+              "route": "console",
+              "case": "u1",
+              "expect": -2,
+              "value": -2,
+              "in_faction": null,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s1",
+              "route": "papyrus",
+              "case": "u1",
+              "expect": -2,
+              "value": -2,
+              "in_faction": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s1",
+              "route": "console",
+              "case": "u2",
+              "expect": -2,
+              "value": -2,
+              "in_faction": null,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s1",
+              "route": "papyrus",
+              "case": "u2",
+              "expect": -2,
+              "value": -2,
+              "in_faction": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s2",
+              "route": "console",
+              "case": "u1",
+              "expect": -2,
+              "value": -2,
+              "in_faction": null,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s2",
+              "route": "papyrus",
+              "case": "u1",
+              "expect": -2,
+              "value": -2,
+              "in_faction": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s2",
+              "route": "console",
+              "case": "u2",
+              "expect": -2,
+              "value": -2,
+              "in_faction": null,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s2",
+              "route": "papyrus",
+              "case": "u2",
+              "expect": -2,
+              "value": -2,
+              "in_faction": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s3",
+              "route": "console",
+              "case": "u1",
+              "expect": -2,
+              "value": -2,
+              "in_faction": null,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s3",
+              "route": "papyrus",
+              "case": "u1",
+              "expect": -2,
+              "value": -2,
+              "in_faction": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s3",
+              "route": "console",
+              "case": "u2",
+              "expect": -2,
+              "value": -2,
+              "in_faction": null,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s3",
+              "route": "papyrus",
+              "case": "u2",
+              "expect": -2,
+              "value": -2,
+              "in_faction": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s4",
+              "route": "console",
+              "case": "u1",
+              "expect": -2,
+              "value": -2,
+              "in_faction": null,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s4",
+              "route": "papyrus",
+              "case": "u1",
+              "expect": -2,
+              "value": -2,
+              "in_faction": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s4",
+              "route": "console",
+              "case": "u2",
+              "expect": -2,
+              "value": -2,
+              "in_faction": null,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s4",
+              "route": "papyrus",
+              "case": "u2",
+              "expect": -2,
+              "value": -2,
+              "in_faction": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s5",
+              "route": "console",
+              "case": "u1",
+              "expect": -2,
+              "value": -2,
+              "in_faction": null,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s5",
+              "route": "papyrus",
+              "case": "u1",
+              "expect": -2,
+              "value": -2,
+              "in_faction": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s5",
+              "route": "console",
+              "case": "u2",
+              "expect": -2,
+              "value": -2,
+              "in_faction": null,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s5",
+              "route": "papyrus",
+              "case": "u2",
+              "expect": -2,
+              "value": -2,
+              "in_faction": 0,
+              "judged": true,
+              "agrees": true
+            }
+          ]
+        },
+        "keyword_base_form_own_c1_v1": {
+          "verdict": "confirmed",
+          "judged": 45,
+          "judged_base_own": 5,
+          "disagree": [],
+          "cases": [
+            {
+              "subject": "s1",
+              "on": "reference",
+              "route": "console",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s1",
+              "on": "reference",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s1",
+              "on": "base",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s1",
+              "on": "reference",
+              "route": "console",
+              "case": "race_only",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s1",
+              "on": "reference",
+              "route": "papyrus",
+              "case": "race_only",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s1",
+              "on": "base",
+              "route": "papyrus",
+              "case": "race_only",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s1",
+              "on": "reference",
+              "route": "console",
+              "case": "none",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s1",
+              "on": "reference",
+              "route": "papyrus",
+              "case": "none",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s1",
+              "on": "base",
+              "route": "papyrus",
+              "case": "none",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s2",
+              "on": "reference",
+              "route": "console",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s2",
+              "on": "reference",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s2",
+              "on": "base",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s2",
+              "on": "reference",
+              "route": "console",
+              "case": "race_only",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s2",
+              "on": "reference",
+              "route": "papyrus",
+              "case": "race_only",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s2",
+              "on": "base",
+              "route": "papyrus",
+              "case": "race_only",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s2",
+              "on": "reference",
+              "route": "console",
+              "case": "none",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s2",
+              "on": "reference",
+              "route": "papyrus",
+              "case": "none",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s2",
+              "on": "base",
+              "route": "papyrus",
+              "case": "none",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s3",
+              "on": "reference",
+              "route": "console",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s3",
+              "on": "reference",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s3",
+              "on": "base",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s3",
+              "on": "reference",
+              "route": "console",
+              "case": "race_only",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s3",
+              "on": "reference",
+              "route": "papyrus",
+              "case": "race_only",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s3",
+              "on": "base",
+              "route": "papyrus",
+              "case": "race_only",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s3",
+              "on": "reference",
+              "route": "console",
+              "case": "none",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s3",
+              "on": "reference",
+              "route": "papyrus",
+              "case": "none",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s3",
+              "on": "base",
+              "route": "papyrus",
+              "case": "none",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s4",
+              "on": "reference",
+              "route": "console",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s4",
+              "on": "reference",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s4",
+              "on": "base",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s4",
+              "on": "reference",
+              "route": "console",
+              "case": "race_only",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s4",
+              "on": "reference",
+              "route": "papyrus",
+              "case": "race_only",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s4",
+              "on": "base",
+              "route": "papyrus",
+              "case": "race_only",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s4",
+              "on": "reference",
+              "route": "console",
+              "case": "none",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s4",
+              "on": "reference",
+              "route": "papyrus",
+              "case": "none",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s4",
+              "on": "base",
+              "route": "papyrus",
+              "case": "none",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s5",
+              "on": "reference",
+              "route": "console",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s5",
+              "on": "reference",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s5",
+              "on": "base",
+              "route": "papyrus",
+              "case": "own",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s5",
+              "on": "reference",
+              "route": "console",
+              "case": "race_only",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s5",
+              "on": "reference",
+              "route": "papyrus",
+              "case": "race_only",
+              "expect": 1,
+              "value": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s5",
+              "on": "base",
+              "route": "papyrus",
+              "case": "race_only",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s5",
+              "on": "reference",
+              "route": "console",
+              "case": "none",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s5",
+              "on": "reference",
+              "route": "papyrus",
+              "case": "none",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "subject": "s5",
+              "on": "base",
+              "route": "papyrus",
+              "case": "none",
+              "expect": 0,
+              "value": 0,
+              "judged": true,
+              "agrees": true
+            }
+          ]
+        },
+        "av_level_relative_zero_av1_v1": {
+          "verdict": "confirmed",
+          "judged": 11,
+          "disagree": [],
+          "cases": [
+            {
+              "player_level": 1,
+              "word": 750,
+              "expect": 0,
+              "value": 0,
+              "player_level_read": 1,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_zero_av1_v1"
+            },
+            {
+              "player_level": 1,
+              "word": 750,
+              "expect": 0,
+              "value": 0,
+              "player_level_read": 1,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_zero_av1_v1"
+            },
+            {
+              "player_level": 1,
+              "word": 750,
+              "expect": 0,
+              "value": 0,
+              "player_level_read": 1,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_zero_av1_v1"
+            },
+            {
+              "player_level": 1,
+              "word": 750,
+              "expect": 0,
+              "value": 0,
+              "player_level_read": 1,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_zero_av1_v1"
+            },
+            {
+              "player_level": 1,
+              "word": 750,
+              "expect": 0,
+              "value": 0,
+              "player_level_read": 1,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_zero_av1_v1"
+            },
+            {
+              "player_level": 1,
+              "word": 750,
+              "expect": 0,
+              "value": 0,
+              "player_level_read": 1,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_zero_av1_v1"
+            },
+            {
+              "player_level": 1,
+              "word": 750,
+              "expect": 0,
+              "value": 0,
+              "player_level_read": 1,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_zero_av1_v1"
+            },
+            {
+              "player_level": 1,
+              "word": 750,
+              "expect": 0,
+              "value": 0,
+              "player_level_read": 1,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_zero_av1_v1"
+            },
+            {
+              "player_level": 1,
+              "word": 750,
+              "expect": 0,
+              "value": 0,
+              "player_level_read": 1,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_zero_av1_v1"
+            },
+            {
+              "player_level": 1,
+              "word": 750,
+              "expect": 0,
+              "value": 0,
+              "player_level_read": 1,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_zero_av1_v1"
+            },
+            {
+              "player_level": 1,
+              "word": 750,
+              "expect": 0,
+              "value": 0,
+              "player_level_read": 1,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_zero_av1_v1"
+            }
+          ]
+        },
+        "av_level_relative_floor_v1": {
+          "verdict": "confirmed",
+          "judged": 33,
+          "disagree": [],
+          "cases": [
+            {
+              "player_level": 13,
+              "word": 750,
+              "expect": 9,
+              "value": 9,
+              "player_level_read": 13,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 13,
+              "word": 750,
+              "expect": 9,
+              "value": 9,
+              "player_level_read": 13,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 13,
+              "word": 750,
+              "expect": 9,
+              "value": 9,
+              "player_level_read": 13,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 13,
+              "word": 750,
+              "expect": 9,
+              "value": 9,
+              "player_level_read": 13,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 13,
+              "word": 750,
+              "expect": 9,
+              "value": 9,
+              "player_level_read": 13,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 13,
+              "word": 750,
+              "expect": 9,
+              "value": 9,
+              "player_level_read": 13,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 13,
+              "word": 750,
+              "expect": 9,
+              "value": 9,
+              "player_level_read": 13,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 13,
+              "word": 750,
+              "expect": 9,
+              "value": 9,
+              "player_level_read": 13,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 13,
+              "word": 750,
+              "expect": 9,
+              "value": 9,
+              "player_level_read": 13,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 13,
+              "word": 750,
+              "expect": 9,
+              "value": 9,
+              "player_level_read": 13,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 13,
+              "word": 750,
+              "expect": 9,
+              "value": 9,
+              "player_level_read": 13,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 17,
+              "word": 750,
+              "expect": 12,
+              "value": 12,
+              "player_level_read": 17,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 17,
+              "word": 750,
+              "expect": 12,
+              "value": 12,
+              "player_level_read": 17,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 17,
+              "word": 750,
+              "expect": 12,
+              "value": 12,
+              "player_level_read": 17,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 17,
+              "word": 750,
+              "expect": 12,
+              "value": 12,
+              "player_level_read": 17,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 17,
+              "word": 750,
+              "expect": 12,
+              "value": 12,
+              "player_level_read": 17,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 17,
+              "word": 750,
+              "expect": 12,
+              "value": 12,
+              "player_level_read": 17,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 17,
+              "word": 750,
+              "expect": 12,
+              "value": 12,
+              "player_level_read": 17,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 17,
+              "word": 750,
+              "expect": 12,
+              "value": 12,
+              "player_level_read": 17,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 17,
+              "word": 750,
+              "expect": 12,
+              "value": 12,
+              "player_level_read": 17,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 17,
+              "word": 750,
+              "expect": 12,
+              "value": 12,
+              "player_level_read": 17,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 17,
+              "word": 750,
+              "expect": 12,
+              "value": 12,
+              "player_level_read": 17,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 26,
+              "word": 750,
+              "expect": 19,
+              "value": 19,
+              "player_level_read": 26,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 26,
+              "word": 750,
+              "expect": 19,
+              "value": 19,
+              "player_level_read": 26,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 26,
+              "word": 750,
+              "expect": 19,
+              "value": 19,
+              "player_level_read": 26,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 26,
+              "word": 750,
+              "expect": 19,
+              "value": 19,
+              "player_level_read": 26,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 26,
+              "word": 750,
+              "expect": 19,
+              "value": 19,
+              "player_level_read": 26,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 26,
+              "word": 750,
+              "expect": 19,
+              "value": 19,
+              "player_level_read": 26,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 26,
+              "word": 750,
+              "expect": 19,
+              "value": 19,
+              "player_level_read": 26,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 26,
+              "word": 750,
+              "expect": 19,
+              "value": 19,
+              "player_level_read": 26,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 26,
+              "word": 750,
+              "expect": 19,
+              "value": 19,
+              "player_level_read": 26,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 26,
+              "word": 750,
+              "expect": 19,
+              "value": 19,
+              "player_level_read": 26,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            },
+            {
+              "player_level": 26,
+              "word": 750,
+              "expect": 19,
+              "value": 19,
+              "player_level_read": 26,
+              "judged": true,
+              "agrees": true,
+              "rule": "av_level_relative_floor_v1"
+            }
+          ]
+        },
+        "pick": {
+          "s1": true,
+          "s2": true,
+          "s3": true,
+          "s4": true,
+          "s5": true
+        },
+        "located": {
+          "p1/player": false,
+          "p1/s1": false,
+          "p1/s2": false,
+          "p1/s3": false,
+          "p2/player": true,
+          "p2/s4": true,
+          "p2/s5": true
+        }
+      },
+      "current_locations_reported": {
+        "p1": {
+          "player": [
+            "parent"
+          ],
+          "s1": [
+            "parent"
+          ],
+          "s2": [
+            "parent"
+          ],
+          "s3": [
+            "parent"
+          ]
+        },
+        "p2": {
+          "player": [
+            "own"
+          ],
+          "s4": [
+            "own"
+          ],
+          "s5": [
+            "own"
+          ]
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "cond_fn_359_parent_grandparent_c1_v1": "confirmed",
+    "faction_rank_not_member_c1_v1": "confirmed",
+    "keyword_base_form_own_c1_v1": "confirmed",
+    "av_level_relative_zero_av1_v1": "confirmed",
+    "av_level_relative_floor_v1": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; a part whose run failed is absent",
+  "evidence_sha256": {
+    "part_A/plan.json": "72e6d416dab791dc8a4ece1be698a93700b708b2c5277ba4640c07ef09153e02",
+    "part_A/result.json": "37261ee4dba8d9fa0ab66729041aad4967de6b8f1c3b983bacd227149133c1ee",
+    "part_A/ready.json": "76875dc22a28fd6000aa62da0d3031dc9718b9fd8da7d72130a6c78dedac77ae",
+    "part_A/harness.jsonl": "60454762318434c6e265499fc2fc204e042dab20fb454db522aa238c71d6220a",
+    "part_A/analysis-cf1.json": "ebf4931416cecfc0b52fffb84aa75a4a116d6a3deae5637b9bb6256fc5b8fbe4",
+    "part_A/probe-log.json": "2440c98e2c2475d69f04f4151fd56f33d721e22597409b71509d56be13f33534",
+    "part_A/probe.log": "259052c2f00a4e44888babc9b8b4aef0b46404c083269eca0c9f18405d7dcb1e",
+    "part_A/scripts-before.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_A/scripts-after.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Every run was made on the iMac by the Sol (the Codex agent there). current_locations_reported is not judged: the pre-registration judges function 359 only where the subject's current location is the place's own. Part B's physical resistances 200 and 100 read back as set after the probe's ModValue fallback (SetValue left the value at the base, 0); the energy resistances took SetValue. A part's own harness commit is in harness.commit when the parts ran at different commits; the design, analysis and probe hashes of each part are in its model. macOS under Wine (Highball), a platform check of part A: identical to the Windows part A in every analysed value."
+}

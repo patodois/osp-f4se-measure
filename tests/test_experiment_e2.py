@@ -79,15 +79,28 @@ class KeyboardTests(unittest.TestCase):
         self.assertEqual(run.call_count,2)
         self.assertIn("unix id is 777",run.call_args.args[0][-1])
 
-    def test_nudge_has_no_per_key_log_and_focus_retry_is_bounded_by_caller(self):
-        console=self.console();console.title_key=36
-        with mock.patch.object(console,"action") as action:
-            for _ in range(41):self.assertTrue(console.nudge())
-            action.assert_called_with(keys=(36,));self.assertEqual(console.nudges,41)
-            console.log.assert_not_called()
+    def test_menu_keys_alternate_space_and_return_held_and_logged_whatever_the_pointer(self):
+        console=self.console();console.title_key=36;after=[]
+        console.after_key=after.append
+        parks=[([720.0,405.0],[720.0,405.0]),RuntimeError("game window bounds unknown; pointer not moved"),
+               ([720.0,405.0],[300.0,200.0]),([720.0,405.0],None)]
+        with mock.patch.object(console,"action") as action,mock.patch.object(h,"mac_pointer",return_value=[5.0,6.0]), \
+             mock.patch.object(h,"mac_park_pointer",side_effect=parks),mock.patch.object(h,"front_pid",return_value=777), \
+             mock.patch.object(h,"mac_idle_seconds",return_value=0.4):
+            for _ in range(4):self.assertTrue(console.nudge())
+        self.assertEqual(console.nudges,4);self.assertEqual(after,[1,2,3,4])
+        self.assertEqual(action.call_args_list,[mock.call(),mock.call(keys=(49,),hold=.35),mock.call(),mock.call(keys=(36,),hold=.35),
+                                                mock.call(),mock.call(keys=(49,),hold=.35),mock.call(),mock.call(keys=(36,),hold=.35)])
+        logged=[c.kwargs for c in console.log.call_args_list if c.args[0]=="title_key"]
+        self.assertEqual([(e["sent"],e["count"],e["key"]) for e in logged],
+                         [(True,1,"space"),(True,2,"return"),(True,3,"space"),(True,4,"return")])
+        self.assertEqual(logged[1]["target"],None);self.assertIn("bounds unknown",logged[1]["pointer_after"])
+        self.assertEqual((logged[0]["pointer_before"],logged[0]["front_pid"],logged[0]["idle_s"]),([5.0,6.0],777,0.4))
         with mock.patch.object(console,"action",side_effect=RuntimeError("not yet")):
             self.assertFalse(console.focus(required=False));self.assertFalse(console.nudge())
             with self.assertRaises(RuntimeError):console.focus()
+        self.assertEqual(console.nudges,4)
+        self.assertEqual(console.log.call_args_list[-1],mock.call("title_key",sent=False,reason="not yet"))
 
     def test_held_key_native_api_is_fully_fake(self):
         graphics=mock.Mock();core=mock.Mock();graphics.CGEventCreateKeyboardEvent.side_effect=[101,102,103,104]
@@ -181,7 +194,8 @@ class ExecutionTests(unittest.TestCase):
         highball,docs,prepared=fixtures.HarnessTests().fixture(root)
         args=types.SimpleNamespace(highball=highball,documents=docs,prepared=prepared,experiment="SMOKE",design="minimal",
             output=root/"runs",console_keycode=50,start_timeout=1,snapshot_timeout=1,run_timeout=60,
-            settle_seconds=12,input_source="synthetic.enabled",load_by_startup_command=startup,console_keycode_scan=scan)
+            settle_seconds=12,input_source="synthetic.enabled",load_by_startup_command=startup,console_keycode_scan=scan,
+            local_save_path=fixtures.TEST_SAVES)
         plan=h.prepare_plan(args);plan["plugin_matches"]=True
         if screen:plan["experiment"]["screen_capture_tags"]=["ready"]
         if world:plan["steps"]=[dict(screenshot="synthetic_world"),dict(quit=True)]
@@ -205,6 +219,7 @@ class ExecutionTests(unittest.TestCase):
             start=Path(plan["game_directory"])/(plan["batch"]+"_start.txt")
             self.assertEqual(start.exists(),startup)
             self.assertIn("sStartingConsoleCommand="+(plan["startup"] if startup else "")+"\n",custom)
+            self.assertIn("sLocalSavePath="+fixtures.TEST_SAVES+"\\\n",custom)
             capture(1,"",event="post_load_game");return mock.Mock(pid=778)
         def action(console,command=None,toggle=False,keys=()):
             calls.append((command,toggle,keys,console.title_key))
@@ -225,8 +240,9 @@ class ExecutionTests(unittest.TestCase):
             return value
         screenshots=[]
         def screenshot(command,**kwargs):
-            self.assertEqual(command[:2],["/usr/sbin/screencapture","-x"])
-            screenshots.append(command[2]);return types.SimpleNamespace(returncode=0)
+            self.assertEqual(command[:4],["/usr/sbin/screencapture","-x","-t","jpg"])
+            self.assertEqual(command[4:6],["-R","10,20,960,540"])
+            screenshots.append(command[-1]);return types.SimpleNamespace(returncode=0)
         with mock.patch.object(h,"launch_preflight",return_value=dict(processes={1:'steam.exe'})), \
              mock.patch.object(h,"require_accessibility"),mock.patch.object(h,"process_list",return_value={1:"steam.exe"}), \
              mock.patch.object(h,"in_bottle",return_value=True),mock.patch.object(h,"OwnedGame",Game), \
@@ -234,6 +250,8 @@ class ExecutionTests(unittest.TestCase):
              mock.patch.object(h,"input_source",side_effect=["synthetic.original","synthetic.enabled"]) as sources, \
              mock.patch.object(h.subprocess,"Popen",side_effect=launch),mock.patch.object(h.time,"sleep") as sleep, \
              mock.patch.object(h.subprocess,"run",side_effect=screenshot), \
+             mock.patch.object(h,"screen_capture_allowed",return_value=True), \
+             mock.patch.object(h,"mac_window_bounds",return_value=(10,20,960,540)), \
              mock.patch.object(h,"guard_combat_capture",side_effect=RuntimeError("synthetic blocked world") if guard_failure else None), \
              mock.patch.object(h.signal,"signal"):
             error=None
@@ -241,9 +259,10 @@ class ExecutionTests(unittest.TestCase):
             except RuntimeError as e:error=str(e)
         self.assertEqual(sources.call_args_list,[mock.call("synthetic.enabled"),mock.call("synthetic.original")])
         self.assertFalse((docs/"Fallout4Custom.ini").exists())
-        expected=["ready.png"] if screen else []
-        if world:expected.append("synthetic_world.png")
-        if guard_failure:expected.append("ready_blocked.png")
+        expected=["ready.jpg"] if screen else []
+        if world:expected.append("synthetic_world.jpg")
+        if guard_failure:expected.append("ready_blocked.jpg")
+        if error:expected.append("captures/failure.jpg")  # the window at the failure, before the game is stopped
         self.assertEqual(screenshots,[str(Path(plan["run_directory"])/n) for n in expected])
         self.assertIn(mock.call(12),sleep.call_args_list if not fail else [mock.call(12)])
         result=json.loads((Path(plan["run_directory"])/"result.json").read_text())

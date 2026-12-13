@@ -110,6 +110,8 @@ class DesignTests(unittest.TestCase):
 class PermissionTests(unittest.TestCase):
     def test_trusted_preflight_has_no_other_work(self):
         with mock.patch.object(harness,"accessibility_status",return_value={"trusted":True}), \
+             mock.patch.object(harness,"screen_capture_allowed",return_value=True), \
+             mock.patch.object(harness,"mac_idle_seconds",return_value=130.0), \
              mock.patch.object(harness,"prepare_plan",side_effect=AssertionError("plan")), \
              mock.patch.object(Path,"mkdir",side_effect=AssertionError("write")), \
              contextlib.redirect_stdout(io.StringIO()) as stdout:
@@ -125,6 +127,8 @@ class PermissionTests(unittest.TestCase):
 
     def test_denied_has_no_writes_profile_lookup_process_or_launch(self):
         with mock.patch.object(harness,"accessibility_status",return_value={"trusted":False}), \
+             mock.patch.object(harness,"screen_capture_allowed",return_value=True), \
+             mock.patch.object(harness,"mac_idle_seconds",return_value=130.0), \
              mock.patch.object(harness,"prepare_plan",side_effect=AssertionError("read plan before permission")), \
              mock.patch.object(Path,"mkdir",side_effect=AssertionError("write")), \
              mock.patch.object(harness,"process_list",side_effect=AssertionError("process")), \
@@ -176,7 +180,8 @@ class MockRunTests(unittest.TestCase):
         args=types.SimpleNamespace(highball=highball,documents=docs,prepared=prepared,experiment="SMOKE" if smoke else "E1",
             # The overall limit only bounds a mocked run; a slow two-core Windows
             # host needed more than one second for 45 journaled captures.
-            design="minimal",output=root/"runs",console_keycode=50,start_timeout=.02,snapshot_timeout=.02,run_timeout=10)
+            design="minimal",output=root/"runs",console_keycode=50,start_timeout=.02,snapshot_timeout=.02,run_timeout=10,
+            local_save_path=fixtures.TEST_SAVES)
         plan=harness.prepare_plan(args,validation=validation and not smoke);plan["plugin_matches"]=True
         focused=[]
         custom_path=docs/"Fallout4Custom.ini";original_custom=b"; synthetic\r\n[SaveGame]\r\nbDisableAutoSave=0\r\n"
@@ -198,7 +203,8 @@ class MockRunTests(unittest.TestCase):
             (destination/f"synthetic-{n}.json").write_text(json.dumps(value))
         def launch(*a,**kw):
             custom=(docs/"Fallout4Custom.ini").read_text()
-            for line in ("bDisableAutoSave=1","bAllowScriptedAutosave=0","bAllowScriptedForceSave=0","bAlwaysActive=1"):
+            for line in ("bDisableAutoSave=1","bAllowScriptedAutosave=0","bAllowScriptedForceSave=0","bAlwaysActive=1",
+                         "sLocalSavePath="+fixtures.TEST_SAVES+"\\"):
                 self.assertIn(line,custom)
             capture(1,"",mode="full",event="post_load_game")
             return mock.Mock(pid=998)
