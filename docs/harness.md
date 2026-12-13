@@ -34,6 +34,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `CF9` | Confirmation batch 9: children whose own initially-disabled flag says disabled while their enable chain says enabled (part O, cell loads and console toggles); reference aliases filled from one location-ref row, globals set and read back, and console toggles of enable parents reaching their children, three rules EX1 supported on macOS, at new points (part X) ([cf9.md](cf9.md), [cf9-preregistration.md](cf9-preregistration.md)) |
 | `CF10` | Confirmation batch 10: placed actors read loaded after a move (attributes, level, action points, health, default outfit worn; part A) and one cell's leveled actors over several launches (entry level and outfit chance lists; part B), EX1's B2L and B6M readings that macOS and Linux supported alike, at new points ([cf10.md](cf10.md), [cf10-preregistration.md](cf10-preregistration.md)) |
 | `CF12` | Confirmation batch 12: condition functions read by the console into the scratch global (C1's route: actor value, cell, sex, faction, reference base, global, location, keyword) and the records a reference answers from (keywords, base object), at subjects no earlier input named, one launch ([cf12.md](cf12.md), [cf12-preregistration.md](cf12-preregistration.md)) |
+| `CF13` | Confirmation batch 13: AV1's, E1's and EF1's routes at new bases, items, spells, values and levels: unlisted actor values' defaults, relative levels, Change and RewardXP, derived values above level 50 and attribute 10 (part V); an instant entry's layer on the body conditions, an ability, two items of one magic effect, effects on another actor, addiction cycles from the cure (part E) ([cf13.md](cf13.md), [cf13-preregistration.md](cf13-preregistration.md)) |
 
 ## What a run needs
 
@@ -96,6 +97,7 @@ python3 tools/run_experiment.py CF8 --cf8-part AT --probe build/probe/osp_probe.
 python3 tools/run_experiment.py CF9 --cf9-part O --probe build/probe/osp_probe.pex  # then X
 python3 tools/run_experiment.py CF10 --cf10-part A --probe build/probe/osp_probe.pex  # then B, once per launch
 python3 tools/run_experiment.py CF12 --cf12-part A --probe build/probe/osp_probe.pex  # one launch
+python3 tools/run_experiment.py CF13 --cf13-part V --probe build/probe/osp_probe.pex  # then E (the hit counter beside the probe)
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```

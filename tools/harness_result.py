@@ -170,6 +170,8 @@ def _build(run, platform, harness_commit, date, also=None):
         return build_cf10([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "cf12":
         return build_cf12([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "cf13":
+        return build_cf13([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -2138,6 +2140,66 @@ def build_cf12(runs, platform, harness_commit, date):
               "appear by role only."))
 
 
+CF13_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.log", "analysis-cf13.json")
+
+
+def build_cf13(runs, platform, harness_commit, date):
+    """CF13: confirmation batch 13, parts V and E (docs/cf13.md), each one run judged by itself against
+    docs/cf13-preregistration.md by the analysis pinned there. A part whose run failed is not judged and stays out.
+    Records appear by role only."""
+    parts, evidence, plugin, game, verdicts = {}, {}, None, {}, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "cf13":
+            raise ValueError("a CF13 summary takes CF13 runs only")
+        res = json.loads((run / "result.json").read_text())
+        if res.get("success") is not True or not (run / "analysis-cf13.json").is_file():
+            raise ValueError("a failed CF13 run is not judged (docs/cf13-preregistration.md)")
+        a = json.loads((run / "analysis-cf13.json").read_text())
+        e = plan["experiment"]
+        if a["part"] in parts:
+            raise ValueError("two runs of the same CF13 part")
+        if e.get("preregistration_sha256") != a.get("preregistration_sha256"):
+            raise ValueError("the analysis and the plan name different pre-registrations")
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in CF13_EVIDENCE if (run / n).is_file()}
+        p = a.get("probe_log") or {}
+        parts[a["part"]] = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                                preregistration_sha256=e["preregistration_sha256"], inputs_sha256=e["inputs_sha256"],
+                                probe_sha256=e["probe"]["pex_sha256"], sequence_sha256=plan.get("sequence_sha256"),
+                                probe_calls=p.get("calls"), probe_answered=p.get("answered"),
+                                rules={k: dict(verdict=x["verdict"], judged=x.get("judged"), disagree=x.get("disagree"))
+                                       for k, x in a["verdicts"].items()})
+        for rule, x in a["verdicts"].items():
+            verdicts[rule] = x["verdict"]
+    return _cf4_words(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="CF13",
+        question="Confirmation batch 13: AV1's, E1's and EF1's routes at new bases, items, spells, values and levels: "
+                 "unlisted actor values' defaults, relative levels, the script natives' store, derived values above "
+                 "level 50 and attribute 10 and the console's set values (part V); an instant entry's layer, an "
+                 "ability, two items of one magic effect, effects on another actor and addiction odds (part E), on "
+                 "Windows.",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_cf13.py", decision_rules="docs/cf13-preregistration.md",
+                     design="tools/cf13_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts),
+                    read_outs="the probe's user log (papyrus/osp_probe.psc): Level, Values, Change, RewardXP and "
+                              "Placed (part V); EfTrack, EfDose and Adopt with the hit counter (part E)",
+                    start="a level-1 save, each part a fresh game process, never saved"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement=bool(verdicts),
+        status="see verdicts; each part judged by itself; a part whose run failed is absent",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). Records "
+              "appear by role only. Five perk rules of the batch were not run (docs/cf13-preregistration.md)."))
+
+
 def _cf3_after(analysis):
     """CF3, reported after the run (never judged): fits of the measured part that the pre-registration did not fix,
     read from the analysis's own samples, so that what the drop and the jump support can be stated plainly."""
@@ -2443,7 +2505,7 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5, CF6, CF7, CF8 and CF9: each other part's run; CF10: part A's and each part B launch's run (CF3 and CF12 have one run)")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5, CF6, CF7, CF8, CF9 and CF13: each other part's run; CF10: part A's and each part B launch's run (CF3 and CF12 have one run)")
     make.add_argument("--accept-human-input", metavar="REASON",
                       help="build although a run is flagged human_input_suspected; the reason goes into the summary")
     verify = sub.add_parser("check")
@@ -2451,7 +2513,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4", "cf5", "cf6", "cf7", "cf8", "cf9", "cf10", "cf12"):
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4", "cf5", "cf6", "cf7", "cf8", "cf9", "cf10", "cf12", "cf13"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]
