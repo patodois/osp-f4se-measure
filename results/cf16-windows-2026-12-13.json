@@ -1,0 +1,311 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF16",
+  "question": "Confirmation batch 16: quest stages set by the console (on running and stopped quests, a stage below the current one, a stage the record does not hold), objectives, a quest whose winning record is a partial form, enable parents toggled with children of agreeing and pop-in flags, the disable native on placed objects, triggers under an enable parent with the player inside, the location change event of a player alias, and the condition functions 56, 58, 59 and 1 by the console against the Papyrus natives, on Windows.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "windows",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "f09cd6b",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf16.py",
+    "decision_rules": "docs/cf16-preregistration.md",
+    "design": "tools/cf16_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc, revision 2): QuestState, Stage, StageDone, Running, ObjectiveDisplayed, ObjectiveCompleted, RefInfo, Distance, Ask, Player and GlobalValue (the scratch global after the console's set)",
+    "start": "the level-1 save, one fresh game process, never saved; two moves by the console"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "47beca90efe20dca888ed9fc6dc462ca3568a982058b4a2472b5402c95c8f4e7",
+      "design_version": 1,
+      "preregistration_sha256": "fb189af8af5792fe02b1d3911c94c9d7dca4ade36f5d8c8933640cac7c752758",
+      "inputs_sha256": "7198933cb259632fc8f50f25d4fbd97f67fc53559a9f51e93a522e2dab82240c",
+      "probe_sha256": "aebbbd4f0ce29bceedeb354e982d81bd8c9cdc7ee6ada2714cbd6f48999f9f74",
+      "sequence_sha256": "c5a22af1fd36afa0d01628e3d4154776b7dbbaaa001f309fd7d3435146ab519d",
+      "probe_calls": 258,
+      "probe_answered": 258,
+      "rules": {
+        "quest_set_stage_v1": {
+          "cases": 13,
+          "judged": 13,
+          "disagree": 0,
+          "gated_out": 0,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "quest_set_stage_absent_open_v1": {
+          "cases": 5,
+          "judged": 5,
+          "changed": 2,
+          "outcomes": {
+            "absent:qa0": "changed stopped",
+            "absent:qa1": "changed stopped",
+            "absent:qa2": "unchanged running",
+            "absent:qa3": "unchanged running",
+            "absent:qa4": "unchanged running"
+          },
+          "after_changed": {
+            "absent:qa0": {
+              "running": 1,
+              "stage": 0,
+              "done": 0
+            },
+            "absent:qa1": {
+              "running": 1,
+              "stage": 10,
+              "done": 0
+            }
+          },
+          "verdict": "refuted"
+        },
+        "quest_current_stage_highest_v1": {
+          "cases": 3,
+          "judged": 3,
+          "disagree": 0,
+          "gated_out": 0,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "quest_objectives_v1": {
+          "cases": 3,
+          "judged": 3,
+          "disagree": 0,
+          "gated_out": 0,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "quest_record_partial_previous_v1": {
+          "cases": 2,
+          "judged": 2,
+          "disagree": 0,
+          "gated_out": 0,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "world_location_change_event_v1": {
+          "cases": 1,
+          "judged": 1,
+          "disagree": 0,
+          "gated_out": 0,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "vm_disable_hides_reference_v1": {
+          "cases": 8,
+          "judged": 6,
+          "disagree": 0,
+          "gated_out": 2,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "xesp_child_flag_agrees_chain_v1": {
+          "cases": 24,
+          "judged": 24,
+          "disagree": 0,
+          "gated_out": 0,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "xesp_flag_bit1_not_presence_v1": {
+          "cases": 15,
+          "judged": 15,
+          "disagree": 0,
+          "gated_out": 0,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "world_trigger_enabled_v1": {
+          "cases": 7,
+          "judged": 7,
+          "disagree": 0,
+          "gated_out": 0,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "cond_fn_56_quest_running_v1": {
+          "cases": 9,
+          "judged": 9,
+          "disagree": 0,
+          "sentinel_left": 0,
+          "by_subject": {
+            "none": 4,
+            "player": 4,
+            "selected": 1
+          },
+          "disagreeing": {},
+          "verdict": "confirmed",
+          "partial_winners": {
+            "fn56:pa": 1.0,
+            "fn56:pb": 1.0
+          }
+        },
+        "cond_fn_58_quest_stage_v1": {
+          "cases": 7,
+          "judged": 7,
+          "disagree": 0,
+          "sentinel_left": 0,
+          "by_subject": {
+            "none": 3,
+            "player": 3,
+            "selected": 1
+          },
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "cond_fn_59_stage_done_v1": {
+          "cases": 8,
+          "judged": 8,
+          "disagree": 0,
+          "sentinel_left": 0,
+          "by_subject": {
+            "none": 8
+          },
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "cond_fn_1_distance_v1": {
+          "cases": 6,
+          "judged": 6,
+          "disagree": 0,
+          "sentinel_left": 0,
+          "by_subject": {
+            "player": 4,
+            "selected": 2
+          },
+          "disagreeing": {},
+          "verdict": "confirmed",
+          "values": {
+            "fn1:r0": [
+              1209.6677,
+              1209.6677,
+              1209.6677
+            ],
+            "fn1:r1": [
+              271.4231,
+              271.4231,
+              271.4231
+            ],
+            "fn1:r2": [
+              665.2096,
+              665.2096,
+              665.2096
+            ],
+            "fn1:ra-r1": [
+              974.0378,
+              974.0378,
+              974.0378
+            ],
+            "fn1:ra-player": [
+              1023.8682,
+              1023.8682,
+              1023.8682
+            ],
+            "fn1:dt": [
+              3.1e-05,
+              3.1e-05,
+              3.1e-05
+            ]
+          }
+        }
+      },
+      "reported": {
+        "queststate_known": {
+          "agrees": true,
+          "new": {
+            "running": 1,
+            "stage": 0,
+            "done": 0
+          },
+          "old": {
+            "running": 1,
+            "stage": 0,
+            "done": 0
+          }
+        },
+        "distance_known": {
+          "pair": "known",
+          "read": 1701.3597,
+          "offline": 1701.3598,
+          "agrees": true
+        },
+        "statics_offline": [
+          {
+            "pair": "fn1:ra-r1",
+            "read": 974.0378,
+            "offline": 974.0378,
+            "agrees": true
+          }
+        ],
+        "places": null,
+        "cells_as_planned": {
+          "start": true,
+          "far": true,
+          "den": true
+        },
+        "trusted_revision_2": [
+          "QuestState",
+          "Distance"
+        ]
+      },
+      "cond_against_expectation": {
+        "fn56": {
+          "agrees": 8
+        },
+        "fn58": {
+          "agrees": 7
+        },
+        "fn59": {
+          "agrees": 8
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "quest_set_stage_v1": "confirmed",
+    "quest_set_stage_absent_open_v1": "refuted",
+    "quest_current_stage_highest_v1": "confirmed",
+    "quest_objectives_v1": "confirmed",
+    "quest_record_partial_previous_v1": "confirmed",
+    "world_location_change_event_v1": "confirmed",
+    "vm_disable_hides_reference_v1": "confirmed",
+    "xesp_child_flag_agrees_chain_v1": "confirmed",
+    "xesp_flag_bit1_not_presence_v1": "confirmed",
+    "world_trigger_enabled_v1": "confirmed",
+    "cond_fn_56_quest_running_v1": "confirmed",
+    "cond_fn_58_quest_stage_v1": "confirmed",
+    "cond_fn_59_stage_done_v1": "confirmed",
+    "cond_fn_1_distance_v1": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; a failed run is not judged",
+  "evidence_sha256": {
+    "A/plan.json": "143995c01fba526c48e3e3bd8d8e8a4c77b191c31b14f0b19e87be1a41dd3082",
+    "A/result.json": "d41225e9d39538fb13cab2ef0ccd59575ec8b4eca615289625f68019a3841038",
+    "A/ready.json": "2d8b8a5fc1fa9e88f23bf8979920e19b0a569a81797b9dbbc1c5ead0edba1281",
+    "A/harness.jsonl": "2369a59a51289b58ffbfc48377bac68aa6408f3c11bf41a15ce765052d8389a8",
+    "A/probe.log": "8cd16ef9421bfa764833b2ca2f32255cecf7e3f87361449feea80f4c0ae597f1",
+    "A/analysis-cf16.json": "c176165daebd5d8586b375b997a9c0be9beb33f02783960515e90a2c07e56b59"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only."
+}
