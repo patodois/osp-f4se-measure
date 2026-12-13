@@ -3,7 +3,7 @@
 ;
 ; DM1's hit counter (docs/dm1.md): our own script, attached to the player for one run by the console's
 ; AttachPapyrusScript (`player.aps osp_hits`; https://falloutck.uesp.net/wiki/AttachPapyrusScript, copy 2024-04-17:
-; "this script should extend ObjectReference, or Actor if you are attaching it to an Actor"). It is the one script
+; the page says a script attached to an actor extends Actor, so this one does). It is the one script
 ; instance DM1 needs: hit and remote events go only to a script that registered for them, and a global function
 ; cannot register. The probe's global functions (papyrus/osp_probe.psc, the DM1 section) reach it by casting the
 ; player to this script, and keep in it the actors of the run (slots 0 to 7, slot 0 the player) and the actor values
@@ -14,6 +14,7 @@
 ;     osp ev guard SEQ T HEALTH RADS HEALTH_AFTER RADS_AFTER DISARMED
 ;     osp ev dying SEQ T SLOT KILLERSLOT KILLERID DEAD
 ;     osp ev death SEQ T SLOT KILLERSLOT KILLERID DEAD
+;     osp ev lock SEQ T REFID LOCKED LEVEL (probe revision 3: a reference the probe's LockWatch registered)
 ; SEQ counts the events of this instance from 1; T is Utility.GetCurrentRealTime; TARGET, AGGRESSOR and KILLERSLOT
 ; are slots (-1: not a slot, or none); the IDs are form IDs as the script engine prints them (0: none); the four
 ; flags are OnHit's, 0 or 1; HEALTH and RADS are the target's health and rads actor values when the event runs (-1:
@@ -29,7 +30,8 @@
 ; Events and functions it uses (signatures in papyrus/stubs/, each with its public source): OnHit, RegisterForHitEvent
 ; and RegisterForRemoteEvent (ScriptObject), Actor.OnDying and Actor.OnDeath as remote events, Actor.IsDead,
 ; Form.GetFormID, ObjectReference.GetValue, GetBaseValue, RestoreValue and RemoveAllItems, Actor.StopCombat,
-; Utility.GetCurrentRealTime, Game.GetPlayer.
+; Utility.GetCurrentRealTime, Game.GetPlayer; for the probe's revision 3 (docs/probe-reads.md) also
+; ObjectReference.OnLockStateChanged as a remote event, IsLocked and GetLockLevel.
 ScriptName osp_hits extends Actor
 
 float GuardHealth = 0.3
@@ -176,4 +178,19 @@ EndEvent
 
 Event Actor.OnDeath(Actor akSender, Actor akKiller)
 	Died("death", akSender, akKiller)
+EndEvent
+
+; Probe revision 3 (docs/probe-reads.md): registers this instance for one reference's lock state changes. The event's
+; line is written when the game sends it; the registration itself changes nothing in the game. True when registered.
+bool Function WatchLock(ObjectReference akRef)
+	if !Armed() || !akRef
+		return false
+	endif
+	return RegisterForRemoteEvent(akRef, "OnLockStateChanged")
+EndFunction
+
+Event ObjectReference.OnLockStateChanged(ObjectReference akSender)
+	float t = Utility.GetCurrentRealTime()
+	Seq += 1
+	osp_probe.Put(Log, "ev lock " + Seq + " " + t + " " + IdOf(akSender) + " " + (akSender.IsLocked() as int) + " " + akSender.GetLockLevel())
 EndEvent
