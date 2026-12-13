@@ -2197,7 +2197,9 @@ def build_cf13(runs, platform, harness_commit, date):
         status="see verdicts; each part judged by itself; a part whose run failed is absent",
         evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
         notes="Evidence files stay private with the person who measured (they hold record identifiers). Records "
-              "appear by role only. Five perk rules of the batch were not run (docs/cf13-preregistration.md)."))
+              "appear by role only. Five perk rules of the batch were not run (docs/cf13-preregistration.md)."
+              + "".join(f" Part {x} is absent: no run of it that ended well (a failed run is not judged)."
+                        for x in ("V", "E") if x not in parts)))
 
 
 def _cf3_after(analysis):

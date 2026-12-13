@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"tools"))
 import cf13_design as D
 import analyze_cf13 as A
 import run_experiment as harness
+import harness_result
 
 LOG = "osp_" + "1" * 32
 
@@ -437,3 +438,33 @@ class PartETests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SummaryTests(unittest.TestCase):
+    def run_of(self, folder, part, lines, success=True):
+        folder.mkdir()
+        write_run(folder, part, lines)
+        plan = json.loads((folder/"plan.json").read_text())
+        plan.update(plugin_installed_sha256="3" * 64, sequence_sha256="4" * 64)
+        (folder/"plan.json").write_text(json.dumps(plan))
+        (folder/"result.json").write_text(json.dumps(dict(success=success)))
+        (folder/"ready.json").write_text(json.dumps(dict(game=dict(version="1.10.163.0"), f4se=dict(version="0.6.23"))))
+        A.analyse(folder)
+        return folder
+
+    def test_part_v_alone_and_a_failed_part_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            d = Path(directory)
+            v = self.run_of(d/"V", "V", lines_v())
+            s = harness_result.build_cf13([v], "windows", "0123abc", "2026-12-13")
+            self.assertEqual(harness_result.check(s), [])
+            self.assertEqual(s["method"]["parts"], ["V"])
+            self.assertEqual(set(s["verdicts"].values()), {"confirmed"})
+            self.assertEqual(len(s["verdicts"]), 5)
+            self.assertIn("Part E is absent", s["notes"])
+            self.assertNotIn("Part V is absent", s["notes"])
+            e = self.run_of(d/"E", "E", lines_e(), success=False)
+            with self.assertRaisesRegex(ValueError, "not judged"):
+                harness_result.build_cf13([v, e], "windows", "0123abc", "2026-12-13")
+            with self.assertRaisesRegex(ValueError, "same CF13 part"):
+                harness_result.build_cf13([v, v], "windows", "0123abc", "2026-12-13")
