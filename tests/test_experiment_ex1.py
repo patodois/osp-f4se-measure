@@ -115,6 +115,22 @@ def make_inputs():
             dict(role=f"t{n:02d}", ref=0xE000 + n, cell=0xE100 + n, xlcn=0xE200 + n if n % 2 == 0 else None,
                  interior=n < 8, pos=[100.0 * n, 50.0, 10.0]) for n in range(16)]),
         qsr=[dict(role=f"q{n:02d}", quest=0xF000 + n, flagged=n < 40) for n in range(56)],
+        lvl=dict(holder=0xF900, level=20, draws=60, level_cases=["levels", "all_levels"],
+                 items={f"j{n}": dict(id=0xF910 + n) for n in range(6)},
+                 lists={"l0": dict(id=0xF920, lvlf=0, lvld=0, lvlm=0, entries=[dict(level=1, count=1, b10=0, item="j0")]),
+                        "l1": dict(id=0xF921, lvlf=0, lvld=0, lvlm=0,
+                                   entries=[dict(level=1, count=1, b10=0, item=f"j{n}") for n in (1, 2, 3)]),
+                        "l2": dict(id=0xF922, lvlf=2, lvld=0, lvlm=0,
+                                   entries=[dict(level=1, count=1, b10=0, item=f"j{n}") for n in (1, 2)]),
+                        "l3": dict(id=0xF923, lvlf=4, lvld=0, lvlm=0,
+                                   entries=[dict(level=1, count=2, b10=0, item="j4"), dict(level=1, count=1, b10=0, list="l0")]),
+                        "l4": dict(id=0xF924, lvlf=0, lvld=0, lvlm=0,
+                                   entries=[dict(level=v, count=1, b10=0, item=f"j{k}") for k, v in ((1, 1), (2, 1), (5, 10))]),
+                        "l5": dict(id=0xF925, lvlf=1, lvld=0, lvlm=0,
+                                   entries=[dict(level=v, count=1, b10=0, item=f"j{k}") for k, v in ((1, 1), (5, 10))])},
+                 cases=[dict(role="single", list="l0", count=1), dict(role="choice", list="l1", count=1),
+                        dict(role="rounds", list="l2", count=3), dict(role="use_all", list="l3", count=1),
+                        dict(role="levels", list="l4", count=1), dict(role="all_levels", list="l5", count=1)]),
         inv=dict(natives=dict(holder=0xF800, misc=0xF801, armour_a=0xF802, armour_b=0xF803, armour_unheld=0xF804,
                               weapon_a=0xF805, weapon_b=0xF806),
                  weights=[dict(role=f"w{n}", item=0xF810 + n, kind=("MISC", "ARMO", "ALCH")[n % 3], weight=0.5 * (n + 1),
@@ -572,6 +588,30 @@ def qsr_lines(reads, stopped=(), controls_running=()):
     return out
 
 
+def lvl_lines(reads, outside=(), level=1, raised=20):
+    import random
+    import analyze_it1 as I
+    s = INPUTS["lvl"]; rng = random.Random(7); cases = {c["role"]: c for c in s["cases"]}
+    ids = {r: it["id"] for r, it in s["items"].items()}
+    out, now = [], level
+    for r in reads:
+        if r.get("question") == "level":
+            now = raised; out.append(f"{r['tag']} player 0 0 0 0 0 0 {now}")
+        elif r.get("question") == "draws":
+            c = cases[r["case"]]
+            dist = I.Evaluator(s, {}, now).give(c["list"], c["count"])
+            outs, weights = zip(*[(o, float(p)) for o, p in dist.items() if p])
+            out.append(f"{r['tag']} drawstart {now} 10.0 0")
+            for k in range(r["draws"]):
+                o = list(rng.choices(outs, weights)[0])
+                if r["case"] in outside and k == 3:
+                    o = [("j5", 1)]
+                inv = " ".join(f"{ids[role]} {n}" for role, n in o)
+                out.append(f"{r['tag']} draw {k} 0 7 {len(o)} {inv}".rstrip())
+            out.append(f"{r['tag']} drawend {r['draws']} {now} 40.0 0")
+    return out
+
+
 def inv_lines(reads, wrong_step=None, heavy=(), short=()):
     import analyze_it1 as I
     code = dict(untracked=-2, none=0, player=20, C=777)
@@ -724,6 +764,19 @@ class AnalysisTests(unittest.TestCase):
         st, reads = D.steps("QSR", INPUTS, LOG)
         self.assertFalse(D.moves(st))
         self.assertEqual(sum(r.get("question") == "q_running" for r in reads), 56)
+
+    def test_lvl(self):
+        a = self.run_part("LVL", lvl_lines)["rules"]["inventory_leveled_list_v1"]
+        self.assertEqual((a["judged"], a["wrong"], a["outcome"]), (8, 0, "supports"))
+        self.assertEqual(sorted(x["level"] for x in a["cases"] if x["case"] == "levels"), [1, 20])
+        b = self.run_part("LVL", lambda r: lvl_lines(r, outside=("levels",)))["rules"]["inventory_leveled_list_v1"]
+        self.assertEqual((b["wrong"], b["outcome"]), (1, "contradicts"))   # at level 20 that item is the top entry
+        st, reads = D.steps("LVL", INPUTS, LOG)
+        k = next(k for k, x in enumerate(st) if "assert_answered" in x)
+        self.assertLess(sum(x.get("wait_ms", 0) for x in st[:k]), 60000)
+        bad = json.loads(json.dumps(INPUTS)); bad["lvl"]["lists"]["l1"]["lvld"] = 50
+        with self.assertRaisesRegex(ValueError, "determined scope"):
+            D.steps("LVL", bad, LOG)
 
     def test_inv(self):
         a = self.run_part("INV", inv_lines)["rules"]

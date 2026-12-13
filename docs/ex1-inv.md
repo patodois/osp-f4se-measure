@@ -1,5 +1,7 @@
 # EX1 protocol INV: the item natives, equipping and carried weight (part INV)
 
+Design 14, written before any run of design 14: part LVL is added (protocol LVL) and the private input gains its rows (SHA-256 `390d81601c4c27d2776b1053dd16943c32d015999f9848a9a45bb9570596da8e`); this part's reads, rules and decisions are unchanged; design digest `023e151c593f3055692da079d9336bfa03415a1ee1a59a4f883c145b92bc6047`.
+
 Design 13, written before any run of design 13. Design digest `7772dc28d118e28946079a6aa1f275666cfb834fa94f4b168ea521a386592dcb`; private input SHA-256 `3eac6af38ac3cb17f4f81758d24296c0c64eab37be499658d4b0857d60566dc4`. Linux under
 Proton only (the coordinator's order of 13/12). Outcome at best `observed`, labelled by platform; no registry status
 changes from these runs. A rule an outcome supports goes to a Windows confirmation with its own pre-registration (the

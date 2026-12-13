@@ -838,6 +838,41 @@ def part_sas(found, reads, inputs):
     return {"damage_alive_at_start_v1": alive, "world_persistent_refs_drawn_in_square_v1": pers}
 
 
+def part_lvl(found, reads, inputs):
+    """LVL (design 14). Each Draws call's valid draws (IT1's parser) against the engine's reading of the list at the
+    level the call read: the outcomes it can give (IT1's evaluator under its H0, the rule as written). A case agrees
+    when every draw is one of them; the rule does not say how a choice is made, so the frequencies are reported (IT1's
+    goodness test against an even choice), never judged. supports when every judged case agrees, at least LVL's
+    minimum of cases were judged with at least its minimum of draws each; contradicts when any judged case holds a
+    draw outside; otherwise open."""
+    import analyze_it1 as I
+    s = inputs["lvl"]
+    roles, cases = I.form_roles(s), {c["role"]: c for c in s["cases"]}
+    rows, judged, wrong = [], 0, 0
+    for r in reads:
+        if r.get("question") != "draws":
+            continue
+        ser = I.draw_series(found.get(r["tag"], []), roles)
+        row = dict(case=r["case"], phase=r["phase"], planned=r["draws"], valid=len(ser["draws"]), invalid=ser["invalid"],
+                   left_not_empty=ser["left_not_empty"], unknown_forms=ser["unknown_forms"])
+        if not ser["start"] or len(ser["draws"]) < D.MIN["lvl_draws"] or (ser["end"] and ser["end"]["level"] != ser["start"]["level"]):
+            row["judged"] = False
+            rows.append(row)
+            continue
+        level = ser["start"]["level"]
+        dist = I.Evaluator(s, {}, level).give(cases[r["case"]]["list"], cases[r["case"]]["count"])
+        support = {o for o, p in dist.items() if p}
+        observed = Counter(ser["draws"])
+        outside = sum(n for o, n in observed.items() if o not in support)
+        ok, p, _ = I.goodness(observed, dist)
+        row.update(judged=True, level=level, outcomes_possible=len(support), outcomes_seen=len(observed), outside=outside,
+                   agrees=outside == 0, even_choice_consistent=ok)
+        judged += 1; wrong += outside > 0
+        rows.append(row)
+    return {"inventory_leveled_list_v1": dict(judged=judged, wrong=wrong, cases=rows,
+                                              outcome=_outcome(judged, D.MIN["lvl_cases"], wrong))}
+
+
 ITEM_NATIVES = ("AddItem", "RemoveItem", "RemoveAllItems", "GetContainer")
 EQUIP_NATIVES = ("EquipItem", "UnequipItem")
 
@@ -1009,7 +1044,7 @@ def analyse(run):
         result["rules"] = dict(B2R=part_b2, B3R=part_b3, B1T=part_b1, B1U=part_b1, AQR=part_aqr,
                                XGC=part_xgc, B2X=part_b2x, B2L=part_b2l, AQC=part_aqc,
                                APR=part_apr, B4C=part_b4c, MLT=part_mlt, MLR=part_mlt, QSR=part_qsr,
-                               SAS=part_sas, INV=part_inv, GRD=part_grd, GRU=part_grd)[part](found, reads, inputs)
+                               SAS=part_sas, INV=part_inv, LVL=part_lvl, GRD=part_grd, GRU=part_grd)[part](found, reads, inputs)
         if part in ("B1T", "B1U", "B2L", "MLT", "MLR", "GRD", "GRU", "SAS"):
             result["health"] = health(found, reads)
     write_json(run / "analysis-ex1.json", result)

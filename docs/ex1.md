@@ -84,6 +84,9 @@ Design 10 changes how GRD and GRU reach their row: a console move of the player 
 first stop's square instead of a cell load 30 squares away and one long position change, after which the game
 exited on macOS (protocol GRD, "Change in design 10"). Every protocol names the new input and digest.
 
+Design 14: part LVL (protocol [ex1-lvl.md](ex1-lvl.md)) draws IT1's leveled lists inside the rule's determined
+scope under Proton, at two player levels.
+
 Design 13: part INV (protocol [ex1-inv.md](ex1-inv.md)) reads IT1's item and equip natives under Proton and the
 player's carried weight after the console adds known items.
 
@@ -98,6 +101,7 @@ at most 3 squares by the console's position, and the harness stops a run in its 
 read did not move after the load or the first hop (plan step `assert_moved`).
 
 | `QSR` | at the save's place: Running of 64 quests with DNAM bit 0 and 32 without | yes | 1 ([ex1-grd.md](ex1-grd.md)) |
+| `LVL` | at the save's place: IT1's leveled-list draws inside the rule's determined scope, at the save's level and at level 20 | no | 1 ([ex1-lvl.md](ex1-lvl.md)) |
 | `INV` | at the save's place: IT1's item and equip natives, then 6 known items added to the player and its carried weight read | no | 4 ([ex1-inv.md](ex1-inv.md)) |
 | `SAS` | at the save's place: 83 placed actors' dead state; then B1's first cell loaded and 49 persistent references read | no | 2 ([ex1-sas.md](ex1-sas.md)) |
 | `GRD`, `GRU` | B1's first cell, hops of at most 3 squares, then the player set at 13 stops along a row of exterior squares (out and back; GRU reversed): which of 26 references are drawn at each | no (moves) | 2 ([ex1-grd.md](ex1-grd.md)) |
