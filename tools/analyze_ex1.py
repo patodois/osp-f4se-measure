@@ -876,11 +876,21 @@ def part_lvl(found, reads, inputs):
 def part_efs(found, reads, inputs):
     """EFS (design 16): each row's HasMagicEffect, read back from the scratch global, against the engine's start state
     (1 for an effect of a start spell's entry without conditions, 0 for a control in none of the actor's start
-    spells). A row is judged when the global no longer holds the sentinel. supports when every judged row agrees and
-    at least the minimum of each kind was judged; contradicts when any disagrees; otherwise open."""
-    out = dict(judged=0, wrong=0, unanswered=0, has_judged=0, controls_judged=0, wrong_rows=[], at={})
+    spells). A row is judged when the global no longer holds the sentinel and, for an actor's row, the player's read
+    after its cell's load names that cell (design 17). supports when every judged row agrees and at least the minimum
+    of each kind was judged; contradicts when any disagrees; otherwise open."""
+    out = dict(judged=0, wrong=0, unanswered=0, not_in_cell=0, has_judged=0, controls_judged=0, wrong_rows=[], at={})
+    landed = set()
+    for r in reads:
+        if r.get("question") == "efs_player" and r.get("cell") is not None:
+            ref = ref_words(line(found, r, "ref"))
+            if ref is not None and ref["cell"] == r["cell"]:
+                landed.add(r["cell"])
     for r in reads:
         if r.get("question") != "efs":
+            continue
+        if r["at"] == "cell" and r.get("cell") not in landed:
+            out["not_in_cell"] += 1
             continue
         w = line(found, r, "global")
         v = _nums(w[:1], 1) if w and w != ["none"] else None

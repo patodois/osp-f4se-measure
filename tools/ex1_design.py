@@ -36,30 +36,30 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 16
+VERSION = 17
 PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L", "AQC", "APR", "B6M", "B4C", "MLT", "MLR",
          "QSR", "GRD", "GRU", "SAS", "INV", "LVL", "AMD", "AMO", "EFS")
 READ_ONLY_PARTS = ("B2R", "B3R", "AQR", "B2X", "AQC", "APR", "QSR")
 # The four protocols, fixed before any session sheet existed (path, SHA-256).
 PROTOCOLS = {
-    "b1": ("docs/ex1-b1.md", "8bcf3ab2c3a19157f6b0dda3bc9b7deb69bb7b3ca7e7f10707d371de64646505"),
-    "b2": ("docs/ex1-b2.md", "572b615d1bed155f1a2913da773d05df2c08c5bae3175d8ddd802b0847cf0036"),
-    "b3": ("docs/ex1-b3.md", "0eaf2d761c11252c157cd96e6e323daa5856ed585e5039362d3367f115668bf5"),
-    "b6": ("docs/ex1-b6.md", "20933b7642580f57c36fcdb4abf3730a812e59e785b9401fa7493466baedb20d"),
-    "b4c": ("docs/ex1-b4c.md", "f136762a136c5a2a433ee3786468e25262130498d49e6c2ca8a48b4756e5675e"),
-    "b6m": ("docs/ex1-b6m.md", "7b2c923013d1027665cf88027a30f29adc758030ee11d171d23c662c3733d2d2"),
-    "b2x": ("docs/ex1-b2x.md", "dc4ebf5d8b101e1a1e2eff4c6f93884fd7eb6d07537c0be339c3db72752641cc"),
-    "mlt": ("docs/ex1-mlt.md", "8fdd94721e9e6eb0c7ba31c951b72df010353c63239b9756a4c884c6544fd776"),
-    "b3c": ("docs/ex1-b3c.md", "235ae8aacb3c6bf469b1a67afd47f290d5a103e60017a1737fc74df6bb9e2619"),
-    "grd": ("docs/ex1-grd.md", "8614f518a8928b0414f885905157c081e341774d71a9fef0843260ec14d2f986"),
-    "efs": ("docs/ex1-efs.md", "1e5f4afb20596b05ba3c8cf63510ce3caa28792d43b29c8805a9676832e7d9c2"),
-    "am": ("docs/ex1-am.md", "2c7ab83b38d696d8d0f24ca366b75ffe5b46f5c1a6c94e6273247e1dde351493"),
-    "lvl": ("docs/ex1-lvl.md", "8b79459d33dd6188443662ca0478b1b38ac1d69b9cf47933c40e803906fdef99"),
-    "inv": ("docs/ex1-inv.md", "ae1342fd77ee3ec7991bb84f74a8a21263af94f23d6636e9ad73fdd61625ba9f"),
-    "sas": ("docs/ex1-sas.md", "f2053a14d7deff295992a8b34ab17d466539685d04339318899b0bc62db1bae4"),
+    "b1": ("docs/ex1-b1.md", "8dbf1d1157d7258553c4b8830f8087a4003487acad49001b27c197fac88bc5db"),
+    "b2": ("docs/ex1-b2.md", "28ed259f395898af674933eb53cbbab4864771a4208bd0e0296817a30200d13f"),
+    "b3": ("docs/ex1-b3.md", "0af9330b5ca4d8739610def02e852ba03c1b6766f1686a7eebed51d4536d827e"),
+    "b6": ("docs/ex1-b6.md", "e80d23892630b0ba8d9b32e246bb653e1ceee863a7c1e01aea000d80e1c01afd"),
+    "b4c": ("docs/ex1-b4c.md", "8cdb8e3e1ad70a5d88cb3ee9989a3d4cc416846291644afc90de80d29a53e465"),
+    "b6m": ("docs/ex1-b6m.md", "5a23bda80b0d78e56df80b4203cd796420f3cd8a000e3dc800bef38e0257b736"),
+    "b2x": ("docs/ex1-b2x.md", "f9e9b88b173715fc148c53b9bef8ab358c4d21c8bcd0fa5596ae157cf256457a"),
+    "mlt": ("docs/ex1-mlt.md", "f8d0618d942e7596f5b23ceb68bb2b6bb1c02164c4d8f8f770746d7f8248ef7d"),
+    "b3c": ("docs/ex1-b3c.md", "3fd88e686048e430b61c92b51438a20029f6c3bdd8c2e7b6633303ec537f6325"),
+    "grd": ("docs/ex1-grd.md", "e85e20ba81d9e6afa9af3ffb67a819b9a71012a19fcb3a652b18046702a3ac25"),
+    "efs": ("docs/ex1-efs.md", "295b7c045f9976a12eab06418cdf0a433515d90bdc49f1b3766c44dc48ab0729"),
+    "am": ("docs/ex1-am.md", "01f5c8b264aa2f2588d6ba02e38b8f50a76f1b5b600751116f668a204fb5fc0d"),
+    "lvl": ("docs/ex1-lvl.md", "3366f90ed7ca6bb4527f276ab2c489b61d68ffdd245858c194bc41489e6236ad"),
+    "inv": ("docs/ex1-inv.md", "7a7098d7ff111ee913107e4641ab57038afb9ffaada5a0971b0b51120da8d025"),
+    "sas": ("docs/ex1-sas.md", "0fbc934d0d214d48be09b53f586543f8db473212d5c593a3943c14d4203d7cd3"),
 }
 # The private input build/experiments/ex1.json, fixed with the protocols (each names its SHA-256).
-INPUTS_SHA256 = "b5a4b2e8349cd3fc9244c0f8d527d82eee6fed24c43330c36690c9b88b61e342"
+INPUTS_SHA256 = "b4977c756eea1812e1ee7e245911f2d4cafe58c213398dabd418a61e9912c0fb"
 PLAYER_REF = 0x14
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load (design 7 and before; design 8: LOAD_WAITS)
@@ -424,12 +424,11 @@ def check_am(inputs, part):
 
 def check_efs(inputs):
     """Design 16: rows of (holder, magic effect, expected 0 or 1, where read): the player at the save's place, placed
-    actors of one interior cell after its load; B4C's scratch global and sentinel carry the reads."""
+    actors of a cell after its load; B4C's scratch global and sentinel carry the reads. Design 17: each actor row names
+    its cell (form ID and editor ID), several cells in turn."""
     s = inputs.get("efs") or {}
     if not (inputs.get("b4c") or {}).get("scratch"):
         raise ValueError("ex1.json: EFS reads through B4C's scratch global")
-    if not isinstance(s.get("coc"), str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,99}", s["coc"].casefold()):
-        raise ValueError("ex1.json: EFS names its cell by editor ID")
     rows = s.get("rows") or []
     _roles(rows, "EFS rows")
     for r in rows:
@@ -438,6 +437,10 @@ def check_efs(inputs):
         _ident(r.get("mgef"), r["role"])
         if r.get("expect") not in (0, 1) or r.get("at") not in ("save", "cell") or (r["at"] == "save") != (r["ref"] == "player"):
             raise ValueError(f"ex1.json: {r['role']}: expect 0 or 1, the player at the save's place, actors in the cell")
+        if r["at"] == "cell":
+            _ident(r.get("cell"), r["role"])
+            if not isinstance(r.get("coc"), str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,99}", r["coc"].casefold()):
+                raise ValueError(f"ex1.json: {r['role']}: an actor row names its cell by editor ID")
     if sum(r["expect"] for r in rows) < MIN["efs_has"] or sum(1 - r["expect"] for r in rows) < MIN["efs_controls"]:
         raise ValueError("ex1.json: EFS needs at least the minimum of effects expected and of controls")
     return inputs
@@ -1061,14 +1064,15 @@ def part_lvl(b):
 def part_efs(b):
     """Design 16. At the save's place: per player row the scratch global set to the sentinel and then to the player's
     HasMagicEffect of the row's effect, read back by the probe (the run stops at once when the first read does not
-    answer). Then the player's health raised, the console's load of the cell, the platform's wait and the gate, the
-    player's reference (the run stops when it did not move), and the same for each placed actor's row."""
+    answer). Then the player's health raised and, per cell in the rows' order (design 17), the console's load, the
+    platform's wait and the gate, the player's reference (its cell read; design 16's stop on a move under 2,048 units
+    is dropped: explore-23 loaded its cell 1,434 units from the save's place) and that cell's rows the same way."""
     i, s, k = b.inputs, b.inputs["efs"], b.inputs["b4c"]
     g = k["scratch"]["edid"]
     def row(r):
         b.console(f"set {g} to {k['sentinel']}", f"set {g} to {efs_expression(i, r)}")
         tag = b.call("GlobalValue", [b.plugin, k["scratch"]["id"]], question="efs", role=r["role"], expect=r["expect"],
-                     at=r["at"], sentinel=k["sentinel"])
+                     at=r["at"], sentinel=k["sentinel"], cell=r.get("cell"))
         b.flush()
         return tag
     first = True
@@ -1078,11 +1082,16 @@ def part_efs(b):
             if first:
                 b.assert_answered([tag]); first = False
     b.health()
-    b.load(f"coc {s['coc']}")
-    tag = b.call("RefInfo", [b.plugin, PLAYER_REF], question="efs_player", at="loaded")
-    b.assert_moved("k0", tag, MOVED_MIN)
+    cells = []
     for r in s["rows"]:
-        if r["at"] == "cell":
+        if r["at"] == "cell" and r["cell"] not in cells:
+            cells.append(r["cell"])
+    for c in cells:
+        group = [r for r in s["rows"] if r.get("cell") == c]
+        b.console(b.refill())
+        b.load(f"coc {group[0]['coc']}")
+        b.call("RefInfo", [b.plugin, PLAYER_REF], question="efs_player", at="loaded", cell=c)
+        for r in group:
             row(r)
     b.read_health(at="efs")
     b.flush()
@@ -1201,7 +1210,7 @@ def safety(step_list, inputs=None):
     and restored (DM1's). Nothing places, moves or kills an actor other than the player, saves, fires or equips."""
     i = inputs or {}
     cocs = {c["coc"].casefold() for c in (i.get("b1t") or {}).get("cells", [])}
-    cocs |= {(i.get("efs") or {}).get("coc", "").casefold()} - {""}
+    cocs |= {r["coc"].casefold() for r in (i.get("efs") or {}).get("rows", []) if r.get("coc")}
     cocs |= {(i.get("grd") or {})[k]["coc"].casefold() for k in ("start", "start_reverse") if (i.get("grd") or {}).get(k)}
     if (i.get("sas") or {}).get("coc"):
         cocs.add(i["sas"]["coc"].casefold())

@@ -154,9 +154,9 @@ def make_inputs():
                  interior=n < 8, pos=[100.0 * n, 50.0, 10.0]) for n in range(16)]),
         qsr=[dict(role=f"q{n:02d}", quest=0xF000 + n, flagged=n < 40) for n in range(56)],
         am2=am2_input(),
-        efs=dict(coc="CellEf", cell=0xFA00, rows=[dict(role=f"e{n:02d}", ref="player" if n < 3 else 0xFA10 + n // 2,
-                                                         mgef=0xFA80 + n, expect=n % 2, at="save" if n < 3 else "cell")
-                                                    for n in range(20)]),
+        efs=dict(rows=[dict(role=f"e{n:02d}", ref="player", mgef=0xFA80 + n, expect=n % 2, at="save") for n in range(3)]
+                 + [dict(role=f"e{n:02d}", ref=0xFA10 + n // 2, mgef=0xFA80 + n, expect=n % 2, at="cell",
+                         cell=0xFA00 + n // 6, coc=f"CellEf{n // 6}") for n in range(3, 20)]),
         lvl=dict(holder=0xF900, level=20, draws=60, level_cases=["levels", "all_levels"],
                  items={f"j{n}": dict(id=0xF910 + n) for n in range(6)},
                  lists={"l0": dict(id=0xF920, lvlf=0, lvld=0, lvlm=0, entries=[dict(level=1, count=1, b10=0, item="j0")]),
@@ -634,9 +634,12 @@ AM_TRUTH = dict(templated_use_all="k=0", untemplated_use_all="k=0", untemplated_
                 list_count="k=2", lvlm="first_forms")
 
 
-def efs_lines(reads, wrong=(), silent=()):
+def efs_lines(reads, wrong=(), silent=(), astray=()):
     out = []
     for r in reads:
+        if r.get("question") == "efs_player":
+            c = r["cell"] + (1 if r["cell"] in astray else 0)
+            out.append(f"{r['tag']} ref 20 7 {c} 0 1 0 0 0")
         if r.get("question") == "efs":
             v = -7 if r["role"] in silent else (1 - r["expect"] if r["role"] in wrong else r["expect"])
             out.append(f"{r['tag']} global {v}")
@@ -868,9 +871,12 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual((b["wrong"], b["outcome"]), (1, "contradicts"))
         c = self.run_part("EFS", lambda r: efs_lines(r, silent=("e04", "e06", "e08")))["rules"]["effect_start_effects_v1"]
         self.assertEqual((c["unanswered"], c["outcome"]), (3, "open"))
+        d = self.run_part("EFS", lambda r: efs_lines(r, wrong=("e05",), astray=(0xFA00,)))["rules"]["effect_start_effects_v1"]
+        self.assertEqual((d["not_in_cell"], d["wrong"], d["judged"]), (3, 0, 17))
         st, reads = D.steps("EFS", INPUTS, LOG)
         cmds = [x for s_ in st for x in s_.get("commands", [])]
-        self.assertEqual(sum(x.startswith("coc ") for x in cmds), 1)
+        self.assertEqual(sum(x.startswith("coc ") for x in cmds), 4)
+        self.assertFalse(any("assert_moved" in x for x in st))
         k = next(k for k, x in enumerate(st) if "assert_answered" in x)
         self.assertLess(k, next(k for k, x in enumerate(st) if any(c.startswith("coc ") for c in x.get("commands", []))))
         bad = json.loads(json.dumps(INPUTS)); bad["efs"]["rows"][5]["expect"] = 2

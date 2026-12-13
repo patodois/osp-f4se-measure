@@ -1,5 +1,24 @@
 # EX1 protocol EFS: magic effects at the start (part EFS)
 
+Design 17, written after explore-23 (design 16, Linux) and before any run of design 17. Design digest `a6bc857928488c1db9944cd165c640ee37ce1b4582a698670c35b7bb4d8aa8e7`;
+private input SHA-256 `b4977c756eea1812e1ee7e245911f2d4cafe58c213398dabd418a61e9912c0fb`.
+
+- Explore-23 is void for the rule. Its rows took "without conditions" from the spell entry only, while the engine
+  also counts the magic effect's own conditions (a conditioned effect is open, not expected 1): 12 of its 14 expected
+  rows, the player's included, were in that case. Its one judged expected row (the player's, read 0) is such a row,
+  so it is no evidence against the rule. Its two judged controls read 0 as expected. Its cell load did land (the
+  player's read named the cell), but design 16's stop on a move under 2,048 units ended the run, because that cell's
+  origin lies 1,434 units from the save's place.
+- Rows of design 17: an expected row's effect has no conditions on its spell entry or on the magic effect itself.
+  The first master holds 32 placed actors that qualify (untemplated, unscripted, enabled, no enable parent), in 21
+  cells, at most one or a few per cell, most of them in cells full of hostile actors. Kept: the one qualifying actor
+  in each of 9 cells without a hostile crowd (7 interiors, 2 exteriors): 9 expected rows (the minimum is 8) and one
+  control per actor, plus 2 player controls at the save's place (the first is the early stop).
+- Procedure: per cell, the player's health restored, the console's load, the platform's wait and the gate, the
+  player's reference read, then that cell's rows. No move stop; an actor's row is judged only when the player's read
+  after its cell's load names that cell.
+- Decision rule and outcomes as below. Expected time: one launch of about 29 minutes (nine loads at the platform's 60-second wait).
+
 Design 16, written before any run of design 16. Design digest `b0c5514a4518885ab88d0a964a9708975c9b56408e736d47823c011c94a6e086`; private input SHA-256 `b5a4b2e8349cd3fc9244c0f8d527d82eee6fed24c43330c36690c9b88b61e342`. Linux under
 Proton only (the coordinator's order of 13/12). Outcome at best `observed`, labelled by platform; no registry status
 changes from these runs. A supported outcome goes to a Windows confirmation with its own pre-registration.

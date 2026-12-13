@@ -84,6 +84,9 @@ Design 10 changes how GRD and GRU reach their row: a console move of the player 
 first stop's square instead of a cell load 30 squares away and one long position change, after which the game
 exited on macOS (protocol GRD, "Change in design 10"). Every protocol names the new input and digest.
 
+Design 17: part EFS's expected rows exclude effects with conditions of their own, over 9 cells (explore-23,
+design 16, is void for the rule; see the protocol).
+
 Design 16: part EFS (protocol [ex1-efs.md](ex1-efs.md)) reads the magic effects active at the start through
 the console's HasMagicEffect into B4C's scratch global.
 
@@ -107,7 +110,7 @@ at most 3 squares by the console's position, and the harness stops a run in its 
 read did not move after the load or the first hop (plan step `assert_moved`).
 
 | `QSR` | at the save's place: Running of 64 quests with DNAM bit 0 and 32 without | yes | 1 ([ex1-grd.md](ex1-grd.md)) |
-| `EFS` | HasMagicEffect of start-spell effects and controls: the player at the save's place, then one interior cell's placed actors after its load | no | 1 ([ex1-efs.md](ex1-efs.md)) |
+| `EFS` | HasMagicEffect of start-spell effects and controls: the player at the save's place, then placed actors of several cells after each load | no | 1 ([ex1-efs.md](ex1-efs.md)) |
 | `AMD` | at the save's place: AM2's weapons and single-weapon lists drawn for their ammunition, and its maximum-count lists | no | 3 ([ex1-am.md](ex1-am.md)) |
 | `AMO` | at the save's place: 100 actors of each of AM2's four bases holding a weapon, inventories read | no | 1 ([ex1-am.md](ex1-am.md)) |
 | `LVL` | at the save's place: IT1's leveled-list draws inside the rule's determined scope, at the save's level and at level 20 | no | 1 ([ex1-lvl.md](ex1-lvl.md)) |
