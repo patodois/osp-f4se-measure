@@ -43,6 +43,9 @@ INPUTS = dict(plugin="Fallout4.esm", start_cell="ArenaOne", avs={k: dict(edid=e,
                   heal_limbs=dict(plugin="Fallout4.esm", id=0x4003,
                                   entries=[dict(av="cond1", arch=0, mag=100.0, dur=0),
                                            dict(av="health", arch=0, mag=9999.0, dur=0)]))))
+for _r in D.SHOT_ROLES:            # version 4: no weapon reached through the inventory or outfit
+    INPUTS[_r]["weapons_reachable"] = 0
+INPUTS["containers"] = [dict(ref=0x5001, base=0x5000, pos=[-100, 200, 57], persistent=False)]
 S = INPUTS["settings"]
 MELEE_FORM = 0x06000000 | 0x2001
 
@@ -58,13 +61,13 @@ class Game:
     def __init__(self, d=8.25, gun0=70.0, energy0=54.0, armour_counts=True, bounds=True, taken_post=False,
                  restore_short=False, dead_alive=False, bodies_gone=False, fall=0.0, events=True, actor_hits=12,
                  no_perk_on_actor=False, actor_events=True, slot_reused=False, level_health=False, hit_back=0,
-                 other_stuck=False, other_rate=1.0, near_player=False, crowded_restore=False):
+                 other_stuck=False, other_rate=1.0, near_player=False, crowded_restore=False, container_kept=False):
         self.k = dict(d=d, gun0=gun0, energy0=energy0, armour_counts=armour_counts, bounds=bounds,
                       taken_post=taken_post, restore_short=restore_short, dead_alive=dead_alive,
                       bodies_gone=bodies_gone, fall=fall, events=events, actor_hits=actor_hits,
                       no_perk_on_actor=no_perk_on_actor, actor_events=actor_events, slot_reused=slot_reused,
                       level_health=level_health, hit_back=hit_back, other_stuck=other_stuck, other_rate=other_rate,
-                      near_player=near_player, crowded_restore=crowded_restore)
+                      near_player=near_player, crowded_restore=crowded_restore, container_kept=container_kept)
         self.other = [500.0 - 300.0, 500.0]
         self.t, self.seq, self.lines = 100.0, 0, []
         self.res = {s: dict(dr=0.0, er=0.0, health=100.0) for s in range(8)}
@@ -143,6 +146,10 @@ class Game:
         L = self.lines
         if f == "Player":
             L.append(f"{t} player 0 0 0 0 0 0 1")
+        elif q == "container":
+            n = 127 if r["phase"] == "before" or self.k["container_kept"] else 0
+            L.append(f"{t} found {0xFF000100} -100.0 200.0 57.0")
+            L.append(f"{t} inventory 0 0 0 {n}" + "".join(f" {0x1000 + k} 1" for k in range(n)))
         elif q == "arm":
             L.append(f"{t} hitsarm 1")
         elif q == "av":
@@ -264,10 +271,10 @@ class Game:
         return reads
 
 
-def analyse(game, inputs=INPUTS):
+def analyse(game, inputs=INPUTS, version=D.VERSION):
     reads = game.run(inputs)
     with tempfile.TemporaryDirectory() as tmp:
-        plan = dict(name="cf14", experiment=dict(name="cf14", part="A", design_version=D.VERSION,
+        plan = dict(name="cf14", experiment=dict(name="cf14", part="A", design_version=version,
                     design_sha256=D.design_digest(), preregistration_sha256=D.PREREGISTRATION_SHA256, inputs=inputs,
                     inputs_sha256="2" * 64, reads=reads, probe=dict(log=LOG, pex_sha256="0" * 64)))
         (Path(tmp)/"plan.json").write_text(json.dumps(plan))
@@ -295,25 +302,37 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(sum(x["wait_ms"] for x in st[k + 1:j]), D.WAIT_AFTER_LOAD)
         self.assertEqual((st[j]["commands"], st[j]["tag"]), (["ospsnap"], "load-arena"))
         self.assertEqual([x["tag"] for x in st if "tag" in x], ["start", "load-arena"])
-        self.assertEqual(sorted(c for c in cmds if "forceav" in c),
-                         sorted(f"player.forceav Av12 {r}" for r in D.PLAYER_R + (0,)))
-        self.assertEqual(sum(1 for c in cmds if c.startswith("player.placeatme")), 5)
+        # version 4: the counter's control alone at resistance 0; no melee at an actor, no other actor, no Kill
+        self.assertEqual([c for c in cmds if "forceav" in c], ["player.forceav Av12 0"])
+        self.assertEqual(sum(1 for c in cmds if c.startswith("player.placeatme")), 3)
         self.assertEqual([c for c in cmds if "perk" in c],
-                         ["addperk 00003002", "player.addperk 00003001", "player.removeperk 00003001",
-                          "addperk 00003002", "player.addperk 00003001", "addperk 00003003",
-                          "player.removeperk 00003001"])
-        self.assertEqual([c for c in cmds if c.startswith("damageav")], ["damageav Health 300"])
+                         ["player.addperk 00003001", "player.removeperk 00003001", "addperk 00003002",
+                          "player.addperk 00003001", "addperk 00003003", "player.removeperk 00003001"])
+        self.assertFalse(any(c.startswith("damageav") for c in cmds))
         q = [r["question"] for r in reads]
-        self.assertEqual(q.count("watch"), D.PLAYER_WINDOWS * len(D.PLAYER_R) + D.ACTOR_WINDOWS * (len(D.ACTOR_R) + 1))
+        self.assertEqual(q.count("watch"), D.CONTROL_WINDOWS)
+        self.assertEqual([r["slot"] for r in reads if r["question"] == "watch"], [0] * D.CONTROL_WINDOWS)
+        self.assertEqual([r["target"] for r in reads if r["question"] == "fight"], [0])
         self.assertEqual(q.count("shots"), len(D.CONTROL_POINTS) + 2 + len(D.DEALT_POINTS) + 2 + len(D.TAKEN_POINTS)
-                         + 4 + len(D.LONE_KILLERS))
-        self.assertEqual(q.count("kill"), 1 + len(D.LONE_KILLERS))
-        self.assertEqual(q.count("track"), len(D.OTHER_TRACKS))
-        self.assertEqual(sum(1 for r in reads if r.get("phase") == "sweep"), 3 + 2 + len(D.LONE_KILLERS))
-        # version 3: every spawned or placed victim made cowardly and its health set SETTLE_MS after it appears
+                         + 2 + len(D.DEATH_SLOTS))
+        self.assertEqual(sorted(r["slot"] for r in reads if r["question"] == "shots" and r["case"] == "death"),
+                         list(D.DEATH_SLOTS))
+        self.assertEqual((q.count("kill"), q.count("track")), (0, 0))
+        self.assertEqual(sum(1 for r in reads if r.get("phase") == "sweep"), len(D.DEATH_SLOTS))
+        # version 4: the start cell's weapon container read, emptied by the console on its reference, read again,
+        # before any actor is placed
+        c = INPUTS["containers"][0]
+        first_actor = cmds.index("player.placeatme 00001001 1")
+        self.assertEqual(cmds[first_actor - 2:first_actor], ["prid 00005001", "removeallitems"])
+        cont = [r for r in reads if r["question"] == "container"]
+        self.assertEqual([(r["function"], r["ref"], r["phase"]) for r in cont],
+                         [("InventoryNear", c["ref"], "before"), ("InventoryNear", c["ref"], "after")])
+        near = [x for s in st for x in s.get("commands", []) if "osp_probe.InventoryNear" in x]
+        self.assertEqual(len(near), 2)
+        self.assertTrue(all(x.endswith(" 20480 -100 200 57") for x in near), near)
+        # every victim made cowardly and its health set SETTLE_MS after it appears
         readies = [r for r in reads if r["question"] == "setv" and r["av"] == "confidence"]
-        # the spawned victims (all but the one Kill takes at once) and the three placed ones
-        self.assertEqual(len(readies), q.count("spawn") - 1 + 3)
+        self.assertEqual(len(readies), q.count("spawn") + 2)
         self.assertTrue(all(r["value"] == D.COWARDLY for r in readies))
         waited, since, placed = {}, {}, None
         for s in st:
@@ -334,7 +353,7 @@ class DesignTests(unittest.TestCase):
                 placed += s.get("wait_ms", 0)
         self.assertTrue(waited)
         self.assertTrue(all(w >= D.SETTLE_MS for ws in waited.values() for w in ws), waited)
-        # version 3: the player faced to +y after the last melee batch before every FireAt
+        # the player faced to +y after the control window and before every FireAt
         batches = [s for s in st if "commands" in s]
         calls = [[c for c in s["commands"] if c.startswith("cgf") and "osp_probe.Mark" not in c] for s in batches]
         name = lambda c: c.split('"')[1]
@@ -349,41 +368,32 @@ class DesignTests(unittest.TestCase):
                 n_fire += 1
                 self.assertTrue(faced)
         self.assertEqual(n_fire, q.count("shots"))
-        # the attacker's health set after its Gear; a Gear of the attacker alone in the batch before the first
-        # window at a victim; the later windows sent by a Fight in the watch's own batch
+        # the attacker's health set after its Gear
         adopt = next(n for n, cs in enumerate(calls) if any(name(c) == "osp_probe.Adopt" and c.split()[4] == "1"
                                                             for c in cs))
         setv = [n for n, cs in enumerate(calls) if any(name(c) == "osp_probe.Setv" and c.split()[-3:] == ["1", "0",
                 str(D.ATTACKER_HEALTH)] for c in cs)]
         self.assertEqual(setv, [adopt + 2])
         self.assertEqual([name(c) for c in calls[adopt + 1]], ["osp_probe.Gear"])
-        at_victims = [n for n, cs in enumerate(calls) for c in cs if name(c) == "osp_probe.Fight" and
-                      c.split()[-1] != "0"]
-        self.assertEqual(len(at_victims), D.ACTOR_WINDOWS * (len(D.ACTOR_R) + 1) + 2 * D.DEATH_FIGHTS)
-        for n in at_victims:
-            self.assertIn(sorted(name(c) for c in calls[n]), (["osp_probe.Fight"], ["osp_probe.Fight", "osp_probe.Watch"]))
-            if not any(name(c) == "osp_probe.Fight" for c in calls[n - 1]) and \
-                    not any(name(c) == "osp_probe.Watch" for c in calls[n - 1]):
-                self.assertEqual([name(c) for c in calls[n - 1]], ["osp_probe.Gear"])
         for n, s in enumerate(batches):
             if any(c.startswith("addperk") for c in s["commands"]):
                 self.assertEqual(s["commands"][0], "picklastref")
                 self.assertEqual(len([c for c in s["commands"] if not c.startswith("cgf")]), 2)
                 self.assertIn("osp_probe.Adopt", [name(c) for c in calls[n - 1]])
                 self.assertFalse(any(c.startswith("player.placeatme") for c in s["commands"]))
-        # the player's health is never lowered by the run; nothing is fired before the attacker is removed
+        # the attacker removed, then CLEAR_MS, before the first victim appears; nothing fired before it leaves
         removed = next(n for n, r in enumerate(reads) if r["question"] == "remove" and r["slot"] == 1)
-        self.assertFalse(any(r["question"] == "shots" for r in reads[:removed]))
+        self.assertFalse(any(r["question"] in ("shots", "spawn") for r in reads[:removed]))
         self.assertTrue(all(r["question"] != "fight" for r in reads[removed:]))
-        # version 3: each lone kill alone with the player: every other slot removed before it, its own after
-        held = set()
-        for r in reads:
-            if r["question"] in ("spawn", "adopt"):
-                held.add(r["slot"])
-            elif r["question"] == "remove":
-                held.discard(r["slot"])
-            elif r["question"] == "kill" and r["case"].startswith("lone"):
-                self.assertEqual(held, {r["slot"]})
+        tag = reads[removed]["tag"]
+        k = next(n for n, s in enumerate(st) if any(f'"{tag}"' in c for c in s.get("commands", [])))
+        nxt = next(n for n in range(k + 1, len(st)) if "commands" in st[n] and
+                   any("osp_probe.Spawn" in c for c in st[n]["commands"]))
+        self.assertGreaterEqual(sum(x.get("wait_ms", 0) for x in st[k + 1:nxt]), D.CLEAR_MS)
+        # version 4: only the four rules version 3 left inconclusive are judged
+        self.assertEqual(set(D.JUDGED), {"events", "death", "armour", "perks"})
+        self.assertFalse({D.RULES[k] for k in D.JUDGED} & set(D.SETTLED))
+        self.assertEqual({D.RULES[k] for k in D.RULES if k not in D.JUDGED} - set(D.SETTLED), set())
 
     def test_safety_refuses(self):
         i = INPUTS
@@ -391,6 +401,7 @@ class DesignTests(unittest.TestCase):
                   "player.placeatme 00009999 1", "addperk 00003001", "player.addperk 00003002", "tgm",
                   "player.moveto 00001001", "setav aggression 2", "damageav Health 5", "player.damageav Health 300"):
             self.assertTrue(D.safety([dict(commands=[c])], i), c)
+        self.assertTrue(D.safety([dict(commands=["prid 00005002"])], i))   # a reference not in the input
         call = f'cgf "osp_probe.Ask" "{LOG}" "k1" "near" "Fallout4.esm" 4101 "kill" 0'
         self.assertTrue(D.safety([dict(commands=[call])], i))
         call = f'cgf "osp_probe.Hurt" "{LOG}" "k1" 0'
@@ -434,6 +445,13 @@ class DesignTests(unittest.TestCase):
         bad(copy(others=o))                                                  # the item's entry is a rate
         o = json.loads(json.dumps(INPUTS["others"])); o["forms"]["heal_limbs"]["plugin"] = "Other.esm"
         bad(copy(others=o))
+        # version 4: a shot victim that reaches a weapon, and the container list, are refused
+        for role in D.SHOT_ROLES:
+            bad(copy(**{role: dict(INPUTS[role], weapons_reachable=1)}))
+            bad(copy(**{role: {k: x for k, x in INPUTS[role].items() if k != "weapons_reachable"}}))
+        bad(copy(containers=[]))
+        bad(copy(containers=[dict(ref=0x5001, base=0x5000, pos=[1.5, 2, 3])]))
+        bad(copy(containers=[dict(ref=0x5001, base=0x5000, pos=[1, 2, 3])] * 2))
         with self.assertRaises(ValueError):
             D.steps("B", INPUTS, LOG)
 
@@ -506,88 +524,47 @@ class PlanTests(unittest.TestCase):
         self.assertIn("invalid choice", said(["CF14", "--cf14-part", "B"]))
 
 
+JUDGED = {D.RULES[k] for k in D.JUDGED}
+
+
 class AnalysisTests(unittest.TestCase):
     def test_the_engine_model_confirms(self):
         a = analyse(Game())
         v = verdicts(a)
-        self.assertEqual(v, {r: "confirmed" for r in D.RULES.values()})
-        self.assertNotIn(D.LEFT_OUT, v)
+        self.assertEqual(v, {r: "confirmed" for r in JUDGED})     # version 4 judges these four only
         n = lambda rule: a["verdicts"][D.RULES[rule]]["judged"]
-        self.assertEqual((n("perks"), n("outside"), n("death"), n("armour"), n("others")), (8, 4, 4, 2, 3))
-        self.assertEqual(n("dead"), 3 + 2 + len(D.LONE_KILLERS))
-        self.assertEqual(n("lying"), len(D.LONE_KILLERS))      # the kill naming the attacker is reported only
+        self.assertEqual((n("perks"), n("death"), n("armour")), (7, len(D.DEATH_SLOTS), 2))
+        e = a["verdicts"][D.RULES["events"]]
+        self.assertEqual((e["drops"], e["control_drops"] > 0, e["counter_armed"]), (0, True, True))
+        self.assertGreaterEqual(e["losses"], A.MIN_EVENTS)
         self.assertFalse(a["reported"]["player_died"])
         self.assertEqual(a["reported"]["armour_read"], dict(dr=20.0, er=15.0))
-        # the settled rule's reads, reported: every body present
-        s = a["reported"]["settled"]
-        self.assertEqual((s["rule"], s["read"], s["present"]), (D.LEFT_OUT, 8, 8))
-        self.assertEqual(a["reported"]["victim_hits_on_attacker"], 0)
+        self.assertEqual(a["reported"]["settled_rules"], D.SETTLED)
+        c = a["reported"]["containers"]
+        self.assertEqual((c["containers"], c["emptied_read_back"]), (1, 1))
+        self.assertEqual(c["read"][str(0x5001)], dict(before=127, after=0))
         self.assertEqual(a["reported"]["faced"]["n"], a["reported"]["faced"]["at_zero"])
-        c = a["reported"]["cases"]["actor_r10"]
-        self.assertEqual((c["windows"], c["windows_held"]), (D.ACTOR_WINDOWS, D.ACTOR_WINDOWS))
+
+    def test_an_earlier_versions_run_is_judged_on_every_rule(self):
+        # version 3's run is read as version 3 judged it (its analysis is reproduced byte for byte)
+        a = analyse(Game(), version=3)
+        self.assertEqual(set(a["verdicts"]), set(D.RULES.values()))
+        self.assertNotIn("containers", a["reported"])
 
     def test_departures_refute(self):
-        v = verdicts(analyse(Game(bounds=False)))
-        self.assertEqual((v[D.RULES["bounds"]], v[D.RULES["outside"]]), ("refuted", "confirmed"))
         v = verdicts(analyse(Game(armour_counts=False)))
         self.assertEqual(v[D.RULES["armour"]], "refuted")
         v = verdicts(analyse(Game(taken_post=True)))
         self.assertEqual(v[D.RULES["perks"]], "refuted")
-        v = verdicts(analyse(Game(no_perk_on_actor=True)))
-        self.assertEqual(v[D.RULES["perks"]], "refuted")
-        v = verdicts(analyse(Game(restore_short=True)))
-        self.assertEqual(v[D.RULES["health"]], "refuted")
         v = verdicts(analyse(Game(dead_alive=True)))
         self.assertEqual(v[D.RULES["death"]], "refuted")
-        a = analyse(Game(bodies_gone=True))
-        self.assertEqual(verdicts(a)[D.RULES["lying"]], "refuted")
-        self.assertEqual(a["reported"]["settled"]["present"], 0)
-        v = verdicts(analyse(Game(fall=80.0)))
-        self.assertEqual(v[D.RULES["lying"]], "refuted")
-        v = verdicts(analyse(Game(other_rate=0.5)))
-        self.assertEqual(v[D.RULES["others"]], "refuted")
+        v = verdicts(analyse(Game(actor_events=False)))         # the control on the player holds: judged
+        self.assertEqual(v[D.RULES["events"]], "refuted")
 
-    def test_version_threes_preconditions_leave_cases_out(self):
-        # the spawned fight victim reads its level's health at the watch: its windows are not judged, the actor
-        # route goes with them, nothing is refuted
-        a = analyse(Game(level_health=True))
-        v = a["verdicts"]
-        self.assertEqual(v[D.RULES["health"]]["verdict"], "confirmed")
-        self.assertEqual(v[D.RULES["health"]]["windows_not_held"], D.ACTOR_WINDOWS * len(D.ACTOR_R))
-        self.assertEqual((v[D.RULES["outside"]]["judged"], v[D.RULES["outside"]]["verdict"]), (2, "confirmed"))
-        self.assertEqual(a["reported"]["cases"]["actor_r0"]["windows_held"], 0)
-        # CF13 part E's failure: the other actor's health did not take its values: not judged
-        v = analyse(Game(other_stuck=True))["verdicts"][D.RULES["others"]]
-        self.assertEqual((v["judged"], v["verdict"], v["health_held"]), (0, "inconclusive", False))
-        # a body killed beside the player is not judged for where it lies
-        v = analyse(Game(near_player=True, fall=80.0))["verdicts"][D.RULES["lying"]]
-        self.assertEqual((v["judged"], v["verdict"]), (0, "inconclusive"))
-
-    def test_the_restore_criterion(self):
-        # version 3: the hit that triggered the restore is allowed; version 2's criterion left all of them out
-        a = analyse(Game())
-        rest = [r for c in a["reported"]["cases"].values() for r in c["restores"]]
-        self.assertTrue(rest and all(r["triggered"] and not r["coincident_hit"] for r in rest))
-        # another hit beside it leaves it out
-        v = analyse(Game(crowded_restore=True))["verdicts"][D.RULES["health"]]
-        self.assertEqual((v["judged"], v["verdict"]), (0, "inconclusive"))
-
-    def test_victims_hitting_back_are_reported(self):
-        a = analyse(Game(hit_back=2))
-        self.assertEqual(a["reported"]["victim_hits_on_attacker"], 2 * D.ACTOR_WINDOWS * (len(D.ACTOR_R) + 1))
-        self.assertEqual(verdicts(a), {r: "confirmed" for r in D.RULES.values()})
-
-    def test_a_slot_taken_by_a_later_actor_does_not_inherit_the_earlier_ones_death(self):
-        # CF14 version 2's run: a victim killed the attacker (slot 1). Deaths are read by the slot's holder at the
-        # read: the attacker's death is listed apart (no sweep reads it), and slot 6's four holders (the kill naming
-        # the attacker, then the three lone kills) are each judged on their own read
-        a = analyse(Game(slot_reused=True))
-        v = a["verdicts"]
-        self.assertEqual((v[D.RULES["death"]]["verdict"], v[D.RULES["death"]]["judged"]), ("confirmed", 4))
-        self.assertEqual((v[D.RULES["dead"]]["verdict"], v[D.RULES["dead"]]["judged"]), ("confirmed", 8))
-        self.assertEqual(a["reported"]["dead_slots_earlier_holder"], [1])
-        self.assertEqual(sorted({(s["slot"], s["epoch"]) for s in a["reported"]["sweep"] if s["slot"] == 6}),
-                         [(6, 1), (6, 2), (6, 3), (6, 4)])
+    def test_a_container_left_full_is_reported_not_judged(self):
+        a = analyse(Game(container_kept=True))
+        self.assertEqual(a["reported"]["containers"]["emptied_read_back"], 0)
+        self.assertEqual(verdicts(a), {r: "confirmed" for r in JUDGED})
 
     def test_the_players_death_is_not_judged(self):
         g = Game()
@@ -605,15 +582,8 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(set(verdicts(a).values()), {"inconclusive"})
 
     def test_too_little_is_inconclusive(self):
-        a = analyse(Game(actor_hits=0))
-        v = a["verdicts"][D.RULES["outside"]]
-        self.assertEqual((v["judged"], v["verdict"]), (2, "confirmed"))   # the player's route alone
-        self.assertEqual(a["verdicts"][D.RULES["perks"]]["judged"], 7)
         v = verdicts(analyse(Game(events=False)))
         self.assertEqual(v[D.RULES["events"]], "inconclusive")   # the counter's own control fails: not judged
-        self.assertEqual(v[D.RULES["outside"]], "inconclusive")   # no hit event, no single-hit drop
-        v = verdicts(analyse(Game(actor_events=False)))         # the control on the player holds: judged
-        self.assertEqual(v[D.RULES["events"]], "refuted")
 
     def test_the_public_summary(self):
         import harness_result
@@ -633,7 +603,8 @@ class AnalysisTests(unittest.TestCase):
             A.analyse(run)
             data = harness_result._build(run, "Windows 11", "abc1234", "2026-12-14")
             self.assertEqual(data["experiment"], "CF14")
-            self.assertEqual(set(data["verdicts"]), set(D.RULES.values()))
+            self.assertEqual(set(data["verdicts"]), JUDGED)
+            self.assertIn("Version 4", data["question"])
             self.assertEqual(harness_result.check(data), [])
             (run/"result.json").write_text(json.dumps(dict(success=False)))
             with self.assertRaisesRegex(ValueError, "not judged"):

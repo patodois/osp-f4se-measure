@@ -1,8 +1,8 @@
 # CF14 pre-registration
 
-Fixed before the run sheets existed, with the design (`tools/cf14_design.py`, design version 3, design digest
-`6ab977e90244e8172ffbb79902f79704972184052af890062a417630a0ce0210`), the analysis (`tools/analyze_cf14.py`) and the private input (`build/experiments/cf14.json`, SHA-256
-`9cf5db84bd20663438922fe8589353fb2b2c1eb56d32aa890da6c6f9ff30c872`). Version 2's text, under which its one run was judged, is this file at harness commit 1fd56ff.
+Fixed before the run sheets existed, with the design (`tools/cf14_design.py`, design version 4, design digest
+`9b9d947948fab82ded5a6c28f249ce88e4e4115180842f56cdffb1c4209f6bdc`), the analysis (`tools/analyze_cf14.py`) and the private input (`build/experiments/cf14.json`, SHA-256
+`689e4d26f1986bbc2845e6bce6aee329feead6a5c33de5d1b8a4c6f051f7f744`). Version 2's text, under which its one run was judged, is this file at harness commit 1fd56ff; version 3's is this file at de8dfbf.
 Original code is MIT OR Apache-2.0. The run starts from the level-1 test save, is never saved, on native Windows (no
 translation layer), from a fresh checkout at the commit that holds this file. One part (A), one run.
 
@@ -92,6 +92,55 @@ values first and Gear undid them). `timeline_dead_actor_left_out_v1` is settled 
 reported, not judged. CF13 part E's `effect_other_actors_v1`, not judged there (the actor's health never left 40 of
 40: the console's values set right after the placement did not take), is added with CF13's predictions and criteria
 on the same records, its values set by Setv 15 s after the placement.
+
+Amendment (version 4, 2026-12-13, after version 3's run was judged): version 3's run confirmed five rules, refuted
+one and left four inconclusive (docs/cf14.md, Result (version 3)). Version 4 judges only those four
+(`damage_model_events_v1`, `damage_death_by_hit_v1`, `damage_resistance_armour_sum_v1`,
+`perk_damage_sites_outside_pk1_v1`) with their predictions, tolerances, minimums and decisions as stated below,
+by the player's shots alone; the six settled rules are not read again. It changes:
+
+- The weapons. None of version 3's 87 shots hit, and its two weapons hit with 0 of 163 shots over every bench run
+  through the probe's FireAt, while three other weapons hit 63 to 98 percent of theirs through it. The gun is now
+  one of base damage 13 and the energy weapon one of typed energy damage 24, both of the first master, both with a
+  hit record on FireAt (29 of 30, 47 of 60 and 47 of 75 shots; 39 of 40 and 62 of 64). They break the rule above
+  that no record was named by an earlier input: both were named by DM1's, PK1's and CF1's inputs, taken on purpose
+  because only they are known to hit by this route. The cases stay outside the points those batches read: PK1 read
+  this gun with the damage-dealt entry on the player only, never with an entry of the target, and never the energy
+  weapon with a perk; no batch read either weapon at the armour point.
+- Nothing to pick up. Version 3's fight victim armed itself with a weapon its record does not list and killed the
+  attacker; the only source of that weapon in the start cell is a container there. The private generator reads the
+  cell's references: no weapon is placed in it, no actor, and one container holds weapons (directly or through
+  leveled lists). The console empties it first (`prid`, then `removeallitems`), its inventory read by the probe
+  before and after (reported). The shot victims' bases list no inventory and their outfits reach no weapon, leveled
+  lists expanded (the input's count, 0 for each, checked by the design).
+- No melee blocks. F, D1 and the actor-on-actor perk case are dropped: that route failed in all three versions.
+  Hits by an actor on an actor wait for a test cell of our own. The perk rule keeps its seven shot cases (5 judged
+  needed, as before).
+- The counter's control, which `damage_model_events_v1` needs, is one 30 s window of the attacker's melee hits on
+  the player at resistance 0; the attacker is then removed, and 15 s pass before the first victim appears.
+- Deaths by a shot: three victims at health 5 (the rule needs 3 judged cases), each shot twice by the gun.
+- The other actor, the player's other resistances and the lone kills are not run.
+
+With the new weapons (the player's shot at resistance 0 is twice the base: gun 26, energy 48), the tables below
+read as follows; the analysis predicts from the run's own controls, as before.
+
+| Weapon | Armour worn, values 0 | No armour at the armour's amounts | No armour at 0 |
+| --- | --- | --- | --- |
+| gun | as the sum | 14.3165 (physical 10) | 26 |
+| energy | as the sum | 42.5763 (energy 5) | 48 |
+
+| Case | Engine | Alternatives |
+| --- | --- | --- |
+| dealt_energy_r0 | 120.0 | none 48 |
+| dealt_energy_r50 | 64.1735 | post 45.9312, none 18.3725 |
+| taken_r0 | 20.8 | none 26 |
+| taken_r100 | 4.5557 | post 4.9422, none 6.1778 |
+| taken_r1000 | 1.9659 | post 2.1327, none 2.6659 |
+| both_multiply_r0 | 52.0 | dealt only 65.0, taken only 20.8, none 26 |
+| set_zero_with_multiply_r0 | 0 | the target's entry ignored 65.0 |
+
+Time: 166 probe calls, 111 console batches, 16 minutes of waits; expected 2143 seconds (36 minutes) = waits +
+batches x 8 s + 300 s for the launch.
 
 ## Rules, predictions and decisions
 

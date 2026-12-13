@@ -646,6 +646,19 @@ def rule_perks(points, ex, s, inputs, hasperk):
     return dict(verdict=verdict(len(judged), bad, MIN_PERKS), judged=len(judged), cases=cases)
 
 
+def containers(found, reads):
+    """Version 4: each weapon container's inventory entries before and after the console emptied it (None: the
+    probe found no reference by the base and position)."""
+    out = {}
+    for r in reads:
+        if r["question"] == "container":
+            w = _line(found, r["tag"], "inventory")
+            n = dm1._int(w[3]) if w and len(w) >= 4 else None
+            out.setdefault(str(r["ref"]), {})[r["phase"]] = n
+    emptied = [v for v in out.values() if v.get("after") == 0]
+    return dict(read=out, emptied_read_back=len(emptied), containers=len(out))
+
+
 def faced(found, reads):
     """Version 3: the player's angles read after each turn to +y (x and z expected 0)."""
     out = []
@@ -714,11 +727,15 @@ def analyse(run):
     rows = deaths(found, reads, evs, points, held)
     sw = sweep(found, reads, held)
     kept, earlier = dead_reads(rows, evs, held, sw)
-    V = {D.RULES["outside"]: rule_outside(ex, s), D.RULES["bounds"]: rule_bounds(ex, s),
-         D.RULES["health"]: rule_health(exposures), D.RULES["events"]: rule_events(points, exposures, armed),
-         D.RULES["death"]: rule_death(rows), D.RULES["armour"]: rule_armour(points, inputs),
-         D.RULES["perks"]: rule_perks(points, ex, s, inputs, hasperk), D.RULES["dead"]: rule_dead(kept),
-         D.RULES["lying"]: rule_lying(rows, kept, found, reads), D.RULES["others"]: rule_others(found, reads, inputs)}
+    judge = dict(outside=lambda: rule_outside(ex, s), bounds=lambda: rule_bounds(ex, s),
+                 health=lambda: rule_health(exposures), events=lambda: rule_events(points, exposures, armed),
+                 death=lambda: rule_death(rows), armour=lambda: rule_armour(points, inputs),
+                 perks=lambda: rule_perks(points, ex, s, inputs, hasperk), dead=lambda: rule_dead(kept),
+                 lying=lambda: rule_lying(rows, kept, found, reads), others=lambda: rule_others(found, reads, inputs))
+    # version 4 judges only JUDGED; the rules version 3's run settled are named in the report (D.SETTLED). A run
+    # of an earlier version is read as its own version judged it (every rule)
+    v4 = e["design_version"] >= 4
+    V = {D.RULES[k]: judge[k]() for k in (D.JUDGED if v4 else D.RULES)}
     player_died = any(x["kind"] in ("dying", "death") and x["slot"] == 0 for x in evs)
     if player_died:   # out of scope: the run is not judged (docs/cf14-preregistration.md, The run)
         V = {k: dict(verdict="inconclusive", reason="the player died: the run is not judged", read=v)
@@ -745,6 +762,7 @@ def analyse(run):
         shot_points=[{k: v for k, v in p.items() if not k.startswith("_")} for p in points],
         deaths=rows, sweep=sw, dead_slots=sorted({x["slot"] for x in kept}),
         dead_slots_earlier_holder=earlier, hasperk=hasperk,
+        **(dict(containers=containers(found, reads), settled_rules=D.SETTLED) if v4 else {}),
         armour_read=armour_read, fights=fights,
         guard=dict(n=len(guards), disarmed=sum(g["disarmed"] for g in guards)),
         player_died=player_died,
