@@ -1,0 +1,132 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "EX1",
+  "question": "First explorations of pending engine rules that reads alone can settle (docs/ex1.md): enable flags, enable parents, globals and placed positions (B3R); the land under the player (B1); holders never opened and placed actors (B2R); leveled actors across loads (B6S). Protocols fixed before the run; at best observed, and only on the platform named.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine), exploration",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "7677a04",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_ex1.py",
+    "decision_rules": "docs/ex1-b1.md, docs/ex1-b2.md, docs/ex1-b3.md, docs/ex1-b6.md",
+    "design": "tools/ex1_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "B1T"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): RefInfo, GlobalValue, Ask, Level, Values, Inventory, Holds and Player, after console loads and positions where a part moves",
+    "start": "a level-1 save, a fresh game process per launch (parts may share one launch), never saved"
+  },
+  "models": {
+    "B1T": {
+      "design_sha256": "2becf75342270b95f00c8f04a4fb9deb58e1a185ada8874f81f3831b228771c6",
+      "design_version": 2,
+      "protocols_sha256": {
+        "b1": "95e68acd3a6882c8b304c9e5d2c8530b542e1f23105a79167c089407f35e133b",
+        "b2": "a5c246fde6edfc9ca34c5491267e02ccfda265ee9f736e025086abdde87620b7",
+        "b3": "2e14cd6bf52be9c191a427457eba19c385c397be25617654ac8520f6e48bbe80",
+        "b6": "d4ced38545f112d9330570ece8ae89a1e8b71e98b4c5053c54d099cea0135d56"
+      },
+      "inputs_sha256": "3d45e077add169db92be30dd393f6217c3631de259d89a8bd203b5c572ad93cc",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "5a6a4e739e56ddf31e66cf4abe28d5f9b6b3773da1d595e0fa04df850ed7a52b",
+      "probe_calls": 152,
+      "probe_answered": 146,
+      "rules": {
+        "land_vhgt_units_8_v1": {
+          "judged": 28,
+          "agree": 27,
+          "alternative": 0,
+          "neither": 1,
+          "outcome": "open"
+        },
+        "land_vhgt_row_accumulation_v1": {
+          "judged": 28,
+          "agree": 27,
+          "alternative": 0,
+          "neither": 1,
+          "outcome": "open"
+        },
+        "land_grid_origin_southwest_v1": {
+          "judged": 28,
+          "agree": 27,
+          "alternative": 0,
+          "neither": 1,
+          "outcome": "open"
+        },
+        "land_grid_spacing_128_v1": {
+          "judged": 0,
+          "agree": 0,
+          "alternative": 0,
+          "neither": 0,
+          "outcome": "open"
+        },
+        "land_quad_diagonal_sw_ne_v1": {
+          "judged": 21,
+          "agree": 21,
+          "alternative": 0,
+          "neither": 0,
+          "outcome": "supports"
+        },
+        "land_quad_diagonal_nw_se_v1": {
+          "judged": 21,
+          "agree": 0,
+          "alternative": 21,
+          "neither": 0,
+          "outcome": "contradicts"
+        },
+        "play_cast_settles_on_ground_v1": {
+          "judged": 49,
+          "on_ground": 48,
+          "outside_band": 1,
+          "outcome": "open"
+        },
+        "world_cell_natives_v1": {
+          "judged": 11,
+          "disagree": 0,
+          "outcome": "supports"
+        }
+      },
+      "health": {
+        "reads": 69,
+        "answered": 66,
+        "lowest_fraction": 0.783227,
+        "under_full": 30
+      },
+      "chain": null
+    }
+  },
+  "outcomes": {
+    "land_vhgt_units_8_v1": "open",
+    "land_vhgt_row_accumulation_v1": "open",
+    "land_grid_origin_southwest_v1": "open",
+    "land_grid_spacing_128_v1": "open",
+    "land_quad_diagonal_sw_ne_v1": "supports",
+    "land_quad_diagonal_nw_se_v1": "contradicts",
+    "play_cast_settles_on_ground_v1": "open",
+    "world_cell_natives_v1": "supports"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "exploration: supports, contradicts or open per protocol; at best observed on this platform; no registry status changes from it (a Windows confirmation with its own pre-registration follows)",
+  "evidence_sha256": {
+    "part_B1T/plan.json": "9c323564de378caed0e12ccbc7cc6e98010d52a77c25100ddb0086433bd5ee93",
+    "part_B1T/result.json": "d42ca721cee5cf993dca43adfd02ed2d75939a4aa6d1248f02a42885886f41f1",
+    "part_B1T/ready.json": "42bb1ea866ca74df6b98a069098c905a1615f8e8ee56f6fa691d543d80efe13e",
+    "part_B1T/harness.jsonl": "db207d822d98ee71184fce6cf05a09f2a410c7d9fa94acfc734248bad7d2c1e1",
+    "part_B1T/analysis-ex1.json": "c931dbdf4e52628ec10a6cd58deca05a066dfa2b94ff420db88712863173b53b",
+    "part_B1T/probe-log.json": "ff817f8499d3bb40186a5d2881fe9cdf32a337ca86de07030082e9de5e273c11",
+    "part_B1T/probe.log": "c1ffbb1ef76ecccc1684fd2e11615255c0d18bdf773e46d49cf3b62054a15c21",
+    "part_B1T/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B1T/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Run made at 7677a04 (design 2), judged with the analysis code of e96fecf, which follows protocol B1: the session's own analysis (code of 7677a04) read the three vertex rules as contradicts from one point that agrees with no candidate and none with an alternative; under the protocol they are open (27 of 28 judged vertex points agree). One vertex point reads 67 units above both diagonal heights; the same point reads 67 to 68 units high in all three B1 runs (Windows and both macOS orders) and lies inside the footprint of a placed movable object (its bounds read from the records), so the player most likely stands on that object there. Every other vertex point agrees with the engine's heights within 0.1 unit; the units, accumulation and origin alternatives miss by 16 to several thousand units. Spacing is not judged: at these points the 124-unit reading differs by less than the 16-unit separation. 146 of 152 probe calls answered. Health: lowest 0.78 of full over 66 answered reads. Human input: not flagged by the run."
+}
