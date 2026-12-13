@@ -1,0 +1,69 @@
+# EX1 protocol SAS: the start state read in one launch (part SAS)
+
+Design 12, written before any run of design 12. Design digest `63ab1606dc421394976358020d619c09e5698c8d1dbe27504a11a4a2749ef1a5`; private input SHA-256 `816c09c8fb7f9f228520cfafb932344c9f03bad0aad99b10b64c750c242c395d`. Linux under
+Proton only (the coordinator's order of 13/12: no macOS or Windows runs of this part). Outcome at best `observed`,
+labelled by platform; no registry status changes from these runs. A rule an outcome supports goes to a Windows
+confirmation with its own pre-registration (the new-game start batch of the yield plan).
+
+## Rules
+
+| Rule | Read as |
+|---|---|
+| `damage_alive_at_start_v1` | at the start of a new game every placed actor whose record lacks header flag 0x200 is alive (IsDead false); one with the flag is left open |
+| `world_persistent_refs_drawn_in_square_v1` | a persistent placed reference (not an actor) of the worldspace whose stored position lies in a loaded square is drawn there when active, and an initially disabled one is not |
+
+Routes: `DeadRef` (Actor.IsDead, IsDisabled, Is3DLoaded and the reference's text) and `RefInfo`, read-only probe
+functions earlier experiments used (AM1, EX1); the console's load of B1's first cell (B1T's, already on the closed
+list; explore-16 loaded it on Linux and read the player in its square). No change to the probe, the plugin or the
+command list. The harness gains one check: a plan step that stops the run when the probe wrote no line for the tags
+of the first block of reads (`assert_answered`); design 11's `assert_moved` stops it when the player did not move
+after the load.
+
+## Actors, chosen before the run
+
+- The first master's persistent placed actors (866): enabled (no initially disabled flag), no enable parent, none
+  named by an earlier experiment's input.
+- 64 without header flag 0x200, spread evenly in ID order over the 477 that qualify; every one with the flag (19),
+  reported and never judged.
+- The test save is two minutes into a new game: a script may have killed an actor since. A judged actor read dead is
+  counted against the rule (its record is checked before the result is read so).
+
+## References, chosen before the run
+
+- The main worldspace's persistent placed references that are not actors (no actor or leveled actor base), with no
+  script, no enable parent and neither far-drawing flag, none named by an earlier input.
+- In the window: stored square within 2 of B1's first cell's square on both axes (uGridsToLoad=5 on the exploration
+  benches: a 5 x 5 window, N = 2): 32 enabled ones spread in ID order over the 176 there, and every initially disabled
+  one (1).
+- Outside it: 16 enabled ones 3 or 4 squares away, spread the same way over 840, reported and never judged.
+
+## Procedure
+
+At the save's place, before any console change: one `DeadRef` per selected actor, in blocks of 8. The harness waits
+for the first block's lines and stops the run within its first minutes when any is missing. Then the player's health
+is raised to 5,000 (DM1's), the console loads B1's first cell, the platform's wait (60 seconds on Linux) and the gate
+(design 8), and the player's reference is read; the harness stops the run when the player's read lies within 2,048
+units of its read at the start. Then one `RefInfo` per selected reference, the player's reference again and the
+player's health.
+
+## Decision rules
+
+- Alive at the start: an actor is judged when its line is answered and it is not read disabled. **supports** when
+  every judged actor is read alive and at least 40 were judged; **contradicts** when any judged actor is read dead;
+  otherwise open. The flagged actors are reported (count read dead), never judged.
+- Persistent references: the window is placed on the player's square as read after the load. An enabled reference
+  in the window is judged and agrees when read enabled and 3D loaded; an initially disabled one there agrees when
+  read disabled and not 3D loaded. **supports** when every judged one agrees and at least 20 enabled ones were
+  judged; **contradicts** when any judged one disagrees; otherwise open. References outside the window are reported
+  (count read 3D loaded), never judged: the rule does not say what lies outside it.
+
+## What each outcome means
+
+- **supports** on Linux: `observed` under Proton, to be confirmed on Windows by the new-game start batch.
+- **contradicts**: the disagreeing records are read before anything else is said; a contradiction goes to Windows as
+  a contradiction to confirm.
+- Stays open in any case: actors of the other official plugins, actors not persistent, the initially disabled half of
+  the persistent rule (one case in the window), squares outside this window, and how the references look.
+
+Expected time: one launch of about 16 minutes (137 probe calls, 7.8 minutes of waits, 27 console batches, launch and
+quit).

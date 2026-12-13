@@ -1433,7 +1433,7 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         experiment["snapshot_count"]=1+sum("tag" in step for step in steps)
     if any("hold" in s for s in steps) and name not in ("m1","it1","cf3"):raise ValueError("key holds are M1, IT1 and CF3 only")
     if any("scene" in s for s in steps) and name not in ("m1","jump","it1","cf3"):raise ValueError("scene dumps are M1, JUMP, IT1 and CF3 only")
-    if any("assert_moved" in s for s in steps) and name!="ex1":raise ValueError("the moved check is EX1's only")
+    if any("assert_moved" in s or "assert_answered" in s for s in steps) and name!="ex1":raise ValueError("the moved and answered checks are EX1's only")
     batch="osp_"+token
     if any(c in save.stem for c in '\r\n";'):
         raise ValueError("unsafe save filename for console load")
@@ -1613,6 +1613,14 @@ def probe_positions(path,start,tag):
         except ValueError:pass
     a,b=start.lower(),tag.lower()
     return (pos[a],pos[b]) if a in pos and b in pos else None
+
+
+def probe_missing(path,tags):
+    """The tags among `tags` with no line in the probe's log yet (all of them while the log is not there)."""
+    try:text=Path(path).read_bytes().decode("latin-1")
+    except OSError:return list(tags)
+    seen={w[1].lower() for w in (l.split("] ",1)[-1].split() for l in text.splitlines()) if len(w)>=3 and w[0]=="osp"}
+    return [t for t in tags if t.lower() not in seen]
 
 
 def collect_probe(plan,run,log):
@@ -1995,6 +2003,20 @@ def execute(plan,args):
                             if moved<a["min_units"]:
                                 raise RuntimeError("the player did not move: %.1f units between probe reads %s and %s (at least %s needed); stopped before step %d, nothing more sent"%(moved,a["start"],a["tag"],a["min_units"],i+1))
                             continue
+                        if "assert_answered" in step:
+                            # EX1 design 12: the run stops in its first minutes when the probe did not write a line
+                            # for each of these tags (the probe or the console is not answering).
+                            a=step["assert_answered"];_,logs=probe_places(part)
+                            where=logs/"User"/(part["experiment"]["probe"]["log"]+".0.log")
+                            missing=[]
+                            def answered():
+                                missing[:]=probe_missing(where,a["tags"]);return not missing
+                            try:bounded_poll(answered,a["timeout_ms"]/1000,"assert_answered")
+                            except TimeoutError as e:
+                                if "overall" in str(e):raise
+                                raise RuntimeError("the probe did not answer %d of %d reads (%s); stopped before step %d, nothing more sent"%(len(missing),len(a["tags"]),", ".join(missing[:4]),i+1))
+                            log("assert_answered",step=i,tags=len(a["tags"]))
+                            continue
                         if "hold" in step:
                             # The world runs only while the console is closed; the keys
                             # are held between two measured pauses (docs/harness.md, M1).
@@ -2343,7 +2365,7 @@ def main(argv=None):
     parser.add_argument("--ef1-part",choices=("P","A","B","C"),default="P",help="EF1: part P (pilot), A (shapes: rates, instants, layers, signs, durations, stacking, conditions, AddSpell, rads, condition functions), B (start spells, addiction) or C (design 3: the sign and AddSpell cases with the attributes raised); docs/ef1.md")
     parser.add_argument("--cf1-part",choices=("A","B"),default="A",help="CF1: part A (functions 359, 73 and 560, relative levels) or B (the player's energy shots); docs/cf1.md")
     parser.add_argument("--cf4-part",choices=("A","B"),default="A",help="CF4: part A (the cell tour: dead-at-start flag, current location, containers) or B (addiction odds); docs/cf4.md")
-    parser.add_argument("--ex1-part",choices=("B2R","B3R","B6S","B1T","B1U","AQR","XGC","B2X","B2L","AQC","APR","B6M","B4C","MLT","MLR","QSR","GRD","GRU"),default="B2R",help="EX1: B2R, B3R, AQR, B2X or QSR (reads at the save's place; QSR: quests running), GRD/GRU (the player set along a row of exterior squares, out and back, in two orders: which references are drawn), B2L (B2's actors loaded, a CHAIN's last part), AQC or APR (collection aliases, placed actors' positions, read only), B6M (B6S on design 4's cell), B4C (condition functions through the console into a scratch global), MLT/MLR (the player moved to placed markers, in two orders), B6S (one leveled cell's actors), B1T/B1U (land points, in two orders) or XGC (globals set and enable parents toggled, a CHAIN's last part); docs/ex1.md")
+    parser.add_argument("--ex1-part",choices=("B2R","B3R","B6S","B1T","B1U","AQR","XGC","B2X","B2L","AQC","APR","B6M","B4C","MLT","MLR","QSR","GRD","GRU","SAS"),default="B2R",help="EX1: B2R, B3R, AQR, B2X or QSR (reads at the save's place; QSR: quests running), SAS (placed actors' dead state at the save's place, then B1's first cell loaded and persistent references read), GRD/GRU (the player set along a row of exterior squares, out and back, in two orders: which references are drawn), B2L (B2's actors loaded, a CHAIN's last part), AQC or APR (collection aliases, placed actors' positions, read only), B6M (B6S on design 4's cell), B4C (condition functions through the console into a scratch global), MLT/MLR (the player moved to placed markers, in two orders), B6S (one leveled cell's actors), B1T/B1U (land points, in two orders) or XGC (globals set and enable parents toggled, a CHAIN's last part); docs/ex1.md")
     parser.add_argument("--cf2-part",choices=("A","B"),default="A",help="CF2: part A (containers never opened) or B (weapons given directly, use-all lists with a maximum count); docs/cf2.md")
     parser.add_argument("--pk1-part",choices=("P","A","B","C"),default="P",help="PK1: part P (pilot), A (the player: requirements, abilities, function 277, the XP reward, an item's magnitude and duration, order, tabs, function 14), B (hits: damage taken, the placed attacker's perk) or C (shots: damage dealt, rank); docs/pk1.md")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")

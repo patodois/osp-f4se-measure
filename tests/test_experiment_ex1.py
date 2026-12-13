@@ -115,6 +115,13 @@ def make_inputs():
             dict(role=f"t{n:02d}", ref=0xE000 + n, cell=0xE100 + n, xlcn=0xE200 + n if n % 2 == 0 else None,
                  interior=n < 8, pos=[100.0 * n, 50.0, 10.0]) for n in range(16)]),
         qsr=[dict(role=f"q{n:02d}", quest=0xF000 + n, flagged=n < 40) for n in range(56)],
+        sas=dict(coc="CellSa", coc_cell=0xF700, coc_square=[3, 5],
+                 actors=[dict(role=f"d{n}", ref=0xF710 + n, dead_flag=False) for n in range(44)]
+                 + [dict(role=f"f{n}", ref=0xF760 + n, dead_flag=True) for n in range(3)],
+                 persistent=[dict(role=f"p{n}", ref=0xF780 + n, square=[3 + n % 5 - 2, 5 + n // 5 % 5 - 2],
+                                  disabled=False, kind="in") for n in range(22)]
+                 + [dict(role="pd", ref=0xF7A0, square=[4, 6], disabled=True, kind="in")]
+                 + [dict(role=f"r{n}", ref=0xF7B0 + n, square=[3 + 3 + n % 2, 5], disabled=False, kind="ring") for n in range(4)]),
         grd=dict(grid_n=2, row=[0, 2],
                  start=dict(coc="CellGa", coc_cell=0xF600, coc_square=[-6, -4], hops=[
                      dict(square=[gx, gy], cell=0xF610 + k, x=4096.0 * gx + 2048, y=4096.0 * gy + 2048, z=700.0)
@@ -561,6 +568,27 @@ def qsr_lines(reads, stopped=(), controls_running=()):
     return out
 
 
+def sas_lines(reads, dead=(), unloaded=(), player=(3, 5)):
+    out = []
+    for r in reads:
+        q = r.get("question")
+        if q == "s_dead":
+            d = int(r["dead_flag"] or r["role"] in dead)
+            out.append(f"{r['tag']} deadref {d} 0 0 ref 20 7 99 0 0 1.0 2.0 3.0")
+        elif q == "s_player":
+            out.append(f"{r['tag']} ref 20 7 99 0 1 {4096.0 * player[0] + 300} {4096.0 * player[1] + 300} 50.0")
+        elif q == "s_pers":
+            if r["disabled"]:
+                st = "1 0"
+            else:
+                near = max(abs(r["square"][0] - player[0]), abs(r["square"][1] - player[1])) <= 2
+                st = "0 1" if near and r["role"] not in unloaded else "0 0"
+            out.append(f"{r['tag']} ref {r['expect_ref']} 5 99 {st} {4096.0 * r['square'][0]} {4096.0 * r['square'][1]} 9.0")
+        elif q == "health":
+            out.append(f"{r['tag']} values 5000.0 5000.0 1.0")
+    return out
+
+
 def grd_lines(reads, n=2, shape="square", keep_behind=True, early=(), off_stop=(), stuck=False):
     """Each target drawn when its square is within n of the stop's square (square: both axes; disc: the distance
     between square corners), and kept drawn behind once drawn (keep_behind); persistent ones disabled when flagged
@@ -663,6 +691,30 @@ class AnalysisTests(unittest.TestCase):
         st, reads = D.steps("QSR", INPUTS, LOG)
         self.assertFalse(D.moves(st))
         self.assertEqual(sum(r.get("question") == "q_running" for r in reads), 56)
+
+    def test_sas(self):
+        a = self.run_part("SAS", sas_lines)["rules"]
+        al, pe = a["damage_alive_at_start_v1"], a["world_persistent_refs_drawn_in_square_v1"]
+        self.assertEqual((al["judged"], al["dead"], al["flagged"], al["flagged_dead"], al["outcome"]), (44, 0, 3, 3, "supports"))
+        self.assertEqual((pe["player_square"], pe["judged"], pe["wrong"], pe["disabled_judged"], pe["ring"], pe["outcome"]),
+                         ([3, 5], 22, 0, 1, 4, "supports"))
+        b = self.run_part("SAS", lambda r: sas_lines(r, dead=("d7",), unloaded=("p3",)))["rules"]
+        self.assertEqual(b["damage_alive_at_start_v1"]["outcome"], "contradicts")
+        self.assertEqual(b["world_persistent_refs_drawn_in_square_v1"]["outcome"], "contradicts")
+        st, reads = D.steps("SAS", INPUTS, LOG)
+        self.assertEqual([c for s in st for c in s.get("commands", []) if c.startswith("coc ")], ["coc CellSa"])
+        kinds = [k for s in st for k in ("assert_answered", "assert_moved") if k in s]
+        self.assertEqual(kinds, ["assert_answered", "assert_moved"])
+        first = next(s["assert_answered"] for s in st if "assert_answered" in s)
+        self.assertEqual(first["tags"], [r["tag"] for r in reads if r.get("question") == "s_dead"][:D.BLOCK])
+        self.assertLess(next(k for k, s in enumerate(st) if "assert_answered" in s), 8)
+
+    def test_the_harness_lists_probe_tags_not_yet_answered(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "p.log"
+            self.assertEqual(harness.probe_missing(f, ["k1", "k2"]), ["k1", "k2"])
+            f.write_text("[x] osp k1 deadref 0 0 0 ref 1\n[x] osp K2 deadref none\n")
+            self.assertEqual(harness.probe_missing(f, ["k1", "k2", "k3"]), ["k3"])
 
     def test_grd_finds_the_window_and_judges_persistent_references(self):
         a = self.run_part("GRD", grd_lines)["rules"]

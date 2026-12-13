@@ -1,5 +1,7 @@
 # EX1 protocol GRD: quests running at the start, and which references the game draws around the player (parts QSR, GRD and GRU)
 
+Design 12, written before any run of design 12: part SAS is added (protocol SAS) and the private input gains its rows (SHA-256 `816c09c8fb7f9f228520cfafb932344c9f03bad0aad99b10b64c750c242c395d`); this part's reads, rules and decisions are unchanged; design digest `63ab1606dc421394976358020d619c09e5698c8d1dbe27504a11a4a2749ef1a5`.
+
 Design 11, written after design 10's first GRD run (macOS) and during its first GRU run (Linux), before any run of
 design 11. Design digest `78d3d29626e42d64582631e37640a4c446d7a681420ad808f7224d075d92be5c`; private input SHA-256 `140998ee8066a070d1af1fcfa9f417f933f1ef022476d3bb87211874f75a5e89`. Designs 9 (digest `0838bc012de8`) and 10 (digest
 `d21aa733ffa7`) are kept below where they still hold; see "Change in design 10" and "Change in design 11". Outcome at best `observed`, labelled by

@@ -785,6 +785,59 @@ def part_qsr(found, reads, inputs):
             note="never contradicts here: a flagged quest not running two minutes in may have been stopped by a script")}
 
 
+def part_sas(found, reads, inputs):
+    """SAS (design 12). Alive at the start: DeadRef of placed actors without header flag 0x200 read at the save's place
+    (two minutes into a new game); a disabled one is not judged; those with the flag are reported. Persistent
+    references: after B1's first cell is loaded, each enabled persistent reference whose stored square lies within the
+    window (half-width N=2 at uGridsToLoad=5) of the player's read square is judged (agrees when read 3D loaded and
+    enabled); an initially disabled one there agrees when read disabled and not 3D loaded; those 3 to 4 squares away
+    are reported."""
+    alive = dict(judged=0, dead=0, disabled=0, unanswered=0, flagged=0, flagged_dead=0, flagged_unanswered=0)
+    for r in reads:
+        if r.get("question") != "s_dead":
+            continue
+        w = line(found, r, "deadref")
+        v = _nums(w[:3], 3) if w and w != ["none"] else None
+        if v is None:
+            alive["flagged_unanswered" if r["dead_flag"] else "unanswered"] += 1
+            continue
+        if r["dead_flag"]:
+            alive["flagged"] += 1; alive["flagged_dead"] += v[0] == 1
+        elif v[1] == 1:
+            alive["disabled"] += 1
+        else:
+            alive["judged"] += 1; alive["dead"] += v[0] == 1
+    alive["outcome"] = _outcome(alive["judged"], D.MIN["start_alive"], alive["dead"])
+    alive["note"] = "a judged actor read dead contradicts; a script may have killed it in the save's first two minutes (check its record before reading it so)"
+    player = None
+    for r in reads:
+        if r.get("question") == "s_player" and r.get("at") == "loaded":
+            w = ref_words(line(found, r, "ref"))
+            player = [math.floor(w["pos"][0] / D.SQUARE), math.floor(w["pos"][1] / D.SQUARE)] if w else None
+    pers = dict(player_square=player, judged=0, wrong=0, unanswered=0, disabled_judged=0, disabled_wrong=0,
+                ring=0, ring_loaded=0, outside_by_read=0)
+    for r in reads:
+        if r.get("question") != "s_pers":
+            continue
+        w = ref_words(line(found, r, "ref"))
+        if w is None or w["form"] != r["expect_ref"] or player is None:
+            pers["unanswered"] += 1
+            continue
+        d = max(abs(r["square"][0] - player[0]), abs(r["square"][1] - player[1]))
+        if r["kind"] == "ring" or d > 2:
+            if d <= 2:
+                pers["outside_by_read"] += 1
+            pers["ring"] += 1; pers["ring_loaded"] += w["loaded"] == 1
+            continue
+        if r["disabled"]:
+            pers["disabled_judged"] += 1; pers["disabled_wrong"] += not (w["disabled"] == 1 and w["loaded"] == 0)
+        else:
+            pers["judged"] += 1; pers["wrong"] += not (w["disabled"] == 0 and w["loaded"] == 1)
+    pers["outcome"] = _outcome(pers["judged"], D.MIN["start_persistent_in"], pers["wrong"] + pers["disabled_wrong"])
+    pers["note"] = "the initially disabled half needs more cases than the window holds; supports covers the enabled half"
+    return {"damage_alive_at_start_v1": alive, "world_persistent_refs_drawn_in_square_v1": pers}
+
+
 def _grid_state(words, kind):
     """1 drawn, 0 not drawn (a temporary reference not found counts as not drawn), None unanswered."""
     if words is None:
@@ -899,8 +952,8 @@ def analyse(run):
         result["rules"] = dict(B2R=part_b2, B3R=part_b3, B1T=part_b1, B1U=part_b1, AQR=part_aqr,
                                XGC=part_xgc, B2X=part_b2x, B2L=part_b2l, AQC=part_aqc,
                                APR=part_apr, B4C=part_b4c, MLT=part_mlt, MLR=part_mlt, QSR=part_qsr,
-                               GRD=part_grd, GRU=part_grd)[part](found, reads, inputs)
-        if part in ("B1T", "B1U", "B2L", "MLT", "MLR", "GRD", "GRU"):
+                               SAS=part_sas, GRD=part_grd, GRU=part_grd)[part](found, reads, inputs)
+        if part in ("B1T", "B1U", "B2L", "MLT", "MLR", "GRD", "GRU", "SAS"):
             result["health"] = health(found, reads)
     write_json(run / "analysis-ex1.json", result)
     return result
