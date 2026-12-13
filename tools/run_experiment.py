@@ -1422,6 +1422,21 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
                 **({"expected_player":expected_player} if expected_player else {}))
 
 
+MAX_DIAGNOSTIC_CAPTURES=12
+
+
+def diagnostic_tags(plan,text):
+    """--diagnostic-captures: snapshot tags of the plan after which the screen
+    is pictured; the plan's experiment, steps and waits stay as they are."""
+    tags=[t.strip() for t in text.split(",") if t.strip()]
+    known={s["tag"] for s in plan["steps"] if "tag" in s}
+    unknown=[t for t in tags if t not in known]
+    if unknown:raise ValueError("--diagnostic-captures names no snapshot of this plan: "+", ".join(unknown))
+    if not tags or len(tags)>MAX_DIAGNOSTIC_CAPTURES or len(set(tags))!=len(tags):
+        raise ValueError("--diagnostic-captures takes 1 to %d distinct snapshot tags"%MAX_DIAGNOSTIC_CAPTURES)
+    return tags
+
+
 def guard_combat_capture(provenance,tag,value,run):
     """Stop at the first crippled/paused endpoint; never count later windows."""
     if not provenance.get("time_probe"):return
@@ -1632,6 +1647,11 @@ def execute(plan,args):
         log("snapshot",tag=tag,sequence=value["sequence"],path=str(capture.path))
         if tag in plan["experiment"].get("screen_capture_tags",[]):
             screen_capture(run/(tag+".png"),game.pid)
+        elif tag in plan.get("diagnostic_capture_tags",()):
+            # Asked on the command line, outside the experiment's design: a
+            # picture right after the snapshot (the console is open, the world
+            # paused), so the measured windows are not touched.
+            screen_capture(run/(tag+".png"),game.pid);log("diagnostic_capture",tag=tag)
         if save_metadata(saves)!=before_metadata:raise RuntimeError("save inventory changed; aborting without touching saves")
         owner_check()
         if plan["name"]=="e2":
@@ -2131,7 +2151,10 @@ def configure(args,parser):
             any(not 0<=code<=127 for code in args.console_keycode_scan)):
         raise ValueError("invalid console key scan")
     if not args.dry_run:require_accessibility()
-    return prepare_plan(args,validation=args.validate_burst,mode="step" if args.validate_burst else None)
+    plan=prepare_plan(args,validation=args.validate_burst,mode="step" if args.validate_burst else None)
+    if getattr(args,"diagnostic_captures",None):
+        plan["diagnostic_capture_tags"]=diagnostic_tags(plan,args.diagnostic_captures)
+    return plan
 
 
 def configure_chain(args,parser,argv):
@@ -2179,6 +2202,7 @@ def main(argv=None):
     parser.add_argument("--saves-dir",help="save folder under --documents that CONTINUE loads; the default follows sLocalSavePath of Fallout4Custom.ini (Saves itself is refused on Linux and macOS)")
     parser.add_argument("--local-save-path",help="macOS only: a test save folder under --documents; the harness sets sLocalSavePath to it in the journaled Fallout4Custom.ini for the run only")
     parser.add_argument("--expect-player",type=Path,help="a ready snapshot under build/ from a run that loaded the intended save: stop at the ready capture, before any change, when the player's level or base actor values differ")
+    parser.add_argument("--diagnostic-captures",help="comma-separated snapshot tags of the plan (at most 12) after which the screen is pictured; a diagnostic outside the design")
     parser.add_argument("--start-timeout",type=float)
     parser.add_argument("--snapshot-timeout",type=float)
     parser.add_argument("--run-timeout",type=float)
