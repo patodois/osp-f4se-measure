@@ -1,0 +1,269 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF17",
+  "question": "Confirmation batch 17: quest aliases read at the level-1 save at new points (one location-ref row, created references and their base, collection aliases holding the location's placed references of the type), then placed actors alive at the start and persistent references in the window one place load gives, on Windows.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "windows",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "bd45a0a",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf17.py",
+    "decision_rules": "docs/cf17-preregistration.md",
+    "design": "tools/cf17_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): AliasRef, AliasCollection, DeadRef and RefInfo",
+    "start": "the level-1 save, one fresh game process, never saved; one place load by the console after the reads at the save's place"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "1ab1b3834585c0e3e2963c23d79714a9573691cd4e334c521e11f3adb9c6a58b",
+      "design_version": 1,
+      "preregistration_sha256": "311b008dc6439de108c1874b8a98fbf926ae64e7b4384aa2bda47e95bf7b4198",
+      "inputs_sha256": "d5725d0048f6790cb4c40843d02e159db5630bc8b17540b6c6befdaa3cd99181",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "71c09fb7b13eb7b687f5f93d6663dbe511c883509da8050500627f3ededd8a60",
+      "probe_calls": 226,
+      "probe_answered": 226,
+      "rules": {
+        "quest_alias_location_ref_v1": {
+          "read": 30,
+          "judged": 30,
+          "agree": 28,
+          "disagree": 2,
+          "states": {
+            "ref": 28,
+            "empty": 2
+          },
+          "verdict": "refuted",
+          "disagreeing": [
+            {
+              "state": "empty",
+              "predicted_reference": null
+            },
+            {
+              "state": "empty",
+              "predicted_reference": null
+            }
+          ],
+          "predicted_references": {
+            "disabled 0 loaded 0": 24,
+            "disabled 1 loaded 0": 4,
+            "unanswered": 2
+          }
+        },
+        "quest_alias_created_reference_v1": {
+          "read": 16,
+          "judged": 16,
+          "agree": 16,
+          "disagree": 0,
+          "states": {
+            "ref": 16
+          },
+          "verdict": "confirmed"
+        },
+        "quest_alias_created_reference_base_v1": {
+          "read": 16,
+          "judged": 16,
+          "agree": 16,
+          "disagree": 0,
+          "states": {
+            "ref": 16
+          },
+          "verdict": "confirmed",
+          "leveled_judged": 4,
+          "leveled_agree": 4,
+          "leveled_base_is_the_list": 0
+        },
+        "quest_collection_alias_location_placed_v1": {
+          "read": 11,
+          "judged": 11,
+          "agree": 9,
+          "disagree": 2,
+          "states": {
+            "collection": 11
+          },
+          "verdict": "refuted",
+          "kinds": {
+            "missing": 1,
+            "extra_child_location": 0,
+            "extra_without_type": 0,
+            "extra_other": 1
+          },
+          "sorted_order": 1,
+          "cases": [
+            {
+              "count": 4,
+              "missing": 0,
+              "extra_child_location": 0,
+              "extra_without_type": 0,
+              "extra_other": 0,
+              "agree": true
+            },
+            {
+              "count": 5,
+              "missing": 1,
+              "extra_child_location": 0,
+              "extra_without_type": 0,
+              "extra_other": 0,
+              "agree": false
+            },
+            {
+              "count": 9,
+              "missing": 0,
+              "extra_child_location": 0,
+              "extra_without_type": 0,
+              "extra_other": 4,
+              "agree": false
+            },
+            {
+              "count": 2,
+              "missing": 0,
+              "extra_child_location": 0,
+              "extra_without_type": 0,
+              "extra_other": 0,
+              "agree": true
+            },
+            {
+              "count": 2,
+              "missing": 0,
+              "extra_child_location": 0,
+              "extra_without_type": 0,
+              "extra_other": 0,
+              "agree": true
+            },
+            {
+              "count": 1,
+              "missing": 0,
+              "extra_child_location": 0,
+              "extra_without_type": 0,
+              "extra_other": 0,
+              "agree": true
+            },
+            {
+              "count": 7,
+              "missing": 0,
+              "extra_child_location": 0,
+              "extra_without_type": 0,
+              "extra_other": 0,
+              "agree": true
+            },
+            {
+              "count": 7,
+              "missing": 0,
+              "extra_child_location": 0,
+              "extra_without_type": 0,
+              "extra_other": 0,
+              "agree": true
+            },
+            {
+              "count": 4,
+              "missing": 0,
+              "extra_child_location": 0,
+              "extra_without_type": 0,
+              "extra_other": 0,
+              "agree": true
+            },
+            {
+              "count": 6,
+              "missing": 0,
+              "extra_child_location": 0,
+              "extra_without_type": 0,
+              "extra_other": 0,
+              "agree": true
+            },
+            {
+              "count": 4,
+              "missing": 0,
+              "extra_child_location": 0,
+              "extra_without_type": 0,
+              "extra_other": 0,
+              "agree": true
+            }
+          ]
+        },
+        "damage_alive_at_start_v1": {
+          "read": 64,
+          "judged": 64,
+          "agree": 64,
+          "disagree": 0,
+          "states": {
+            "read": 64
+          },
+          "verdict": "confirmed",
+          "disabled": 0,
+          "unanswered": 0,
+          "flagged": 0,
+          "flagged_dead": 0,
+          "flagged_unanswered": 0
+        },
+        "world_persistent_refs_drawn_in_square_v1": {
+          "read": 36,
+          "judged": 36,
+          "agree": 35,
+          "disagree": 1,
+          "states": {
+            "enabled": 32,
+            "disabled": 4
+          },
+          "verdict": "inconclusive",
+          "enabled_judged": 32,
+          "player_square_as_input": true,
+          "ring": 16,
+          "ring_loaded": 0,
+          "outside_by_read": 0,
+          "unanswered": 0,
+          "disabled_judged": 4,
+          "disabled_agree": 3
+        }
+      },
+      "reported": {
+        "control": {
+          "as_reference_alias": "empty",
+          "as_collection": "not_collection_alias",
+          "count": null,
+          "members_as_predicted": false,
+          "predicted_reference": null
+        },
+        "player": [
+          [
+            "-1792.000000"
+          ],
+          [
+            "46391.625000"
+          ]
+        ]
+      }
+    }
+  },
+  "verdicts": {
+    "quest_alias_location_ref_v1": "refuted",
+    "quest_alias_created_reference_v1": "confirmed",
+    "quest_alias_created_reference_base_v1": "confirmed",
+    "quest_collection_alias_location_placed_v1": "refuted",
+    "damage_alive_at_start_v1": "confirmed",
+    "world_persistent_refs_drawn_in_square_v1": "inconclusive"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; a failed run is not judged",
+  "evidence_sha256": {
+    "A/plan.json": "1e5340b714033a3ded83b435bf9850a619f7bd9023d22b4c67247d52b1240471",
+    "A/result.json": "f7896f1f82161014818496b8a7ada8b4604aac532bc8758c71b82350b137dbb7",
+    "A/ready.json": "0c3643fc07c602ba41093b4d20dbc3bff075e2ad41d5dab875fbec31709e4005",
+    "A/harness.jsonl": "54bc2edb8aef4e16f1998d57d7033e9af0e6742be7701534fcab7ab26a000f41",
+    "A/probe.log": "7e87236a6388e2532bc33e9fc2cb9f9a18f66d54f10a79b7716e7ad7c925a9ed",
+    "A/analysis-cf17.json": "0f750977f4fb90a40932059a153434f32e9e9d06ba41e7345581330e2fa95772"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only."
+}
