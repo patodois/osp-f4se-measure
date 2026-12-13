@@ -1,0 +1,40 @@
+# TP on the quest lab version 2 (session tp-4)
+
+Fixed before the run sheet existed, with the design (`tools/tp_design.py`, the quest lab version 2's pins and gates,
+digest `43fb409e9cb729841d9143df93a7bd17f00aaf6b96d4f63403ddffb4bf8beb7f`) and the analysis (`tools/analyze_tp.py`).
+The test plugin is the quest lab version 2 (plugin SHA-256
+`401d469b97010fc8d85a10c28cb62b8d9500c40e23deb62ec1a9fdca201cafed`, case file SHA-256
+`53d3a6e9627605e4351736057b262bd8215fd0499c6cef5824c82718022085fc`, writer commit `e0986db`): version 1's 23
+records, editor IDs and scripts unchanged, and the room floored by a 3 x 3 grid of a solid tile of the base master
+(eight references more, 31 records). Version 1's floor piece has no collision under the entry point, which is why
+the player's height moved in tp-1 and tp-2. Loaded in the test profile ([test-profile.md](test-profile.md)), one
+plugin per run, from a copy of the level-1 test save, never saved, on native Windows. Every outcome is at best
+`observed`, labelled `profile: test`.
+
+## Parts
+
+- **Part 0** (the smoke cell): TP0 as in [tp1-protocol.md](tp1-protocol.md) (the two activations), after the cell
+  check below.
+- **Part 2**: TP2 as in [tp2-protocol.md](tp2-protocol.md), groups G9 to G13 with their candidates and decision
+  rule unchanged, after the cell check below. A session runs it only to cover what tp-3 left open; its readings are
+  a second observation on a solid floor, labelled as such, never a confirmation.
+
+## The cell check (revision 3)
+
+Revision 2's check ([tp1-protocol.md](tp1-protocol.md)), with two changes:
+
+- every reference of the case is read (14: version 1's six and the eight tiles), each with its form, base, cell
+  and position (within 0.5);
+- the height gates again: each of the two reads 2 s apart within 2.0 of the floor's top (z 0) and the two within
+  1.0 of each other. Why these: the tiles' top face is at z 0 and the builder's walk model rests 1,053 points over
+  the room, seams included, at z 0; the first read of tp-1's TP0, taken before the player fell through version 1's
+  hole, was -0.56; 2.0 leaves room for the character controller's resting offset, which no run has measured on a
+  solid floor yet, and 1.0 between the reads is revision 1's standing rule.
+
+A definite mismatch stops the run; a check whose lines are not all in the log after 20 s lets the run go on and the
+analysis judges it; a run whose check did not pass makes every group and reading `void`.
+
+## Not here
+
+The stage-entry hypothesis (`every_before`) needs a second stage whose condition reads its own quest's stage; version 2
+has only q_entries stage 20, already read in tp-1, tp-2 and tp-3. It waits for a plugin that adds one.

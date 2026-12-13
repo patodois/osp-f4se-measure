@@ -54,3 +54,6 @@ batch included).
   version 2 printed `None` for them; the analysis now prints each). G1 fits no candidate, as in tp-1: TP2's G13
   tests the reading its data suggests.
 - **tp-3** (TP2, part 2 only): after tp-2, on the same plugin bytes.
+- **tp-4** (the quest lab version 2, [tp4-protocol.md](tp4-protocol.md)): the floor replaced by a grid of a solid
+  tile; part 0 with the cell check's revision 3 (every reference of the case, the height gated again), and part 2
+  only for what tp-3 left open.

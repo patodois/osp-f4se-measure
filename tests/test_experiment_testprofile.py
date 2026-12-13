@@ -39,13 +39,19 @@ POSITIONS = dict(r_floor=[0, 0, 0], r_coc=[0, -160, 0], r_marker=[0, 128, 0], r_
                  r_acti_1=[-128, 0, 0], r_acti_2=[128, 0, 0])
 
 
-def write_plugin(folder):
-    """A synthetic test plugin with its side files (fo4-testplugin's layout); returns (path, sha256, case sha256)."""
+TILES = dict(r_floor_a=[-256, -256, 0], r_floor_b=[256, 256, 0])
+
+
+def write_plugin(folder, tiles=False):
+    """A synthetic test plugin with its side files (fo4-testplugin's layout); returns (path, sha256, case sha256).
+    tiles: the quest lab version 2's layout (floor tiles added as references)."""
     folder.mkdir(parents=True, exist_ok=True)
     plugin = folder/PLUGIN
-    plugin.write_bytes(b"synthetic test plugin bytes")
+    plugin.write_bytes(b"synthetic test plugin bytes" + (b" v2" if tiles else b""))
+    roles = ROLES + ([(r, "REFR") for r in TILES] if tiles else [])
+    positions = dict(POSITIONS, **(TILES if tiles else {}))
     ids = [dict(role=r, signature=s, object_id="%06X" % (0x800 + i), editor_id=EDIDS.get(r, "ospql" + r))
-           for i, (r, s) in enumerate(ROLES)]
+           for i, (r, s) in enumerate(roles)]
     fn72 = lambda base: dict(function=72, op=0, value=1.0, param1=base, run_on=5, param3=0)
     pair = lambda stage, cond: dict(stage=stage, entries=[dict(conditions=[cond], fragment=f"Frag_{stage}_0"),
                                                           dict(fragment=f"Frag_{stage}_1")])
@@ -60,7 +66,7 @@ def write_plugin(folder):
                 globals=[dict(role=r, value=float(v)) for r, v in tp_design.GLOBAL_DEFAULTS.items()],
                 cells=[dict(role="room", references=[
                     dict(role=r, base="ours:acti_lab" if r.startswith("r_acti") else "Synthetic.esm:000101",
-                         position=POSITIONS[r]) for r in POSITIONS])])
+                         position=positions[r]) for r in positions])])
     case_file = folder/"osp_test_questlab.case.json"
     case_file.write_text(json.dumps(case))
     (folder/(PLUGIN + ".ids.json")).write_text(json.dumps(ids))
@@ -217,9 +223,10 @@ class ReadyGateTests(unittest.TestCase):
                          ["the test plugin is not loaded"])
 
 
-def inputs_for(folder, index=2):
-    plugin, digest, case_digest = write_plugin(folder)
-    with pinned(digest, case_digest)[0], pinned(digest, case_digest)[1]:
+def inputs_for(folder, index=2, lab=1):
+    plugin, digest, case_digest = write_plugin(folder, tiles=lab == 2)
+    names = ("PLUGIN_SHA256", "CASE_SHA256") if lab == 1 else ("LAB2_PLUGIN_SHA256", "LAB2_CASE_SHA256")
+    with mock.patch.object(tp_design, names[0], digest), mock.patch.object(tp_design, names[1], case_digest):
         return tp_design.make_inputs(tp.load_test_plugin(plugin, digest), index), plugin, digest, case_digest
 
 
@@ -236,8 +243,26 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(protocol2).hexdigest(), tp_design.TP2_PROTOCOL_SHA256)
         self.assertIn(tp_design.tp2_digest().encode(), protocol2)
         self.assertEqual(tp_design.protocol_of("2"), (tp_design.TP2_PROTOCOL, tp_design.TP2_PROTOCOL_SHA256))
+        protocol4 = (REPO/tp_design.LAB2_PROTOCOL).read_bytes()
+        self.assertEqual(hashlib.sha256(protocol4).hexdigest(), tp_design.LAB2_PROTOCOL_SHA256)
+        for value in (tp_design.lab2_digest(), tp_design.LAB2_PLUGIN_SHA256, tp_design.LAB2_CASE_SHA256,
+                      tp_design.LAB2_WRITER_COMMIT):
+            self.assertIn(value.encode(), protocol4)
+        self.assertEqual(tp_design.protocol_of("0", 2), (tp_design.LAB2_PROTOCOL, tp_design.LAB2_PROTOCOL_SHA256))
         for value in (tp_design.PLUGIN_SHA256, tp_design.CASE_SHA256, tp_design.WRITER_COMMIT):
             self.assertIn(value.encode(), protocol)
+
+    def test_the_lab_2_reads_every_reference_and_runs_parts_0_and_2(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        inputs, *_ = inputs_for(Path(d.name), lab=2)
+        self.assertEqual(inputs["lab"], 2)
+        steps, reads = tp_design.steps("0", inputs, LOG)
+        self.assertEqual(len([r for r in reads if r["question"] == "ref"]), 8)
+        self.assertEqual(tp_design.safety(steps, inputs), [])
+        tp_design.steps("2", inputs, LOG)
+        with self.assertRaises(ValueError):
+            tp_design.steps("1", inputs, LOG)
+        self.assertEqual(set(tp_design.describe(inputs)), {"0", "2"})
 
     def test_inputs(self):
         i = self.inputs
@@ -491,9 +516,9 @@ def simulated_log(reads, inputs, wrong_kind=None, fall=False, console=None, move
 
 
 class AnalysisTests(unittest.TestCase):
-    def run_folder(self, part, version=tp_design.VERSION, **k):
+    def run_folder(self, part, version=tp_design.VERSION, lab=1, **k):
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
-        inputs, *_ = inputs_for(Path(d.name)/"plugin")
+        inputs, *_ = inputs_for(Path(d.name)/"plugin", lab=lab)
         steps, reads = tp_design.steps(part, inputs, LOG)
         run = Path(d.name)/"T-tp-x"; run.mkdir()
         (run/"plan.json").write_text(json.dumps(dict(experiment=dict(part=part, reads=reads, inputs=inputs,
@@ -568,6 +593,15 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(g["G12"]["functions"]["fn47"]["verdict"], "void")
         self.assertEqual(g["G10"]["forced"]["verdict"], "void")
         self.assertEqual(g["G9"]["verdict"], "void")
+
+    def test_the_lab_2_gates_the_height_again(self):
+        a = analyze_tp.analyse(self.run_folder("0", version=101, lab=2))
+        self.assertTrue(a["cell"]["passed"], a["cell"])
+        a = analyze_tp.analyse(self.run_folder("0", version=101, lab=2, fall=True))
+        self.assertFalse(a["cell"]["passed"])
+        self.assertIn("rest on the floor", a["cell"]["mismatches"][0])
+        g = analyze_tp.analyse(self.run_folder("2", version=101, lab=2))["groups"]
+        self.assertEqual(g["G12"]["functions"]["fn47"]["reading"], "as_written")
 
     def test_the_height_gates_only_a_version_1_run(self):
         a = analyze_tp.analyse(self.run_folder("1", fall=True))

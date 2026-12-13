@@ -41,6 +41,19 @@ PLUGIN_FILE = "osp_test_questlab.esp"
 PLUGIN_SHA256 = "fa845c4a2b4b49a0fc6a82f13722f40757a9926277ca6da3559ea8bd72f0735e"
 CASE_SHA256 = "682bc97a3419d541416971d64e8ce107eca7592604cd9b9a812634c8ec1f7b7a"
 WRITER_COMMIT = "3a832b6"
+# The quest lab version 2 (tp-4 on): the same 23 records and scripts, the room floored by a grid of a solid tile (eight
+# references more), so the player rests on the floor: the cell check reads every reference of the case and gates the
+# height again (docs/tp4-protocol.md).
+LAB2_PLUGIN_SHA256 = "401d469b97010fc8d85a10c28cb62b8d9500c40e23deb62ec1a9fdca201cafed"
+LAB2_CASE_SHA256 = "53d3a6e9627605e4351736057b262bd8215fd0499c6cef5824c82718022085fc"
+LAB2_WRITER_COMMIT = "e0986db"
+LAB2_VERSION = 1
+LAB2_PARTS = ("0", "2")
+LAB2_PROTOCOL = "docs/tp4-protocol.md"
+LAB2_PROTOCOL_SHA256 = "4eee630f91282c09826378767956cfdbe725f86c26445a9eebfa26ca132b4037"
+FLOOR_TOP = 0.0               # the tiles' top face (the builder's drop check: 1,053 points rest at z 0)
+REST_TOLERANCE = 2.0          # units: each height read within this of the floor's top
+STILL_TOLERANCE = 1.0         # units: the two reads 2 s apart differ by less than this
 CELL = "ospqlRoom"            # our cell's editor ID (coc)
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_ARM = 2000
@@ -105,8 +118,10 @@ def make_inputs(plugin, mod_index):
     """The TP inputs from the test plugin's side files (test_profile.load_test_plugin's record) and the plugin's
     expected load-order index: our forms by role, the references' bases (load-order form IDs, as the script engine
     prints them) and positions, the globals' defaults."""
-    if plugin["sha256"] != PLUGIN_SHA256 or plugin["case_sha256"] != CASE_SHA256 or plugin["file"] != PLUGIN_FILE:
-        raise ValueError("TP is fixed for the quest lab plugin named in tools/tp_design.py")
+    pins = {(PLUGIN_SHA256, CASE_SHA256): 1, (LAB2_PLUGIN_SHA256, LAB2_CASE_SHA256): 2}
+    lab = pins.get((plugin["sha256"], plugin["case_sha256"]))
+    if lab is None or plugin["file"] != PLUGIN_FILE:
+        raise ValueError("TP is fixed for the quest lab plugins named in tools/tp_design.py")
     if type(mod_index) is not int or not 1 <= mod_index <= 0xFD:
         raise ValueError("the test plugin's load-order index is 1..253")
     case = json.loads(open(plugin["case_file"], "rb").read())
@@ -125,11 +140,12 @@ def make_inputs(plugin, mod_index):
             raise ValueError("a reference's base is in a master the case does not name")
         return (masters.index(source) << 24) | _object_id(rest)
 
-    refs = {}
+    refs, ref_roles = {}, []
     for cell in case["cells"]:
         for r in cell["references"]:
             refs[r["role"]] = dict(id=forms[r["role"]]["id"], base=load_order_id(r["base"]),
                                    position=[float(v) for v in r["position"]])
+            ref_roles.append(r["role"])
     missing = [r for r in REFERENCES if r not in refs] + [q for q in QUESTS if q not in forms]
     missing += [g for g in GLOBAL_DEFAULTS if g not in forms]
     if missing:
@@ -139,7 +155,8 @@ def make_inputs(plugin, mod_index):
         given = globals_.get(role, {}).get("value")
         if given is not None and float(given) != float(value):
             raise ValueError("the case's default of " + role + " is not the one TP's readings assume")
-    return dict(plugin=PLUGIN_FILE, mod_index=mod_index, forms=forms, refs=refs,
+    return dict(plugin=PLUGIN_FILE, mod_index=mod_index, forms=forms, refs=refs, lab=lab,
+                ref_roles=list(REFERENCES) if lab == 1 else ref_roles,
                 cell_id=forms["room"]["id"], load_order_base=mod_index << 24,
                 tp2=_tp2_facts(case, refs, load_order_id))
 
@@ -192,16 +209,31 @@ def _tp2_facts(case, refs, load_order_id):
                                     value=int(float(c["value"]))))
 
 
-def protocol_of(part):
-    """(path, SHA-256) of the protocol fixed for a part."""
+def lab2_digest():
+    """SHA-256 of the quest lab version 2's design (its pins, the cell check's gates, and TP2's digest)."""
+    text = json.dumps(dict(version=LAB2_VERSION, parts=LAB2_PARTS, plugin=LAB2_PLUGIN_SHA256, case=LAB2_CASE_SHA256,
+                           writer=LAB2_WRITER_COMMIT, floor=FLOOR_TOP, rest=REST_TOLERANCE, still=STILL_TOLERANCE,
+                           stand_ms=STAND_MS, position=POSITION_TOLERANCE, tp1=design_digest(), tp2=tp2_digest()),
+                      sort_keys=True)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def protocol_of(part, lab=1):
+    """(path, SHA-256) of the protocol fixed for a part on a lab version."""
+    if lab == 2:
+        return LAB2_PROTOCOL, LAB2_PROTOCOL_SHA256
     return (TP2_PROTOCOL, TP2_PROTOCOL_SHA256) if part in TP2_PARTS else (PROTOCOL, PROTOCOL_SHA256)
 
 
-def version_of(part):
+def version_of(part, lab=1):
+    if lab == 2:
+        return 100 + LAB2_VERSION     # 101: the lab version 2 design (its own numbering, above TP1's and TP2's)
     return TP2_VERSION if part in TP2_PARTS else VERSION
 
 
-def digest_of(part):
+def digest_of(part, lab=1):
+    if lab == 2:
+        return lab2_digest()
     return tp2_digest() if part in TP2_PARTS else design_digest()
 
 
@@ -309,7 +341,7 @@ def cell_check(b):
     for role, f in b.inputs["forms"].items():
         b.call("FormKind", [b.plugin, f["id"]], question="formkind", role=role)
     b.flush()
-    for role in REFERENCES:
+    for role in b.inputs.get("ref_roles", REFERENCES):
         b.call("RefInfo", [b.plugin, b.id(role)], question="ref", role=role)
     b.flush()
     for role in QUESTS:
@@ -456,6 +488,8 @@ def steps(part, inputs, log):
     """(steps, reads) of one part."""
     if part not in PARTS:
         raise ValueError("TP part is 0, 1 or 2")
+    if inputs.get("lab", 1) == 2 and part not in LAB2_PARTS:
+        raise ValueError("the quest lab version 2 runs parts 0 and 2 (docs/tp4-protocol.md)")
     b = _Builder(inputs, log)
     start(b)
     cell_check(b)
@@ -519,7 +553,7 @@ def wait_seconds(step_list):
 def describe(inputs):
     """Counts of the design (no names): reads, batches and the expected minutes with the per-batch overhead."""
     out = {}
-    for p in PARTS:
+    for p in (LAB2_PARTS if inputs.get("lab", 1) == 2 else PARTS):
         st, reads = steps(p, inputs, "osp_" + "0" * 32)
         batches = sum(1 for s in st if "commands" in s)
         out[p] = dict(reads=len(reads), batches=batches, wait_minutes=math.ceil(wait_seconds(st) / 60),
@@ -562,7 +596,7 @@ def cell_gate(text, inputs, reads):
               or r["question"] in ("running", "global") and r.get("phase") == "cell"]
     if any(r["tag"] not in by_tag for r in wanted):
         return [], False
-    bad = []
+    bad, z = [], []
     entry = inputs["refs"]["r_coc"]["position"][:2]
     for r in wanted:
         kind, words = by_tag[r["tag"]][0]
@@ -571,6 +605,7 @@ def cell_gate(text, inputs, reads):
             xy = [_number(w) for w in words[:2]] if kind == "player" and len(words) >= 3 else [None, None]
             if None in xy or any(abs(a - e) > POSITION_TOLERANCE for a, e in zip(xy, entry)):
                 bad.append(f"the player is not at the entry point ({r['phase']} read): {words[:2]}")
+            z.append(_number(words[2]) if kind == "player" and len(words) >= 3 else None)
         elif q == "formkind":
             want = inputs["forms"][r["role"]]["kind"]
             if kind != "formkind" or len(words) != 2 or words[1] != want.casefold():
@@ -594,4 +629,7 @@ def cell_gate(text, inputs, reads):
         elif q == "global":
             if kind != "global" or _number(words[0]) != float(GLOBAL_DEFAULTS[r["role"]]):
                 bad.append(f"{r['role']}: global {words}")
+    if inputs.get("lab", 1) == 2 and (len(z) != 2 or None in z or any(abs(v - FLOOR_TOP) > REST_TOLERANCE for v in z)
+                                      or abs(z[0] - z[1]) >= STILL_TOLERANCE):
+        bad.append(f"the player does not rest on the floor: {z}")
     return bad, True

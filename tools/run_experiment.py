@@ -1632,16 +1632,16 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         import tp_design
         part=getattr(args,"tp_part","0")
         part=part if part in tp_design.PARTS else "0"
-        protocol_path,protocol_sha=tp_design.protocol_of(part)
-        protocol=(ROOT/protocol_path).read_bytes()
-        if hashlib.sha256(protocol).hexdigest()!=protocol_sha:
-            raise ValueError("TP: "+protocol_path+" is not the file fixed before the run (SHA-256 differs)")
         source=getattr(args,"test_plugin",None)
         if not isinstance(source,Path) or not source.resolve().is_relative_to((ROOT/"build").resolve()):
             raise ValueError("TP needs --test-plugin FILE under build/ (the test plugin and its side files)")
         info=test_profile.load_test_plugin(source,getattr(args,"test_plugin_sha256",None))
         index=getattr(args,"test_plugin_index",None)
         inputs=tp_design.make_inputs(info,index if type(index) is int else -1)
+        protocol_path,protocol_sha=tp_design.protocol_of(part,inputs["lab"])
+        protocol=(ROOT/protocol_path).read_bytes()
+        if hashlib.sha256(protocol).hexdigest()!=protocol_sha:
+            raise ValueError("TP: "+protocol_path+" is not the file fixed before the run (SHA-256 differs)")
         probe_log="osp_"+token
         steps,reads=tp_design.steps(part,inputs,probe_log)
         sequence=json.dumps(dict(steps=steps),sort_keys=True)
@@ -1659,11 +1659,11 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
             if not compiled.is_file():raise ValueError("TP needs the compiled test script "+script+".pex in test/ next to the probe")
             scripts.append(dict(script=script,pex=str(compiled),pex_sha256=hashlib.sha256(compiled.read_bytes()).hexdigest()))
         test_plan=dict(plugins=[dict(file=info["file"],sha256=info["sha256"],bytes=info["bytes"],case_sha256=info["case_sha256"],
-                                     writer_commit=tp_design.WRITER_COMMIT)],
+                                     writer_commit=tp_design.WRITER_COMMIT if inputs["lab"]==1 else tp_design.LAB2_WRITER_COMMIT)],
                        plugin_path=info["path"],mod_index=inputs["mod_index"],scripts=scripts,plugins_txt=str(plugins_txt),
                        save_folder=test_profile.TEST_SAVE_FOLDER,
                        measurement_saves=None if measurement_saves is None else str(measurement_saves))
-        experiment=dict(name=name,part=part,design_version=tp_design.version_of(part),design_sha256=tp_design.digest_of(part),
+        experiment=dict(name=name,part=part,design_version=tp_design.version_of(part,inputs["lab"]),design_sha256=tp_design.digest_of(part,inputs["lab"]),
                         protocol_sha256=protocol_sha,inputs=inputs,reads=reads,probe=probe,
                         snapshot_count=1+sum("tag" in step for step in steps))
     elif name=="cf7":
