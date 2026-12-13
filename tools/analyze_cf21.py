@@ -4,7 +4,17 @@ A row is judged when HasEffect answered for its holder, the holder is not dead a
 pose after its cell's load names that cell; it agrees when the read equals the expected value. The rule's outcome:
 `supports` when every judged row agrees with at least MIN_ROWS effects and MIN_ROWS controls judged, `contradicts`
 when any judged row disagrees, `open` otherwise. On Linux an outcome is an observation labelled by platform; native
-Windows decides. Writes analysis-cf21.json in the run folder; rows appear by role only."""
+Windows decides.
+
+Part L: LockState rows are judged when answered for a loaded reference in a cell that landed. `vm_lock_state_v1`:
+its record half agrees when a reference with a lock record reads locked and one without reads unlocked; its change half
+agrees when each LockSet's state right after equals the lock asked and its state before equals the one the run left.
+`supports` when every judged row and change agrees, at least MIN_ROWS of each record kind and every listed change
+judged; `contradicts` when any disagrees; `open` otherwise. `walk_door_lock_record_closed_v1` (its record half only):
+the doors with a lock record, the same way, at least MIN_DOORS judged. `vm_lock_state_event_v1`: our second script's
+`ev lock` lines for each changed reference equal its changes in number and in order of the lock asked; `supports` when
+every changed reference's do and every change was judged, `contradicts` when a reference has fewer events than judged
+changes, `open` otherwise. Writes analysis-cf21.json in the run folder; rows appear by role only."""
 import hashlib
 import json
 from pathlib import Path
@@ -16,6 +26,8 @@ import cf21_design as D
 import probe_reads
 
 RULE_E = "effect_start_effects_v1"
+RULES_L = ("vm_lock_state_v1", "walk_door_lock_record_closed_v1", "vm_lock_state_event_v1")
+MIN_DOORS = 3
 
 
 def parsed(found, tag):
@@ -61,6 +73,82 @@ def part_e(found, reads):
                 disagreeing=[x["role"] for x in judged if not x["agrees"]]), {RULE_E: outcome}
 
 
+def landed_cells(found, reads):
+    out = {}
+    for r in reads:
+        if r["question"] == "landed":
+            p = parsed(found, r["tag"])
+            out[r["cell"]] = None if p is None else bool(p.get("found") and p["cell"] == r["cell"])
+    return out
+
+
+def outcome(agree, enough):
+    return "contradicts" if not all(agree) else "supports" if enough else "open"
+
+
+def part_l(found, reads, log_text):
+    landed = landed_cells(found, reads)
+    rows, state = [], {}
+    for r in reads:
+        if r["question"] != "lockstate":
+            continue
+        p = parsed(found, r["tag"])
+        row = dict(role=r["role"], kind=r["kind"], record_lock=r["record_lock"] is not None)
+        if p is None or not p.get("found"):
+            row.update(judged=False, why="no answer" if p is None else "not found")
+        elif not p["loaded"]:
+            row.update(judged=False, why="not loaded")
+        elif not landed.get(r["cell"]):
+            row.update(judged=False, why="cell not landed")
+        else:
+            row.update(judged=True, locked=p["locked"], level=p["level"], record_level=r["record_lock"],
+                       agrees=p["locked"] == (r["record_lock"] is not None))
+            state[r["role"]] = p["locked"]
+        rows.append(row)
+    changes = []
+    for r in reads:
+        if r["question"] != "lockset":
+            continue
+        p = parsed(found, r["tag"])
+        ch = dict(role=r["role"], lock=r["lock"], step=r["step"])
+        if p is None or not p.get("found"):
+            ch.update(judged=False, why="no answer" if p is None else "refused")
+        else:
+            before = state.get(r["role"])
+            ch.update(judged=True, before=p["before"]["locked"], after=p["after"]["locked"],
+                      agrees=p["after"]["locked"] == bool(r["lock"]) and (before is None or p["before"]["locked"] == before))
+            state[r["role"]] = p["after"]["locked"]
+        changes.append(ch)
+    judged = [x for x in rows if x["judged"]]
+    with_lock = sum(1 for x in judged if x["record_lock"])
+    without = sum(1 for x in judged if not x["record_lock"])
+    jc = [x for x in changes if x["judged"]]
+    v = {}
+    v[RULES_L[0]] = outcome([x["agrees"] for x in judged + jc],
+                            with_lock >= D.MIN_ROWS and without >= D.MIN_ROWS and len(jc) == len(changes) and changes)
+    doors = [x for x in judged if x["kind"] == "DOOR" and x["record_lock"]]
+    v[RULES_L[1]] = outcome([x["agrees"] for x in doors], len(doors) >= MIN_DOORS)
+    events = probe_reads.lock_events(log_text)
+    ids = {r["role"]: r["ref"] for r in reads if r["question"] == "lockset"}
+    per = {}
+    for role, ref in ids.items():
+        asked = [x["lock"] for x in changes if x["role"] == role and x["judged"]]
+        seen = [int(e["locked"]) for e in events if e["ref"] == ref]
+        per[role] = dict(asked=asked, events=seen)
+    if any(len(x["events"]) < len(x["asked"]) for x in per.values()):
+        v[RULES_L[2]] = "contradicts"         # a change our registration saw no event for
+    elif per and all(x["judged"] for x in changes) and all(x["events"] == x["asked"] for x in per.values()):
+        v[RULES_L[2]] = "supports"
+    else:
+        v[RULES_L[2]] = "open"                # unread changes, or more or other events than changes (reported)
+    detail = dict(rows=rows, changes=changes, events=per, cells=len(landed),
+                  cells_landed=sum(1 for x in landed.values() if x), judged_with_lock=with_lock,
+                  judged_without_lock=without, judged_locked_doors=len(doors),
+                  disagreeing=[x["role"] for x in judged + jc if not x["agrees"]],
+                  level_differs=[x["role"] for x in judged if x["record_lock"] and x["level"] != x["record_level"]])
+    return detail, v
+
+
 def analyse(run):
     run = Path(run)
     plan = json.loads((run / "plan.json").read_text())
@@ -76,12 +164,17 @@ def analyse(run):
         write_json(run / "analysis-cf21.json", result)
         return result
     data = log.read_bytes()
-    found = probe_lines(data.decode("latin-1"))
+    text = data.decode("latin-1")
+    found = probe_lines(text)
     reads = e["reads"]
     result["probe_log"] = dict(sha256=hashlib.sha256(data).hexdigest(), bytes=len(data), calls=len(reads),
                                answered=sum(1 for r in reads if found.get(r["tag"])))
-    detail, verdicts = part_e(found, reads)
-    result.update(e=detail, verdicts=verdicts)
+    if e["part"] == "E":
+        detail, verdicts = part_e(found, reads)
+        result.update(e=detail, verdicts=verdicts)
+    else:
+        detail, verdicts = part_l(found, reads, text)
+        result.update(l=detail, verdicts=verdicts)
     write_json(run / "analysis-cf21.json", result)
     return result
 
@@ -91,10 +184,9 @@ def main(argv):
         raise SystemExit("usage: analyze_cf21.py RUN")
     a = analyse(argv[0])
     p = a.get("probe_log") or {}
-    d = a.get("e") or {}
+    d = a.get("e") or a.get("l") or {}
     print(f"CF21 part {a['part']}: {p.get('answered')} of {p.get('calls')} probe calls answered; cells landed "
-          f"{d.get('cells_landed')} of {d.get('cells')}; judged {d.get('judged_effects')} effects, "
-          f"{d.get('judged_controls')} controls; {a['verdicts']}")
+          f"{d.get('cells_landed')} of {d.get('cells')}; {a['verdicts']}")
     return 0
 
 
