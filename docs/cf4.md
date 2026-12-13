@@ -92,3 +92,28 @@ aggression is 0.
 Part A: 89 probe calls, about 14 minutes of waits. Part B: 27 probe calls,
 about 5 minutes of waits. Each part loads the save and quits the game: about
 25 minutes of game time for both, start and quit included.
+
+## Result (2026-12-13 UTC)
+
+Both parts ran at 7991576 on the bench and ended well (89 of 89 and 27 of 27
+probe calls answered): [results/cf4-windows-2026-12-13.json](../results/cf4-windows-2026-12-13.json).
+
+- `damage_dead_at_start_flag_dm1_v1`: confirmed (7 of 7 flagged actors judged,
+  all dead). Controls, reported: 3 of 7 loaded, all alive.
+- `effect_addiction_odds_ef1_v1`: confirmed (6 of 6 items, 5 magnitudes, every
+  dose and cure line as predicted, rest -70 for all five odds values).
+- Current location: `observed: radius_parent`. Only one cell told it apart
+  from `own`, and that cell is CF1's parent case, from which the candidate was
+  written; the run rejects `own_or_previous` and `lcsr_or_parent` (4 cells
+  each) and `own` at that cell, but does not test `radius_parent` beyond the
+  replication.
+- Containers read where they stand: `observed: units_off` (10 of 10; entries
+  in place of units rejected at the 4 where they differ).
+- Containers in loaded cells: no reading held at all 15. 10 read 0 and 0 with
+  nothing listed, 5 read their listing's sums with ammunition weighed 0; none
+  read the list units subtracted. A model written after the data (reported,
+  not judged): loading a cell draws its containers' lists, and the sums are
+  the drawn listing's.
+
+What the numbers show after the run is in the result's notes, reported, not
+judged.

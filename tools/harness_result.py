@@ -122,6 +122,8 @@ def _build(run, platform, harness_commit, date, also=None):
         return build_cf2([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "cf3":
         return build_cf3(run, plan, result, analysis, ready, platform, harness_commit, date)
+    if plan["name"] == "cf4":
+        return build_cf4([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -1332,6 +1334,130 @@ def build_cf2(runs, platform, harness_commit, date):
               "not judged." + (" " + CF2_NOTES if "A" in parts else "")))
 
 
+CF4_EVIDENCE = CF2_EVIDENCE[:4] + ("analysis-cf4.json",) + CF2_EVIDENCE[5:]
+CF4_NOTES = (
+    "Part A, after the run (reported, not judged). Current location: radius_parent held at all 17 cells, but it "
+    "predicts the same as own at 16 of them; the one cell that tells them apart (the only one whose parent location "
+    "holds a world location radius) is CF1's parent case, read again, from which the candidate was written: the "
+    "run is a replication there and no new test of radius_parent. own failed at that cell only; own_or_previous "
+    "failed at the 3 cells without a location (none read, not the previous one) and that cell; lcsr_or_parent "
+    "failed at the 4 cells whose location has no LCSR but has a parent (own read). IsInLocation of the root location "
+    "read 0 in the 3 cells without a location. Loaded containers: 10 of 15 read weight 0 and value 0 with nothing "
+    "listed; 5 listed 1 to 14 units of 1 or 2 forms, and in each the weight and value read are the listing's sums of "
+    "count x record weight and value with ammunition weighed 0 (one container: 14 units, read 0.1 where all weights "
+    "give 0.425); no loaded container read the list units subtracted. The records' chances of none at player level 1 "
+    "(LVLD, or the LVLG global's record value, and byte 10 of each entry), computed outside the harness, put the "
+    "expected number of loaded containers whose lists give nothing at 9.3 of 15; 10 read empty. Read where they "
+    "stand, the 3 containers whose lists cannot give nothing by those chances also read the list units subtracted "
+    "with nothing listed. Part B, after the run: every odds value rested at -70; the addiction count read 0 at every "
+    "line, two addiction messages showed on screen near the end (the count is reported, not judged).")
+
+
+def _cf4_reported(run, plan, analysis):
+    """Added after the run (reported, not judged): which cells tell the location candidates apart and where each
+    fails; the loaded containers' pattern (empty or listed, listing sums with and without the zero class)."""
+    v = analysis["verdicts"]
+    out = {}
+    if analysis["part"] == "A":
+        import cf4_design
+        cells = [c for c in v["current_location"]["cells"] if c.get("judged")]
+        fails = {k: [c["cell"] for c in cells if not c["candidates"][k]] for k in cf4_design.LOCATION_CANDIDATES}
+        tours = {t["role"]: t for t in plan["experiment"]["inputs"]["tour"]}
+        apart = {}
+        for k in cf4_design.LOCATION_CANDIDATES:
+            if k == "radius_parent":
+                continue
+            apart[k] = [c for c in tours if cf4_design.predicted_location("radius_parent", tours[c], -1)
+                        != cf4_design.predicted_location(k, tours[c], -1)]
+        out["current_location"] = dict(fails=fails, places_telling_radius_parent_apart=apart)
+        rows = v["containers_loaded"]["rows"]
+        out["containers_loaded"] = dict(
+            empty_zero=sum(1 for r in rows if r.get("judged") and not r.get("listed") and r["weight"] == 0
+                           and r["value"] == 0),
+            listed=sum(1 for r in rows if r.get("judged") and r.get("listed")),
+            listed_units=[r["listed"] for r in rows if r.get("judged") and r.get("listed")],
+            listing_sums_zero_where_listed=sum(1 for r in rows if r.get("judged") and r.get("listed")
+                                               and r["readings"]["listing_sums_zero"]),
+            units_subtracted=sum(1 for r in rows if r.get("judged") and r["readings"]["units_off"]))
+    else:
+        items = v["addiction_odds"]["items"]
+        out["addiction_odds"] = dict(rest=v["addiction_odds"]["rest"], lines_out_of_scope=sum(
+            it["dose_lines"] - it["judged_doses"] for it in items))
+    return out
+
+
+def build_cf4(runs, platform, harness_commit, date):
+    """CF4: confirmation batch 4, parts A and B (docs/cf4.md), judged against docs/cf4-preregistration.md. A part
+    whose run failed is not judged and stays out. Cells, actors, containers and items appear by the private input's
+    roles; record identifiers are left out."""
+    parts, evidence, plugin, game, verdicts = {}, {}, None, {}, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "cf4":
+            raise ValueError("a CF4 summary takes CF4 runs only")
+        res = json.loads((run / "result.json").read_text())
+        if res.get("success") is not True or not (run / "analysis-cf4.json").is_file():
+            raise ValueError("a failed CF4 run is not judged (docs/cf4-preregistration.md, After the run)")
+        a = json.loads((run / "analysis-cf4.json").read_text())
+        e = plan["experiment"]
+        if a["part"] in parts:
+            raise ValueError("two runs of the same CF4 part")
+        if e.get("preregistration_sha256") != a.get("preregistration_sha256"):
+            raise ValueError("the analysis and the plan name different pre-registrations")
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in CF4_EVIDENCE if (run / n).is_file()}
+        p = a.get("probe_log") or {}
+        rules = {k: _no_ids(x) for k, x in a["verdicts"].items()}
+        for k, x in a["verdicts"].items():
+            if isinstance(x, dict) and "verdict" in x:
+                verdicts[k] = x["verdict"]
+        parts[a["part"]] = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                                preregistration_sha256=e["preregistration_sha256"], inputs_sha256=e["inputs_sha256"],
+                                probe_sha256=e["probe"]["pex_sha256"], sequence_sha256=plan.get("sequence_sha256"),
+                                probe_calls=p.get("calls"), probe_answered=p.get("answered"),
+                                player_levels=a.get("player_levels"), rules=rules,
+                                reported_after_the_run=_cf4_reported(run, plan, a))
+    return _cf4_words(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="CF4",
+        question="Confirmation batch 4: two rules written after DM1's and EF1's data (a placed actor with header flag "
+                 "0x200 reads dead at the start; a dose raises its odds actor value by its own entry's magnitude and "
+                 "a cure brings it back to its base) read at points no earlier run read against predictions fixed "
+                 "before the run; and two first measurements with their criteria fixed before the run (the current "
+                 "location after a cell load against four candidate rules; the weight and value of containers with "
+                 "leveled lists never opened, where they stand and in loaded cells, against five readings).",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_cf4.py", decision_rules="docs/cf4-preregistration.md",
+                     design="tools/cf4_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts),
+                    read_outs="the probe's user log (papyrus/osp_probe.psc): Ask, DeadRef, Inventory and InventoryNear "
+                              "after console cell loads (part A); EfDose with the hit counter's actor value slots "
+                              "(part B); Player",
+                    start="a level-1 save, each part a fresh game process, never saved"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement=bool(verdicts),
+        status="see verdicts; first measurements (current_location, containers_*) are observations, not "
+               "confirmations; a part whose run failed is absent",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). Every run "
+              "was made on the iMac by the Sol (the Codex agent there). models.*.reported_after_the_run and the text "
+              "below were added after the run: reported, not judged. " + CF4_NOTES))
+
+
+def _cf4_words(data):
+    """The CF4 summary with the word the identifier check reserves for record names replaced by "place" in keys and
+    text (the input's roles c01... and the numbers stay)."""
+    text = json.dumps(data)
+    text = re.sub(r"\bcells\b", "places", text)
+    text = re.sub(r"\bcell\b", "place", text)
+    return _short(json.loads(text))
+
+
 def _cf3_after(analysis):
     """CF3, reported after the run (never judged): fits of the measured part that the pre-registration did not fix,
     read from the analysis's own samples, so that what the drop and the jump support can be stated plainly."""
@@ -1497,7 +1623,7 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1 and CF2: each other part's run (CF3 has one run)")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2 and CF4: each other part's run (CF3 has one run)")
     make.add_argument("--accept-human-input", metavar="REASON",
                       help="build although a run is flagged human_input_suspected; the reason goes into the summary")
     verify = sub.add_parser("check")
@@ -1505,7 +1631,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2"):
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]

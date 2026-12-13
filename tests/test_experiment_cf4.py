@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"tools"))
 import experiment_core as core
 import cf4_design as D
 import analyze_cf4
+import harness_result
 import run_experiment as harness
 
 LOG = "osp_" + "0123456789abcdef" * 2
@@ -237,6 +238,7 @@ def write_run(folder, part, lines, inputs=INPUTS):
                                 probe=dict(log=LOG, pex_sha256="0" * 64)))
     (folder/"plan.json").write_text(json.dumps(plan))
     (folder/"result.json").write_text(json.dumps(dict(success=True, captures=[])))
+    (folder/"ready.json").write_text(json.dumps(dict(game=dict(version="1.10.163.0"), f4se=dict(version="0.6.23"))))
     (folder/"probe.log").write_text("\n".join(f"[12/12/2026 - 03:00:00PM] osp {l}" for l in lines) + "\n")
     return reads
 
@@ -394,6 +396,26 @@ class AnalysisTests(unittest.TestCase):
         lines = [l for l in part_b_lines(reads) if not any(f" {r['tag']} " in f" {l}" for r in reads
                                                            if r.get("item") in ("d1", "d2"))]
         self.assertEqual(self.analyse("B", lines)["verdicts"]["addiction_odds"]["verdict"], "inconclusive")
+
+
+class SummaryTests(unittest.TestCase):
+    def test_summary_of_both_parts_passes_the_check(self):
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+            _, ra = D.steps("A", INPUTS, LOG)
+            write_run(Path(a), "A", part_a_lines(ra, location="radius_parent", loaded="fixed_sums"))
+            _, rb = D.steps("B", INPUTS, LOG)
+            write_run(Path(b), "B", part_b_lines(rb))
+            analyze_cf4.analyse(a)
+            analyze_cf4.analyse(b)
+            s = harness_result.build_cf4([Path(a), Path(b)], "windows", "0123abc", "2026-12-13")
+            self.assertEqual(harness_result.check(s), [])
+            self.assertEqual(s["verdicts"]["dead_flag"], "confirmed")
+            self.assertEqual(s["verdicts"]["addiction_odds"], "confirmed")
+            rep = s["models"]["A"]["reported_after_the_run"]
+            self.assertEqual(rep["current_location"]["places_telling_radius_parent_apart"]["own"], ["c17"])
+            self.assertEqual(rep["containers_loaded"]["empty_zero"], 15)
+            with self.assertRaises(ValueError):
+                harness_result.build_cf4([Path(a), Path(a)], "windows", "0123abc", "2026-12-13")
 
 
 if __name__ == "__main__":

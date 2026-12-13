@@ -1,0 +1,1406 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF4",
+  "question": "Confirmation batch 4: two rules written after DM1's and EF1's data (a placed actor with header flag 0x200 reads dead at the start; a dose raises its odds actor value by its own entry's magnitude and a cure brings it back to its base) read at points no earlier run read against predictions fixed before the run; and two first measurements with their criteria fixed before the run (the current location after a place load against four candidate rules; the weight and value of containers with leveled lists never opened, where they stand and in loaded places, against five readings).",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "7991576",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf4.py",
+    "decision_rules": "docs/cf4-preregistration.md",
+    "design": "tools/cf4_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A",
+      "B"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): Ask, DeadRef, Inventory and InventoryNear after console place loads (part A); EfDose with the hit counter's actor value slots (part B); Player",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "34159b6dc68696764018d3a7dfebb73e6304b38f6cfd2e6ec3a1dd4681ff8b7f",
+      "design_version": 1,
+      "preregistration_sha256": "11ce2f20234541ea608f94fd1c80c37c6efd6ba3f68c68f297a23a68cfbb942f",
+      "inputs_sha256": "b20b49b1c09b6ffca1615a0c2f00a6047535c905507cf1768a420734052ea82f",
+      "probe_sha256": "fc3329e5fdc7bfb14087b6842e1e23a72dba17601465099bb7ad481caa7281ab",
+      "sequence_sha256": "e71f35f0196e027c7f3c5d92119ce158f9ff17d71f6eb6207fa9dc522bc1e404",
+      "probe_calls": 89,
+      "probe_answered": 89,
+      "player_levels": [
+        1,
+        1
+      ],
+      "rules": {
+        "dead_flag": {
+          "rule": "damage_dead_at_start_flag_dm1_v1",
+          "listed": 7,
+          "judged": 7,
+          "agree": 7,
+          "rows": [
+            {
+              "place": "c01",
+              "answered": true,
+              "in_cell": true,
+              "dead": 1,
+              "disabled": 0,
+              "loaded": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "c02",
+              "answered": true,
+              "in_cell": true,
+              "dead": 1,
+              "disabled": 0,
+              "loaded": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "c03",
+              "answered": true,
+              "in_cell": true,
+              "dead": 1,
+              "disabled": 0,
+              "loaded": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "c04",
+              "answered": true,
+              "in_cell": true,
+              "dead": 1,
+              "disabled": 0,
+              "loaded": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "c05",
+              "answered": true,
+              "in_cell": true,
+              "dead": 1,
+              "disabled": 0,
+              "loaded": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "c06",
+              "answered": true,
+              "in_cell": true,
+              "dead": 1,
+              "disabled": 0,
+              "loaded": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "c06",
+              "answered": true,
+              "in_cell": true,
+              "dead": 1,
+              "disabled": 0,
+              "loaded": 1,
+              "judged": true,
+              "agrees": true
+            }
+          ],
+          "verdict": "confirmed"
+        },
+        "controls_alive": {
+          "rule": "damage_alive_at_start_v1",
+          "reported": true,
+          "listed": 7,
+          "judged": 3,
+          "alive": 3,
+          "rows": [
+            {
+              "place": "c12",
+              "answered": true,
+              "in_cell": true,
+              "dead": 0,
+              "disabled": 0,
+              "loaded": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "c12",
+              "answered": true,
+              "in_cell": true,
+              "dead": 0,
+              "disabled": 0,
+              "loaded": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "c12",
+              "answered": true,
+              "in_cell": true,
+              "dead": 0,
+              "disabled": 0,
+              "loaded": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "c13",
+              "answered": true,
+              "in_cell": true,
+              "dead": 0,
+              "disabled": 0,
+              "loaded": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "c14",
+              "answered": true,
+              "in_cell": true,
+              "dead": 0,
+              "disabled": 0,
+              "loaded": 1,
+              "judged": true,
+              "agrees": true
+            },
+            {
+              "place": "c15",
+              "answered": true,
+              "in_cell": true,
+              "dead": 0,
+              "disabled": 0,
+              "loaded": 0,
+              "judged": false,
+              "agrees": false
+            },
+            {
+              "place": "c16",
+              "answered": true,
+              "in_cell": true,
+              "dead": 0,
+              "disabled": 0,
+              "loaded": 0,
+              "judged": false,
+              "agrees": false
+            }
+          ]
+        },
+        "current_location": {
+          "first_measurement": true,
+          "rule_compared": "world_location_native_v1",
+          "judged": 17,
+          "places": [
+            {
+              "place": "c01",
+              "why": "dead",
+              "features": {
+                "depth": 2,
+                "lcsr": false,
+                "parent_radius": false,
+                "xlcn": true
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": false,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c02",
+              "why": "dead",
+              "features": {
+                "depth": 0,
+                "lcsr": null,
+                "parent_radius": false,
+                "xlcn": false
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "none",
+              "candidates": {
+                "own": true,
+                "own_or_previous": false,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c03",
+              "why": "dead",
+              "features": {
+                "depth": 2,
+                "lcsr": true,
+                "parent_radius": false,
+                "xlcn": true
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c04",
+              "why": "dead",
+              "features": {
+                "depth": 0,
+                "lcsr": null,
+                "parent_radius": false,
+                "xlcn": false
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "none",
+              "candidates": {
+                "own": true,
+                "own_or_previous": false,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c05",
+              "why": "dead",
+              "features": {
+                "depth": 1,
+                "lcsr": false,
+                "parent_radius": false,
+                "xlcn": true
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c06",
+              "why": "dead",
+              "features": {
+                "depth": 0,
+                "lcsr": null,
+                "parent_radius": false,
+                "xlcn": false
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "none",
+              "candidates": {
+                "own": true,
+                "own_or_previous": false,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c07",
+              "why": "place",
+              "features": {
+                "depth": 2,
+                "lcsr": false,
+                "parent_radius": false,
+                "xlcn": true
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": false,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c08",
+              "why": "place",
+              "features": {
+                "depth": 2,
+                "lcsr": false,
+                "parent_radius": false,
+                "xlcn": true
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": false,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c09",
+              "why": "place",
+              "features": {
+                "depth": 3,
+                "lcsr": false,
+                "parent_radius": false,
+                "xlcn": true
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": false,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c10",
+              "why": "place",
+              "features": {
+                "depth": 2,
+                "lcsr": true,
+                "parent_radius": false,
+                "xlcn": true
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c11",
+              "why": "place",
+              "features": {
+                "depth": 3,
+                "lcsr": true,
+                "parent_radius": false,
+                "xlcn": true
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c12",
+              "why": "control",
+              "features": {
+                "depth": 3,
+                "lcsr": true,
+                "parent_radius": false,
+                "xlcn": true
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c13",
+              "why": "control",
+              "features": {
+                "depth": 3,
+                "lcsr": true,
+                "parent_radius": false,
+                "xlcn": true
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c14",
+              "why": "control",
+              "features": {
+                "depth": 3,
+                "lcsr": true,
+                "parent_radius": false,
+                "xlcn": true
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c15",
+              "why": "control",
+              "features": {
+                "depth": 3,
+                "lcsr": true,
+                "parent_radius": false,
+                "xlcn": true
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c16",
+              "why": "control",
+              "features": {
+                "depth": 3,
+                "lcsr": true,
+                "parent_radius": false,
+                "xlcn": true
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "own",
+              "candidates": {
+                "own": true,
+                "own_or_previous": true,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              }
+            },
+            {
+              "place": "c17",
+              "why": "replication",
+              "features": {
+                "depth": 3,
+                "lcsr": false,
+                "parent_radius": true,
+                "xlcn": true
+              },
+              "in_cell": true,
+              "answered": true,
+              "judged": true,
+              "outcome": "parent",
+              "candidates": {
+                "own": false,
+                "own_or_previous": false,
+                "lcsr_or_parent": true,
+                "radius_parent": true
+              }
+            }
+          ],
+          "outcomes": {
+            "own": 13,
+            "none": 3,
+            "parent": 1
+          },
+          "candidates_hold": {
+            "own": 16,
+            "own_or_previous": 13,
+            "lcsr_or_parent": 13,
+            "radius_parent": 17
+          },
+          "candidates_at_every_cell": [
+            "radius_parent"
+          ],
+          "verdict": "observed: radius_parent",
+          "actor_locations": [
+            {
+              "place": "c01",
+              "actor_class": "flagged",
+              "answered": true,
+              "same_as_player": true
+            },
+            {
+              "place": "c02",
+              "actor_class": "flagged",
+              "answered": true,
+              "same_as_player": true
+            },
+            {
+              "place": "c03",
+              "actor_class": "flagged",
+              "answered": true,
+              "same_as_player": true
+            },
+            {
+              "place": "c04",
+              "actor_class": "flagged",
+              "answered": true,
+              "same_as_player": true
+            },
+            {
+              "place": "c05",
+              "actor_class": "flagged",
+              "answered": true,
+              "same_as_player": true
+            },
+            {
+              "place": "c06",
+              "actor_class": "flagged",
+              "answered": true,
+              "same_as_player": true
+            },
+            {
+              "place": "c06",
+              "actor_class": "flagged",
+              "answered": true,
+              "same_as_player": true
+            },
+            {
+              "place": "c12",
+              "actor_class": "controls",
+              "answered": true,
+              "same_as_player": true
+            },
+            {
+              "place": "c12",
+              "actor_class": "controls",
+              "answered": true,
+              "same_as_player": true
+            },
+            {
+              "place": "c12",
+              "actor_class": "controls",
+              "answered": true,
+              "same_as_player": false
+            },
+            {
+              "place": "c13",
+              "actor_class": "controls",
+              "answered": true,
+              "same_as_player": false
+            },
+            {
+              "place": "c14",
+              "actor_class": "controls",
+              "answered": true,
+              "same_as_player": true
+            },
+            {
+              "place": "c15",
+              "actor_class": "controls",
+              "answered": true,
+              "same_as_player": false
+            },
+            {
+              "place": "c16",
+              "actor_class": "controls",
+              "answered": true,
+              "same_as_player": false
+            }
+          ]
+        },
+        "containers_unloaded": {
+          "first_measurement": true,
+          "rule_compared": "inventory_unopened_container_sums_it1_v1",
+          "listed": 10,
+          "judged": 10,
+          "readings_hold": {
+            "fixed_sums": 0,
+            "units_off": 10,
+            "entries_off": 6,
+            "listing_sums": 0,
+            "listing_sums_zero": 0
+          },
+          "readings_at_every_container": [
+            "units_off"
+          ],
+          "rows": [
+            {
+              "container": "u01",
+              "loaded": false,
+              "units": 3,
+              "entries": 3,
+              "fixed": 1,
+              "answered": true,
+              "weight": -3.0,
+              "value": -3,
+              "listed": 0,
+              "judged": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": true,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "u02",
+              "loaded": false,
+              "units": 2,
+              "entries": 2,
+              "fixed": 1,
+              "answered": true,
+              "weight": -2.0,
+              "value": -2,
+              "listed": 0,
+              "judged": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": true,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "u03",
+              "loaded": false,
+              "units": 4,
+              "entries": 3,
+              "fixed": 0,
+              "answered": true,
+              "weight": -4.0,
+              "value": -4,
+              "listed": 0,
+              "judged": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "u04",
+              "loaded": false,
+              "units": 2,
+              "entries": 1,
+              "fixed": 0,
+              "answered": true,
+              "weight": -2.0,
+              "value": -2,
+              "listed": 0,
+              "judged": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "u05",
+              "loaded": false,
+              "units": 2,
+              "entries": 1,
+              "fixed": 0,
+              "answered": true,
+              "weight": -2.0,
+              "value": -2,
+              "listed": 0,
+              "judged": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "u06",
+              "loaded": false,
+              "units": 2,
+              "entries": 1,
+              "fixed": 0,
+              "answered": true,
+              "weight": -2.0,
+              "value": -2,
+              "listed": 0,
+              "judged": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "u07",
+              "loaded": false,
+              "units": 4,
+              "entries": 4,
+              "fixed": 0,
+              "answered": true,
+              "weight": -4.0,
+              "value": -4,
+              "listed": 0,
+              "judged": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": true,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "u08",
+              "loaded": false,
+              "units": 3,
+              "entries": 3,
+              "fixed": 0,
+              "answered": true,
+              "weight": -3.0,
+              "value": -3,
+              "listed": 0,
+              "judged": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": true,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "u09",
+              "loaded": false,
+              "units": 3,
+              "entries": 3,
+              "fixed": 0,
+              "answered": true,
+              "weight": -3.0,
+              "value": -3,
+              "listed": 0,
+              "judged": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": true,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "u10",
+              "loaded": false,
+              "units": 3,
+              "entries": 3,
+              "fixed": 0,
+              "answered": true,
+              "weight": -3.0,
+              "value": -3,
+              "listed": 0,
+              "judged": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": true,
+                "entries_off": true,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            }
+          ],
+          "verdict": "observed: units_off"
+        },
+        "containers_loaded": {
+          "first_measurement": true,
+          "rule_compared": "inventory_unopened_container_sums_it1_v1",
+          "listed": 15,
+          "judged": 15,
+          "readings_hold": {
+            "fixed_sums": 10,
+            "units_off": 0,
+            "entries_off": 0,
+            "listing_sums": 4,
+            "listing_sums_zero": 5
+          },
+          "readings_at_every_container": [],
+          "rows": [
+            {
+              "container": "l01",
+              "loaded": true,
+              "units": 3,
+              "entries": 3,
+              "fixed": 0,
+              "answered": true,
+              "weight": 0.1,
+              "value": 5,
+              "listed": 1,
+              "found_own": true,
+              "in_cell": true,
+              "judged": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": true,
+                "listing_sums_zero": true
+              }
+            },
+            {
+              "container": "l02",
+              "loaded": true,
+              "units": 3,
+              "entries": 3,
+              "fixed": 0,
+              "answered": true,
+              "weight": 0.0,
+              "value": 0,
+              "listed": 0,
+              "found_own": true,
+              "in_cell": true,
+              "judged": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "l03",
+              "loaded": true,
+              "units": 3,
+              "entries": 3,
+              "fixed": 0,
+              "answered": true,
+              "weight": 0.0,
+              "value": 0,
+              "listed": 0,
+              "found_own": true,
+              "in_cell": true,
+              "judged": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "l04",
+              "loaded": true,
+              "units": 3,
+              "entries": 3,
+              "fixed": 0,
+              "answered": true,
+              "weight": 0.0,
+              "value": 0,
+              "listed": 0,
+              "found_own": true,
+              "in_cell": true,
+              "judged": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "l05",
+              "loaded": true,
+              "units": 2,
+              "entries": 2,
+              "fixed": 0,
+              "answered": true,
+              "weight": 0.2,
+              "value": 24,
+              "listed": 2,
+              "found_own": true,
+              "in_cell": true,
+              "judged": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": true,
+                "listing_sums_zero": true
+              }
+            },
+            {
+              "container": "l06",
+              "loaded": true,
+              "units": 3,
+              "entries": 3,
+              "fixed": 0,
+              "answered": true,
+              "weight": 0.0,
+              "value": 0,
+              "listed": 0,
+              "found_own": true,
+              "in_cell": true,
+              "judged": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "l07",
+              "loaded": true,
+              "units": 1,
+              "entries": 1,
+              "fixed": 0,
+              "answered": true,
+              "weight": 0.1,
+              "value": 27,
+              "listed": 14,
+              "found_own": true,
+              "in_cell": true,
+              "judged": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": true
+              }
+            },
+            {
+              "container": "l08",
+              "loaded": true,
+              "units": 2,
+              "entries": 2,
+              "fixed": 0,
+              "answered": true,
+              "weight": 0.5,
+              "value": 60,
+              "listed": 5,
+              "found_own": true,
+              "in_cell": true,
+              "judged": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": true,
+                "listing_sums_zero": true
+              }
+            },
+            {
+              "container": "l09",
+              "loaded": true,
+              "units": 3,
+              "entries": 3,
+              "fixed": 0,
+              "answered": true,
+              "weight": 0.0,
+              "value": 0,
+              "listed": 0,
+              "found_own": true,
+              "in_cell": true,
+              "judged": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "l10",
+              "loaded": true,
+              "units": 1,
+              "entries": 1,
+              "fixed": 0,
+              "answered": true,
+              "weight": 0.6,
+              "value": 59,
+              "listed": 2,
+              "found_own": true,
+              "in_cell": true,
+              "judged": true,
+              "readings": {
+                "fixed_sums": false,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": true,
+                "listing_sums_zero": true
+              }
+            },
+            {
+              "container": "l11",
+              "loaded": true,
+              "units": 4,
+              "entries": 4,
+              "fixed": 0,
+              "answered": true,
+              "weight": 0.0,
+              "value": 0,
+              "listed": 0,
+              "found_own": true,
+              "in_cell": true,
+              "judged": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "l12",
+              "loaded": true,
+              "units": 4,
+              "entries": 4,
+              "fixed": 0,
+              "answered": true,
+              "weight": 0.0,
+              "value": 0,
+              "listed": 0,
+              "found_own": true,
+              "in_cell": true,
+              "judged": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "l13",
+              "loaded": true,
+              "units": 4,
+              "entries": 4,
+              "fixed": 0,
+              "answered": true,
+              "weight": 0.0,
+              "value": 0,
+              "listed": 0,
+              "found_own": true,
+              "in_cell": true,
+              "judged": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "l14",
+              "loaded": true,
+              "units": 4,
+              "entries": 4,
+              "fixed": 0,
+              "answered": true,
+              "weight": 0.0,
+              "value": 0,
+              "listed": 0,
+              "found_own": true,
+              "in_cell": true,
+              "judged": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            },
+            {
+              "container": "l15",
+              "loaded": true,
+              "units": 3,
+              "entries": 3,
+              "fixed": 0,
+              "answered": true,
+              "weight": 0.0,
+              "value": 0,
+              "listed": 0,
+              "found_own": true,
+              "in_cell": true,
+              "judged": true,
+              "readings": {
+                "fixed_sums": true,
+                "units_off": false,
+                "entries_off": false,
+                "listing_sums": false,
+                "listing_sums_zero": false
+              }
+            }
+          ],
+          "verdict": "no reading holds at every judged container"
+        }
+      },
+      "reported_after_the_run": {
+        "current_location": {
+          "fails": {
+            "own": [
+              "c17"
+            ],
+            "own_or_previous": [
+              "c02",
+              "c04",
+              "c06",
+              "c17"
+            ],
+            "lcsr_or_parent": [
+              "c01",
+              "c07",
+              "c08",
+              "c09"
+            ],
+            "radius_parent": []
+          },
+          "places_telling_radius_parent_apart": {
+            "own": [
+              "c17"
+            ],
+            "own_or_previous": [
+              "c02",
+              "c04",
+              "c06",
+              "c17"
+            ],
+            "lcsr_or_parent": [
+              "c01",
+              "c07",
+              "c08",
+              "c09"
+            ]
+          }
+        },
+        "containers_loaded": {
+          "empty_zero": 10,
+          "listed": 5,
+          "listed_units": [
+            1,
+            2,
+            14,
+            5,
+            2
+          ],
+          "listing_sums_zero_where_listed": 5,
+          "units_subtracted": 0
+        }
+      }
+    },
+    "B": {
+      "design_sha256": "34159b6dc68696764018d3a7dfebb73e6304b38f6cfd2e6ec3a1dd4681ff8b7f",
+      "design_version": 1,
+      "preregistration_sha256": "11ce2f20234541ea608f94fd1c80c37c6efd6ba3f68c68f297a23a68cfbb942f",
+      "inputs_sha256": "b20b49b1c09b6ffca1615a0c2f00a6047535c905507cf1768a420734052ea82f",
+      "probe_sha256": "fc3329e5fdc7bfb14087b6842e1e23a72dba17601465099bb7ad481caa7281ab",
+      "sequence_sha256": "f81acd0edf1a3ad6c4544d8ab72d8e6f55a0b37eb425426394eec9ca89e7c97f",
+      "probe_calls": 27,
+      "probe_answered": 27,
+      "player_levels": [
+        1,
+        1
+      ],
+      "rules": {
+        "addiction_odds": {
+          "rule": "effect_addiction_odds_ef1_v1",
+          "items": [
+            {
+              "item": "d1",
+              "odds": "odds1",
+              "magnitude": 15.0,
+              "calls": 3,
+              "ended": 3,
+              "dose_lines": 5,
+              "judged_doses": 5,
+              "cure_lines": 3,
+              "stacked_cures": 1,
+              "wrong": [],
+              "judged": true
+            },
+            {
+              "item": "d2",
+              "odds": "odds1",
+              "magnitude": 20.0,
+              "calls": 3,
+              "ended": 3,
+              "dose_lines": 5,
+              "judged_doses": 5,
+              "cure_lines": 3,
+              "stacked_cures": 1,
+              "wrong": [],
+              "judged": true
+            },
+            {
+              "item": "d3",
+              "odds": "odds2",
+              "magnitude": 25.0,
+              "calls": 3,
+              "ended": 3,
+              "dose_lines": 5,
+              "judged_doses": 5,
+              "cure_lines": 3,
+              "stacked_cures": 1,
+              "wrong": [],
+              "judged": true
+            },
+            {
+              "item": "d4",
+              "odds": "odds3",
+              "magnitude": 35.0,
+              "calls": 3,
+              "ended": 3,
+              "dose_lines": 5,
+              "judged_doses": 5,
+              "cure_lines": 3,
+              "stacked_cures": 1,
+              "wrong": [],
+              "judged": true
+            },
+            {
+              "item": "d5",
+              "odds": "odds4",
+              "magnitude": 35.0,
+              "calls": 3,
+              "ended": 3,
+              "dose_lines": 5,
+              "judged_doses": 5,
+              "cure_lines": 3,
+              "stacked_cures": 1,
+              "wrong": [],
+              "judged": true
+            },
+            {
+              "item": "d6",
+              "odds": "odds5",
+              "magnitude": 50.0,
+              "calls": 3,
+              "ended": 3,
+              "dose_lines": 5,
+              "judged_doses": 5,
+              "cure_lines": 3,
+              "stacked_cures": 1,
+              "wrong": [],
+              "judged": true
+            }
+          ],
+          "judged_items": 6,
+          "magnitudes": [
+            15.0,
+            20.0,
+            25.0,
+            35.0,
+            50.0
+          ],
+          "stacked_cures": 6,
+          "judged_lines": 48,
+          "rest": {
+            "odds1": -70.0,
+            "odds2": -70.0,
+            "odds3": -70.0,
+            "odds4": -70.0,
+            "odds5": -70.0
+          },
+          "verdict": "confirmed"
+        }
+      },
+      "reported_after_the_run": {
+        "addiction_odds": {
+          "rest": {
+            "odds1": -70.0,
+            "odds2": -70.0,
+            "odds3": -70.0,
+            "odds4": -70.0,
+            "odds5": -70.0
+          },
+          "lines_out_of_scope": 0
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "dead_flag": "confirmed",
+    "current_location": "observed: radius_parent",
+    "containers_unloaded": "observed: units_off",
+    "containers_loaded": "no reading holds at every judged container",
+    "addiction_odds": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; first measurements (current_location, containers_*) are observations, not confirmations; a part whose run failed is absent",
+  "evidence_sha256": {
+    "part_A/plan.json": "98462f2f5fc7034496646c194ef6c663cab305702118421cb28b35bc9664618b",
+    "part_A/result.json": "a34ce2856e0de94b42f0a6685ba5fcf94a978ac170befc7700cd0226c8c0fe46",
+    "part_A/ready.json": "f2e2666b549381361a8f16e34688221ce5f7a14a5d2d6652c180b45be8daa14c",
+    "part_A/harness.jsonl": "74623d62843d20854f0bd03b6b9e093c66e1e599249b1147ff49164f6c6de964",
+    "part_A/analysis-cf4.json": "3951c498361d6b9f91930419f58d2f42cda9a29a5c3f4de7270d3473defed888",
+    "part_A/probe-log.json": "9ae411daf577d4acd0131df74c6ae85cc2f6fe83ea56de98eb68777ac7a7a025",
+    "part_A/probe.log": "28039bcdcd673d7541065c7d5afe3a4c8024bbf6adbde3b4a5ef738de9b657c8",
+    "part_A/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_A/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/plan.json": "756ceaf0ecc6c97fbba2014ee3fcb16dfc74391ea9bd0af51fcf172a852eb7e9",
+    "part_B/result.json": "e9aaedceda79de42560c784c890bf6296488662ded8b8327ebffa71b01f909be",
+    "part_B/ready.json": "a8c0d4fffe022e25736a47755ab194063a4f03ead1948cda067a2e826629db40",
+    "part_B/harness.jsonl": "d6b9af350b675ae6133af2fed547468896262479fea3d3deb2a13fd1965db38c",
+    "part_B/analysis-cf4.json": "106d383eda20adf29cf71c88be1cf8e4f3cb06995f91917a5cad7a10625e07d4",
+    "part_B/probe-log.json": "a51f6043eab1d70c6a3cbc5b709c6d9e8022b3c6c42d340b70ae153f67af13a6",
+    "part_B/probe.log": "d23652592bad8c60008e465a15809f825aad7ce3d9bf046026849c3cdb48d64c",
+    "part_B/scripts-before.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27",
+    "part_B/scripts-after.json": "a69af9b47088a288d3ec6b40677d09bfae38097eab05363abbc443e7896a1c27"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Every run was made on the iMac by the Sol (the Codex agent there). models.*.reported_after_the_run and the text below were added after the run: reported, not judged. Part A, after the run (reported, not judged). Current location: radius_parent held at all 17 places, but it predicts the same as own at 16 of them; the one place that tells them apart (the only one whose parent location holds a world location radius) is CF1's parent case, read again, from which the candidate was written: the run is a replication there and no new test of radius_parent. own failed at that place only; own_or_previous failed at the 3 places without a location (none read, not the previous one) and that place; lcsr_or_parent failed at the 4 places whose location has no LCSR but has a parent (own read). IsInLocation of the root location read 0 in the 3 places without a location. Loaded containers: 10 of 15 read weight 0 and value 0 with nothing listed; 5 listed 1 to 14 units of 1 or 2 forms, and in each the weight and value read are the listing's sums of count x record weight and value with ammunition weighed 0 (one container: 14 units, read 0.1 where all weights give 0.425); no loaded container read the list units subtracted. The records' chances of none at player level 1 (LVLD, or the LVLG global's record value, and byte 10 of each entry), computed outside the harness, put the expected number of loaded containers whose lists give nothing at 9.3 of 15; 10 read empty. Read where they stand, the 3 containers whose lists cannot give nothing by those chances also read the list units subtracted with nothing listed. Part B, after the run: every odds value rested at -70; the addiction count read 0 at every line, two addiction messages showed on screen near the end (the count is reported, not judged)."
+}

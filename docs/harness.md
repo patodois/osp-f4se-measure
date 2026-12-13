@@ -25,6 +25,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `CF1` | Confirmation batch 1: functions 359, 73 and 560 with HasKeyword on the base, relative levels, and the player's energy shots, at points no earlier run read, against predictions fixed before the run ([cf1.md](cf1.md), [cf1-preregistration.md](cf1-preregistration.md)). | `build/experiments/cf1.json` (its SHA-256 pinned), `--probe` (part B: with `osp_hits.pex` beside it) | Windows |
 | `CF2` | Confirmation batch 2: containers never opened (fixed entries only, and persistent ones with leveled lists), weapons given directly 1 and 3 units, and use-all lists with a maximum count, at points no earlier run read, against predictions fixed before the run ([cf2.md](cf2.md), [cf2-preregistration.md](cf2-preregistration.md)). | `build/experiments/cf2.json` (its SHA-256 pinned), `--probe` | Windows |
 | `CF3` | Confirmation batch 3: the walk and run ground speeds in four key directions and the camera at rest, predicted from M1 at new points; the drop from rest, the jump, the start of a hold, a diagonal and sneaking measured with their analysis fixed first ([cf3.md](cf3.md), [cf3-preregistration.md](cf3-preregistration.md)). The drops close the console without the usual pause after its key (`quick_close`). | none (the pre-registration's SHA-256 pinned) | Windows |
+| `CF4` | Confirmation batch 4: the dead-at-start flag and the addiction odds predicted at new points; the current location after a cell load and the sums of containers never opened with leveled lists measured for the first time with their criteria fixed beforehand ([cf4.md](cf4.md), [cf4-preregistration.md](cf4-preregistration.md)) |
 
 ## What a run needs
 
@@ -74,6 +75,7 @@ python3 tools/run_experiment.py PK1 --pk1-part P --probe build/probe/osp_probe.p
 python3 tools/run_experiment.py CF1 --cf1-part A --probe build/probe/osp_probe.pex  # then B, osp_hits.pex beside the probe
 python3 tools/run_experiment.py CF2 --cf2-part A --probe build/probe/osp_probe.pex  # then B
 python3 tools/run_experiment.py CF3
+python3 tools/run_experiment.py CF4 --cf4-part A --probe build/probe/osp_probe.pex  # then B (osp_hits.pex next to the probe)
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
@@ -408,7 +410,11 @@ the player's level and a global (set to a condition function's value) by the
 console, and in part B does what DM1's part B does, in a session never saved. CF2
 ([cf2.md](cf2.md)) only reads containers and the player through the probe, and
 in part B places a disabled empty container at the player, gives items into it
-and deletes it (AM1's `Draws`), in a session never saved. A
+and deletes it (AM1's `Draws`), in a session never saved. CF4
+([cf4.md](cf4.md)) loads listed interior places by the console, raises and
+restores the player's health, reads actors, containers and the player through
+the probe, and in part B attaches the hit counter and has the player consume
+items and cures (EF1's `EfDose`), in a session never saved. A
 run that starts from a save and
 reads through the probe (all of the above but JUMP) stops at the first snapshot
 it did not ask for: a save loaded again (the player died and the game reloaded,
