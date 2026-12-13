@@ -352,7 +352,7 @@ JUMP_PATTERNS = {
     # adoptref and adoptalias; docs/dm1.md; AM1's giveread and placedmany; docs/am1.md; EF1's eftrack,
     # efspells, efaddict and efdose; docs/ef1.md; revision 2's reads, which change nothing: distance, combat,
     # questproperty and queststate; docs/probe-reads.md; revision 3's reads haseffect, lockstate, angle and
-    # scriptstate, its registration lockwatch, and its changes lockset, moveref and fall; same page)
+    # scriptstate, its registration lockwatch, and its changes lockset and moveref; same page)
     "cgf": r'cgf "(?:osp_probe\.(?:open|mark|stage|stagedone|running|completed|objectivedisplayed|'
            r'objectivecompleted|player|globalvalue|valueof|values|xpforlevel|level|change|rewardxp|placed|'
            r'inventory|inventorynear|inventoryplaced|holds|draws|spawns|nativesitems|nativesequip|fillto|ask|'
@@ -360,7 +360,7 @@ JUMP_PATTERNS = {
            r'adoptref|adoptalias|spawn|gear|fight|wear|setv|watch|fireat|status|hurt|killslot|remove|statsof|'
            r'deadref|giveread|placedmany|eftrack|efspells|efaddict|efdose|formkind|stageset|questreset|questround|'
            r'queststop|activateref|objective|setcount|settle|toggle|distance|combat|questproperty|queststate|'
-           r'haseffect|lockstate|angle|scriptstate|lockwatch|lockset|moveref|fall)'
+           r'haseffect|lockstate|angle|scriptstate|lockwatch|lockset|moveref)'
            # the cell check plugin's diagnostic reads (docs/tp8-protocol.md), each in its own test script
            r'|osp_cc_(?:where\.wheren?|swim\.swim|inside\.inside|attached\.attached))"'
            r' "osp_[0-9a-f]{32}"(?: "[a-z0-9_ .-]{1,128}"| -?[0-9]{1,10}){0,9}',
@@ -392,7 +392,7 @@ PROBE_ARITY = {"open": 0, "mark": 1, "stage": 3, "stagedone": 4, "running": 3, "
                "distance": 5, "combat": 3, "questproperty": 7, "queststate": 4,
                # revision 3's (docs/probe-reads.md)
                "haseffect": 5, "lockstate": 3, "angle": 3, "scriptstate": 7, "lockwatch": 3, "lockset": 4,
-               "moveref": 6, "fall": 4,
+               "moveref": 6,
                # the cell check plugin's (docs/tp8-protocol.md), each the function of its own script
                "where": 4, "wheren": 4, "swim": 1, "inside": 1, "attached": 1}
 # The probe's source revision (docs/probe-reads.md): 1 is everything before revision 2's reads. The deployed

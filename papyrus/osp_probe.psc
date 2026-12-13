@@ -53,8 +53,8 @@
 ; changes marked in its section (the game's own items consumed, its spells cast, added, removed and dispelled, its perks
 ; added and removed, an actor placed disabled and deleted), in a session that is never saved. Revision 2's four
 ; reads (Distance, Combat, QuestProperty, QuestState) change nothing. Revision 3's four reads (HasEffect, LockState, Angle,
-; ScriptState) and its registration (LockWatch) change nothing; LockSet (a lock), MoveRef (a reference moved) and
-; Fall (the player raised) change the game, in a session that is never saved.
+; ScriptState) and its registration (LockWatch) change nothing; LockSet (a lock) and MoveRef (a reference moved)
+; change the game, in a session that is never saved.
 ScriptName osp_probe
 
 Function Put(string asLog, string asText) global
@@ -2210,8 +2210,8 @@ EndFunction
 
 ; ---------------------------------------------------------------------------------------------- reads, revision 3
 ; Probe revision 3 (docs/probe-reads.md): four reads that change nothing (HasEffect, LockState, Angle, ScriptState), one
-; registration that changes nothing (LockWatch, through our second script) and three calls that change the game
-; (LockSet, MoveRef, Fall), each for rules the earlier revisions could not reach. A reference is named as in RefOf
+; registration that changes nothing (LockWatch, through our second script) and two calls that change the game
+; (LockSet, MoveRef), each for rules the earlier revisions could not reach. A reference is named as in RefOf
 ; (`player` as the plugin name is the player).
 
 ; A reference's rotation and scale: `ID CELL X Y Z AX AY AZ SCALE` (form ID, parent cell's form ID, position, GetAngleX/Y/Z
@@ -2332,34 +2332,4 @@ Function MoveRef(string asLog, string asTag, string asPlugin, int aiId, string a
 	string after = PoseText(r)
 	Utility.Wait(1.0)
 	Put(asLog, asTag + " moveref " + before + " " + after + " " + PoseText(r) + " " + ((aiMatch != 0) as int))
-EndFunction
-
-; A timed fall of the player: once the game runs again (the first Wait returns after the console closes), raises the
-; player by aiHeight units (1 to 512) where it stands (SetPosition), reads its height at once (sample 0, no wait), then
-; aiSamples times more (1 to 60), aiMs milliseconds apart (10 to 1000) in real time: `fall X Y Z0 H T0 N T0 Z0' T1 Z1
-; ... ` (the position before the raise, the raise, the real time of the raise, then N = aiSamples + 1 samples of real
-; time and height, sample 0 first), or `fall none` for an argument out of range. A wait lasts at least about one frame
-; (about 0.1 s on the Linux bench). Changes the game (moves the player).
-Function Fall(string asLog, string asTag, int aiHeight, int aiSamples, int aiMs) global
-	if aiHeight < 1 || aiHeight > 512 || aiSamples < 1 || aiSamples > 60 || aiMs < 10 || aiMs > 1000
-		Put(asLog, asTag + " fall none")
-		return
-	endif
-	Actor p = Game.GetPlayer()
-	Utility.Wait(0.1)
-	float x = p.GetPositionX()
-	float y = p.GetPositionY()
-	float z = p.GetPositionZ()
-	p.SetPosition(x, y, z + aiHeight)
-	float t0 = Utility.GetCurrentRealTime()
-	string s = asTag + " fall " + x + " " + y + " " + z + " " + aiHeight + " " + t0 + " " + (aiSamples + 1)
-	s = s + " " + t0 + " " + p.GetPositionZ()
-	float step = (aiMs as float) / 1000.0
-	int i = 0
-	while i < aiSamples
-		Utility.Wait(step)
-		s = s + " " + Utility.GetCurrentRealTime() + " " + p.GetPositionZ()
-		i += 1
-	endwhile
-	Put(asLog, s)
 EndFunction

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
-"""CF20's declaration (docs/batches.md). Confirmation batch 20 (docs/cf20.md), design version 2: part K, the known cases
+"""CF20's declaration (docs/batches.md). Confirmation batch 20 (docs/cf20.md), design version 3: part K, the known cases
 of the probe's revision 3 (docs/probe-reads.md), each new call and closed-list change read once before any rule depends
-on it, and part F, Fall alone after the probe's fix. Its checks are fixed in docs/cf20-preregistration.md, whose SHA-256 and the private input's
+on it (Fall dropped after versions 1 and 2). Its checks are fixed in docs/cf20-preregistration.md, whose SHA-256 and the private input's
 (build/experiments/cf20.json) are pinned in cf20_design.py and checked by the harness before anything is launched.
 """
 import json
@@ -56,11 +56,11 @@ def build_result(runs, platform, harness_commit, date):
 BATCH = dict(
     name="cf20",
     design="cf20_design",
-    parts=("K", "F"),
-    part_help="CF20: part K (the probe's revision 3 known cases) or F (Fall alone); design version 2; docs/cf20.md",
+    parts=("K",),
+    part_help="CF20: part K (the probe's revision 3 known cases; design version 3); docs/cf20.md",
     hits_parts=("K",),
     build_result=build_result,
-    measures=("Confirmation batch 20, parts K and F: the probe's revision 3 calls and the console's removeitem and weather "
+    measures=("Confirmation batch 20, part K: the probe's revision 3 calls and the console's removeitem and weather "
               "read against known cases (no rule judged)"),
     run_line="python3 tools/run_experiment.py CF20 --part K --probe build/probe/osp_probe.pex",
 )

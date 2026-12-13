@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
-"""The probe's revision 3 (docs/probe-reads.md): HasEffect, LockState, Angle, ScriptState, LockWatch, LockSet, MoveRef
-and Fall, our second script's lock watcher, and the two closed-list changes (`removeitem`; `getiscurrentweather` in the
+"""The probe's revision 3 (docs/probe-reads.md): HasEffect, LockState, Angle, ScriptState, LockWatch, LockSet and
+MoveRef, our second script's lock watcher, and the two closed-list changes (`removeitem`; `getiscurrentweather` in the
 `set` pattern). Their console calls pass the closed list only with the declared number of arguments; the four reads
-and the registration call no native that changes the game; the three changes call only the one they name; the log
+and the registration call no native that changes the game; the two changes call only the one they name; the log
 lines parse. Synthetic plugin names, form IDs and logs only. Papyrus is not compiled here (Caprica runs on the bench)."""
 from pathlib import Path
 import re
@@ -20,8 +20,7 @@ from test_experiment_probe_reads import CHANGES, body, declarations
 LOG = "osp_" + "0123456789abcdef" * 2
 PROBE = (REPO/"papyrus"/"osp_probe.psc").read_text()
 HITS = (REPO/"papyrus"/"osp_hits.psc").read_text()
-NEW = {"haseffect": 5, "lockstate": 3, "angle": 3, "scriptstate": 7, "lockwatch": 3, "lockset": 4, "moveref": 6,
-       "fall": 4}
+NEW = {"haseffect": 5, "lockstate": 3, "angle": 3, "scriptstate": 7, "lockwatch": 3, "lockset": 4, "moveref": 6}
 
 
 class RevisionTests(unittest.TestCase):
@@ -48,7 +47,7 @@ class CallTests(unittest.TestCase):
             ("ScriptState", ("Test.esm", 2576, -1, "SomeScript")), ("ScriptState", ("Test.esm", 2576, 3, "A:B:Name")),
             ("LockWatch", (("Test.esm", 2577),)), ("LockSet", (("Test.esm", 2577), 0)),
             ("LockSet", (("Test.esm", 2577), 1)), ("MoveRef", (("Test.esm", 2577), ("Test.esm", 2578), 1)),
-            ("MoveRef", (("Test.esm", 2577), ("player", 0), 0)), ("Fall", (256, 40, 50)), ("Fall", (1, 1, 10))]
+            ("MoveRef", (("Test.esm", 2577), ("player", 0), 0))]
 
     def test_good_calls_pass_with_their_arity_only(self):
         for function, args in self.GOOD:
@@ -60,7 +59,6 @@ class CallTests(unittest.TestCase):
                     core.validate_command(bad)
         self.assertEqual(probe_reads.call("ScriptState", LOG, "r1", "Test.esm", 2576, 3, "A:B:Name"),
                          f'cgf "osp_probe.ScriptState" "{LOG}" "r1" "Test.esm" 2576 3 "A" "B" "Name"')
-        self.assertEqual(probe_reads.call("Fall", LOG, "r2", 256, 40, 50), f'cgf "osp_probe.Fall" "{LOG}" "r2" 256 40 50')
 
     def test_the_helper_refuses(self):
         for function, args in (("LockSet", (("player", 0), 1)), ("LockSet", (("Test.esm", 1), 2)),
@@ -68,8 +66,7 @@ class CallTests(unittest.TestCase):
                                ("MoveRef", (("Test.esm", 1), ("slot", 1), 1)), ("HasEffect", (("slot", 1), ("T", 1))),
                                ("HasEffect", (("Test.esm", 1), ("player", 0))), ("Angle", (("slot", 1),)),
                                ("ScriptState", ("Test.esm", 1, -2, "S")), ("ScriptState", ("Test.esm", 1, 0, "A:B:C:D")),
-                               ("Fall", (0, 40, 50)), ("Fall", (513, 40, 50)), ("Fall", (256, 61, 50)),
-                               ("Fall", (256, 40, 9)), ("Fall", (256, 40, 1001)), ("Watch", (1,))):
+                               ("Fall", (256, 40, 50)), ("Watch", (1,))):
             with self.assertRaises(ValueError, msg=f"{function} {args}"):
                 probe_reads.call(function, LOG, "r0", *args)
 
@@ -110,7 +107,7 @@ class ProbeSourceTests(unittest.TestCase):
                 self.assertNotIn(word, text, f"{name} calls {word}")
 
     def test_each_change_calls_only_its_own(self):
-        allowed = {"LockSet": {".Lock("}, "MoveRef": {"MoveTo", "Wait("}, "Fall": {"SetPosition", "Wait("}}
+        allowed = {"LockSet": {".Lock("}, "MoveRef": {"MoveTo", "Wait("}}
         for name, own in allowed.items():
             text = body(name)
             for word in list(CHANGES) + [".Lock(", "SetPosition", "SetOpen", "GotoState"]:
@@ -124,21 +121,18 @@ class ProbeSourceTests(unittest.TestCase):
     def test_each_call_writes_its_kind_and_a_none_line(self):
         for name, kind in (("HasEffect", "haseffect"), ("LockState", "lockstate"), ("Angle", "angle"),
                            ("ScriptState", "sstate"), ("LockWatch", "lockwatch"), ("LockSet", "lockset"),
-                           ("MoveRef", "moveref"), ("Fall", "fall")):
+                           ("MoveRef", "moveref")):
             text = body(name)
             self.assertIn(f'asTag + " {kind} none"', text, name)
             self.assertEqual(probe_reads.KINDS[kind], name)
 
-    def test_fall_limits_match_the_helper(self):
-        text = body("Fall")
-        for name, (low, high) in probe_reads.FALL_LIMITS.items():
-            arg = dict(height="aiHeight", samples="aiSamples", ms="aiMs")[name]
-            self.assertIn(f"{arg} < {low} || {arg} > {high}", text)
-        # sample 0: the height read once at once after the raise, before any wait (CF20 part K's first Linux run)
-        raise_at = text.index("SetPosition(")
-        self.assertLess(raise_at, text.index("p.GetPositionZ()", raise_at))
-        self.assertLess(text.index("p.GetPositionZ()", raise_at), text.index("Wait(step)"))
-        self.assertIn("(aiSamples + 1)", text)
+    def test_fall_is_gone(self):
+        # Fall was dropped from revision 3 (docs/probe-reads.md): SetPosition did not raise the player on Linux
+        self.assertNotIn("Function Fall(", PROBE)
+        self.assertNotIn("fall", probe_reads.KINDS)
+        self.assertNotIn("fall", core.PROBE_ARITY)
+        with self.assertRaises(ValueError):
+            core.validate_command(f'cgf "osp_probe.Fall" "{LOG}" "r0" 256 40 50')
 
     def test_the_lock_watcher_in_the_second_script(self):
         self.assertIn('RegisterForRemoteEvent(akRef, "OnLockStateChanged")', HITS)
@@ -177,8 +171,6 @@ class LogLineTests(unittest.TestCase):
         "osp r7 lockwatch 5000 1 50 3 1 1",
         "osp r8 lockset 5000 1 50 3 1 5000 0 50 3 1",
         "osp r9 moveref " + " ".join(["5000 3000 1 2 3 0 0 90 1"] * 3) + " 0",
-        "osp r10 fall 10 20 300 256 100.5 3 100.6 556 100.7 540.2 100.8 511.9",
-        "osp r11 fall 10 20 300 256 100.5 3 100.6 556",
         "osp r12 haseffect 4242 2 0 1",
         "osp r13 sstate 1 two words",
         "osp ev lock 1 12.5 5000 0 50",
@@ -198,9 +190,6 @@ class LogLineTests(unittest.TestCase):
         self.assertTrue(got["r7"]["registered"])
         self.assertEqual((got["r8"]["before"]["locked"], got["r8"]["after"]["locked"]), (True, False))
         self.assertEqual((got["r9"]["later"]["az"], got["r9"]["match"]), (90.0, False))
-        self.assertEqual(got["r10"]["samples"][2], (100.8, 511.9))
-        self.assertEqual(got["r10"]["t0"], 100.5)
-        self.assertIsNone(got["r11"])           # fewer samples than announced
         self.assertIsNone(got["r12"])           # HasMagicEffect is 0 or 1
         self.assertIsNone(got["r13"])           # a state name is one word
 

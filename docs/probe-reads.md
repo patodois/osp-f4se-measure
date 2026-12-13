@@ -107,12 +107,12 @@ denotes as far as the game's own command table says so.
 
 ## Revision 3
 
-Probe revision 3 adds eight global functions to `papyrus/osp_probe.psc`, a lock watcher to our second script
+Probe revision 3 adds seven global functions to `papyrus/osp_probe.psc`, a lock watcher to our second script
 (`papyrus/osp_hits.psc`), and two changes of the console's closed list. Four calls read and change nothing
 (`HasEffect`, `LockState`, `Angle`, `ScriptState`); one registers our second script for a reference's lock events and
-changes nothing in the game (`LockWatch`); three change the game, each in one named way, in a session that is never
+changes nothing in the game (`LockWatch`); two change the game, each in one named way, in a session that is never
 saved (`LockSet` locks or unlocks a reference by script, `MoveRef` moves a reference that is not the player onto
-another, `Fall` raises the player and times its fall). They exist for nine pending rules that EX1 could not reach on
+another). They exist for eight pending rules that EX1 could not reach on
 Linux without a read (the table below). `PROBE_REVISION` is 3; a batch that calls any of them needs a `.pex` compiled
 from this source, pinned by its new hash. A batch that attaches our second script and calls `LockWatch` needs its new
 `.pex` too; batches pinned to the earlier `osp_hits.pex` keep it, since nothing they call changed.
@@ -132,11 +132,8 @@ and that run's script log should show no error for it.
 | `LockWatch` `TAG PLUGIN ID` (3) | `lockwatch ID LOCKED LEVEL OPEN LOADED REGISTERED`, or `lockwatch none` without the reference or our armed second script; each change the game then sends comes as `ev lock SEQ T REFID LOCKED LEVEL` | ScriptObject.RegisterForRemoteEvent; ObjectReference.OnLockStateChanged as a remote event |
 | `LockSet` `TAG PLUGIN ID LOCK` (4) | `lockset LOCKTEXT LOCKTEXT` (the five words of LockState before, then right after) or `lockset none` (also for the player) | ObjectReference.Lock(LOCK, not as owner) |
 | `MoveRef` `TAG PLUGIN ID TARGET_PLUGIN TARGET_ID MATCH` (6) | `moveref POSE POSE POSE MATCH` (the nine words of Angle before, right after, and one second of game time later) or `moveref none` (also when the reference moved is the player) | ObjectReference.MoveTo(target, no offset, MATCH), Utility.Wait |
-| `Fall` `TAG HEIGHT SAMPLES MS` (4) | `fall X Y Z0 HEIGHT T0 N T Z ...` (where the player stood, the raise, the real time of the raise, then N = SAMPLES + 1 samples of real time and height, sample 0 read at once after the raise) or `fall none` (an argument outside 1 to 512, 1 to 60, 10 to 1000) | ObjectReference.SetPosition, GetPositionZ, Utility.Wait, GetCurrentRealTime |
 
-`Fall` waits first for the game to run again (a wait returns only once the console is closed), so the raise and its
-time are the fall's start; the samples are real time, so the analysis fits the height against real time, not against
-the sample count. Sample 0 is read with no wait: the first Linux known-case run (CF20 part K) sampled only after a wait, and its first sample came 0.53 s after the raise, when a fall of 128 units is already over. A wait lasts at least about one frame, about 0.1 s on the Linux bench, whatever MS asks; the raise is capped at 512 units (about 1.2 s of fall) to keep clear of fall damage. `MoveRef` and `LockSet` refuse the player. `ScriptState` names the form itself with an alias ID of
+`MoveRef` and `LockSet` refuse the player. `ScriptState` names the form itself with an alias ID of
 -1. The script name travels in parts as in QuestProperty.
 
 The stubs added (`papyrus/stubs/`), each line as the member listing gives it: `ObjectReference.IsLocked`,
@@ -152,6 +149,16 @@ HasMagicEffect, MoveTo, GetAngleX/Y/Z, Is3DLoaded and RegisterForRemoteEvent wer
 - `set G to getiscurrentweather WEATHER`, the weather by its eight-digit form ID, no prefix (a prefix with a placed
   reference's form ID does not run in the console's `set`, EX1's explore-24). For `climate_single_weather_v1`.
 
+### Fall, tried and dropped
+
+An eighth function, `Fall`, raised the player by `SetPosition(x, y, z + H)` and sampled its height in real time, for
+`walk_gravity_v1`. On Linux under Proton (CF20 parts K and F) it never showed a rise: with the first sample after a
+wait, the first sample came 0.53 s after the raise (a wait lasts at least about one frame, about 0.1 s there); with a
+sample read at once after `SetPosition`, that sample already equalled the height before the raise, at raises of 128,
+32, 512 and 256 units, and stayed there for 2 to 2.7 s. `SetPosition` on the player either does not apply or is undone
+before the next read. Fall was removed from the probe and the closed list; `walk_gravity_v1` stays parked with this
+reason (the player's movement is the owner's own test).
+
 ### Which pending rule each call reaches
 
 | Rule | Calls | Reached | What stays open |
@@ -163,7 +170,6 @@ HasMagicEffect, MoveTo, GetAngleX/Y/Z, Is3DLoaded and RegisterForRemoteEvent wer
 | timeline_move_stored_rotation_v1 | MoveRef, Angle | Yes for a reference that is not an actor, with MATCH 0 and 1 | Moves to another space. |
 | timeline_actor_stored_rotation_v1 | MoveRef, Angle | The MoveTo case | A package destination: an actor walking there is read by Angle at instants only. |
 | timeline_actor_target_rotation_v1 | MoveRef, Angle | The MoveTo case, onto a rotated marker | As above. |
-| walk_gravity_v1 | Fall | Yes, from rest after a raise | The fall off a ledge while walking (no horizontal speed). |
 | pex_auto_state_inherited_v1 | ScriptState | Yes, for instances that exist at the read (a quest's or an alias's script whose own script declares no auto state) | Instances made during the run. |
 | climate_single_weather_v1 | `set G to getiscurrentweather W` (list) | Yes, at the read instants | Several days of weather: one launch reads a few hours. |
 | inventory_set_by_caller_v1 | `removeitem` (list) | The removeitem half | |
