@@ -94,3 +94,9 @@ Function Disable(bool abFadeOut) native
 ; For DM1 version 2. Listed on ObjectReference_Script (copy 2024-12-28): GetDistance: "Calculates the distance
 ; between this object and the passed in one."
 float Function GetDistance(ObjectReference akOther) native
+; For the test profile (docs/tp.md), written from memory of ObjectReference_Script (not fetched again for this change):
+; Activate, a member function: "Activates this item with the specified reference as the activator"; the result says
+; whether it was activated (changes the game)
+bool Function Activate(ObjectReference akActivator, bool abDefaultProcessingOnly) native
+; OnActivate, an event: sent when this reference is activated
+Event OnActivate(ObjectReference akActionRef) native

@@ -1,0 +1,438 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""TP (docs/tp.md): the first sessions of the test profile (docs/test-profile.md) on our quest lab test plugin.
+
+- TP0, the smoke cell: the cell check of the bench note (the plugin's index, its 23 forms and their kinds, the six
+  references' bases and positions, the player standing on the floor for 2 s, no quest of ours running, the globals at
+  their defaults) and whether the activator, which has no model, can be activated. Nothing else changes.
+- TP1, a first measurement on the quest lab, after the same cell check: stage log entry selection by conditions
+  (G1), the six operator codes (G2), OR groups (G3), the comparison with a global (G4), three condition functions
+  (G5), the repeat flag (G6), the startup stage against OnQuestInit (G7), and fragment order and instance with the
+  stage event and a remote event (G8). The candidate readings and the decision rule are fixed in
+  docs/tp1-protocol.md, whose SHA-256 is pinned here (PROTOCOL_SHA256) with the plugin's, its case file's and the
+  writer's commit; the harness refuses to prepare a TP plan when any of them differs. The outcome is at best
+  `observed`, labelled test profile.
+
+The records are our own test records (docs/test-plugin.md of the engine repository): the inputs come from the
+plugin's side files (`.ids.json`, the case file) under build/, with the plugin's expected load-order index; the base
+records of the game the case names stay in the plan under build/, never here.
+
+`steps(part, inputs, log)` returns the harness steps and the reads (one dict per probe call, keyed by its tag).
+"""
+import hashlib
+import json
+import math
+import re
+
+from experiment_core import parse_sequence
+from situation import probe_command, probe_wait
+
+VERSION = 1
+PARTS = ("0", "1")
+PROTOCOL = "docs/tp1-protocol.md"
+PROTOCOL_SHA256 = "2144ea36af7f35532f1ade80b2987aa2f0b69de3da3d8d35e789a120a72bb6bb"
+# The quest lab plugin this design is for (fo4-testplugin's output; its side file names both hashes).
+PLUGIN_FILE = "osp_test_questlab.esp"
+PLUGIN_SHA256 = "fa845c4a2b4b49a0fc6a82f13722f40757a9926277ca6da3559ea8bd72f0735e"
+CASE_SHA256 = "682bc97a3419d541416971d64e8ce107eca7592604cd9b9a812634c8ec1f7b7a"
+WRITER_COMMIT = "3a832b6"
+CELL = "ospqlRoom"            # our cell's editor ID (coc)
+WAIT_AFTER_OPEN = 2000
+WAIT_AFTER_ARM = 2000
+WAIT_AFTER_LOAD = 15000
+STAND_MS = 2000               # the player's height read twice, this far apart
+STAND_TOLERANCE = 1.0         # units: the player stands when z moved less than this
+POSITION_TOLERANCE = 0.5      # units: a reference is where the case puts it
+WAIT_PER_ROUND = 4000         # one QuestRound or StageSet alone in its batch
+WAIT_PER_CONSOLE = 3000
+WAIT_AT_END = 8000
+BATCH_OVERHEAD_S = 8          # PK1's per-batch overhead (console typing, opening, closing)
+KINDS = dict(GLOB="global", KYWD="keyword", ACTI="activator", CELL="cell", REFR="reference", QUST="quest")
+GLOBAL_DEFAULTS = dict(g_entry=0, g_ops=1, g_cmp=1, g_or_a=0, g_or_b=0, g_or_c=0)
+# G2: the six operator codes at stages 100..105, each against 1.0, at these values of g_ops.
+OPS_VALUES = (0, 1, 2)
+# G3: the OR globals' eight combinations (A, B, C), at stages 200 ([A or, B, C]) and 210 ([A, B or, C]).
+OR_COMBINATIONS = tuple((a, b, c) for a in (0, 1) for b in (0, 1) for c in (0, 1))
+# G4: (g_ops, g_cmp) at stage 300 (g_ops == the value of global g_cmp).
+GLOBAL_PAIRS = ((1, 1), (1, 2), (2, 2), (0, 1), (2, 1))
+RULES = dict(entries="quest_stage_log_entry_v1", state="cond_log_entry_state_v1", ops="cond_compare_ops_v1",
+             orgroups="cond_list_or_groups_v1", useglobal="cond_use_global_v1", repeat="quest_repeated_stage_v1",
+             start="quest_start_v1", order="quest_stage_fragment_order_v1", stageset="quest_on_stage_set_v1",
+             instance="quest_fragment_instance_v1", remote="vm_remote_events_v1", setstage="quest_set_stage_v1",
+             fn58="cond_fn_58_quest_stage_v1", fn59="cond_fn_59_stage_done_v1", fn74="cond_fn_74_global_value_v1")
+QUESTS = ("q_entries", "q_order", "q_repeat", "q_norepeat", "q_start", "q_objectives", "q_alias", "q_conditions")
+REFERENCES = ("r_floor", "r_coc", "r_marker", "r_marker2", "r_acti_1", "r_acti_2")
+
+
+def design_digest():
+    """SHA-256 of the fixed design (constants only, no records of the game)."""
+    text = json.dumps(dict(version=VERSION, parts=PARTS, plugin=PLUGIN_SHA256, case=CASE_SHA256, writer=WRITER_COMMIT,
+                           cell=CELL, stand=[STAND_MS, STAND_TOLERANCE], position=POSITION_TOLERANCE,
+                           waits=[WAIT_AFTER_OPEN, WAIT_AFTER_ARM, WAIT_AFTER_LOAD, WAIT_PER_ROUND, WAIT_PER_CONSOLE,
+                                  WAIT_AT_END], defaults=GLOBAL_DEFAULTS, ops=OPS_VALUES, ors=OR_COMBINATIONS,
+                           pairs=GLOBAL_PAIRS, rules=RULES), sort_keys=True)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+# ------------------------------------------------------------------------------------------- inputs
+
+def _object_id(text):
+    if not re.fullmatch(r"[0-9A-Fa-f]{6}", text):
+        raise ValueError("an object ID is six hexadecimal digits")
+    return int(text, 16)
+
+
+def make_inputs(plugin, mod_index):
+    """The TP inputs from the test plugin's side files (test_profile.load_test_plugin's record) and the plugin's
+    expected load-order index: our forms by role, the references' bases (load-order form IDs, as the script engine
+    prints them) and positions, the globals' defaults."""
+    if plugin["sha256"] != PLUGIN_SHA256 or plugin["case_sha256"] != CASE_SHA256 or plugin["file"] != PLUGIN_FILE:
+        raise ValueError("TP is fixed for the quest lab plugin named in tools/tp_design.py")
+    if type(mod_index) is not int or not 1 <= mod_index <= 0xFD:
+        raise ValueError("the test plugin's load-order index is 1..253")
+    case = json.loads(open(plugin["case_file"], "rb").read())
+    forms = {}
+    for f in plugin["ids"]:
+        if f["signature"] not in KINDS:
+            raise ValueError("a form kind TP does not read: " + f["signature"])
+        forms[f["role"]] = dict(id=_object_id(f["object_id"]), kind=KINDS[f["signature"]], edid=f.get("editor_id"))
+    masters = [m if isinstance(m, str) else m.get("file") for m in case.get("masters", [])]
+
+    def load_order_id(base):
+        source, _, rest = base.partition(":")
+        if source == "ours":
+            return (mod_index << 24) | forms[rest]["id"]
+        if source not in masters:
+            raise ValueError("a reference's base is in a master the case does not name")
+        return (masters.index(source) << 24) | _object_id(rest)
+
+    refs = {}
+    for cell in case["cells"]:
+        for r in cell["references"]:
+            refs[r["role"]] = dict(id=forms[r["role"]]["id"], base=load_order_id(r["base"]),
+                                   position=[float(v) for v in r["position"]])
+    missing = [r for r in REFERENCES if r not in refs] + [q for q in QUESTS if q not in forms]
+    missing += [g for g in GLOBAL_DEFAULTS if g not in forms]
+    if missing:
+        raise ValueError("the case lacks roles TP reads: " + ", ".join(missing))
+    globals_ = {g["role"]: g for g in case.get("globals", [])}
+    for role, value in GLOBAL_DEFAULTS.items():
+        given = globals_.get(role, {}).get("value")
+        if given is not None and float(given) != float(value):
+            raise ValueError("the case's default of " + role + " is not the one TP's readings assume")
+    return dict(plugin=PLUGIN_FILE, mod_index=mod_index, forms=forms, refs=refs,
+                cell_id=forms["room"]["id"], load_order_base=mod_index << 24)
+
+
+# ------------------------------------------------------------------------------------------- batches
+
+class _Builder:
+    def __init__(self, inputs, log):
+        self.inputs, self.log, self.plugin = inputs, log, inputs["plugin"]
+        self.text, self.reads, self.pending, self.marks = [], [], 0, 0
+
+    def id(self, role):
+        return self.inputs["forms"][role]["id"]
+
+    def call(self, function, arguments, **meaning):
+        tag = f"k{len(self.reads)}"
+        self.text.append(probe_command(function, self.log, tag, arguments))
+        self.reads.append(dict(tag=tag, function=function, **meaning))
+        self.pending += 1
+        return tag
+
+    def wait(self, milliseconds):
+        while milliseconds > 0:
+            self.text.append(f"wait {min(60000, milliseconds)}")
+            milliseconds -= 60000
+
+    def flush(self, wait=None):
+        if not self.pending:
+            return
+        self.text.append(probe_command("Mark", self.log, f"m{self.marks}"))
+        self.marks += 1
+        self.wait(wait if wait is not None else probe_wait(self.pending + 1))
+        self.pending = 0
+
+    def drive(self, question, **meaning):
+        """A mark read alone in its batch before a drive that writes its own line only after it acts (the probe's
+        StartQuest and ActivateRef, a console line): what our scripts write after the mark belongs to the drive."""
+        self.flush()
+        self.call("Mark", [], question=question, **meaning)
+        self.flush()
+
+    def console(self, *lines, wait=WAIT_PER_CONSOLE, **meaning):
+        """The drive's mark, then the console lines alone in their batch, then a wait."""
+        self.drive("console", lines=list(lines), **meaning)
+        self.text.extend(lines)
+        self.wait(wait)
+
+    # ------------------------------------------------------------------ the pieces
+    def round(self, group, quest, stage, first=None, values=(), **meaning):
+        """QuestRound alone in its batch: Reset, Start when not running, the globals from `first` set to `values`,
+        SetStage(stage)."""
+        digits = int("".join(str(v) for v in values)) if values else 0
+        if any(not 0 <= v <= 9 for v in values) or len(values) > 3:
+            raise ValueError("a round sets up to three globals to one digit each")
+        self.flush()
+        self.call("QuestRound", [self.plugin, self.id(quest), stage, self.id(first) if first else 0, len(values),
+                                 digits], question="round", group=group, quest=quest, stage=stage,
+                  first=first, values=list(values), **meaning)
+        self.flush(WAIT_PER_ROUND)
+
+    def stage(self, group, quest, stage, **meaning):
+        self.flush()
+        self.call("StageSet", [self.plugin, self.id(quest), stage], question="stageset", group=group, quest=quest,
+                  stage=stage, **meaning)
+        self.flush(WAIT_PER_ROUND)
+
+    def reset(self, group, quest, start=True, **meaning):
+        """QuestReset alone in its batch; with start, Start after it when the quest is not running (as a round)."""
+        self.flush()
+        self.call("QuestReset", [self.plugin, self.id(quest), int(start)], question="reset", group=group, quest=quest,
+                  start=start, **meaning)
+        self.flush(WAIT_PER_ROUND)
+
+    def stop(self, group, quest, **meaning):
+        self.flush()
+        self.call("QuestStop", [self.plugin, self.id(quest)], question="stop", group=group, quest=quest, **meaning)
+        self.flush(WAIT_PER_ROUND)
+
+    def read_quest(self, group, quest, stage, **meaning):
+        self.call("Running", [self.plugin, self.id(quest)], question="running", group=group, quest=quest, **meaning)
+        self.call("Stage", [self.plugin, self.id(quest)], question="stage", group=group, quest=quest, **meaning)
+        self.call("StageDone", [self.plugin, self.id(quest), stage], question="stagedone", group=group, quest=quest,
+                  stage=stage, **meaning)
+        self.flush()
+
+
+def start(b):
+    """The log, the hit counter on the player (our scripts log through it), then our cell."""
+    b.text += [probe_command("Open", b.log, "open")]
+    b.wait(WAIT_AFTER_OPEN)
+    b.text += ["player.aps osp_hits"]
+    b.wait(WAIT_AFTER_ARM)
+    b.call("HitsArm", [], question="arm")
+    b.flush()
+    b.text += [f"coc {CELL}"]
+    b.wait(WAIT_AFTER_LOAD)
+    b.text += ["snapshot cell"]
+
+
+def cell_check(b):
+    """The bench note's cell check, in reads; a gate step follows it (the harness stops on a mismatch)."""
+    b.call("Player", [], question="stand", phase="first")
+    b.flush(STAND_MS)
+    b.call("Player", [], question="stand", phase="second")
+    b.flush()
+    for role, f in b.inputs["forms"].items():
+        b.call("FormKind", [b.plugin, f["id"]], question="formkind", role=role)
+    b.flush()
+    for role in REFERENCES:
+        b.call("RefInfo", [b.plugin, b.id(role)], question="ref", role=role)
+    b.flush()
+    for role in QUESTS:
+        b.call("Running", [b.plugin, b.id(role)], question="running", role=role, phase="cell")
+    b.flush()
+    for role in GLOBAL_DEFAULTS:
+        b.call("GlobalValue", [b.plugin, b.id(role)], question="global", role=role, phase="cell")
+    b.flush()
+    b.call("Mark", [], question="cellcheck")
+    b.flush()
+    b.text.append("gate cell")
+
+
+def part_0(b):
+    for role in ("r_acti_1", "r_acti_2"):
+        b.drive("activate", role=role)
+        b.call("ActivateRef", [b.plugin, b.id(role)], question="activatecall", role=role)
+        b.flush(WAIT_PER_ROUND)
+
+
+def part_1(b):
+    # G1: which log entries of a stage run (first holding only, every holding, every), and when the conditions are
+    # evaluated (stage 20's first entry holds only when GetStage is already 20).
+    for value in (0, 1, 2):
+        for stage in (10, 40):
+            b.round("G1", "q_entries", stage, "g_entry", (value,))
+    b.round("G1", "q_entries", 20, case="state")
+    b.stage("G1", "q_entries", 30, case="state", after=20)
+    # G2: the operator codes 0..5 (stages 100..105, each against 1.0) at g_ops 0, 1, 2.
+    for value in OPS_VALUES:
+        for stage in range(100, 106):
+            b.round("G2", "q_conditions", stage, "g_ops", (value,))
+    # G3: OR groups, the eight combinations at stages 200 and 210.
+    for combo in OR_COMBINATIONS:
+        for stage in (200, 210):
+            b.round("G3", "q_conditions", stage, "g_or_a", combo)
+    # G4: the comparison value taken from a global (stage 300), and stage 50 (fn 74 against a value) as its control.
+    for pair in GLOBAL_PAIRS:
+        b.round("G4", "q_conditions", 300, "g_ops", pair)
+    for value in (1, 0):
+        b.round("G4", "q_conditions", 50, "g_ops", (value,), case="control")
+    # G5: condition functions 58 (GetStage) and 59 (GetStageDone) of another quest of ours, each side of the test.
+    b.round("G5", "q_entries", 10, "g_entry", (0,), case="setup", sets="q_entries at 10")
+    b.round("G5", "q_conditions", 20, case="fn58", holds=True)
+    b.round("G5", "q_entries", 40, "g_entry", (0,), case="setup", sets="q_entries at 40")
+    b.round("G5", "q_conditions", 20, case="fn58", holds=False)
+    b.round("G5", "q_entries", 30, case="setup", sets="q_entries stage 30 done")
+    b.round("G5", "q_conditions", 30, case="fn59", holds=True)
+    b.round("G5", "q_entries", 10, "g_entry", (0,), case="setup", sets="q_entries reset, stage 30 not done")
+    b.round("G5", "q_conditions", 30, case="fn59", holds=False)
+    # G6: a stage set twice (by the probe), a third time by the console, then 20, then 10 again; with and without
+    # the repeat flag.
+    for quest, edid in (("q_repeat", True), ("q_norepeat", False)):
+        b.reset("G6", quest)
+        b.stage("G6", quest, 10, nth=1)
+        b.stage("G6", quest, 10, nth=2)
+        b.console(f"setstage {b.inputs['forms'][quest]['edid']} 10", case="console", quest=quest, group="G6")
+        b.read_quest("G6", quest, 10, phase="after console")
+        b.stage("G6", quest, 20, nth=1)
+        b.stage("G6", quest, 10, nth=3)
+    # G7: the startup stage against OnQuestInit: by the probe's Start, then stopped, reset and started by the console.
+    b.read_quest("G7", "q_start", 5, phase="before")
+    b.drive("start", group="G7", route="probe")
+    b.call("StartQuest", [b.plugin, b.id("q_start"), 0, 0, 0], question="startcall", group="G7", route="probe")
+    b.flush(WAIT_PER_ROUND)
+    b.read_quest("G7", "q_start", 5, phase="after probe start")
+    b.stop("G7", "q_start")
+    b.reset("G7", "q_start", start=False)
+    b.console(f"startquest {b.inputs['forms']['q_start']['edid']}", case="console", quest="q_start", group="G7")
+    b.read_quest("G7", "q_start", 5, phase="after console start")
+    # G8: fragment order (stage 10's fragment sets 20), the fragment instance (a variable kept to stage 30), the stage
+    # event and the remote event the start quest registered for in its OnQuestInit.
+    b.reset("G8", "q_order")
+    b.stage("G8", "q_order", 10)
+    b.stage("G8", "q_order", 30)
+    b.read_quest("G8", "q_order", 20, phase="end")
+
+
+def steps(part, inputs, log):
+    """(steps, reads) of one part."""
+    if part not in PARTS:
+        raise ValueError("TP part is 0 or 1")
+    b = _Builder(inputs, log)
+    start(b)
+    cell_check(b)
+    if part == "0":
+        part_0(b)
+    else:
+        part_1(b)
+    b.call("Player", [], question="where", phase="end")
+    b.flush(WAIT_AT_END)
+    b.text.append("qqq")
+    st = []
+    for chunk in "\n".join(b.text).split("\ngate cell\n"):
+        if st:
+            st.append(dict(gate="cell"))
+        st += parse_sequence(chunk + "\n")
+    refused = safety(st)
+    if refused:
+        raise ValueError("TP refused by the safety check: " + "; ".join(refused))
+    return st, b.reads
+
+
+PROBE_CALL = re.compile(r'cgf "osp_probe\.([a-z]+)" "[^"]*"(?: "[^"]*")?((?: (?:"[^"]*"|-?[0-9]+))*)$')
+SAFE = ("open", "mark", "player", "formkind", "refinfo", "running", "stage", "stagedone", "globalvalue", "hitsarm",
+        "questround", "stageset", "questreset", "queststop", "startquest", "activateref")
+SAFE_CONSOLE = re.compile(r"(?:player\.aps osp_hits|coc ospqlroom|setstage ospql[a-z]+ [0-9]{1,3}|startquest ospql[a-z]+)")
+
+
+def safety(step_list):
+    """Every console command is the snapshot, a probe call on SAFE with our plugin's name as its plugin, the hit
+    counter's attach, the load of our cell, or a stage set or start of a quest of ours by its editor ID."""
+    out = []
+    for n, s in enumerate(step_list):
+        for c in s.get("commands", []):
+            low = c.casefold()
+            if low == "ospsnap" or SAFE_CONSOLE.fullmatch(low):
+                continue
+            m = PROBE_CALL.fullmatch(low)
+            if not m:
+                out.append(f"step {n}: a console command TP does not send: {c.split(' ')[0]}")
+            elif m.group(1) not in SAFE:
+                out.append(f"step {n}: probe function {m.group(1)} is not on TP's list")
+            elif m.group(1) not in ("open", "mark", "player", "hitsarm") and f'"{PLUGIN_FILE}"' not in low:
+                out.append(f"step {n}: a probe call on a plugin other than ours")
+    return out
+
+
+def wait_seconds(step_list):
+    return sum(s.get("wait_ms", 0) for s in step_list) / 1000
+
+
+def describe(inputs):
+    """Counts of the design (no names): reads, batches and the expected minutes with the per-batch overhead."""
+    out = {}
+    for p in PARTS:
+        st, reads = steps(p, inputs, "osp_" + "0" * 32)
+        batches = sum(1 for s in st if "commands" in s)
+        out[p] = dict(reads=len(reads), batches=batches, wait_minutes=math.ceil(wait_seconds(st) / 60),
+                      expected_minutes=math.ceil((wait_seconds(st) + BATCH_OVERHEAD_S * batches) / 60))
+    return out
+
+
+# ------------------------------------------------------------------------------------------- the log
+
+LINE = re.compile(r"\bosp ([a-z][a-z0-9]{0,15}) ([a-z]+)((?: \S+)*)\s*$")
+
+
+def log_lines(text):
+    """[(tag, kind, words)] in the log's order."""
+    out = []
+    for line in text.splitlines():
+        m = LINE.search(line)
+        if m:
+            out.append((m.group(1).casefold(), m.group(2).casefold(), m.group(3).split()))
+    return out
+
+
+def _number(word):
+    try:
+        return float(word)
+    except ValueError:
+        return None
+
+
+def cell_gate(text, inputs, reads):
+    """The cell check from the log so far: (mismatches, complete). complete is False while the check's lines are not
+    all in the log yet (the harness then goes on, and the analysis judges the check)."""
+    by_tag = {}
+    for tag, kind, words in log_lines(text):
+        by_tag.setdefault(tag, []).append((kind, words))
+    wanted = [r for r in reads if r["question"] in ("stand", "formkind", "ref")
+              or r["question"] in ("running", "global") and r.get("phase") == "cell"]
+    if any(r["tag"] not in by_tag for r in wanted):
+        return [], False
+    bad = []
+    z = []
+    for r in wanted:
+        kind, words = by_tag[r["tag"]][0]
+        q = r["question"]
+        if q == "stand":
+            z.append(_number(words[2]) if kind == "player" and len(words) >= 3 else None)
+        elif q == "formkind":
+            want = inputs["forms"][r["role"]]["kind"]
+            if kind != "formkind" or len(words) != 2 or words[1] != want:
+                bad.append(f"{r['role']}: kind {words[1:] if kind == 'formkind' else kind}, not {want}")
+        elif q == "ref":
+            ref = inputs["refs"][r["role"]]
+            if kind != "ref" or len(words) != 8:
+                bad.append(f"{r['role']}: not a reference")
+                continue
+            want_id = inputs["load_order_base"] | ref["id"]
+            if int(words[0]) & 0xFFFFFFFF != want_id or int(words[1]) & 0xFFFFFFFF != ref["base"]:
+                bad.append(f"{r['role']}: form or base differs")
+            if int(words[2]) & 0xFFFFFFFF != inputs["load_order_base"] | inputs["cell_id"]:
+                bad.append(f"{r['role']}: not in our cell")
+            pos = [_number(w) for w in words[5:8]]
+            if None in pos or any(abs(a - e) > POSITION_TOLERANCE for a, e in zip(pos, ref["position"])):
+                bad.append(f"{r['role']}: position differs")
+        elif q == "running":
+            if kind != "running" or words != ["0"]:
+                bad.append(f"{r['role']}: running {words}")
+        elif q == "global":
+            if kind != "global" or _number(words[0]) != float(GLOBAL_DEFAULTS[r["role"]]):
+                bad.append(f"{r['role']}: global {words}")
+    if len(z) != 2 or None in z or abs(z[0] - z[1]) >= STAND_TOLERANCE:
+        bad.append(f"the player's height moved: {z}")
+    return bad, True

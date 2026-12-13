@@ -1,0 +1,718 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""The test profile (docs/test-profile.md) and TP (docs/tp.md): the plugin list written and put back byte for
+byte, the guards that keep the measurement install as it was, the journal's forced restore through --recover after
+a killed run, the ready gate, TP's batches and safety, the cell gate, the analysis' readings on a simulated game,
+a whole simulated TP0 run against the fake Win32 layer, and the summary's labels. Synthetic records and synthetic
+plugin bytes only."""
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"tools"))
+import analyze_tp
+import experiment_core as core
+import harness_result
+import run_experiment as harness
+import test_profile as tp
+import tp_design
+import windows_desktop as win
+from test_experiment_windows import Fake
+
+REPO = Path(__file__).resolve().parents[1]
+PLUGIN = tp_design.PLUGIN_FILE
+LOG = "osp_" + "0123456789abcdef" * 2
+ORIGINAL_LIST = b"# synthetic comment line\r\n# another\r\n"
+ROLES = [("g_entry", "GLOB"), ("g_ops", "GLOB"), ("g_cmp", "GLOB"), ("g_or_a", "GLOB"), ("g_or_b", "GLOB"),
+         ("g_or_c", "GLOB"), ("kw_lab", "KYWD"), ("acti_lab", "ACTI"), ("room", "CELL"), ("r_floor", "REFR"),
+         ("r_coc", "REFR"), ("r_marker", "REFR"), ("r_marker2", "REFR"), ("r_acti_1", "REFR"), ("r_acti_2", "REFR"),
+         ("q_entries", "QUST"), ("q_order", "QUST"), ("q_repeat", "QUST"), ("q_norepeat", "QUST"),
+         ("q_start", "QUST"), ("q_objectives", "QUST"), ("q_alias", "QUST"), ("q_conditions", "QUST")]
+EDIDS = dict(q_repeat="ospqlRepeat", q_norepeat="ospqlNoRepeat", q_start="ospqlStart", room="ospqlRoom")
+ROLES_BY_FIRST = dict(g_entry=["g_entry"], g_ops=["g_ops", "g_cmp"], g_or_a=["g_or_a", "g_or_b", "g_or_c"])
+POSITIONS = dict(r_floor=[0, 0, 0], r_coc=[0, -160, 0], r_marker=[0, 128, 0], r_marker2=[128, 128, 0],
+                 r_acti_1=[-128, 0, 0], r_acti_2=[128, 0, 0])
+
+
+def write_plugin(folder):
+    """A synthetic test plugin with its side files (fo4-testplugin's layout); returns (path, sha256, case sha256)."""
+    folder.mkdir(parents=True, exist_ok=True)
+    plugin = folder/PLUGIN
+    plugin.write_bytes(b"synthetic test plugin bytes")
+    ids = [dict(role=r, signature=s, object_id="%06X" % (0x800 + i), editor_id=EDIDS.get(r, "ospql" + r))
+           for i, (r, s) in enumerate(ROLES)]
+    case = dict(plugin=PLUGIN, masters=["Synthetic.esm"],
+                globals=[dict(role=r, value=float(v)) for r, v in tp_design.GLOBAL_DEFAULTS.items()],
+                cells=[dict(role="room", references=[
+                    dict(role=r, base="ours:acti_lab" if r.startswith("r_acti") else "Synthetic.esm:000101",
+                         position=POSITIONS[r]) for r in POSITIONS])])
+    case_file = folder/"osp_test_questlab.case.json"
+    case_file.write_text(json.dumps(case))
+    (folder/(PLUGIN + ".ids.json")).write_text(json.dumps(ids))
+    (folder/(PLUGIN + ".scripts.json")).write_text(json.dumps([
+        dict(script="osp_ql_frag_entries", attached="quest fragments", record="q_entries", functions=["Frag_10_0"],
+             properties=[]),
+        dict(script="osp_ql_acti", attached="object", record="acti_lab", functions=[], properties=[])]))
+    digest, case_digest = (hashlib.sha256(p.read_bytes()).hexdigest() for p in (plugin, case_file))
+    (folder/(PLUGIN + ".sha256")).write_text(f"{digest}  {PLUGIN}\n{case_digest}  {case_file.name}\n")
+    return plugin, digest, case_digest
+
+
+def pinned(digest, case_digest):
+    return [mock.patch.object(tp_design, "PLUGIN_SHA256", digest), mock.patch.object(tp_design, "CASE_SHA256", case_digest)]
+
+
+class PluginListTests(unittest.TestCase):
+    def test_our_plugin_goes_last_and_the_original_bytes_stay(self):
+        self.assertEqual(tp.with_test_plugin(ORIGINAL_LIST, PLUGIN), ORIGINAL_LIST + b"*" + PLUGIN.encode() + b"\r\n")
+        self.assertEqual(tp.with_test_plugin(b"a\nb", PLUGIN), b"a\nb\n*" + PLUGIN.encode() + b"\n")
+        self.assertEqual(tp.with_test_plugin(b"", PLUGIN), b"*" + PLUGIN.encode() + b"\r\n")
+        with self.assertRaises(ValueError):
+            tp.with_test_plugin(b"*OSP_TEST_old.esp\r\n", PLUGIN)
+        with self.assertRaises(ValueError):
+            tp.with_test_plugin(b"", "other.esp")
+
+    def test_the_list_is_found_whatever_its_case(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            self.assertEqual(tp.find_plugins_txt(folder).name, "plugins.txt")
+            (folder/"Plugins.txt").write_bytes(b"")
+            self.assertEqual(tp.find_plugins_txt(folder).name, "Plugins.txt")
+            with self.assertRaises(ValueError):
+                tp.plugins_folder("")
+
+    def test_side_files_are_checked(self):
+        with tempfile.TemporaryDirectory() as d:
+            plugin, digest, case_digest = write_plugin(Path(d))
+            info = tp.load_test_plugin(plugin, digest)
+            self.assertEqual((info["sha256"], info["case_sha256"]), (digest, case_digest))
+            self.assertEqual(info["scripts"], ["osp_ql_acti", "osp_ql_frag_entries"])
+            with self.assertRaisesRegex(ValueError, "not the one given"):
+                tp.load_test_plugin(plugin, "0" * 64)
+            (plugin.parent/"osp_test_questlab.case.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "case file"):
+                tp.load_test_plugin(plugin, digest)
+
+
+class GuardTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory(); self.addCleanup(self.dir.cleanup)
+        self.root = Path(self.dir.name)
+        self.game = self.root/"game"; (self.game/"Data"/"Scripts").mkdir(parents=True)
+        (self.game/"Data"/"Base.esm").write_bytes(b"synthetic")
+        self.listing = self.root/"local"/"Plugins.txt"; self.listing.parent.mkdir()
+        self.listing.write_bytes(ORIGINAL_LIST)
+        self.repo = self.root/"repo"; self.out = self.repo/"build"/"runs"; self.out.mkdir(parents=True)
+
+    def problems(self):
+        return tp.measurement_guard(self.game, self.listing, self.repo, self.out)
+
+    def test_a_clean_install_passes_and_the_baseline_is_recorded(self):
+        self.assertEqual(self.problems(), [])
+        record = tp.record_baseline(self.repo, self.game, self.listing)
+        self.assertEqual(record["plugins_txt_sha256"], hashlib.sha256(ORIGINAL_LIST).hexdigest())
+        self.assertEqual(record["data_plugins"], ["Base.esm"])
+        self.assertEqual(self.problems(), [])
+
+    def test_a_test_file_or_a_changed_list_refuses_a_measurement_run(self):
+        tp.record_baseline(self.repo, self.game, self.listing)
+        (self.game/"Data"/PLUGIN).write_bytes(b"x")
+        self.assertIn("test plugin in Data: " + PLUGIN, self.problems())
+        with self.assertRaisesRegex(RuntimeError, "no baseline"):
+            tp.record_baseline(self.repo, self.game, self.listing)
+        (self.game/"Data"/PLUGIN).unlink()
+        (self.game/"Data"/"Scripts"/"osp_ql_acti.pex").write_bytes(b"x")
+        self.assertTrue(any("Scripts" in p for p in self.problems()))
+        (self.game/"Data"/"Scripts"/"osp_ql_acti.pex").unlink()
+        self.listing.write_bytes(ORIGINAL_LIST + b"Other.esp\r\n")
+        self.assertTrue(any("not the recorded original" in p for p in self.problems()))
+        self.listing.write_bytes(ORIGINAL_LIST + b"*" + PLUGIN.encode() + b"\r\n")
+        self.assertTrue(any("names a test plugin" in p for p in self.problems()))
+
+    def test_an_unrestored_test_run_refuses_every_run(self):
+        journal = self.out/"T-tp-abc"/"originals"; journal.mkdir(parents=True)
+        (journal/"journal.json").write_text(json.dumps(dict(restored=False, entries=[])))
+        (self.out/"T-tp-empty").mkdir()
+        self.assertEqual(self.problems(), ["test run not restored: T-tp-abc (run --recover on it first)"])
+        (journal/"journal.json").write_text(json.dumps(dict(restored=True, entries=[])))
+        self.assertEqual(self.problems(), [])
+
+    def test_manifests_name_what_changed(self):
+        before = tp.data_manifest(self.game, self.listing)
+        (self.game/"Data"/"New.esp").write_bytes(b"x")
+        self.listing.write_bytes(b"changed")
+        self.assertEqual(tp.manifest_changes(before, tp.data_manifest(self.game, self.listing)),
+                         ["data_top:New.esp", "plugins_txt"])
+
+    def test_save_folders_are_read_by_metadata_only(self):
+        saves = self.root/"Saves"; saves.mkdir(); (saves/"a.fos").write_bytes(b"x")
+        with mock.patch.object(Path, "read_bytes", side_effect=AssertionError("save content read")):
+            self.assertEqual(list(tp.save_folder_metadata(saves)), ["a.fos"])
+        self.assertIsNone(tp.save_folder_metadata(self.root/"none"))
+
+
+class ForcedRestoreTests(unittest.TestCase):
+    def test_recover_puts_the_list_back_even_after_the_game_rewrote_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d); journal = root/"journal"; journal.mkdir()
+            listing = root/"Plugins.txt"; listing.write_bytes(ORIGINAL_LIST)
+            other = root/"ours.esp"
+            t = core.FileTransaction(journal)
+            t.stage(listing, tp.with_test_plugin(ORIGINAL_LIST, PLUGIN)); t.force(listing)
+            t.stage(other, b"plugin")
+            # The run is killed; the game had rewritten the list in its own way.
+            listing.write_bytes(b"*" + PLUGIN.encode() + b"\n")
+            core.FileTransaction.recover(journal)
+            self.assertEqual(listing.read_bytes(), ORIGINAL_LIST)
+            self.assertFalse(other.exists())
+            self.assertEqual((journal/"0.found").read_bytes(), b"*" + PLUGIN.encode() + b"\n")
+            with self.assertRaisesRegex(RuntimeError, "already restored"):
+                core.FileTransaction.recover(journal)
+
+    def test_a_list_absent_before_is_removed(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d); journal = root/"journal"; journal.mkdir()
+            listing = root/"plugins.txt"
+            t = core.FileTransaction(journal)
+            t.stage(listing, tp.with_test_plugin(b"", PLUGIN)); t.force(listing)
+            core.FileTransaction.recover(journal)
+            self.assertFalse(listing.exists())
+            with self.assertRaises(ValueError):
+                core.FileTransaction(journal).force(listing)
+
+
+class ReadyGateTests(unittest.TestCase):
+    def ready(self, *items):
+        return dict(plugins=dict(complete=True, items=[dict(name=n, kind=k, mod_index=i, record_flags_hex=f)
+                                                       for n, k, i, f in items]))
+
+    def test_our_plugin_last_full_not_master_not_localized(self):
+        good = self.ready(("Base.esm", "full", 0, "00000081"), ("Second.esm", "full", 1, "00000001"),
+                          (PLUGIN, "full", 2, "00000000"))
+        self.assertEqual(tp.ready_problems(good, PLUGIN, 2), [])
+        self.assertEqual(tp.load_order(good)[2]["mod_index"], 2)
+        self.assertTrue(tp.ready_problems(good, PLUGIN, 3))
+        master = self.ready(("Base.esm", "full", 0, "1"), (PLUGIN, "full", 1, "00000001"))
+        self.assertIn("master or localized", " ".join(tp.ready_problems(master, PLUGIN, 1)))
+        not_last = self.ready(("Base.esm", "full", 0, "1"), (PLUGIN, "full", 1, "0"), ("Late.esl", "light", 254, "200"))
+        self.assertIn("not the last", " ".join(tp.ready_problems(not_last, PLUGIN, 1)))
+        gap = self.ready(("Base.esm", "full", 0, "1"), ("Third.esm", "full", 2, "1"), (PLUGIN, "full", 3, "0"))
+        self.assertIn("in a row", " ".join(tp.ready_problems(gap, PLUGIN, 3)))
+        self.assertEqual(tp.ready_problems(self.ready(("Base.esm", "full", 0, "1")), PLUGIN, 1),
+                         ["the test plugin is not loaded"])
+
+
+def inputs_for(folder, index=2):
+    plugin, digest, case_digest = write_plugin(folder)
+    with pinned(digest, case_digest)[0], pinned(digest, case_digest)[1]:
+        return tp_design.make_inputs(tp.load_test_plugin(plugin, digest), index), plugin, digest, case_digest
+
+
+class DesignTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory(); self.addCleanup(self.dir.cleanup)
+        self.inputs, *_ = inputs_for(Path(self.dir.name))
+
+    def test_the_protocol_is_pinned(self):
+        protocol = (REPO/tp_design.PROTOCOL).read_bytes()
+        self.assertEqual(hashlib.sha256(protocol).hexdigest(), tp_design.PROTOCOL_SHA256)
+        self.assertIn(tp_design.design_digest().encode(), protocol)
+        for value in (tp_design.PLUGIN_SHA256, tp_design.CASE_SHA256, tp_design.WRITER_COMMIT):
+            self.assertIn(value.encode(), protocol)
+
+    def test_inputs(self):
+        i = self.inputs
+        self.assertEqual(len(i["forms"]), 23)
+        self.assertEqual(i["refs"]["r_acti_1"]["base"], (2 << 24) | 0x807)
+        self.assertEqual(i["refs"]["r_floor"]["base"], 0x101)
+        with self.assertRaises(ValueError):
+            tp_design.make_inputs(dict(sha256="0" * 64, case_sha256="0", file=PLUGIN), 2)
+
+    def test_every_command_is_on_the_closed_list_and_the_safe_list(self):
+        for part in tp_design.PARTS:
+            steps, reads = tp_design.steps(part, self.inputs, LOG)
+            commands = [c for s in steps for c in s.get("commands", [])]
+            for c in commands:
+                core.validate_command(c)
+            self.assertEqual(tp_design.safety(steps), [])
+            self.assertEqual(sum("gate" in s for s in steps), 1)
+            self.assertEqual(steps[-1], {"quit": True})
+            self.assertEqual(len({r["tag"] for r in reads}), len(reads))
+            self.assertIn("coc ospqlRoom", commands)
+            self.assertLess(commands.index("player.aps osp_hits"), commands.index("coc ospqlRoom"))
+        self.assertIn("setstage ospqlRepeat 10", commands)
+        self.assertIn("startquest ospqlStart", commands)
+        self.assertTrue(tp_design.safety([{"commands": ["setstage someotherquest 10"]}]))
+        self.assertTrue(tp_design.safety([{"commands": [f'cgf "osp_probe.StageSet" "{LOG}" "k1" "Other.esp" 1 2']}]))
+        with self.assertRaises(ValueError):
+            core.validate_command("startquest SomeQuest")
+        d = tp_design.describe(self.inputs)
+        self.assertLess(d["0"]["expected_minutes"], d["1"]["expected_minutes"])
+
+    def test_the_cell_gate(self):
+        steps, reads = tp_design.steps("0", self.inputs, LOG)
+        text = simulated_log(reads, self.inputs)
+        self.assertEqual(tp_design.cell_gate(text, self.inputs, reads), ([], True))
+        self.assertEqual(tp_design.cell_gate("", self.inputs, reads), ([], False))
+        bad, complete = tp_design.cell_gate(simulated_log(reads, self.inputs, wrong_kind="kw_lab"), self.inputs, reads)
+        self.assertTrue(complete)
+        self.assertEqual(len(bad), 1)
+        bad, _ = tp_design.cell_gate(simulated_log(reads, self.inputs, fall=True), self.inputs, reads)
+        self.assertIn("height", bad[0])
+
+
+# ------------------------------------------------------------------------------------------- a simulated game
+
+class Game:
+    """Our quest lab as the registry's assertions describe it (the candidate each group should pick)."""
+    ENTRIES = {("q_entries", 10): [("g_entry", 1, "10_0"), ("g_entry", 2, "10_1"), (None, None, "10_2")],
+               ("q_entries", 20): [("stage_entries", 20, "20_0"), (None, None, "20_1")],
+               ("q_entries", 30): [(None, None, "30_0")],
+               ("q_entries", 40): [("g_entry", 1, "40_0"), ("g_entry", 2, "40_1")]}
+    SHORT = analyze_tp.SHORT
+
+    def __init__(self, inputs):
+        self.inputs = inputs
+        self.by_id = {f["id"]: r for r, f in inputs["forms"].items()}
+        self.stage = {q: 0 for q in tp_design.QUESTS}
+        self.done = {q: set() for q in tp_design.QUESTS}
+        self.running = {q: False for q in tp_design.QUESTS}
+        self.g = dict(tp_design.GLOBAL_DEFAULTS)
+        self.mine, self.shared, self.registered = 0, 0, False
+        self.out = []
+
+    def put(self, tag, text):
+        self.out.append(f"[12/13/2026 - 01:00:00AM] osp {tag} {text}")
+
+    def ev(self, text):
+        self.put("ev", text)
+
+    def holds(self, quest, stage, entry):
+        kind, value, _ = entry
+        if kind is None:
+            return True
+        if kind == "stage_entries":
+            return self.stage["q_entries"] == value
+        return self.g[kind] == value
+
+    def conditions(self, stage):
+        g = self.g
+        a, b, c = (bool(g[k]) for k in ("g_or_a", "g_or_b", "g_or_c"))
+        ops = {100: g["g_ops"] == 1, 101: g["g_ops"] != 1, 102: g["g_ops"] > 1, 103: g["g_ops"] >= 1,
+               104: g["g_ops"] < 1, 105: g["g_ops"] <= 1}
+        table = {20: self.stage["q_entries"] == 10, 30: 30 in self.done["q_entries"], 50: g["g_ops"] == 1,
+                 200: (a or b) and c, 210: a and (b or c), 300: g["g_ops"] == g["g_cmp"], **ops}
+        return table[stage]
+
+    def set_stage(self, quest, stage):
+        repeat = quest == "q_repeat"
+        if stage in self.done[quest] and not repeat:
+            return False
+        self.running[quest] = True
+        self.stage[quest] = stage
+        self.done[quest].add(stage)
+        short = self.SHORT.get(quest, quest)
+        if quest == "q_conditions":
+            name = f"{stage}_0" if self.conditions(stage) else f"{stage}_1"
+            self.ev(f"frag cond {name} {stage} 1 1 0.0")
+        elif quest == "q_entries":
+            entries = self.ENTRIES[(quest, stage)]
+            first = next((e for e in entries if self.holds(quest, stage, e)), None)
+            if first:
+                self.ev(f"frag entries {first[2]} {stage} 1 1 0.0")
+        elif quest == "q_order":
+            self.ev(f"frag order {stage} {stage} 1 1 0.0")
+            if stage == 10:
+                self.mine, self.shared = 7, 11
+                self.ev("nest order before 10")
+                ok = self.set_stage(quest, 20)
+                self.ev(f"nest order after {int(ok)} 20 1")
+            elif stage == 20:
+                self.ev(f"var order 20 {self.mine}")
+            elif stage == 30:
+                self.ev(f"var order 30 {self.mine} {self.shared}")
+            self.ev(f"stageset order {stage} 0 {self.stage[quest]} 0.0")
+            if self.registered:
+                self.ev(f"remote start {self.inputs['forms']['q_order']['id']} {stage} 0 0.0")
+        else:
+            self.ev(f"frag {short} {stage} {stage} 1 1 0.0")
+        return True
+
+    def start(self, quest):
+        self.running[quest] = True
+        self.set_stage(quest, 5)
+        self.ev("questinit start 5 1 1 0.0")
+        self.registered = True
+        self.ev("register start 1")
+
+    def reset(self, quest):
+        self.stage[quest], self.done[quest], self.running[quest] = 0, set(), False
+
+
+def simulated_log(reads, inputs, wrong_kind=None, fall=False, console=None):
+    """The user log the probe and our scripts would write for these reads (console: the console lines by read tag)."""
+    game = Game(inputs)
+    lo = inputs["load_order_base"]
+    stand = iter([0.0, -20.0 if fall else 0.0])
+    for r in reads:
+        t, q = r["tag"], r["question"]
+        role = r.get("role")
+        if q == "stand":
+            game.put(t, f"player 0 -160 {next(stand)} 0 0 0 1")
+        elif q == "formkind":
+            kind = "form" if role == wrong_kind else inputs["forms"][role]["kind"]
+            game.put(t, f"formkind {inputs['forms'][role]['id']} {kind}")
+        elif q == "ref":
+            ref = inputs["refs"][role]
+            x, y, z = ref["position"]
+            game.put(t, f"ref {lo | ref['id']} {ref['base']} {lo | inputs['cell_id']} 0 1 {x} {y} {z}")
+        elif q == "running":
+            game.put(t, f"running {int(game.running[r.get('quest', role)])}")
+        elif q == "global":
+            game.put(t, f"global {float(game.g[role])}")
+        elif q == "round":
+            quest = r["quest"]
+            game.put(t, f"round {game.stage[quest]} {int(r['stage'] in game.done[quest])} 0 0 0 1 - - -")
+            game.reset(quest)
+            for k, v in enumerate(r["values"]):
+                game.g[ROLES_BY_FIRST[r["first"]][k]] = v
+            game.put(t, f"stagecall {r['stage']}")
+            ok = game.set_stage(quest, r["stage"])
+            game.put(t, f"stageset 0 0 0 {int(ok)} {game.stage[quest]} 1 1 0.0")
+        elif q == "stageset":
+            quest = r["quest"]
+            game.put(t, f"stagecall {r['stage']}")
+            before = f"{game.stage[quest]} {int(r['stage'] in game.done[quest])} {int(game.running[quest])}"
+            ok = game.set_stage(quest, r["stage"])
+            game.put(t, f"stageset {before} {int(ok)} {game.stage[quest]} 1 1 0.0")
+        elif q in ("reset", "stop"):
+            game.reset(r["quest"])
+            game.put(t, f"quest{q} 0 0 0 0 -1")
+        elif q in ("start", "console", "activate"):
+            game.put(t, "mark 1")
+            line = " ".join(r.get("lines", []))
+            if q == "start" or line.startswith("startquest"):
+                game.start("q_start")
+            elif line.startswith("setstage"):
+                quest = r["quest"]
+                game.set_stage(quest, int(line.split()[-1]))
+            elif q == "activate":
+                game.ev("acti activate 1 1 10 99 2 1 0.0")
+        elif q == "activatecall":
+            game.put(t, "activate 1 0.0")
+        elif q == "startcall":
+            game.put(t, "start 0 -1 1 1 5")
+        elif q == "stage":
+            game.put(t, f"stage {game.stage[r['quest']]}")
+        elif q == "stagedone":
+            game.put(t, f"stagedone {int(r['stage'] in game.done[r['quest']])}")
+        elif q == "arm":
+            game.put(t, "hitsarm 1")
+        else:
+            game.put(t, "mark 1" if q in ("cellcheck",) else "player 0 0 0 0 0 0 1")
+    return "\n".join(game.out) + "\n"
+
+
+
+
+class AnalysisTests(unittest.TestCase):
+    def run_folder(self, part, **k):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        inputs, *_ = inputs_for(Path(d.name)/"plugin")
+        steps, reads = tp_design.steps(part, inputs, LOG)
+        run = Path(d.name)/"T-tp-x"; run.mkdir()
+        (run/"plan.json").write_text(json.dumps(dict(experiment=dict(part=part, reads=reads, inputs=inputs,
+                                                                      design_sha256="d", protocol_sha256="p"),
+                                                     test_profile=dict(plugins=[dict(file=PLUGIN)]))))
+        items = [dict(name="Base.esm", kind="full", mod_index=0), dict(name="Second.esm", kind="full", mod_index=1),
+                 dict(name=PLUGIN, kind="full", mod_index=2)]
+        (run/"ready.json").write_text(json.dumps(dict(plugins=dict(items=items))))
+        (run/"probe.log").write_text(simulated_log(reads, inputs, **k))
+        return run
+
+    def test_tp0(self):
+        a = analyze_tp.analyse(self.run_folder("0"))
+        self.assertTrue(a["cell"]["passed"], a["cell"])
+        self.assertEqual(a["cell"]["plugin_index"], 2)
+        self.assertEqual({k: v["result"] for k, v in a["activations"].items()}, dict(r_acti_1="1", r_acti_2="1"))
+        self.assertEqual(len(a["activations"]["r_acti_1"]["events"]), 1)
+
+    def test_tp1_picks_the_registry_readings_on_a_game_that_follows_them(self):
+        a = analyze_tp.analyse(self.run_folder("1"))
+        g = a["groups"]
+        self.assertEqual({k: (v.get("verdict"), v.get("reading")) for k, v in g.items() if k not in ("G5", "G8")},
+                         dict(G1=("observed", "first_after"), G2=("observed", "standard"),
+                              G3=("observed", "and_of_or_groups"), G4=("observed", "global_value"),
+                              G6=("observed", "flag_only"), G7=("observed", "startup_then_init")))
+        self.assertEqual(g["G2"]["by_code"], {str(i): n for i, n in enumerate(analyze_tp.STANDARD)})
+        self.assertEqual({k: v["reading"] for k, v in g["G5"]["functions"].items()}, dict(fn58="as_written", fn59="as_written"))
+        self.assertEqual({k: g["G8"][k]["reading"] for k in ("order", "instance", "stageset", "remote")},
+                         dict(order="nested", instance="one_instance_kept", stageset="after_fragment", remote="received"))
+
+    def test_a_failed_cell_check_voids_every_group(self):
+        a = analyze_tp.analyse(self.run_folder("1", wrong_kind="g_ops"))
+        self.assertFalse(a["cell"]["passed"])
+        self.assertEqual({g["verdict"] for g in a["groups"].values()}, {"void"})
+
+    def test_no_fragment_line_leaves_groups_inconclusive(self):
+        run = self.run_folder("1")
+        text = "\n".join(l for l in (run/"probe.log").read_text().splitlines() if " osp ev " not in l)
+        (run/"probe.log").write_text(text + "\n")
+        g = analyze_tp.analyse(run)["groups"]
+        self.assertEqual(g["G1"]["verdict"], "inconclusive")
+        self.assertEqual(g["G7"]["verdict"], "inconclusive")
+
+
+# ------------------------------------------------------------------------------------------- a whole simulated run
+
+class TestProfileRunTests(Fake):
+    def setUp(self):
+        super().setUp()
+        self.dir = tempfile.TemporaryDirectory(); self.addCleanup(self.dir.cleanup)
+        root = self.root = Path(self.dir.name)
+        # A repository root of the test's own (the protocol, build/ and the baseline live under it).
+        self.repo = root/"repo"; (self.repo/"docs").mkdir(parents=True)
+        protocol = b"synthetic protocol"
+        (self.repo/tp_design.PROTOCOL).write_bytes(protocol)
+        self.plugin, digest, case_digest = write_plugin(self.repo/"build"/"tp")
+        self.digest = digest
+        probe = self.repo/"build"/"probe"; (probe/"test").mkdir(parents=True)
+        (probe/"osp_probe.pex").write_bytes(b"synthetic probe")
+        (probe/"osp_hits.pex").write_bytes(b"synthetic hit counter")
+        for s in ("osp_ql_acti", "osp_ql_frag_entries", "osp_tplog"):
+            (probe/"test"/(s + ".pex")).write_bytes(b"synthetic " + s.encode())
+        self.probe = probe/"osp_probe.pex"
+        game = self.game = root/"game"; (game/"Data"/"Scripts").mkdir(parents=True)
+        (game/"Data"/"Base.esm").write_bytes(b"synthetic"); (game/"Data"/"Scripts"/"Other.pex").write_bytes(b"other")
+        (game/"f4se_loader.exe").write_bytes(b"synthetic"); (game/"Fallout4.exe").write_bytes(b"synthetic")
+        docs = self.docs = root/"Documents"
+        for f in ("TestSaves", "OSPTestSaves", "Saves", "Logs/BNet"):
+            (docs/f).mkdir(parents=True)
+        (docs/"TestSaves"/"measure.fos").write_bytes(b"synthetic measure save")
+        (docs/"OSPTestSaves"/"test.fos").write_bytes(b"synthetic test save")
+        (docs/"Saves"/"owner.fos").write_bytes(b"synthetic owner save")
+        self.custom = b"[General]\r\nSLocalSavePath=TestSaves\\\r\n"
+        self.prefs = b"[Launcher]\r\nsOther=1\r\n"
+        (docs/"Fallout4Custom.ini").write_bytes(self.custom); (docs/"Fallout4Prefs.ini").write_bytes(self.prefs)
+        self.listing = root/"Local"/"Fallout4"/"Plugins.txt"; self.listing.parent.mkdir(parents=True)
+        self.listing.write_bytes(ORIGINAL_LIST)
+        (self.listing.parent/"DLCList.txt").write_bytes(b"synthetic")
+        for p in pinned(digest, case_digest) + [mock.patch.object(harness, "ROOT", self.repo),
+                                                 mock.patch.object(tp_design, "PROTOCOL_SHA256", hashlib.sha256(protocol).hexdigest())]:
+            p.start(); self.addCleanup(p.stop)
+        tp.record_baseline(self.repo, game, self.listing)
+
+    def args(self, part="0"):
+        return mock.Mock(game_dir=self.game, documents=self.docs, experiment="TP", profile="test", design="minimal",
+                         prepared=self.repo/"build"/"experiments", output=self.repo/"build"/"runs",
+                         console_keycode=win.CONSOLE, start_timeout=1, snapshot_timeout=1, run_timeout=1000,
+                         saves_dir=None, local_save_path=None, input_source=None, difficulty=None, settings_list=None,
+                         load_by_startup_command=False, settle_seconds=0, console_keycode_scan=None,
+                         test_plugin=self.plugin, test_plugin_sha256=self.digest, test_plugin_index=1,
+                         plugins_txt=self.listing, tp_part=part, probe=self.probe, expect_player=None)
+
+    def run_tp(self, wrong_kind=None, crash=False, game_rewrites_list=True):
+        args = self.args()
+        plan = harness.prepare_plan(args); plan["plugin_matches"] = True
+        self.assertTrue(Path(plan["run_directory"]).name.startswith("T-tp-"))
+        self.assertEqual(plan["local_save_path"], "OSPTestSaves")
+        inputs, reads = plan["experiment"]["inputs"], plan["experiment"]["reads"]
+        out = self.docs/"F4SE/osp-measure"; counters = dict(snap=1)
+        seen = {}
+        catalogue = ["cgf", "coc", "aps", "setstage", "startquest", "ospsnap", "qqq"]
+        log_text = simulated_log(reads, inputs, wrong_kind=wrong_kind).splitlines()
+        by_tag = {}
+        for line in log_text:
+            by_tag.setdefault(line.split(" osp ")[1].split()[0], []).append(line)
+        state = dict(written=set(), current=None)
+        test = self
+
+        class Game:
+            alive_now = True
+            def __init__(self, *a): self.pid = 20; self.identity = ("synthetic", "synthetic")
+            def discover(self): return True
+            def alive(self): return self.alive_now
+            def stop(self): self.alive_now = False
+
+        def snapshot(sequence, tag, mode, event="console_snapshot"):
+            items = [dict(name="Base.esm", kind="full", mod_index=0, record_flags_hex="00000001"),
+                     dict(name=PLUGIN, kind="full", mod_index=1, record_flags_hex="00000000")]
+            value = dict(session_id="synthetic", sequence=sequence, tag=tag, event=event, schema_version=4,
+                         capture_mode=mode, player=dict(level=1), capabilities=dict(light_capture=True),
+                         console_commands=catalogue, plugins=dict(complete=True, items=items))
+            (out/f"synthetic-{sequence}.json").write_text(json.dumps(value))
+
+        def launch(*a, **k):
+            seen["data"] = sorted(p.name for p in (test.game/"Data").iterdir())
+            seen["scripts"] = sorted(p.name for p in (test.game/"Data"/"Scripts").iterdir())
+            seen["list"] = test.listing.read_bytes()
+            seen["custom"] = (test.docs/"Fallout4Custom.ini").read_text()
+            seen["prefs"] = (test.docs/"Fallout4Prefs.ini").read_text()
+            if game_rewrites_list:
+                test.listing.write_bytes(b"*" + PLUGIN.encode() + b"\n")  # the game writes the list its own way
+            snapshot(1, "", "full", "post_load_game")
+            return mock.Mock(pid=21)
+
+        def action(console, command=None, toggle=False, keys=()):
+            if toggle:
+                console.opened = not console.opened
+            if command in (None, "qqq"):
+                if command == "qqq": console.game.alive_now = False
+                return
+            batch = (test.game/(command.split()[1] + ".txt")).read_bytes().decode("ascii").split("\r\n")
+            control = (out/"control.tag").read_text().splitlines()
+            user = test.docs/"Logs/Script/User"; user.mkdir(parents=True, exist_ok=True)
+            for line in filter(None, batch):
+                if line.startswith("cgf "):
+                    words = line.split('"')
+                    if words[1].endswith(".Open"):
+                        (user/(words[3] + ".0.log")).write_text("")
+                        (test.docs/"Logs/Script/Papyrus.0.log").write_text("synthetic\n")
+                        continue
+                    tag = words[5]
+                    if tag in by_tag and tag not in state["written"]:
+                        state["written"].add(tag)
+                        with (user/(words[3] + ".0.log")).open("a") as stream:
+                            # the tag's lines and the events our scripts wrote right after them
+                            start = log_text.index(by_tag[tag][0])
+                            end = start
+                            while end < len(log_text) and (log_text[end] in by_tag[tag] or " osp ev " in log_text[end]):
+                                end += 1
+                            stream.write("\n".join(log_text[start:end]) + "\n")
+            if crash and any(l.startswith("coc ") for l in batch):
+                raise SystemExit("killed")
+            if "ospsnap" in batch:
+                counters["snap"] += 1
+                snapshot(counters["snap"], control[0], "full" if control[0].endswith(":ready") else "light")
+
+        restore = core.FileTransaction.restore
+        def no_restore(self, owned_only=False):
+            if crash and not owned_only:
+                raise KeyboardInterrupt("killed before the restoration")
+            return restore(self, owned_only)
+
+        with mock.patch.object(harness, "launch_preflight", return_value=dict(processes={10: "steam.exe"})), \
+             mock.patch.object(harness, "require_accessibility"), \
+             mock.patch.object(harness, "OwnedGame", Game), \
+             mock.patch.object(harness.Console, "action", action), \
+             mock.patch.object(harness.time, "sleep"), \
+             mock.patch.object(harness.subprocess, "Popen", side_effect=launch), \
+             mock.patch.object(harness.signal, "signal"), \
+             mock.patch.object(core.FileTransaction, "restore", no_restore):
+            try:
+                run = harness.execute(plan, args)
+            except harness.ExperimentFailed as failed:
+                run = failed.run
+        return run, seen
+
+    def assert_as_found(self, run):
+        self.assertEqual(self.listing.read_bytes(), ORIGINAL_LIST)
+        self.assertEqual(sorted(p.name for p in (self.game/"Data").iterdir()), ["Base.esm", "Scripts"])
+        self.assertEqual(sorted(p.name for p in (self.game/"Data"/"Scripts").iterdir()), ["Other.pex"])
+        self.assertEqual((self.docs/"Fallout4Custom.ini").read_bytes(), self.custom)
+        self.assertEqual((self.docs/"Fallout4Prefs.ini").read_bytes(), self.prefs)
+        self.assertEqual(sorted(p.name for p in self.game.iterdir()), ["Data", "Fallout4.exe", "f4se_loader.exe"])
+        self.assertEqual(tp.measurement_guard(self.game, self.listing, self.repo, run.parent), [])
+
+    def test_a_tp0_run_installs_for_the_run_only_and_says_test_profile(self):
+        run, seen = self.run_tp()
+        result = json.loads((run/"result.json").read_text())
+        self.assertTrue(result["success"], result)
+        self.assertEqual(result["profile"], "test")
+        self.assertEqual(result["test_plugins"][0]["sha256"], self.digest)
+        self.assertEqual([p["mod_index"] for p in result["load_order"]], [0, 1])
+        # During the run: our plugin, its scripts, the list with our plugin last, the third save folder.
+        self.assertEqual(seen["data"], ["Base.esm", "Scripts", PLUGIN])
+        self.assertEqual(seen["scripts"], ["Other.pex", "osp_hits.pex", "osp_probe.pex", "osp_ql_acti.pex",
+                                           "osp_ql_frag_entries.pex", "osp_tplog.pex"])
+        self.assertEqual(seen["list"], ORIGINAL_LIST + b"*" + PLUGIN.encode() + b"\r\n")
+        self.assertIn("SLocalSavePath=OSPTestSaves\\", seen["custom"])
+        self.assertIn("bEnableFileSelection=1", seen["prefs"])
+        # After it: everything as found, the owner's and the measurement saves untouched.
+        self.assert_as_found(run)
+        a = analyze_tp.analyse(run)
+        self.assertTrue(a["cell"]["passed"], a["cell"])
+
+    def test_a_failed_cell_check_stops_the_run_and_puts_everything_back(self):
+        run, _ = self.run_tp(wrong_kind="r_floor")
+        result = json.loads((run/"result.json").read_text())
+        self.assertFalse(result["success"])
+        self.assertIn("the cell check failed", result["failure"])
+        self.assert_as_found(run)
+
+    def test_a_killed_run_is_recovered_byte_for_byte(self):
+        run, _ = self.run_tp(crash=True)
+        # Killed before the restoration: our files still in place, the list as the game left it.
+        self.assertTrue((self.game/"Data"/PLUGIN).is_file())
+        self.assertEqual(self.listing.read_bytes(), b"*" + PLUGIN.encode() + b"\n")
+        problems = tp.measurement_guard(self.game, self.listing, self.repo, run.parent)
+        self.assertTrue(any(run.name in p for p in problems))
+        # A measurement run is refused until the test run is recovered.
+        self.api.live.discard(20)
+        with mock.patch("sys.stdout"):
+            harness.main(["--recover", str(run), "--plugins-txt", str(self.listing)])
+        self.assert_as_found(run)
+        self.assertTrue(any(p.suffix == ".found" for p in (run/"originals").iterdir()))
+
+    def test_the_profiles_do_not_mix(self):
+        args = self.args(); args.profile = "measure"
+        with self.assertRaisesRegex(ValueError, "test profile"):
+            harness.prepare_plan(args)
+        args = self.args(); args.experiment = "SMOKE"
+        with self.assertRaisesRegex(ValueError, "test profile"):
+            harness.prepare_plan(args)
+        (self.docs/"Fallout4Custom.ini").write_bytes(b"[General]\r\nSLocalSavePath=OSPTestSaves\\\r\n")
+        smoke = self.args(); smoke.experiment, smoke.profile = "SMOKE", "measure"
+        with self.assertRaisesRegex(ValueError, "never loads from the test profile"):
+            harness.prepare_plan(smoke)
+        with self.assertRaisesRegex(ValueError, "measurement save folder is the test profile's"):
+            harness.prepare_plan(self.args())
+
+    def test_a_run_is_refused_while_a_test_file_is_in_data(self):
+        (self.game/"Data"/PLUGIN).write_bytes(b"left over")
+        run, _ = self.run_tp()
+        result = json.loads((run/"result.json").read_text())
+        self.assertIn("not in its measurement state", result["failure"])
+        (self.game/"Data"/PLUGIN).unlink()
+
+
+class SummaryTests(unittest.TestCase):
+    def test_labels(self):
+        data = dict(result_format=1, kind="harness_experiment", experiment="TP0", profile="test",
+                    test_plugins=[dict(sha256="a" * 64, case_sha256="b" * 64, writer_commit="3a832b6")],
+                    game={}, platform="Windows 10, test profile", harness=dict(commit="c" * 40), models={},
+                    accepted_measurement=True, evidence_sha256={})
+        self.assertEqual(harness_result.check(data), [])
+        self.assertTrue(harness_result.check(dict(data, platform="Windows 10")))
+        self.assertTrue(harness_result.check(dict(data, models=dict(G1=dict(verdict="confirmed")))))
+        self.assertTrue(harness_result.check({k: v for k, v in data.items() if k != "profile"}))
+        self.assertTrue(harness_result.check(dict(data, test_plugins=[dict(sha256="x", case_sha256="b" * 64,
+                                                                           writer_commit="3a832b6")])))
+
+    def test_a_test_profile_run_never_builds_as_vanilla(self):
+        with tempfile.TemporaryDirectory() as d:
+            run = Path(d)/"T-tp-x"; run.mkdir()
+            (run/"plan.json").write_text(json.dumps(dict(name="tp", test_profile=dict(plugins=[]))))
+            (run/"result.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "test profile"):
+                harness_result.build(run, "Windows 10", "c", "2026-12-13")
+            vanilla = Path(d)/"cf6-x"; vanilla.mkdir()
+            (vanilla/"plan.json").write_text(json.dumps(dict(name="cf6")))
+            (vanilla/"result.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "not made in the test profile"):
+                harness_result.build(vanilla, "Windows 10, test profile", "c", "2026-12-13")
+            (run/"plan.json").write_text(json.dumps(dict(name="cf6", test_profile=dict(plugins=[]))))
+            with self.assertRaisesRegex(ValueError, "only as TP"):
+                harness_result.build(run, "Windows 10, test profile", "c", "2026-12-13")
+            with self.assertRaises(SystemExit):
+                harness_result.main(["build", str(run), "--platform", "Windows 10, test profile", "--harness-commit", "c",
+                                     "--date", "2026-12-13", "--out", str(Path(d)/"tp0-windows-2026-12-13.json")])
+
+
+if __name__ == "__main__":
+    unittest.main()

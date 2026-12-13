@@ -28,6 +28,7 @@ from burst_validation import (context as validation_context, make_proof, require
                               ready_projection, initial_projection)
 import windows_desktop as windows
 import linux_desktop as linux
+import test_profile
 
 ROOT = Path(__file__).resolve().parents[1]
 # Native Windows replaces the macOS desktop boundary (ps, AppKit, CGEvent,
@@ -1099,12 +1100,27 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
     documents = args.documents
     local=getattr(args,"local_save_path",None)
     local=local if isinstance(local,str) else None
-    if local is not None:
+    test=getattr(args,"profile",None)=="test"
+    if test!=(str(getattr(args,"experiment","")).casefold()=="tp"):
+        raise ValueError("the test profile (--profile test) runs TP, and TP runs only in the test profile")
+    measurement_saves=None
+    if test:
+        # The test profile's own save folder (docs/test-profile.md), set in the journaled INI for the run only on
+        # every platform: never the owner's Saves, never the measurement profile's test save folder.
+        if local is not None or isinstance(getattr(args,"saves_dir",None),str):
+            raise ValueError("the test profile's save folder is fixed ("+test_profile.TEST_SAVE_FOLDER+"); pass neither --local-save-path nor --saves-dir")
+        measurement_saves=saves_directory(documents) if (Path(documents)/"Fallout4Custom.ini").is_file() else None
+        local=test_profile.TEST_SAVE_FOLDER
+        if measurement_saves is not None and Path(measurement_saves).name.casefold()==local.casefold():
+            raise ValueError("the measurement save folder is the test profile's; refusing")
+    elif local is not None:
         if WINDOWS or LINUX:raise ValueError("--local-save-path is macOS-only; Windows and Linux follow sLocalSavePath as set")
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}",local) or local.casefold()=="saves":
             raise ValueError("--local-save-path must be a plain folder name (a letter, then letters, digits or underscores), not Saves")
         if isinstance(getattr(args,"saves_dir",None),str):raise ValueError("pass --local-save-path or --saves-dir, not both")
     saves = saves_directory(documents, local if local is not None else getattr(args,"saves_dir",None))
+    if not test and saves.name.casefold()==test_profile.TEST_SAVE_FOLDER.casefold():
+        raise ValueError("the measurement profile never loads from the test profile's save folder")
     if LINUX:
         if not Path(documents).resolve().is_relative_to(Path(profile["prefix"]).resolve()):
             raise ValueError("--documents must be the game's documents folder inside the Proton prefix")
@@ -1125,6 +1141,11 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         raise ValueError("temporary settings list requires an E2 file under build/")
     provenance_file=args.prepared/"provenance.json"
     token=uuid.uuid4().hex
+    plugins_txt=getattr(args,"plugins_txt",None)
+    if not isinstance(plugins_txt,Path):
+        plugins_txt=test_profile.find_plugins_txt(test_profile.plugins_folder()) if WINDOWS and os.environ.get("LOCALAPPDATA") else None
+    if test and plugins_txt is None:raise ValueError("the test profile needs the plugin list's place (--plugins-txt off Windows)")
+    test_plan=None
     if name=="smoke":
         experiment=dict(name=name, snapshot_count=1)
         sequence="qqq\n"; steps=parse_sequence(sequence)
@@ -1528,6 +1549,46 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
                         preregistration_sha256=cf6_design.PREREGISTRATION_SHA256,
                         inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
                         snapshot_count=1+sum("tag" in step for step in steps))
+    elif name=="tp":
+        # The test profile (docs/test-profile.md, docs/tp.md): our test plugin, its scripts and the plugin list for
+        # this run only. The protocol's SHA-256 and the plugin's are pinned in tp_design.py and checked here, before
+        # anything is launched; the inputs come from the plugin's side files under build/.
+        import tp_design
+        protocol=(ROOT/tp_design.PROTOCOL).read_bytes()
+        if hashlib.sha256(protocol).hexdigest()!=tp_design.PROTOCOL_SHA256:
+            raise ValueError("TP: "+tp_design.PROTOCOL+" is not the file fixed before the run (SHA-256 differs)")
+        source=getattr(args,"test_plugin",None)
+        if not isinstance(source,Path) or not source.resolve().is_relative_to((ROOT/"build").resolve()):
+            raise ValueError("TP needs --test-plugin FILE under build/ (the test plugin and its side files)")
+        info=test_profile.load_test_plugin(source,getattr(args,"test_plugin_sha256",None))
+        index=getattr(args,"test_plugin_index",None)
+        inputs=tp_design.make_inputs(info,index if type(index) is int else -1)
+        part=getattr(args,"tp_part","0")
+        part=part if part in tp_design.PARTS else "0"
+        probe_log="osp_"+token
+        steps,reads=tp_design.steps(part,inputs,probe_log)
+        sequence=json.dumps(dict(steps=steps),sort_keys=True)
+        pex=getattr(args,"probe",None)
+        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("TP needs --probe FILE (the compiled osp_probe.pex)")
+        hits=pex.parent/(HITS_SCRIPT+".pex")
+        if not hits.is_file():raise ValueError("TP needs "+HITS_SCRIPT+".pex next to the probe")
+        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest(),
+                   extra=[dict(script=HITS_SCRIPT,pex=str(hits),pex_sha256=hashlib.sha256(hits.read_bytes()).hexdigest())])
+        scripts=[]
+        for script in sorted(set(info["scripts"])|{TEST_LOG_SCRIPT}):
+            if not test_profile.TEST_SCRIPT.fullmatch(script) or script in test_profile.PROBE_SCRIPTS:
+                raise ValueError("a test script is ours, osp_NAME, and not the probe's")
+            compiled=pex.parent/"test"/(script+".pex")
+            if not compiled.is_file():raise ValueError("TP needs the compiled test script "+script+".pex in test/ next to the probe")
+            scripts.append(dict(script=script,pex=str(compiled),pex_sha256=hashlib.sha256(compiled.read_bytes()).hexdigest()))
+        test_plan=dict(plugins=[dict(file=info["file"],sha256=info["sha256"],bytes=info["bytes"],case_sha256=info["case_sha256"],
+                                     writer_commit=tp_design.WRITER_COMMIT)],
+                       plugin_path=info["path"],mod_index=inputs["mod_index"],scripts=scripts,plugins_txt=str(plugins_txt),
+                       save_folder=test_profile.TEST_SAVE_FOLDER,
+                       measurement_saves=None if measurement_saves is None else str(measurement_saves))
+        experiment=dict(name=name,part=part,design_version=tp_design.VERSION,design_sha256=tp_design.design_digest(),
+                        protocol_sha256=tp_design.PROTOCOL_SHA256,inputs=inputs,reads=reads,probe=probe,
+                        snapshot_count=1+sum("tag" in step for step in steps))
     else:
         experiment=json.loads((args.prepared/(name+".json")).read_text())
         sequence=(args.prepared/experiment["sequence"]).read_text()
@@ -1563,7 +1624,10 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
                 plugin_build_sha256=built_hash,plugin_installed_sha256=installed_hash,
                 settings_override_sha256=hashlib.sha256(selected_list.read_bytes()).hexdigest() if isinstance(selected_list,Path) else None,
                 plugin_matches=bool(built_hash and built_hash==installed_hash),
-                documents=str(documents),saves_directory=str(saves),run_directory=str(args.output/(name+"-"+token)),
+                documents=str(documents),saves_directory=str(saves),
+                run_directory=str(args.output/(("T-" if test else "")+name+"-"+token)),
+                plugins_txt=None if plugins_txt is None else str(plugins_txt),
+                **({"test_profile":test_plan} if test else {}),
                 **({"local_save_path":local} if local is not None else {}),
                 **({"expected_player":expected_player} if expected_player else {}))
 
@@ -1601,9 +1665,13 @@ def probe_places(plan):
 
 PROBE_SCRIPT="osp_probe"
 # Experiments that read through the probe (installed and removed by the run).
-PROBE_EXPERIMENTS=("jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4","cf5","cf6")
+PROBE_EXPERIMENTS=("jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4","cf5","cf6","tp")
 # DM1's hit counter (docs/dm1.md), our second script, installed beside the probe.
 HITS_SCRIPT="osp_hits"
+# The test profile's log helper (papyrus/test/osp_tplog.psc), installed with our test plugin's scripts.
+TEST_LOG_SCRIPT="osp_tplog"
+# The test profile's cell gate (docs/tp.md): how long the harness waits for the check's lines in the user log.
+GATE_SECONDS=20
 # The game's own INI lists only the strings folder among the loose data
 # folders it reads; with it the game did not open the probe's loose script,
 # nor the script extender's own new classes (its script log said so, observed
@@ -1707,7 +1775,7 @@ def execute(plan,args):
         events.flush()
     log('preflight',**preflight)
     write_json(run/"plan.json",plan)
-    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf3","cf4","cf5","cf6") else json.loads(Path(plan["provenance_file"]).read_text())
+    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf3","cf4","cf5","cf6","tp") else json.loads(Path(plan["provenance_file"]).read_text())
     write_json(run/"provenance.json",provenance)
     transaction=FileTransaction(journal)
     saves=Path(plan.get("saves_directory") or Path(plan["documents"])/"Saves")
@@ -1729,9 +1797,26 @@ def execute(plan,args):
     owner_metadata={n:{k:r[k] for k in ("size","mtime_ns")} for n,r in owner_before.items()}
     if guard_owner:
         write_json(run/"owner-saves-before.json",dict(count=len(owner_before),inventory_sha256=inventory_digest(owner_before)))
+    test=plan.get("test_profile")
+    # Windows and the test profile: the owner's Saves (and, in the test profile, the measurement profile's save
+    # folder) by names, sizes and times only, never their bytes; a change fails the run, nothing is touched.
+    watched_folders={}
+    if (WINDOWS or test) and not guard_owner and owner_saves.resolve()!=saves.resolve():
+        watched_folders["owner_saves"]=owner_saves
+    if test and test.get("measurement_saves"):watched_folders["measurement_saves"]=Path(test["measurement_saves"])
+    watched_before={k:test_profile.save_folder_metadata(v) for k,v in watched_folders.items()}
+    write_json(run/"save-folders-before.json",{k:None if v is None else len(v) for k,v in watched_before.items()})
+    plugins_txt=Path(plan["plugins_txt"]) if plan.get("plugins_txt") else None
+    manifest_before=test_profile.data_manifest(plan["game_directory"],plugins_txt)
+    write_json(run/"data-manifest-before.json",manifest_before)
+    plugins_folder_before=test_profile.folder_files(plugins_txt.parent) if plugins_txt is not None else None
+    if plugins_folder_before is not None:write_json(run/"plugins-folder-before.json",plugins_folder_before)
     def owner_check():
         if guard_owner and save_metadata(owner_saves)!=owner_metadata:
             raise RuntimeError("the owner's save folder changed; aborting without touching saves")
+        for k,v in watched_folders.items():
+            if test_profile.save_folder_metadata(v)!=watched_before[k]:
+                raise RuntimeError("a save folder the run never uses changed ("+k+"); aborting without touching saves")
     snapshots=Path(plan["documents"])/"F4SE/osp-measure"
     snapshots.mkdir(parents=True,exist_ok=True)
     index=SnapshotIndex(snapshots,{p.name for p in snapshots.glob("*.json")})
@@ -1796,7 +1881,14 @@ def execute(plan,args):
     previous_source=None
     caps_before=None
     launched=[]
+    ready_value={}
     try:
+        # The measurement install stays byte-identical (docs/test-profile.md): no test file of ours in the game, the
+        # plugin list as recorded, no test-profile run left unrestored. The test profile also needs the baseline.
+        problems=test_profile.measurement_guard(plan["game_directory"],plugins_txt,ROOT,Path(plan["run_directory"]).parent)
+        if test and test_profile.read_baseline(ROOT) is None:
+            problems.append("no baseline of the plugin list (run --test-profile-baseline first)")
+        if problems:raise RuntimeError("the game is not in its measurement state: "+"; ".join(problems)+"; nothing changed")
         if WINDOWS and plan["name"] in ("m1","cf3","cf5") and (plan["experiment"].get("design") or {}).get("toggle"):
             # M1 v2, CF3 and CF5's part B tap Caps Lock in the game; the lock is put back after the run.
             caps_before=windows.caps_lock_on();log("caps_lock_before",on=caps_before)
@@ -1872,6 +1964,32 @@ def execute(plan,args):
             transaction.rewrite(custom,patch_ini(custom.read_bytes(),{("Papyrus","bEnableLogging"):"1",("Papyrus","bEnableTrace"):"1",
                                                                   ("Archive","sResourceDataDirsFinal"):PROBE_DATA_DIRS}))
             log("probe_installed",sha256=probe["pex_sha256"])
+        if test:
+            # The test profile: our test plugin in Data, its scripts beside the probe (each journaled as absent, so the
+            # restoration removes it), the plugin list as found plus our plugin last and active (journaled, its
+            # original put back byte for byte even when the game rewrote it), the launcher's file selection on.
+            for entry in test["plugins"]:
+                place=game_dir/"Data"/entry["file"]
+                if not test_profile.TEST_PLUGIN.fullmatch(entry["file"]) or place.exists() or place.is_symlink():
+                    raise RuntimeError("a test plugin of that name is already in Data; nothing more changed")
+                data=Path(test["plugin_path"]).read_bytes()
+                if hashlib.sha256(data).hexdigest()!=entry["sha256"]:raise RuntimeError("the test plugin changed since the plan")
+                transaction.stage(place,data)
+            for entry in test["scripts"]:
+                if not test_profile.TEST_SCRIPT.fullmatch(entry["script"]) or entry["script"] in test_profile.PROBE_SCRIPTS:
+                    raise RuntimeError("a test script is ours only")
+                place=game_dir/"Data"/"Scripts"/(entry["script"]+".pex")
+                if place.exists() or place.is_symlink():
+                    raise RuntimeError("a script of the name "+entry["script"]+" is already in the game's script folder; nothing more changed")
+                data=Path(entry["pex"]).read_bytes()
+                if hashlib.sha256(data).hexdigest()!=entry["pex_sha256"]:raise RuntimeError("a test script changed since the plan")
+                transaction.stage(place,data)
+            original=plugins_txt.read_bytes() if plugins_txt.is_file() else b""
+            transaction.stage(plugins_txt,test_profile.with_test_plugin(original,test["plugins"][-1]["file"]))
+            transaction.force(plugins_txt)
+            transaction.rewrite(prefs,patch_ini(prefs.read_bytes(),{("Launcher","bEnableFileSelection"):"1"}))
+            log("test_profile_installed",plugins=[e["file"] for e in test["plugins"]],scripts=len(test["scripts"]),
+                plugins_txt_sha256=hashlib.sha256(original).hexdigest())
         if from_menu:
             transaction.stage(game_dir/(plan["batch"]+"_start.txt"),("\r\n".join(plan["experiment"]["startup_lines"])+"\r\n").encode("ascii"))
         elif not by_menu:
@@ -1978,6 +2096,19 @@ def execute(plan,args):
                 if time.monotonic()>deadline:raise TimeoutError("overall experiment time limit exceeded")
                 if not game.alive():raise RuntimeError("owned game exited before experiment completed")
                 if step.get("quit"):break
+                if "gate" in step:
+                    # The test profile's cell check (docs/tp.md): read the user log; a definite mismatch stops the
+                    # run before any measured part, lines not yet in the log let it go on (the analysis judges them).
+                    import tp_design
+                    user_log=Path(plan["documents"])/"Logs"/"Script"/"User"/(plan["experiment"]["probe"]["log"]+".0.log")
+                    found=([],False);ends=time.monotonic()+GATE_SECONDS
+                    while not found[1] and time.monotonic()<ends:
+                        text=user_log.read_text(errors="replace") if user_log.is_file() else ""
+                        found=tp_design.cell_gate(text,plan["experiment"]["inputs"],plan["experiment"]["reads"])
+                        if not found[1]:time.sleep(1)
+                    log("gate",name=step["gate"],complete=found[1],mismatches=found[0])
+                    if found[0]:raise RuntimeError("the cell check failed: "+"; ".join(found[0])+"; nothing measured")
+                    continue
                 if "screenshot" in step:
                     console.close()
                     screen_capture(run/(step["screenshot"]+".png"),game.pid)
@@ -2079,6 +2210,10 @@ def execute(plan,args):
                         if "ospnodes" in required:required=(required-{"ospnodes"})|{"ospsnap"}
                         required-=NOT_IN_TABLE
                         if plan["name"] in ("jump","al1"):check_load_order(value,plan["experiment"]["load_order"])
+                        ready_value=value
+                        if test:
+                            wrong=test_profile.ready_problems(value,test["plugins"][-1]["file"],test["mod_index"])
+                            if wrong:raise RuntimeError("the test profile's load order is not the expected one: "+"; ".join(wrong)+"; no change sent")
                         if required-catalog:raise RuntimeError("required commands absent from SDK table: "+repr(sorted(required-catalog)))
                         if proof and ready_projection(value)!=proof["ready_settings"]:
                             raise RuntimeError("ready settings differ from burst validation; revalidate")
@@ -2124,8 +2259,29 @@ def execute(plan,args):
                     log("script_logs_removed",**removed)
                     if folder_listing(probe_places(plan)[1]):cleanup_errors.append("script log folder not back as found")
                 except BaseException as error:cleanup_errors.append("script logs: "+repr(error))
+            if test and plugins_txt is not None:
+                # What the game left in the plugin list before the restoration (its hash only).
+                left=plugins_txt.read_bytes() if plugins_txt.is_file() else None
+                log("plugins_txt_at_end",sha256=None if left is None else hashlib.sha256(left).hexdigest())
             try:transaction.restore()
             except BaseException as error:cleanup_errors.append("file restoration: "+repr(error))
+            try:
+                manifest_after=test_profile.data_manifest(plan["game_directory"],plugins_txt)
+                write_json(run/"data-manifest-after.json",manifest_after)
+                changed=test_profile.manifest_changes(manifest_before,manifest_after)
+                if changed:
+                    log("data_manifest_changed",names=changed)
+                    if test:cleanup_errors.append("the game folder, Data or the plugin list differs from before the run: "+", ".join(changed))
+                if plugins_folder_before is not None:
+                    plugins_folder_after=test_profile.folder_files(plugins_txt.parent)
+                    write_json(run/"plugins-folder-after.json",plugins_folder_after)
+                    if plugins_folder_after!=plugins_folder_before:
+                        log("plugins_folder_changed")
+                        if test:cleanup_errors.append("the plugin list's folder differs from before the run")
+                for k,v in watched_folders.items():
+                    if test_profile.save_folder_metadata(v)!=watched_before[k]:
+                        cleanup_errors.append("a save folder the run never uses changed ("+k+"); nothing restored or removed")
+            except BaseException as error:cleanup_errors.append("measurement-state check: "+repr(error))
             if (LINUX or wine_mac) and (run/"game-folder-before.json").is_file():
                 after=linux.tree_listing(plan["game_directory"]);write_json(run/"game-folder-after.json",after)
                 if after!=json.loads((run/"game-folder-before.json").read_text()):
@@ -2155,6 +2311,8 @@ def execute(plan,args):
                        cleanup_errors=cleanup_errors,captures=captures,execution_mode=plan["execution_mode"],
                        console_text_actions=console.text_actions,burst_validated=bool(proof),
                        measurement_accepted=bool(failure is None and not cleanup_errors and not plan["validation"]),
+                       **({"profile":"test","test_plugins":test["plugins"],"test_save_folder":test["save_folder"],
+                           "load_order":test_profile.load_order(ready_value)} if test else {}),
                        **(devices.result() if devices else {})))
             events.close()
         finally:
@@ -2166,7 +2324,7 @@ def execute(plan,args):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AV1","C1","CF1","CF2","CF3","CF4","CF5","CF6","DM1","E1","E2","EF1","IT1","JUMP","M1","PK1","SMOKE"))
+    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AV1","C1","CF1","CF2","CF3","CF4","CF5","CF6","DM1","E1","E2","EF1","IT1","JUMP","M1","PK1","SMOKE","TP"))
     parser.add_argument("--dry-run",action="store_true")
     parser.add_argument("--preflight",action="store_true")
     parser.add_argument("--validate-burst",action="store_true")
@@ -2218,6 +2376,13 @@ def main(argv=None):
     parser.add_argument("--cf4-part",choices=("A","B"),default="A",help="CF4: part A (the cell tour: dead-at-start flag, current location, containers) or B (addiction odds); docs/cf4.md")
     parser.add_argument("--cf2-part",choices=("A","B"),default="A",help="CF2: part A (containers never opened) or B (weapons given directly, use-all lists with a maximum count); docs/cf2.md")
     parser.add_argument("--pk1-part",choices=("P","A","B","C"),default="P",help="PK1: part P (pilot), A (the player: requirements, abilities, function 277, the XP reward, an item's magnitude and duration, order, tabs, function 14), B (hits: damage taken, the placed attacker's perk) or C (shots: damage dealt, rank); docs/pk1.md")
+    parser.add_argument("--profile",choices=("measure","test"),default="measure",help="measure (default): the game as installed; test: our test plugin, its scripts and the plugin list for the run only (docs/test-profile.md), TP only")
+    parser.add_argument("--test-plugin",type=Path,help="test profile: our test plugin under build/, its side files beside it (.sha256, .ids.json, .scripts.json, the case file)")
+    parser.add_argument("--test-plugin-sha256",help="test profile: the test plugin's SHA-256, checked before anything is written")
+    parser.add_argument("--test-plugin-index",type=int,help="test profile: the plugin's expected load-order index (the count of the game's own full plugins)")
+    parser.add_argument("--plugins-txt",type=Path,help="the user's plugin list (default on Windows: plugins.txt in %%LOCALAPPDATA%%\\Fallout4)")
+    parser.add_argument("--test-profile-baseline",action="store_true",help="record the plugin list's SHA-256 as the measurement state (build/test-profile/baseline.json); refused when a test file of ours is present")
+    parser.add_argument("--tp-part",choices=("0","1"),default="0",help="TP: part 0 (the smoke cell) or 1 (the quest lab, first measurement); docs/tp.md")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
     args=parser.parse_args(argv)
     try:
@@ -2231,11 +2396,26 @@ def main(argv=None):
                 status["person_idle_seconds"]=person_idle_seconds(status["idle_seconds"]) if status["idle_seconds"] is not None else None
             print(json.dumps(status,indent=2))
             return 0 if status["trusted"] and status.get("screen_capture",True) else 1
+        if args.test_profile_baseline:
+            plugins_txt=args.plugins_txt if args.plugins_txt is not None else test_profile.find_plugins_txt(test_profile.plugins_folder())
+            game_dir=args.game_dir if args.game_dir is not None else WINDOWS_GAME
+            if args.dry_run:print("Would record the plugin list's SHA-256 from",plugins_txt)
+            else:print(json.dumps(test_profile.record_baseline(ROOT,game_dir,plugins_txt),indent=2))
+            return 0
         if args.recover:
             if args.dry_run:print("Would restore exact files from",args.recover/"originals/journal.json")
             else:
                 if any(is_game(pid,c) for pid,c in process_list().items()):raise RuntimeError("recovery requires game closed; no process terminated")
                 FileTransaction.recover(args.recover/"originals")
+                plan_file=args.recover/"plan.json"
+                test=json.loads(plan_file.read_text()).get("test_profile") if plan_file.is_file() else None
+                if test:
+                    # The test profile: the proof the install is back (no test file of ours, the plugin list as
+                    # recorded); a difference is reported and nothing more is touched.
+                    plan=json.loads(plan_file.read_text())
+                    left=test_profile.measurement_guard(plan["game_directory"],Path(test["plugins_txt"]),ROOT,args.recover.parent)
+                    print(json.dumps(dict(test_profile_recovered=not left,problems=left)))
+                    if left:raise RuntimeError("the test profile's files are not all back: "+"; ".join(left))
                 if (args.recover/"originals"/"script-logs.json").is_file():
                     # Files the game wrote in its script log folder during the
                     # killed run (the folder held none before it).
@@ -2246,7 +2426,7 @@ def main(argv=None):
         if args.validate_burst:
             if args.experiment not in (None,"E1"):raise ValueError("--validate-burst is only for E1")
             args.experiment="E1"
-        if not args.experiment:parser.error("choose SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF3, CF4, CF5 or --preflight")
+        if not args.experiment:parser.error("choose SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF3, CF4, CF5, CF6, TP or --preflight")
         if args.experiment=="JUMP":
             if args.situation is None or not args.situation.resolve().is_relative_to((ROOT/"build").resolve()):
                 raise ValueError("JUMP needs --situation FILE under build/ (a situation file names records)")
@@ -2264,8 +2444,8 @@ def main(argv=None):
                 args.experiment=="CF5" and args.cf5_part=="A"):
             if args.probe is None or not args.probe.resolve().is_relative_to((ROOT/"build").resolve()):
                 raise ValueError(args.experiment+" needs --probe FILE under build/ (the compiled osp_probe.pex)")
-        elif args.experiment!="JUMP" and args.probe is not None:
-            raise ValueError("--probe is for JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5's part A and CF6")
+        elif args.experiment not in ("JUMP","TP") and args.probe is not None:
+            raise ValueError("--probe is for JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5's part A, CF6 and TP")
         if args.experiment!="IT1" and args.it1_part!="P":
             raise ValueError("--it1-part is IT1-only")
         if args.experiment!="C1" and args.c1_part!="P":
@@ -2290,6 +2470,20 @@ def main(argv=None):
             raise ValueError("--cf5-part is CF5-only")
         if args.experiment!="CF6" and args.cf6_part!="A":
             raise ValueError("--cf6-part is CF6-only")
+        if (args.experiment=="TP")!=(args.profile=="test"):
+            raise ValueError("TP runs in the test profile (--profile test), and the test profile runs TP only")
+        if args.experiment!="TP" and (args.tp_part!="0" or args.test_plugin is not None or args.test_plugin_sha256 is not None
+                                      or args.test_plugin_index is not None):
+            raise ValueError("--tp-part, --test-plugin, --test-plugin-sha256 and --test-plugin-index are TP-only")
+        if args.experiment=="TP":
+            if args.probe is None or not args.probe.resolve().is_relative_to((ROOT/"build").resolve()):
+                raise ValueError("TP needs --probe FILE under build/ (the compiled osp_probe.pex)")
+            if args.test_plugin is None or not args.test_plugin.resolve().is_relative_to((ROOT/"build").resolve()):
+                raise ValueError("TP needs --test-plugin FILE under build/")
+            if args.test_plugin_index is None or args.test_plugin_sha256 is None:
+                raise ValueError("TP needs --test-plugin-sha256 and --test-plugin-index")
+            if not WINDOWS and args.plugins_txt is None:
+                raise ValueError("the test profile off Windows needs --plugins-txt")
         if args.experiment!="AV1" and args.av1_part!="A":
             raise ValueError("--av1-part is AV1-only")
         if args.jump_from_menu and args.load_by_startup_command:
@@ -2355,7 +2549,7 @@ def main(argv=None):
                     # PK1 (design 2): a failed run's probe log is still analysed and reported (never judged), so a
                     # death or reload is named with the last read answered; the run stays failed (exit 2).
                     # CF1, CF2, CF4, CF5's part A and CF6 likewise: their verdicts stand only for a run that ended well.
-                    if plan["name"] in ("pk1","cf1","cf2","cf4","cf5","cf6") and (failed.run/"probe.log").is_file():
+                    if plan["name"] in ("pk1","cf1","cf2","cf4","cf5","cf6","tp") and (failed.run/"probe.log").is_file():
                         subprocess.run([sys.executable,str(ROOT/"tools"/("analyze_"+plan["name"]+".py")),str(failed.run)],check=False)
                     # CF3: a run that stops after the judged blocks keeps their dumps (docs/cf3-preregistration.md).
                     if plan["name"]=="cf3" and (failed.run/"plan.json").is_file():

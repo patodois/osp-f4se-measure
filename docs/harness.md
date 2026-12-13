@@ -28,6 +28,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `CF4` | Confirmation batch 4: the dead-at-start flag and the addiction odds predicted at new points; the current location after a cell load and the sums of containers never opened with leveled lists measured for the first time with their criteria fixed beforehand ([cf4.md](cf4.md), [cf4-preregistration.md](cf4-preregistration.md)) |
 | `CF5` | Confirmation batch 5: the current location after a cell load (refuted), containers with leveled lists read where they stand (vendor chests included) and in loaded cells, the diagonal and sneaking speeds (confirmed), each `observed` after CF3 or CF4, predicted at new points ([cf5.md](cf5.md), [cf5-preregistration.md](cf5-preregistration.md)) |
 | `CF6` | Confirmation batch 6: the perk rank rule PK1 left unjudged, decided on the hits of five shots a point, and one removal (part A); a first measurement of what a never-opened container's record fixes against what is drawn for it, by reads where it stands and placed copies of its base (part B) ([cf6.md](cf6.md), [cf6-preregistration.md](cf6-preregistration.md)) |
+| `TP` | The test profile on our quest lab test plugin: the smoke cell (part 0: the cell check, the activator with no model) and a first measurement of stage log entries, operator codes, OR groups, a global comparison, two condition functions, the repeat flag, the startup stage and fragment order (part 1), at best `observed` ([test-profile.md](test-profile.md), [tp.md](tp.md), [tp1-protocol.md](tp1-protocol.md)) |
 
 ## What a run needs
 
@@ -83,6 +84,8 @@ python3 tools/run_experiment.py CF3
 python3 tools/run_experiment.py CF4 --cf4-part A --probe build/probe/osp_probe.pex  # then B (osp_hits.pex next to the probe)
 python3 tools/run_experiment.py CF5 --cf5-part A --probe build/probe/osp_probe.pex  # then --cf5-part B (no probe)
 python3 tools/run_experiment.py CF6 --cf6-part A --probe build/probe/osp_probe.pex  # then B (part A: osp_hits.pex next to the probe)
+python3 tools/run_experiment.py --test-profile-baseline  # once, with no test file present: the plugin list's SHA-256
+python3 tools/run_experiment.py TP --profile test --tp-part 0 --probe build/probe/osp_probe.pex --test-plugin build/tp/PLUGIN --test-plugin-sha256 SHA --test-plugin-index N  # then --tp-part 1
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```

@@ -27,3 +27,14 @@ Alias Function GetAlias(int aiAliasID) native
 bool Function Start() native
 ; Stop, a member function: "Stops the quest" (changes the game)
 Function Stop() native
+; For the test profile (docs/test-profile.md, docs/tp.md): the stage setter, the reset and the two quest events our
+; test scripts receive. Written from memory of the same public listing (Quest_Script, copy 2025-02-10, not fetched
+; again for this change); the game's own log names a wrong signature at load, which the cell check reads.
+; SetStage, a member function: "Sets the stage of this quest"; the result says whether the stage was set (changes the game)
+bool Function SetStage(int aiStage) native
+; Reset, a member function: "Resets this quest" to its state before it ran (changes the game)
+Function Reset() native
+; OnQuestInit, an event: sent when the quest starts, after its startup stages
+Event OnQuestInit() native
+; OnStageSet, an event: sent when a stage of the quest is set; the stage and the log entry index
+Event OnStageSet(int auiStageID, int auiItemID) native

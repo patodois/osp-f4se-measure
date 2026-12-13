@@ -1,0 +1,36 @@
+# TP: the test profile on the quest lab
+
+The first sessions of the test profile ([test-profile.md](test-profile.md)) on our quest lab test plugin. The design
+is `tools/tp_design.py`, the analysis `tools/analyze_tp.py`, the protocol [tp1-protocol.md](tp1-protocol.md)
+(its SHA-256, the plugin's, its case file's and the writer's commit pinned in the design and checked before launch).
+
+Both parts open the user log, attach the hit counter to the player and arm it (`player.aps osp_hits`, `HitsArm`),
+move the player to our cell (`coc`), take a light snapshot, run the cell check and stop on a definite mismatch
+(the gate). Then:
+
+- **TP0** (the smoke cell): the player activates each activator reference (the activator has no model) by the
+  probe's `ActivateRef`; the script on it logs what it sees. Nothing else changes.
+- **TP1** (a first measurement): groups G1 to G8 of the protocol, each round alone in its batch.
+
+Our scripts (`papyrus/test/`, MIT, our own) are the ones the plugin's `.scripts.json` names, plus the log helper
+`osp_tplog`. Every line is `osp ev KIND ...` in the run's user log through the hit counter's log name
+(`osp_hits.LogName`), or in the game's script log (`papyrus.log`) before the counter is armed. Compile them with
+the probe and the hit counter, from `papyrus\` as the working folder:
+
+```bat
+Caprica.exe -g fallout4 --ignorecwd -i "stubs;.;test" -o ..\build\probe osp_probe.psc
+Caprica.exe -g fallout4 --ignorecwd -i "stubs;.;test" -o ..\build\probe osp_hits.psc
+Caprica.exe -g fallout4 --ignorecwd -i "stubs;.;test" -o ..\build\probe test\osp_tplog.psc
+```
+
+(and each other `test\*.psc`). Caprica writes a source's subfolder into the output path, so the test scripts land
+in `build\probe\test\`, where the harness looks for them; the script names inside stay plain (`osp_tplog`). The stubs gained Quest's SetStage, Reset, OnQuestInit and OnStageSet,
+ObjectReference's Activate and OnActivate, ReferenceAlias's OnActivate, ScriptObject's OnInit, Debug.Trace and an
+Activator type, each written from memory of the public wiki page it names.
+
+The probe's new functions (all on our plugin's records): `FormKind`, `StageSet`, `QuestRound`, `QuestReset`,
+`QuestStop`, `ActivateRef`. The closed console list gained `startquest`, `stopquest` and `resetquest` of an editor ID
+that begins with `osp`.
+
+Expected minutes from `tp_design.describe`: TP0 about 4 after the load, TP1 about 21 after the load (PK1's 8 s a
+batch included).

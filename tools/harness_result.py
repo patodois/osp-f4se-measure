@@ -73,6 +73,13 @@ def wine_mac_run(plan):
         profile.get("platform") is None and "wine" in profile and "bottle" in profile)
 
 
+def test_profile_run(plan, run=None):
+    """A run of the test profile (docs/test-profile.md): our test plugin was loaded. Its summary says so in the
+    file name, the platform line and a `profile` key, and never builds as a run of the game as installed."""
+    return bool(plan.get("test_profile")) or plan.get("name") == "tp" or (
+        run is not None and Path(run).name.startswith("T-"))
+
+
 def human_input_runs(runs):
     """The runs whose result.json says a person may have touched the machine
     (an input device plugged in or out while the game ran)."""
@@ -104,9 +111,23 @@ def _build(run, platform, harness_commit, date, also=None):
     if wine_mac_run(plan) and not ("macos" in platform.casefold() and "wine" in platform.casefold()):
         # A platform check, never the Windows bench: the platform names macOS and Wine.
         raise ValueError("this run was made on macOS under Wine: --platform must name both")
+    test = test_profile_run(plan, run)
+    for other in ([] if also is None else [also] if isinstance(also, (str, Path)) else list(also)):
+        if test_profile_run(json.loads((Path(other) / "plan.json").read_text()), other) != test:
+            raise ValueError("a test-profile run and a run of the game as installed never build together")
+    if test and "test profile" not in platform.casefold():
+        raise ValueError("this run was made in the test profile: --platform must say \"test profile\"")
+    if not test and "test profile" in platform.casefold():
+        raise ValueError("this run was not made in the test profile: --platform must not say so")
+    if test and plan["name"] != "tp":
+        raise ValueError("a test-profile run builds only as TP")
     result = json.loads((run / "result.json").read_text())
+    if test and result.get("profile") != "test":
+        raise ValueError("a test-profile run whose result does not say profile test")
     analysis = json.loads((run / ("analysis-" + plan["name"] + ".json")).read_text())
     ready = json.loads((run / "ready.json").read_text())
+    if plan["name"] == "tp":
+        return build_tp(run, plan, result, analysis, ready, platform, harness_commit, date)
     if plan["name"] == "e2":
         return build_e2(run, plan, result, analysis, ready, platform, harness_commit, date)
     if plan["name"] == "m1":
@@ -1736,6 +1757,61 @@ def build_cf3(run, plan, result, analysis, ready, platform, harness_commit, date
               "added after the run: reported, not judged."))
 
 
+def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date):
+    """TP0 or TP1 (docs/tp.md): the test profile's room check and, for TP1, each group's verdict (at best
+    `observed`). The test plugin by its hashes and its writer's commit only."""
+    test = plan["test_profile"]
+    part = plan["experiment"]["part"]
+    game, f4se = ready.get("game", {}), ready.get("f4se", {})
+    room = analysis["cell"]
+    models = dict(room_check=dict(passed=room["passed"], complete=room["complete"], mismatches=len(room["mismatches"]),
+                                  plugin_index=room["plugin_index"], plugin_last=room["plugin_last"],
+                                  forms=room["forms"], stand_z=room["stand_z"]))
+    if part == "0":
+        models["activations"] = {role: dict(result=a["result"], events=len(a["events"]))
+                                 for role, a in analysis["activations"].items()}
+    else:
+        for name, g in analysis["groups"].items():
+            row = dict(verdict=g.get("verdict"), reading=g.get("reading"), rounds=g.get("rounds"), valid=g.get("valid"))
+            for key in ("by_code", "functions", "order", "instance", "stageset", "remote", "drives"):
+                if key in g:
+                    row[key] = _tp_plain(g[key])
+            if row["verdict"] not in ("observed", "inconclusive", "void"):
+                raise ValueError("a test-profile verdict is at best observed")
+            models[name] = row
+    evidence = ["plan.json", "result.json", "ready.json", "analysis-tp.json", "probe.log", "papyrus.log"]
+    return dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="TP" + part, profile="test",
+        test_plugins=[dict(sha256=t["sha256"], case_sha256=t["case_sha256"], writer_commit=t["writer_commit"])
+                      for t in test["plugins"]],
+        question="The test profile's room check on our quest lab test plugin" + (
+            " and whether its activator, which has no model, can be activated." if part == "0" else
+            ", then a first observation of stage log entry selection, operator codes, OR groups, a comparison with a "
+            "global, two condition functions, the repeat flag, the startup stage and fragment order and instance."),
+        game=dict(version=game.get("runtime_version") or game.get("version"),
+                  f4se_version=f4se.get("version") if isinstance(f4se, dict) else None),
+        platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit,
+                     tool="tools/run_experiment.py", analysis="tools/analyze_tp.py"),
+        plugin_dll_sha256=plan["plugin_installed_sha256"],
+        method=dict(design_version=plan["experiment"]["design_version"], design_sha256=plan["experiment"]["design_sha256"],
+                    protocol_sha256=plan["experiment"]["protocol_sha256"], reads=len(plan["experiment"]["reads"]),
+                    outcome_ceiling="observed (test profile; each rule still needs a point in the game as installed)"),
+        models=models,
+        accepted_measurement=bool(result.get("success")) and room["passed"],
+        evidence_sha256={name: digest(run / name) for name in evidence if (run / name).is_file()},
+        notes="Test profile: our own test plugin was loaded. Evidence files stay private with the person who measured.")
+
+
+def _tp_plain(value):
+    """Verdicts and readings only (the free-text reasons stay in the private analysis)."""
+    if isinstance(value, dict):
+        return {k: _tp_plain(v) for k, v in value.items() if k not in ("why", "values", "items")}
+    if isinstance(value, list):
+        return [_tp_plain(v) for v in value]
+    return value
+
+
 FORBIDDEN = (
     (re.compile(r"[A-Za-z]:\\\\|[A-Za-z]:/|/Users/|/home/|\\\\Users\\\\", re.I), "local path"),
     (re.compile(r"\b[0-9A-Fa-f]{8}\b"), "possible form id"),
@@ -1760,6 +1836,25 @@ def check(data):
         scrubbed = scrubbed.replace(value, "")
     scrubbed = scrubbed.replace(data.get("plugin_dll_sha256") or "", "")
     scrubbed = scrubbed.replace((data.get("harness") or {}).get("commit") or "", "")
+    if data.get("profile") == "test" or "test_plugins" in data:
+        # The test profile: says so, carries the test plugin's hashes, and nothing in it is better than observed.
+        if data.get("profile") != "test" or not data.get("test_plugins"):
+            errors.append("a test-profile summary carries profile test and its test plugins")
+        if "test profile" not in str(data.get("platform", "")).casefold():
+            errors.append("a test-profile summary's platform says test profile")
+        for t in data.get("test_plugins") or []:
+            for key in ("sha256", "case_sha256"):
+                if not re.fullmatch(r"[0-9a-f]{64}", str(t.get(key, ""))):
+                    errors.append("a test plugin's " + key + " is not SHA-256")
+                scrubbed = scrubbed.replace(str(t.get(key, "")), "")
+            if not re.fullmatch(r"[0-9a-f]{7,40}", str(t.get("writer_commit", ""))):
+                errors.append("a test plugin's writer commit is not a commit")
+        if re.search(r'"verdict": "(?:confirmed|refuted|measured)"', text):
+            errors.append("a test-profile summary is at best observed")
+        if (data.get("method") or {}).get("protocol_sha256"):
+            scrubbed = scrubbed.replace(data["method"]["protocol_sha256"], "")
+        if (data.get("method") or {}).get("design_sha256"):
+            scrubbed = scrubbed.replace(data["method"]["design_sha256"], "")
     for pattern, what in FORBIDDEN:
         for match in pattern.finditer(scrubbed):
             errors.append(what + ": " + match.group(0))
@@ -1791,6 +1886,9 @@ def main(argv=None):
             raise SystemExit("a run made on Linux under Proton goes to a file named EXPERIMENT-linux-proton-DATE.json")
         if wine_mac_run(json.loads((args.run / "plan.json").read_text())) and "-macos-wine-" not in args.out.name:
             raise SystemExit("a run made on macOS under Wine goes to a file named EXPERIMENT-macos-wine-DATE.json")
+        tested = test_profile_run(json.loads((args.run / "plan.json").read_text()), args.run)
+        if tested != ("-test-profile-" in args.out.name):
+            raise SystemExit("a test-profile run goes to a file named EXPERIMENT-test-profile-DATE.json, and only it")
         try:
             data = build(args.run, args.platform, args.harness_commit, args.date, also, args.accept_human_input)
         except ValueError as error:

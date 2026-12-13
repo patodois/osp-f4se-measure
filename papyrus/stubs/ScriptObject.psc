@@ -23,3 +23,6 @@ bool Function RegisterForRemoteEvent(ScriptObject akEventSource, ScriptEventName
 ; https://falloutck.uesp.net/wiki/OnHit_-_ScriptObject (copy 2024-09-28): "Event called when a target is hit by a
 ; weapon or projectile"; "This event only fires once"
 Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked, string apMaterial) native
+; For the test profile (docs/tp.md): OnInit, listed on ScriptObject_Script (copy 2024-12-11, not fetched again for
+; this change): "Event called when the script has been created and all its properties have been initialized"
+Event OnInit() native

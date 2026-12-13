@@ -52,6 +52,11 @@ bool Function Armed()
 	return Log != "" && Slots && Avs
 EndFunction
 
+; The run's user log, for our test plugin's scripts (papyrus/test/osp_tplog.psc): "" before Arm.
+string Function LogName()
+	return Log
+EndFunction
+
 Function SetAv(int aiIndex, ActorValue akAv)
 	if Avs && aiIndex >= 0 && aiIndex < Avs.Length
 		Avs[aiIndex] = akAv

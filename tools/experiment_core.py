@@ -169,6 +169,17 @@ class FileTransaction:
             write_json(self.directory / "journal.json", dict(restored=False, entries=self.entries))
         atomic_bytes(path, data, entry["mode"])
 
+    def force(self, path):
+        """Mark a staged file whose original must come back even when something else (the game) rewrote it
+        after the harness: the plugin list of the test profile. recover() keeps the bytes it found beside the
+        journal (`N.found`) before it puts the original back."""
+        path = Path(path).absolute()
+        entry = next((e for e in self.entries if e["path"] == str(path)), None)
+        if entry is None:
+            raise ValueError("file not staged")
+        entry["force_restore"] = True
+        write_json(self.directory / "journal.json", dict(restored=False, entries=self.entries))
+
     def _remember(self, path):
         path = Path(path).absolute()
         if path.is_symlink():
@@ -205,8 +216,17 @@ class FileTransaction:
 
     @staticmethod
     def _owned(entry, path, failures):
-        """True when the file holds bytes the harness wrote, so restoring it loses nothing."""
+        """True when the file holds bytes the harness wrote, so restoring it loses nothing; for a forced entry
+        (force()), True whenever it differs from its original, after its current bytes are kept beside the journal."""
         written = entry.get("written_sha256")
+        if entry.get("force_restore") is True and not path.is_symlink():
+            current = path.read_bytes() if path.exists() else None
+            original = Path(entry["backup"]).read_bytes() if entry["existed"] else None
+            if current == original:
+                return False
+            if current is not None and _sha256(current) not in (written or []):
+                atomic_bytes(Path(entry["backup"]).with_suffix(".found"), current)
+            return True
         if entry.get("game_written") is True and entry.get("existed") is False:
             # A file the game created under the harness's own run-token name
             # (watch): absent before the run, so removing it loses nothing.
@@ -328,8 +348,14 @@ JUMP_PATTERNS = {
            r'inventory|inventorynear|inventoryplaced|holds|draws|spawns|nativesitems|nativesequip|fillto|ask|'
            r'setglobal|scan|aliasref|aliascollection|startquest|clock|drawsvalue|refinfo|hitsarm|hitsav|adopt|'
            r'adoptref|adoptalias|spawn|gear|fight|wear|setv|watch|fireat|status|hurt|killslot|remove|statsof|'
-           r'deadref|giveread|placedmany|eftrack|efspells|efaddict|efdose)"'
+           r'deadref|giveread|placedmany|eftrack|efspells|efaddict|efdose|formkind|stageset|questreset|questround|'
+           r'queststop|activateref)"'
            r' "osp_[0-9a-f]{32}"(?: "[a-z0-9_ .-]{1,128}"| -?[0-9]{1,10}){0,9}',
+    # The test profile (docs/test-profile.md): start, stop or reset only a quest of our own test plugins, named by
+    # its editor ID, which our case files begin with `osp`. Never a quest of the game.
+    "startquest": r"startquest osp[a-z0-9_]{1,60}",
+    "stopquest": r"stopquest osp[a-z0-9_]{1,60}",
+    "resetquest": r"resetquest osp[a-z0-9_]{1,60}",
 }
 # Arguments after the log name (the tag counts) of each probe function, as
 # papyrus/osp_probe.psc declares them; a call with another count is refused.
@@ -342,7 +368,9 @@ PROBE_ARITY = {"open": 0, "mark": 1, "stage": 3, "stagedone": 4, "running": 3, "
                "hitsarm": 1, "hitsav": 4, "adopt": 4, "adoptref": 5, "adoptalias": 6, "spawn": 6, "gear": 5,
                "fight": 3, "wear": 4, "setv": 4, "watch": 3, "fireat": 6, "status": 2, "hurt": 2, "killslot": 3,
                "remove": 2, "statsof": 3, "deadref": 3, "giveread": 6, "placedmany": 4,
-               "eftrack": 7, "efspells": 7, "efaddict": 7, "efdose": 7}
+               "eftrack": 7, "efspells": 7, "efaddict": 7, "efdose": 7,
+               # the test profile's reads and drives (docs/test-profile.md)
+               "formkind": 3, "stageset": 4, "questreset": 4, "questround": 7, "queststop": 3, "activateref": 3}
 # Verbs the game's command table does not list (checked against the ready
 # snapshot's catalogue otherwise).
 NOT_IN_TABLE = {"set"}

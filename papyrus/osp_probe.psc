@@ -1869,3 +1869,138 @@ Function EfDose(string asLog, string asTag, string asPlugin, int aiItemId, int a
 	endwhile
 	Put(asLog, asTag + " doseend " + n + " " + seen + " " + Utility.GetCurrentRealTime())
 EndFunction
+
+; ---------------------------------------------------------------------------------------------- the test profile
+; The test profile (docs/test-profile.md, docs/tp.md): reads and drives of OUR test plugin's records only (the
+; harness passes the test plugin's file name; the plugin holds our own globals, quests, references and an activator).
+; It adds Quest.SetStage and Reset, ObjectReference.Activate and casts to Activator and Cell; the session is never
+; saved. Changes the game: StageSet, QuestRound, QuestReset, QuestStop, ActivateRef.
+
+; The kind of the form aiId of asPlugin, by the casts that hold: `formkind ID KIND` with KIND one of quest, global,
+; keyword, activator, cell, reference, form (none of those), or `formkind ID none` (no form).
+Function FormKind(string asLog, string asTag, string asPlugin, int aiId) global
+	Form f = Game.GetFormFromFile(aiId, asPlugin)
+	string kind = "none"
+	if f
+		kind = "form"
+		if f as Quest
+			kind = "quest"
+		elseif f as GlobalVariable
+			kind = "global"
+		elseif f as Keyword
+			kind = "keyword"
+		elseif f as Activator
+			kind = "activator"
+		elseif f as Cell
+			kind = "cell"
+		elseif f as ObjectReference
+			kind = "reference"
+		endif
+	endif
+	Put(asLog, asTag + " formkind " + aiId + " " + kind)
+EndFunction
+
+; Sets stage aiStage of the quest: `stageset BEFORE DONE_BEFORE RUNNING_BEFORE RESULT AFTER DONE_AFTER RUNNING_AFTER T`
+; (stage, the stage's done flag and the running flag before and after the call; RESULT is SetStage's; T the real time
+; after it), or `stageset none`. The quest's fragments write their own lines (papyrus/test/) while it runs.
+Function StageSet(string asLog, string asTag, string asPlugin, int aiId, int aiStage) global
+	Quest q = QuestOf(asPlugin, aiId)
+	if !q
+		Put(asLog, asTag + " stageset none")
+		return
+	endif
+	string before = q.GetStage() + " " + (q.GetStageDone(aiStage) as int) + " " + (q.IsRunning() as int)
+	Put(asLog, asTag + " stagecall " + aiStage)
+	bool set = q.SetStage(aiStage)
+	Put(asLog, asTag + " stageset " + before + " " + (set as int) + " " + q.GetStage() + " " + (q.GetStageDone(aiStage) as int) + " " + (q.IsRunning() as int) + " " + Utility.GetCurrentRealTime())
+EndFunction
+
+; One round of a stage on a fresh quest: Reset, Start when the quest is not running then, aiCount globals of asPlugin
+; from aiFirstGlobal on set to the decimal digits of aiDigits (the first global the highest digit), then
+; SetStage(aiStage). Lines:
+;     round STAGE_BEFORE DONE_BEFORE STAGE_RESET DONE_RESET RUNNING_RESET STARTED G1 G2 G3
+;         (STARTED: Start's result, -1 when the quest ran after Reset; the globals as set, `-` past aiCount)
+;     stageset ... (as StageSet)
+; A round whose DONE_RESET is 1 did not start from a fresh quest (docs/tp1-protocol.md voids it).
+Function QuestRound(string asLog, string asTag, string asPlugin, int aiId, int aiStage, int aiFirstGlobal, int aiCount, int aiDigits) global
+	Quest q = QuestOf(asPlugin, aiId)
+	if !q
+		Put(asLog, asTag + " round none")
+		return
+	endif
+	string before = q.GetStage() + " " + (q.GetStageDone(aiStage) as int)
+	q.Reset()
+	string reset = q.GetStage() + " " + (q.GetStageDone(aiStage) as int) + " " + (q.IsRunning() as int)
+	int started = -1
+	if !q.IsRunning()
+		started = q.Start() as int
+	endif
+	reset += " " + started
+	string values = ""
+	int i = 0
+	while i < 3
+		if i < aiCount
+			int power = 1
+			int k = aiCount - 1 - i
+			while k > 0
+				power = power * 10
+				k -= 1
+			endwhile
+			int digit = (aiDigits / power) % 10
+			GlobalVariable g = Game.GetFormFromFile(aiFirstGlobal + i, asPlugin) as GlobalVariable
+			if g
+				g.SetValue(digit as float)
+				values += " " + g.GetValue()
+			else
+				values += " none"
+			endif
+		else
+			values += " -"
+		endif
+		i += 1
+	endwhile
+	Put(asLog, asTag + " round " + before + " " + reset + values)
+	StageSet(asLog, asTag, asPlugin, aiId, aiStage)
+EndFunction
+
+; Reset, then with aiStart 1 Start when the quest is not running: `questreset STAGE_BEFORE RUNNING_BEFORE STAGE_AFTER
+; RUNNING_AFTER STARTED` (STARTED: Start's result, -1 when not asked or the quest ran), or `questreset none`.
+Function QuestReset(string asLog, string asTag, string asPlugin, int aiId, int aiStart) global
+	Quest q = QuestOf(asPlugin, aiId)
+	if !q
+		Put(asLog, asTag + " questreset none")
+		return
+	endif
+	string before = q.GetStage() + " " + (q.IsRunning() as int)
+	q.Reset()
+	string after = q.GetStage() + " " + (q.IsRunning() as int)
+	int started = -1
+	if aiStart != 0 && !q.IsRunning()
+		started = q.Start() as int
+	endif
+	Put(asLog, asTag + " questreset " + before + " " + after + " " + started)
+EndFunction
+
+; Stop alone: `queststop RUNNING_BEFORE RUNNING_AFTER STAGE_AFTER`, or `queststop none`.
+Function QuestStop(string asLog, string asTag, string asPlugin, int aiId) global
+	Quest q = QuestOf(asPlugin, aiId)
+	if !q
+		Put(asLog, asTag + " queststop none")
+		return
+	endif
+	int running = q.IsRunning() as int
+	q.Stop()
+	Put(asLog, asTag + " queststop " + running + " " + (q.IsRunning() as int) + " " + q.GetStage())
+EndFunction
+
+; The player activates the reference aiId of asPlugin: `activate RESULT T`, or `activate none`. The reference's own
+; script and an alias's write their lines when the event runs.
+Function ActivateRef(string asLog, string asTag, string asPlugin, int aiId) global
+	ObjectReference r = Game.GetFormFromFile(aiId, asPlugin) as ObjectReference
+	if !r
+		Put(asLog, asTag + " activate none")
+		return
+	endif
+	bool done = r.Activate(Game.GetPlayer(), false)
+	Put(asLog, asTag + " activate " + (done as int) + " " + Utility.GetCurrentRealTime())
+EndFunction

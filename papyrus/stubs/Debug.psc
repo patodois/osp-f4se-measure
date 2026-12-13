@@ -13,3 +13,6 @@ ScriptName Debug Native
 bool Function OpenUserLog(string asLogName) native global debugOnly
 ; https://falloutck.uesp.net/wiki/TraceUser_-_Debug (listed on Debug_Script, copy 2024-12-08)
 bool Function TraceUser(string asUserLog, string asTextToPrint, int aiSeverity) native global debugOnly
+; For the test profile (docs/tp.md): Trace, listed on Debug_Script (copy 2024-12-08, not fetched again for this
+; change): writes to the game's own script log; our test scripts use it before the run's user log is known
+Function Trace(string asTextToPrint, int aiSeverity) native global debugOnly
