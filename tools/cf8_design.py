@@ -29,17 +29,18 @@ import cf7_design
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 1
+VERSION = 2                  # 2: the wait after a load and the snapshot after it (docs/cf8-preregistration.md)
 PARTS = ("AT", "AU", "B")
 LAND_PARTS = ("AT", "AU")
 PREREGISTRATION = "docs/cf8-preregistration.md"
-PREREGISTRATION_SHA256 = "a684997303daf960fee3493fc0e7ecac907d853a6f3be7de7f74dcf1b6477397"
+PREREGISTRATION_SHA256 = "6ca86851f94b14b4cf9ec316b803b4c3ca687aedee85e7e3f1bc945afd7fcbd1"
 INPUTS_SHA256 = "cc7cac3c0469bf0613fcffce8b91267750b45cdc6858cd3f2ae5f168f0393d43"
 PLUGINS = cf7_design.PLUGINS
 BLOCK = 8
 WAIT_PER_CALL = 2500         # EX1's: the slowest probe call seen on the benches, per call of a block
 WAIT_AFTER_OPEN = 2000
-WAIT_AFTER_LOAD = 30000      # EX1's, CF1's, DM1's and CF4's wait after a cell load
+WAIT_AFTER_LOAD = 120000     # version 2: a load took about 90 s on the Windows bench (confirm-8); EX1's was 30 s
+LOAD_GATE = "snapshot"       # version 2: after the wait, the plugin's snapshot, confirmed with the harness's retries
 WAIT_AFTER_CONSOLE = 3000
 WAIT_SETTLE = 5000           # EX1's: after the console's last position (a fall of at most LIFT)
 WAIT_PER_COPY = cf7_design.WAIT_PER_COPY
@@ -83,7 +84,7 @@ def design_digest():
     """SHA-256 of the fixed design (constants only, no records)."""
     text = json.dumps(dict(version=VERSION, parts=PARTS, block=BLOCK, waits=[WAIT_PER_CALL, WAIT_AFTER_OPEN,
         WAIT_AFTER_LOAD, WAIT_AFTER_CONSOLE, WAIT_SETTLE, WAIT_PER_COPY, WAIT_PER_READ, WAIT_AT_END],
-        cell_health=CELL_HEALTH, lift=LIFT, tolerances=[Z_TOL, Z_SEP, XY_TOL, WEIGHT_TOL], copies=COPIES,
+        load_gate=LOAD_GATE, cell_health=CELL_HEALTH, lift=LIFT, tolerances=[Z_TOL, Z_SEP, XY_TOL, WEIGHT_TOL], copies=COPIES,
         control_copies=CONTROL_COPIES, roles_b=ROLES_B, minimums=MIN, land=LAND_CANDIDATES, land_rules=LAND_RULES,
         rules_a=RULES_A, rules_b=RULES_B,
         reported_b=REPORTED_B, safe_a=SAFE_A, safe_b=SAFE_B,
@@ -316,6 +317,9 @@ def part_a(b, reverse=False):
     b.console(f"player.setav {h} {CELL_HEALTH}", f"player.restoreav {h} 1000000")
     for c in (list(reversed(s["cells"])) if reverse else s["cells"]):
         b.console(f"coc {c['coc']}", wait=WAIT_AFTER_LOAD)
+        # The console's state is confirmed before any probe call: a load longer than the wait would otherwise leave
+        # the console key out of step and every later batch typed outside it (confirm-8, version 1).
+        b.text.append(f"snapshot load-{c['role']}")
         b.read("Ask", ["player", i["plugin"], 0, "cell", c["cell"]], question="tour_cell", cell=c["role"],
                expect_cell=load_order_id(i, i["plugin"], c["cell"]))
         b.read_health(at=c["role"])

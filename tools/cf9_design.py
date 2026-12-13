@@ -27,16 +27,17 @@ import cf7_design
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 1
+VERSION = 2                  # 2: CF8's version 2 load wait and snapshot, before any CF9 run
 PARTS = ("O", "X")
 PREREGISTRATION = "docs/cf9-preregistration.md"
-PREREGISTRATION_SHA256 = "0807e4d723cfba7e2d8ccf3a49b896cd82413c1a047c0927ba548ad6ba730d82"
+PREREGISTRATION_SHA256 = "c66c364db7d1681d84dda3769a6a70a63297bb911a16c368967e03cc406e34c9"
 INPUTS_SHA256 = "9a4408c9c44e786e228bdf21fa7bc45a30d38e659a9c4b83754d1273a0c6c848"
 PLUGINS = cf7_design.PLUGINS
 BLOCK = 8
 WAIT_PER_CALL = 2500
 WAIT_AFTER_OPEN = 2000
-WAIT_AFTER_LOAD = 30000      # EX1's: after a cell load, before its first read
+WAIT_AFTER_LOAD = 120000     # CF8 version 2's: a load took about 90 s on the Windows bench (confirm-8)
+LOAD_GATE = "snapshot"       # CF8 version 2's: after the wait, the plugin's snapshot, confirmed with retries
 WAIT_AFTER_CONSOLE = 3000    # after a console batch (health, toggles), before the next probe batch
 WAIT_AT_END = 10000
 CELL_HEALTH = 5000           # DM1's: the player's health raised before the loads (no god mode)
@@ -57,7 +58,7 @@ PROBE_CALL = cf7_design.PROBE_CALL
 def design_digest():
     """SHA-256 of the fixed design (constants only, no records)."""
     text = json.dumps(dict(version=VERSION, parts=PARTS, block=BLOCK, waits=[WAIT_PER_CALL, WAIT_AFTER_OPEN,
-        WAIT_AFTER_LOAD, WAIT_AFTER_CONSOLE, WAIT_AT_END], cell_health=CELL_HEALTH, global_step=GLOBAL_STEP,
+        WAIT_AFTER_LOAD, WAIT_AFTER_CONSOLE, WAIT_AT_END], load_gate=LOAD_GATE, cell_health=CELL_HEALTH, global_step=GLOBAL_STEP,
         tolerances=[GLOBAL_ABS, GLOBAL_REL], minimums=MIN, rules_o=RULES_O, rules_x=RULES_X, safe_o=SAFE_O,
         safe_x=SAFE_X, routes=["ex1 B3R RefInfo", "ex1 XGC SetGlobal and console toggles", "ex1 AQR AliasRef",
                                "ex1 B1 cell loads"]), sort_keys=True)
@@ -209,6 +210,8 @@ def part_o(b):
         if place["coc"]:
             b.console(f"player.setav {h} {CELL_HEALTH}", f"player.restoreav {h} 1000000", f"coc {place['coc']}",
                       wait=WAIT_AFTER_LOAD)
+            # The console's state is confirmed before any probe call (CF8's confirm-8: a load longer than the wait).
+            b.text.append(f"snapshot load-{place['role']}")
             b.read("Player", [], question="where", phase=place["role"])
             b.read("Values", ["player", 0, "Fallout4.esm", i["health_av"]], question="health", phase=place["role"])
             b.flush()

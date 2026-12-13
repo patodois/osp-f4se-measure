@@ -25,7 +25,8 @@ classified as selection or read faults (a later batch with new selections).
 
 From the level-1 save, never saved: the persistent pairs read at the save's place, their parents disabled from the
 console and every pair read, then enabled and read; then for each other place the player's health raised and
-restored (DM1's), the cell loaded, 30 seconds, the player and the health read, the pair read, toggled and read.
+restored (DM1's), the cell loaded, 120 seconds, the plugin's snapshot (design version 2: CF8's confirm-8 met a load
+of about 90 seconds), the player and the health read, the pair read, toggled and read.
 
 ## Part X (probe calls and console toggles)
 

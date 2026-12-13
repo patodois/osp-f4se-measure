@@ -32,7 +32,8 @@ record holds its weapon's list ammunition (CF7's only one; no other base without
 From the level-1 save, never saved; EX1's route (design 2):
 
 1. the player read; the player's health raised to 5,000 (DM1's);
-2. for each cell: the cell loaded from the console, 30 seconds, the cell and the health read; then for each point
+2. for each cell: the cell loaded from the console, 120 seconds, the plugin's snapshot (confirmed with the
+   harness's retries, or the run stops: design version 2), the cell and the health read; then for each point
    one console batch (health restored; the player set 128 units above the higher of the engine's two split heights,
    or at the listed height at a border point; x, y, then the height again), 5 seconds, and one probe batch (the
    player's position and the health, and at a border point Ask cell);

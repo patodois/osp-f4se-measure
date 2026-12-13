@@ -132,6 +132,16 @@ class DesignTests(unittest.TestCase):
         self.assertIn(f"{(1 << 24) | 0x5001:08x}.disable", cmds)
         self.assertEqual(sum(1 for c in cmds if c.startswith("coc ")), 2)
         self.assertEqual(sum(1 for r in reads if r["question"] == "child"), 6)
+        # version 2: after each load, the wait and then a confirmed snapshot, before any probe call
+        for k, step in enumerate(st):
+            if any(c.startswith("coc ") for c in step.get("commands", [])):
+                j = k + 1
+                while "wait_ms" in st[j]:
+                    j += 1
+                self.assertEqual(sum(x["wait_ms"] for x in st[k + 1:j]), 120000)
+                self.assertEqual((st[j]["commands"], st[j]["tag"][:6]), (["ospsnap"], "load-s"))
+                self.assertTrue(all(c.startswith("cgf") for c in st[j + 1]["commands"]))
+        self.assertEqual([x["tag"] for x in st if "tag" in x], ["start", "load-s1", "load-s2"])
         st, reads = D.steps("X", INPUTS, LOG)
         cmds = [c for s in st for c in s.get("commands", [])]
         self.assertFalse(any(c.startswith(("coc ", "player.")) for c in cmds))

@@ -1,7 +1,7 @@
 # CF9 pre-registration
 
-Fixed before the run sheets existed, with the design (`tools/cf9_design.py`, design version 1, design digest
-`0d58c961f08ef9a383681f36e3300a2117c25380c796fa15ed439aba6f95e2d2`), the analysis (`tools/analyze_cf9.py`) and the private input (`build/experiments/cf9.json`, SHA-256
+Fixed before the run sheets existed, with the design (`tools/cf9_design.py`, design version 2, design digest
+`b1f64427109b95341b2d02485bde52a73ed355fdc5faab1ba5603b58d6030dea`), the analysis (`tools/analyze_cf9.py`) and the private input (`build/experiments/cf9.json`, SHA-256
 `9a4408c9c44e786e228bdf21fa7bc45a30d38e659a9c4b83754d1273a0c6c848`).
 Original code is MIT OR Apache-2.0. Each part is one run from the level-1 test save, never saved, on native Windows
 (no translation layer), from a fresh checkout at the commit that holds this file. Part O runs in one session, part X
@@ -30,8 +30,10 @@ from the console. 7 of the 9 carry a linked reference (CF7 left linked reference
 Route: from the level-1 save, the player read; the 6 persistent children and their 2 parents read through RefInfo
 (EX1's B3R route), then the 2 parents disabled from the console (`FORMID.disable`, EX1's XGC route) and every pair
 read, then enabled and read. For each of the three exterior places: the player's health raised to 5,000 and restored
-(DM1's), the cell loaded, 30 seconds, the player and the health read, the pair read, disabled, read, enabled and
-read. One read, one batch: no probe call shares a batch with a console command.
+(DM1's), the cell loaded, 120 seconds, the plugin's snapshot (confirmed, or the run stops), the player and the
+health read, the pair read, disabled, read, enabled and read. One read, one batch: no probe call shares a batch
+with a console command. (Design version 2, before any CF9 run: CF8's first run met a load of about 90 seconds
+with EX1's 30-second wait; nothing else changed.)
 
 Decision (a child is judged when RefInfo answers its expected form and its parent's; its chain is the parent's read
 state inverted by bit 0; it tells the rule from its own flag when that chain is enabled):

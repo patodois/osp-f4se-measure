@@ -105,6 +105,17 @@ class DesignTests(unittest.TestCase):
         cmds = [c for s in st for c in s.get("commands", [])]
         self.assertEqual([c for c in cmds if c.startswith("coc ")], ["coc TestCell1", "coc TestCell2"])
         self.assertEqual(cmds.count("player.setav Health 5000"), 1)
+        # version 2: each load is followed by the wait and then a confirmed snapshot, before any probe call
+        for k, s in enumerate(st):
+            if any(c.startswith("coc ") for c in s.get("commands", [])):
+                j = k + 1
+                while "wait_ms" in st[j]:
+                    j += 1
+                self.assertEqual(sum(x["wait_ms"] for x in st[k + 1:j]), 120000)
+                self.assertEqual(st[j]["commands"], ["ospsnap"])
+                self.assertTrue(st[j]["tag"].startswith("load-t"))
+                self.assertTrue(all(c.startswith("cgf") for c in st[j + 1]["commands"]))
+        self.assertEqual([s["tag"] for s in st if "tag" in s], ["start", "load-t1", "load-t2"])
         # a point is set LIFT above the higher of the engine's two splits
         p = pts[0]
         self.assertIn(f"player.setpos z {D.lift_height(INPUTS['land']['cells'][0], p['x'], p['y']):.1f}", cmds)

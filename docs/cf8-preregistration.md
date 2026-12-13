@@ -1,7 +1,7 @@
 # CF8 pre-registration
 
-Fixed before the run sheets existed, with the design (`tools/cf8_design.py`, design version 1, design digest
-`0a1f50e55247f96c57bbe91637d26fb489d58e5398f198e5d239fbd72e957b21`), the analysis (`tools/analyze_cf8.py`, protocol B1 of `tools/analyze_ex1.py` at e96fecf) and the private
+Fixed before the run sheets existed, with the design (`tools/cf8_design.py`, design version 2, design digest
+`2892e89a41116924c883ebe867c7916b40d8fb26476c7def32f673f4a6e4889b`), the analysis (`tools/analyze_cf8.py`, protocol B1 of `tools/analyze_ex1.py` at e96fecf) and the private
 input (`build/experiments/cf8.json`, SHA-256 `cc7cac3c0469bf0613fcffce8b91267750b45cdc6858cd3f2ae5f168f0393d43`).
 Original code is MIT OR Apache-2.0. Each part is one run from the level-1 test save, never saved, on native Windows
 (Windows native: no translation layer), from a fresh checkout at the commit that holds this file.
@@ -27,8 +27,8 @@ the Windows bench, at points no earlier input named, with EX1's route and a clea
 | `land_quad_diagonal_nw_se_v1` | the other level of the same open rule: refuted when the first is confirmed | the first split |
 | `world_cell_natives_v1` | GetParentCell of the player at a border point is the exterior cell whose 4,096-unit grid square holds the point | |
 
-Route (EX1's design 2, kept): the player's health raised to 5,000 (DM1's), each cell loaded from the console and read
-30 seconds later, then at each point one console batch (health restored; the player set 128 units above the higher
+Route (EX1's design 2, kept): the player's health raised to 5,000 (DM1's), each cell loaded from the console, 120
+seconds, the plugin's snapshot (confirmed, or the run stops), the cell read, then at each point one console batch (health restored; the player set 128 units above the higher
 of the engine's two split heights, or at the listed height at a border point; x, y, then the height again) and, 5
 seconds later, one probe batch (the player's position, the health, and at a border point Ask cell). One read, one
 batch. Part AT tours the cells and their points in the input's order; part AU, a second launch, in reverse.
@@ -84,6 +84,12 @@ and the other does not confirm it, else `inconclusive`.
 
 Reported only: points at no candidate with their offsets, the largest offset of those that agree, points not reached,
 the loaded cells read after each load, and the player's health (lowest fraction, reads under full health).
+
+Amendment (version 2, 2026-12-13, before any run was judged): the first AT run (version 1, 30 seconds after a load)
+met a load of about 90 seconds at its second cell; the console key went out of step and no probe call of that cell
+answered, and the game ended before the tour did. That run is not judged. Version 2 waits 120 seconds after each
+load and takes the plugin's snapshot before the next probe call, so a console out of step stops the run instead of
+typing outside the console. Predictions, points, criteria and the input are unchanged.
 
 ## Part B: CF7's two observed container readings, at new bases
 

@@ -524,8 +524,22 @@ class Console:
 
     def _press(self, presses, keys, toggle, hold, pause):
         for index,(code, shift) in enumerate(presses):
-            if front_pid() != self.game.pid:
-                raise RuntimeError("game window is not in front; no further keys sent")
+            front = front_pid()
+            if front != self.game.pid:
+                # Which window took the front, and whether the game had ended
+                # (its window gone): the failure says which it was.
+                # Never a second failure: what cannot be read is recorded as None.
+                try:
+                    alive = bool(self.game.alive())
+                except Exception:
+                    alive = None
+                try:
+                    image = process_comm(front) or None if front else None
+                except Exception:
+                    image = None
+                self.log("front_lost", front_pid=front, front_image=image, game_alive=alive, keys_sent=index)
+                raise RuntimeError("game window is not in front; no further keys sent" +
+                                   (" (the owned game had ended)" if alive is False else ""))
             if toggle and index==len(keys):
                 self.toggled_ns=time.monotonic_ns()
             press_key(code, shift, hold if hold is not None and index < len(keys) else
@@ -1808,11 +1822,12 @@ def script_log_state(logs):
     return dict(logs=str(logs),existed=[str(p) for p in (logs.parent,logs,logs/"User") if p.is_dir()])
 
 
-def clean_script_logs(state):
+def clean_script_logs(state,removed=None):
     """Remove the files the game wrote under the script log folder during the
     run (each by its exact path, never recursively) and the folders it made,
-    so the folder is as the run found it. Returns what was removed."""
-    logs=Path(state["logs"]);removed=dict(files=0,folders=0)
+    so the folder is as the run found it. Returns what was removed (added to
+    `removed` when given, so an interrupted pass keeps its count)."""
+    logs=Path(state["logs"]);removed=dict(files=0,folders=0) if removed is None else removed
     if not logs.is_dir():return removed
     for path in sorted(logs.rglob("*"),key=lambda p:len(p.parts),reverse=True):
         if path.is_symlink():raise RuntimeError("a link in the script log folder; left as is")
@@ -1821,6 +1836,39 @@ def clean_script_logs(state):
         if path.is_dir() and str(path) not in state["existed"] and not any(path.iterdir()):
             path.rmdir();removed["folders"]+=1
     return removed
+
+
+def clean_script_logs_when_free(state,gone,timeout=60.0,pause=1.0):
+    """clean_script_logs once the game is gone. A file still held is tried again
+    until `timeout`: Windows reports a process ended while it still closes its
+    files (observed 2026-12-13: the game ended by itself, the cleanup 43 ms
+    later met PermissionError and left the script log folder). Bounded; the last
+    error is raised. Returns what was removed and how many passes it took."""
+    removed=dict(files=0,folders=0);end=time.monotonic()+timeout;passes=0
+    while True:
+        passes+=1
+        try:
+            if not gone():raise PermissionError("the game still runs")
+            clean_script_logs(state,removed);removed["passes"]=passes
+            return removed
+        except PermissionError:
+            if time.monotonic()>=end:raise
+            time.sleep(pause)
+
+
+def recover_run(run,game_running):
+    """--recover RUN: the files from the run's journal, then its script log
+    folder. A journal already restored (the run put its files back but its
+    script log cleanup failed) still gets the script log folder put back; with
+    no script log record it is refused as before."""
+    if game_running():raise RuntimeError("recovery requires game closed; no process terminated")
+    originals=run/"originals";state=originals/"script-logs.json"
+    restored=json.loads((originals/"journal.json").read_text()).get("restored") is True
+    if not restored or not state.is_file():FileTransaction.recover(originals)
+    out=dict(journal="already restored" if restored else "restored")
+    if state.is_file():
+        out["script_logs"]=clean_script_logs_when_free(json.loads(state.read_text()),lambda:not game_running())
+    return out
 
 
 def collect_probe(plan,run,log):
@@ -2297,7 +2345,8 @@ def execute(plan,args):
             if probe and (journal/"script-logs.json").is_file():
                 try:
                     collect_probe(plan,run,log)
-                    removed=clean_script_logs(json.loads((journal/"script-logs.json").read_text()))
+                    removed=clean_script_logs_when_free(json.loads((journal/"script-logs.json").read_text()),
+                                                        lambda:not game.alive())
                     log("script_logs_removed",**removed)
                     if folder_listing(probe_places(plan)[1]):cleanup_errors.append("script log folder not back as found")
                 except BaseException as error:cleanup_errors.append("script logs: "+repr(error))
@@ -2421,12 +2470,10 @@ def main(argv=None):
         if args.recover:
             if args.dry_run:print("Would restore exact files from",args.recover/"originals/journal.json")
             else:
-                if any(is_game(pid,c) for pid,c in process_list().items()):raise RuntimeError("recovery requires game closed; no process terminated")
-                FileTransaction.recover(args.recover/"originals")
-                if (args.recover/"originals"/"script-logs.json").is_file():
-                    # Files the game wrote in its script log folder during the
-                    # killed run (the folder held none before it).
-                    print(json.dumps(clean_script_logs(json.loads((args.recover/"originals"/"script-logs.json").read_text()))))
+                # Files the game wrote in its script log folder during the run
+                # (the folder held none before it) go even when the journal is
+                # already restored.
+                print(json.dumps(recover_run(args.recover,lambda:any(is_game(pid,c) for pid,c in process_list().items()))))
                 lock=args.prepared/".run.lock"
                 if lock.exists() and process_identity(int(lock.read_text())) is None:lock.unlink()
             return 0
