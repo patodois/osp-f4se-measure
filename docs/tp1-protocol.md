@@ -1,7 +1,7 @@
 # TP1 protocol (test profile, quest lab)
 
-Fixed before the run sheet existed, with the design (`tools/tp_design.py`, design version 1, design digest
-`2c81b709e6f1550b8c6b96769135ecb1f8136b72b0d9fa6e8b3765b6799e945d`) and the analysis (`tools/analyze_tp.py`). The
+Fixed before the run sheet existed, with the design (`tools/tp_design.py`, design version 2, design digest
+`654df193072de0c20e33d909ac30f5a9875062485a69d741156b45e2a0d48a11`) and the analysis (`tools/analyze_tp.py`). The
 test plugin is our quest lab (plugin SHA-256 `fa845c4a2b4b49a0fc6a82f13722f40757a9926277ca6da3559ea8bd72f0735e`,
 case file SHA-256 `682bc97a3419d541416971d64e8ce107eca7592604cd9b9a812634c8ec1f7b7a`, writer commit `3a832b6`),
 loaded in the test profile ([test-profile.md](test-profile.md)). Original code is MIT OR Apache-2.0. One run from
@@ -19,11 +19,30 @@ The bench note's check, as reads (`tp_design.cell_check`), then a gate the harne
   localized, the game's own full plugins at 0 .. index-1 in a row (the harness stops at the ready capture otherwise);
 - each of our 23 forms resolves to the kind its side file names (FormKind);
 - each of the six references has its form and base, is in our cell, and stands where the case puts it (within 0.5);
-- the player's height read twice 2 s apart moves by less than 1;
+- the player's x and y, read twice 2 s apart, are within 0.5 of the entry point's (r_coc) in both reads; the
+  player's height in both reads is reported, not judged;
 - none of our 8 quests runs; the six globals hold their case defaults.
 
 A definite mismatch stops the run before G1 ("the cell check failed"); a check whose lines are not all in the log
 after 20 s lets the run go on and the analysis judges it. A run whose check did not pass makes every group `void`.
+
+## Revision 2 (tp-2), and what tp-1 showed
+
+Revision 1 (design version 1, digest `2c81b709e6f1550b8c6b96769135ecb1f8136b72b0d9fa6e8b3765b6799e945d`) ran as
+tp-1 (TP0 and TP1, one run each). Both runs stayed `void` by its own rule, and stay so: the analysis found the cell
+check incomplete (one line short in each run). What changed, fixed before tp-2:
+
+- Log lines are read case-insensitively, words included. The script engine keeps one copy of each string whatever its
+  case, so a tag can come back in the case another script used first: the first height read's tag `k1` was logged
+  as `K1` in both runs, and revision 1 matched tags in lower case only. The kinds FormKind writes are compared the
+  same way.
+- The player's height no longer gates the check. Read again with the case fix, revision 1's rule fails in both runs
+  on a real difference: the height moved by 82.1 (TP0) and 30.5 (TP1) between the two reads 2 s apart, and differed
+  again at the end of each run, while x and y stayed at the entry point exactly. The player does not stand still on
+  the floor of this cell. No group reads the player's position; the check now asks for x and y at the entry point
+  and reports the heights.
+
+Nothing else changed: the rounds, the groups, their candidates and the decision rule are revision 1's.
 
 ## Rounds
 

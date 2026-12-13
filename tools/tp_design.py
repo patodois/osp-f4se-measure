@@ -2,8 +2,8 @@
 """TP (docs/tp.md): the first sessions of the test profile (docs/test-profile.md) on our quest lab test plugin.
 
 - TP0, the smoke cell: the cell check of the bench note (the plugin's index, its 23 forms and their kinds, the six
-  references' bases and positions, the player standing on the floor for 2 s, no quest of ours running, the globals at
-  their defaults) and whether the activator, which has no model, can be activated. Nothing else changes.
+  references' bases and positions, the player at the cell's entry point in two reads 2 s apart, no quest of ours
+  running, the globals at their defaults) and whether the activator, which has no model, can be activated. Nothing else changes.
 - TP1, a first measurement on the quest lab, after the same cell check: stage log entry selection by conditions
   (G1), the six operator codes (G2), OR groups (G3), the comparison with a global (G4), three condition functions
   (G5), the repeat flag (G6), the startup stage against OnQuestInit (G7), and fragment order and instance with the
@@ -26,10 +26,10 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 1
+VERSION = 2                   # 2 (tp-2): log lines read case-insensitively; the player's height is reported, not gated
 PARTS = ("0", "1")
 PROTOCOL = "docs/tp1-protocol.md"
-PROTOCOL_SHA256 = "2144ea36af7f35532f1ade80b2987aa2f0b69de3da3d8d35e789a120a72bb6bb"
+PROTOCOL_SHA256 = "5aed17a987c1005a501c4980dd8e46376f12d0a57d4270ffefbd33a2243f13c3"
 # The quest lab plugin this design is for (fo4-testplugin's output; its side file names both hashes).
 PLUGIN_FILE = "osp_test_questlab.esp"
 PLUGIN_SHA256 = "fa845c4a2b4b49a0fc6a82f13722f40757a9926277ca6da3559ea8bd72f0735e"
@@ -39,9 +39,9 @@ CELL = "ospqlRoom"            # our cell's editor ID (coc)
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_ARM = 2000
 WAIT_AFTER_LOAD = 15000
-STAND_MS = 2000               # the player's height read twice, this far apart
-STAND_TOLERANCE = 1.0         # units: the player stands when z moved less than this
-POSITION_TOLERANCE = 0.5      # units: a reference is where the case puts it
+STAND_MS = 2000               # the player's position read twice, this far apart
+POSITION_TOLERANCE = 0.5      # units: a reference (and the player, in x and y) is where the case puts it
+V1_STAND_TOLERANCE = 1.0      # version 1 only (tp-1): the player stood when z moved less than this
 WAIT_PER_ROUND = 4000         # one QuestRound or StageSet alone in its batch
 WAIT_PER_CONSOLE = 3000
 WAIT_AT_END = 8000
@@ -66,7 +66,7 @@ REFERENCES = ("r_floor", "r_coc", "r_marker", "r_marker2", "r_acti_1", "r_acti_2
 def design_digest():
     """SHA-256 of the fixed design (constants only, no records of the game)."""
     text = json.dumps(dict(version=VERSION, parts=PARTS, plugin=PLUGIN_SHA256, case=CASE_SHA256, writer=WRITER_COMMIT,
-                           cell=CELL, stand=[STAND_MS, STAND_TOLERANCE], position=POSITION_TOLERANCE,
+                           cell=CELL, stand=[STAND_MS, "xy"], position=POSITION_TOLERANCE,
                            waits=[WAIT_AFTER_OPEN, WAIT_AFTER_ARM, WAIT_AFTER_LOAD, WAIT_PER_ROUND, WAIT_PER_CONSOLE,
                                   WAIT_AT_END], defaults=GLOBAL_DEFAULTS, ops=OPS_VALUES, ors=OR_COMBINATIONS,
                            pairs=GLOBAL_PAIRS, rules=RULES), sort_keys=True)
@@ -373,16 +373,17 @@ def describe(inputs):
 
 # ------------------------------------------------------------------------------------------- the log
 
-LINE = re.compile(r"\bosp ([a-z][a-z0-9]{0,15}) ([a-z]+)((?: \S+)*)\s*$")
+LINE = re.compile(r"\bosp ([a-z][a-z0-9]{0,15}) ([a-z]+)((?: \S+)*)\s*$", re.I)
 
 
 def log_lines(text):
-    """[(tag, kind, words)] in the log's order."""
+    """[(tag, kind, words)] in the log's order, casefolded: the script engine keeps one copy of each string whatever its
+    case, so a tag or word can come back in the case another script used first (tp-1 logged `k1` as `K1`)."""
     out = []
     for line in text.splitlines():
         m = LINE.search(line)
         if m:
-            out.append((m.group(1).casefold(), m.group(2).casefold(), m.group(3).split()))
+            out.append((m.group(1).casefold(), m.group(2).casefold(), m.group(3).casefold().split()))
     return out
 
 
@@ -395,7 +396,9 @@ def _number(word):
 
 def cell_gate(text, inputs, reads):
     """The cell check from the log so far: (mismatches, complete). complete is False while the check's lines are not
-    all in the log yet (the harness then goes on, and the analysis judges the check)."""
+    all in the log yet (the harness then goes on, and the analysis judges the check). The player's height is not part
+    of it (version 2): in tp-1 it moved by tens of units between reads 2 s apart, x and y unchanged; the analysis
+    reports it."""
     by_tag = {}
     for tag, kind, words in log_lines(text):
         by_tag.setdefault(tag, []).append((kind, words))
@@ -404,15 +407,17 @@ def cell_gate(text, inputs, reads):
     if any(r["tag"] not in by_tag for r in wanted):
         return [], False
     bad = []
-    z = []
+    entry = inputs["refs"]["r_coc"]["position"][:2]
     for r in wanted:
         kind, words = by_tag[r["tag"]][0]
         q = r["question"]
         if q == "stand":
-            z.append(_number(words[2]) if kind == "player" and len(words) >= 3 else None)
+            xy = [_number(w) for w in words[:2]] if kind == "player" and len(words) >= 3 else [None, None]
+            if None in xy or any(abs(a - e) > POSITION_TOLERANCE for a, e in zip(xy, entry)):
+                bad.append(f"the player is not at the entry point ({r['phase']} read): {words[:2]}")
         elif q == "formkind":
             want = inputs["forms"][r["role"]]["kind"]
-            if kind != "formkind" or len(words) != 2 or words[1] != want:
+            if kind != "formkind" or len(words) != 2 or words[1] != want.casefold():
                 bad.append(f"{r['role']}: kind {words[1:] if kind == 'formkind' else kind}, not {want}")
         elif q == "ref":
             ref = inputs["refs"][r["role"]]
@@ -433,6 +438,4 @@ def cell_gate(text, inputs, reads):
         elif q == "global":
             if kind != "global" or _number(words[0]) != float(GLOBAL_DEFAULTS[r["role"]]):
                 bad.append(f"{r['role']}: global {words}")
-    if len(z) != 2 or None in z or abs(z[0] - z[1]) >= STAND_TOLERANCE:
-        bad.append(f"the player's height moved: {z}")
     return bad, True

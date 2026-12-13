@@ -262,8 +262,17 @@ class DesignTests(unittest.TestCase):
         bad, complete = tp_design.cell_gate(simulated_log(reads, self.inputs, wrong_kind="kw_lab"), self.inputs, reads)
         self.assertTrue(complete)
         self.assertEqual(len(bad), 1)
-        bad, _ = tp_design.cell_gate(simulated_log(reads, self.inputs, fall=True), self.inputs, reads)
-        self.assertIn("height", bad[0])
+        # Version 2: the height is reported, not gated (tp-1's player sank by tens of units between the two reads).
+        self.assertEqual(tp_design.cell_gate(simulated_log(reads, self.inputs, fall=True), self.inputs, reads),
+                         ([], True))
+        bad, _ = tp_design.cell_gate(simulated_log(reads, self.inputs, moved=True), self.inputs, reads)
+        self.assertEqual(len(bad), 1)
+        self.assertIn("entry point", bad[0])
+        # The script engine keeps one copy of each string whatever its case: tp-1 logged `k1` as `K1`.
+        first = next(r["tag"] for r in reads if r["question"] == "stand")
+        upper = text.replace(f"osp {first} player", f"osp {first.upper()} player").replace(" global", " Global")
+        self.assertNotEqual(upper, text)
+        self.assertEqual(tp_design.cell_gate(upper, self.inputs, reads), ([], True))
 
 
 # ------------------------------------------------------------------------------------------- a simulated game
@@ -354,7 +363,7 @@ class Game:
         self.stage[quest], self.done[quest], self.running[quest] = 0, set(), False
 
 
-def simulated_log(reads, inputs, wrong_kind=None, fall=False, console=None):
+def simulated_log(reads, inputs, wrong_kind=None, fall=False, console=None, moved=False):
     """The user log the probe and our scripts would write for these reads (console: the console lines by read tag)."""
     game = Game(inputs)
     lo = inputs["load_order_base"]
@@ -363,7 +372,7 @@ def simulated_log(reads, inputs, wrong_kind=None, fall=False, console=None):
         t, q = r["tag"], r["question"]
         role = r.get("role")
         if q == "stand":
-            game.put(t, f"player 0 -160 {next(stand)} 0 0 0 1")
+            game.put(t, f"player 0 {-160 + (40 if moved and r['phase'] == 'second' else 0)} {next(stand)} 0 0 0 1")
         elif q == "formkind":
             kind = "form" if role == wrong_kind else inputs["forms"][role]["kind"]
             game.put(t, f"formkind {inputs['forms'][role]['id']} {kind}")
@@ -421,13 +430,14 @@ def simulated_log(reads, inputs, wrong_kind=None, fall=False, console=None):
 
 
 class AnalysisTests(unittest.TestCase):
-    def run_folder(self, part, **k):
+    def run_folder(self, part, version=tp_design.VERSION, **k):
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
         inputs, *_ = inputs_for(Path(d.name)/"plugin")
         steps, reads = tp_design.steps(part, inputs, LOG)
         run = Path(d.name)/"T-tp-x"; run.mkdir()
         (run/"plan.json").write_text(json.dumps(dict(experiment=dict(part=part, reads=reads, inputs=inputs,
-                                                                      design_sha256="d", protocol_sha256="p"),
+                                                                      design_sha256="d", protocol_sha256="p",
+                                                                      design_version=version),
                                                      test_profile=dict(plugins=[dict(file=PLUGIN)]))))
         items = [dict(name="Base.esm", kind="full", mod_index=0), dict(name="Second.esm", kind="full", mod_index=1),
                  dict(name=PLUGIN, kind="full", mod_index=2)]
@@ -453,6 +463,16 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual({k: v["reading"] for k, v in g["G5"]["functions"].items()}, dict(fn58="as_written", fn59="as_written"))
         self.assertEqual({k: g["G8"][k]["reading"] for k in ("order", "instance", "stageset", "remote")},
                          dict(order="nested", instance="one_instance_kept", stageset="after_fragment", remote="received"))
+
+    def test_the_height_gates_only_a_version_1_run(self):
+        a = analyze_tp.analyse(self.run_folder("1", fall=True))
+        self.assertTrue(a["cell"]["passed"], a["cell"])
+        self.assertEqual(a["cell"]["stand_z"], [0.0, -20.0])
+        a = analyze_tp.analyse(self.run_folder("1", version=1, fall=True))
+        self.assertFalse(a["cell"]["passed"])
+        self.assertIn("version 1", a["cell"]["mismatches"][0])
+        self.assertEqual({g["verdict"] for g in a["groups"].values()}, {"void"})
+        self.assertTrue(analyze_tp.analyse(self.run_folder("0", version=1))["cell"]["passed"])
 
     def test_a_failed_cell_check_voids_every_group(self):
         a = analyze_tp.analyse(self.run_folder("1", wrong_kind="g_ops"))

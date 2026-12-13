@@ -2,7 +2,7 @@
 """TP's analysis (docs/tp.md, docs/tp1-protocol.md): writes analysis-tp.json in a run folder of the test profile.
 
 TP0: the cell check (the plugin's index in the ready snapshot, the 23 forms' kinds, the six references, the player
-standing, no quest of ours running, the globals' defaults) and the two activations of the activator with no model.
+at the cell's entry point, no quest of ours running, the globals' defaults; the player's height is reported, not judged) and the two activations of the activator with no model.
 TP1: the same cell check, then each group's candidate readings against the rounds, by the protocol's decision rule:
 a reading is `observed` when it agrees with every valid round of its group and every other candidate disagrees with
 at least one; else the group is `inconclusive` (with why). Nothing is ever better than `observed`, and every verdict
@@ -84,9 +84,13 @@ def cell(run, plan, own, reads):
     last = bool(items) and bool(ours) and items[-1] is ours[0]
     if index != inputs["mod_index"] or not last:
         bad.append(f"the plugin's index {index} (expected {inputs['mod_index']}, last {last})")
-    z = [float(l[3]) for r in reads if r["question"] == "stand"
-         for l in own.get(r["tag"], []) if l[0] == "player" and len(l) >= 4]
+    z = [D._number(l[3]) for r in reads if r["question"] == "stand"
+         for l in own.get(r["tag"], [])[:1] if l[0] == "player" and len(l) >= 4]
+    if plan["experiment"].get("design_version", 1) < 2 and complete and (
+            len(z) != 2 or None in z or abs(z[0] - z[1]) >= D.V1_STAND_TOLERANCE):
+        bad.append(f"the player's height moved: {z} (version 1's rule)")   # a version 1 run keeps its own rule
     return dict(passed=complete and not bad, complete=complete, mismatches=bad, plugin_index=index,
+                design_version=plan["experiment"].get("design_version", 1),
                 plugin_last=last, forms=sum(r["question"] == "formkind" for r in reads), stand_z=z)
 
 

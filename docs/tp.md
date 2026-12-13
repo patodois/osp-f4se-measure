@@ -34,3 +34,13 @@ that begins with `osp`.
 
 Expected minutes from `tp_design.describe`: TP0 about 4 after the load, TP1 about 21 after the load (PK1's 8 s a
 batch included).
+
+## Runs
+
+- **tp-1** (design version 1): TP0 and TP1 ran clean (install restored, plugin at its index, both activations
+  answered), and both stayed `void`: the analysis read the cell check as incomplete. The first height read's tag
+  came back in upper case (the script engine shares one copy of each string whatever its case) and version 1 matched
+  tags in lower case only. Read again with that fixed, the check still fails on the player's height (82.1 and 30.5
+  units between reads 2 s apart, x and y unchanged), so the runs stay `void` by version 1's rule.
+- **tp-2** (design version 2): the same parts after [the protocol's revision 2](tp1-protocol.md): log lines read
+  case-insensitively, and the height reported instead of gated.
