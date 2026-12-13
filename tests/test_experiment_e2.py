@@ -190,7 +190,7 @@ class ExecutionTests(unittest.TestCase):
             with mock.patch.object(h.subprocess,"run",return_value=types.SimpleNamespace(returncode=returncode,stdout=text)):
                 self.assertEqual(h.in_bottle(8,"/b/Games"),expected)
 
-    def exercise(self,root,*,startup=False,scan=None,retry=False,fail=False,transition=False,screen=False,world=False,guard_failure=False):
+    def exercise(self,root,*,startup=False,scan=None,retry=False,fail=False,transition=False,screen=False,world=False,guard_failure=False,diagnostic=False):
         highball,docs,prepared=fixtures.HarnessTests().fixture(root)
         args=types.SimpleNamespace(highball=highball,documents=docs,prepared=prepared,experiment="SMOKE",design="minimal",
             output=root/"runs",console_keycode=50,start_timeout=1,snapshot_timeout=1,run_timeout=60,
@@ -198,6 +198,7 @@ class ExecutionTests(unittest.TestCase):
             local_save_path=fixtures.TEST_SAVES)
         plan=h.prepare_plan(args);plan["plugin_matches"]=True
         if screen:plan["experiment"]["screen_capture_tags"]=["ready"]
+        if diagnostic:plan["diagnostic_capture_tags"]=h.diagnostic_tags(dict(steps=[dict(tag="ready")]),"ready")
         if world:plan["steps"]=[dict(screenshot="synthetic_world"),dict(quit=True)]
         if guard_failure:plan["name"]="e2"
         if retry:plan["steps"]=[dict(commands=["ospsnap"],tag="synthetic"),dict(quit=True)]
@@ -259,7 +260,7 @@ class ExecutionTests(unittest.TestCase):
             except RuntimeError as e:error=str(e)
         self.assertEqual(sources.call_args_list,[mock.call("synthetic.enabled"),mock.call("synthetic.original")])
         self.assertFalse((docs/"Fallout4Custom.ini").exists())
-        expected=["ready.jpg"] if screen else []
+        expected=["ready.jpg"] if screen or diagnostic else []
         if world:expected.append("synthetic_world.jpg")
         if guard_failure:expected.append("ready_blocked.jpg")
         if error:expected.append("captures/failure.jpg")  # the window at the failure, before the game is stopped
@@ -304,6 +305,18 @@ class ExecutionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             result,calls,error=self.exercise(Path(d),screen=True)
             self.assertIsNone(error);self.assertTrue(result["success"])
+
+    def test_diagnostic_captures_follow_the_named_snapshots_and_leave_the_plan(self):
+        with tempfile.TemporaryDirectory() as d:
+            result,calls,error=self.exercise(Path(d),diagnostic=True)
+            self.assertIsNone(error);self.assertTrue(result["success"])
+            run=next(Path(d,"runs").iterdir())
+            events=[json.loads(l) for l in (run/"harness.jsonl").read_text().splitlines()]
+            self.assertEqual([e["tag"] for e in events if e["event"]=="diagnostic_capture"],["ready"])
+        plan=dict(steps=[dict(commands=["ospsnap"],tag="p00_damage_000"),dict(wait_ms=500),dict(commands=["ospsnap"],tag="p01_damage_000")])
+        self.assertEqual(h.diagnostic_tags(plan,"p00_damage_000, p01_damage_000"),["p00_damage_000","p01_damage_000"])
+        for bad in ("p99_damage_000","p00_damage_000,p00_damage_000",",",",".join(["p00_damage_000"]*13)):
+            with self.assertRaises(ValueError):h.diagnostic_tags(plan,bad)
 
     def test_world_screenshot_closes_console_and_guard_failure_retains_image_and_cleanup(self):
         with tempfile.TemporaryDirectory() as d:
