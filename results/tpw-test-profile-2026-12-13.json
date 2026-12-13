@@ -1,0 +1,592 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "TPW",
+  "profile": "test",
+  "test_plugins": [
+    {
+      "sha256": "38ffb7e4756af42eb68c150d1201b35b1e568f2e165df33bc1bc4323c88d6660",
+      "case_sha256": "eedb079cf71a10893332e41ee360a8e6691bd6675a19c8e29f492f2961af1e8d",
+      "writer_commit": "e0986db"
+    }
+  ],
+  "question": "Where the player comes to rest when placed over our walk gym's steps, ramps, slabs, dips, curb, wall, door line and boxes (no movement key), against our walk model.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine), test profile",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "c0c6cdf",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_tp.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "design_version": 1,
+    "design_sha256": "9f3f74532e88f8b8ea3096f3ce0cda99c61cafd4a7b19ae93c655c5f69b2e9db",
+    "protocol_sha256": "8f998434a416551c5af535ff4354a003c0c28c3cf403de8523b8be87cd8c5e6a",
+    "reads": 299,
+    "outcome_ceiling": "observed (test profile; each rule still needs a point in the game as installed)"
+  },
+  "models": {
+    "room_check": {
+      "passed": true,
+      "complete": true,
+      "mismatches": 0,
+      "plugin_index": 7,
+      "plugin_last": true,
+      "forms": 108,
+      "stand_z": [
+        8e-06,
+        8e-06
+      ]
+    },
+    "counts": {
+      "asked": 76,
+      "answered": 76,
+      "placed": 76,
+      "settled": 76
+    },
+    "rest_points": {
+      "entry": [
+        0.0,
+        -256.0,
+        0.0
+      ],
+      "step8_top": [
+        -768.0,
+        896.0,
+        8.0
+      ],
+      "step16_top": [
+        -512.0,
+        896.0,
+        15.996
+      ],
+      "step24_top": [
+        -256.0,
+        896.0,
+        23.996
+      ],
+      "step32_top": [
+        0.0,
+        896.0,
+        31.996
+      ],
+      "step40_top": [
+        256.0,
+        896.0,
+        39.996
+      ],
+      "step48_top": [
+        512.0,
+        896.0,
+        47.996
+      ],
+      "step64_top": [
+        768.0,
+        896.0,
+        64.0
+      ],
+      "ramp30_-96": [
+        -768.0,
+        416.0,
+        120.508
+      ],
+      "ramp30_-48": [
+        -768.0,
+        464.0,
+        92.796
+      ],
+      "ramp30_+0": [
+        -768.0,
+        512.0,
+        65.083
+      ],
+      "ramp30_+48": [
+        -768.0,
+        560.0,
+        37.37
+      ],
+      "ramp30_+96": [
+        -768.0,
+        608.0,
+        9.657
+      ],
+      "ramp35_-96": [
+        -512.0,
+        416.0,
+        142.183
+      ],
+      "ramp35_-48": [
+        -512.0,
+        464.0,
+        108.573
+      ],
+      "ramp35_+0": [
+        -512.0,
+        512.0,
+        74.963
+      ],
+      "ramp35_+48": [
+        -512.0,
+        560.0,
+        41.353
+      ],
+      "ramp35_+96": [
+        -512.0,
+        608.0,
+        7.743
+      ],
+      "ramp40_-96": [
+        -256.0,
+        416.0,
+        164.266
+      ],
+      "ramp40_-48": [
+        -256.0,
+        464.0,
+        124.691
+      ],
+      "ramp40_+0": [
+        -256.0,
+        512.0,
+        84.414
+      ],
+      "ramp40_+48": [
+        -256.0,
+        560.0,
+        44.138
+      ],
+      "ramp40_+96": [
+        -256.0,
+        608.0,
+        3.861
+      ],
+      "ramp45_-96": [
+        0.0,
+        416.0,
+        178.428
+      ],
+      "ramp45_-48": [
+        0.0,
+        464.0,
+        141.409
+      ],
+      "ramp45_+0": [
+        0.0,
+        512.0,
+        93.409
+      ],
+      "ramp45_+48": [
+        0.0,
+        560.0,
+        45.409
+      ],
+      "ramp45_+96": [
+        0.0,
+        608.0,
+        0.0
+      ],
+      "ramp50_-96": [
+        256.0,
+        416.0,
+        186.799
+      ],
+      "ramp50_-48": [
+        256.0,
+        593.264,
+        5.096
+      ],
+      "ramp50_+0": [
+        256.0,
+        593.387,
+        4.949
+      ],
+      "ramp50_+48": [
+        256.0,
+        592.683,
+        5.789
+      ],
+      "ramp50_+96": [
+        256.0,
+        608.0,
+        0.0
+      ],
+      "ramp60_-96": [
+        512.0,
+        397.989,
+        0.0
+      ],
+      "ramp60_-48": [
+        512.0,
+        576.775,
+        5.454
+      ],
+      "ramp60_+0": [
+        512.0,
+        578.581,
+        2.529
+      ],
+      "ramp60_+48": [
+        512.0,
+        578.672,
+        2.371
+      ],
+      "ramp60_+96": [
+        512.0,
+        608.0,
+        0.0
+      ],
+      "slab110_on": [
+        -768.0,
+        -768.0,
+        142.0
+      ],
+      "slab110_under": [
+        -768.0,
+        -768.0,
+        -6.391
+      ],
+      "slab115_on": [
+        -512.0,
+        -768.0,
+        146.978
+      ],
+      "slab115_under": [
+        -512.0,
+        -768.0,
+        -1.535
+      ],
+      "slab120_on": [
+        -256.0,
+        -768.0,
+        152.0
+      ],
+      "slab120_under": [
+        -256.0,
+        -768.0,
+        -0.002
+      ],
+      "slab125_on": [
+        0.0,
+        -768.0,
+        157.0
+      ],
+      "slab125_under": [
+        0.0,
+        -768.0,
+        -0.003
+      ],
+      "slab130_on": [
+        256.0,
+        -768.0,
+        162.0
+      ],
+      "slab130_under": [
+        256.0,
+        -768.0,
+        -0.004
+      ],
+      "slab135_on": [
+        512.0,
+        -768.0,
+        167.0
+      ],
+      "slab135_under": [
+        512.0,
+        -768.0,
+        -0.001
+      ],
+      "slab140_on": [
+        768.0,
+        -768.0,
+        172.0
+      ],
+      "slab140_under": [
+        768.0,
+        -768.0,
+        -0.001
+      ],
+      "dip8": [
+        -768.0,
+        -512.0,
+        -8.0
+      ],
+      "dip10": [
+        -512.0,
+        -512.0,
+        -10.017
+      ],
+      "curb8": [
+        -256.0,
+        -512.0,
+        8.0
+      ],
+      "wall-16": [
+        -768.0,
+        280.663,
+        0.0
+      ],
+      "wall+4": [
+        -768.0,
+        280.933,
+        0.0
+      ],
+      "wall+12": [
+        -768.0,
+        284.0,
+        0.0
+      ],
+      "wall+20": [
+        -768.0,
+        292.0,
+        0.0
+      ],
+      "wall+28": [
+        -768.0,
+        300.0,
+        -0.026
+      ],
+      "wall+36": [
+        -768.0,
+        308.0,
+        0.0
+      ],
+      "wall+44": [
+        -768.0,
+        316.0,
+        0.0
+      ],
+      "door-64": [
+        -83.727,
+        257.932,
+        0.0
+      ],
+      "door-32": [
+        -32.0,
+        256.0,
+        171.993
+      ],
+      "door+0": [
+        0.0,
+        256.0,
+        171.993
+      ],
+      "door+32": [
+        32.0,
+        256.0,
+        171.993
+      ],
+      "door+64": [
+        80.608,
+        254.498,
+        0.0
+      ],
+      "box_disabled_written": [
+        256.0,
+        256.0,
+        0.0
+      ],
+      "box_enabled_written": [
+        640.0,
+        280.655,
+        0.0
+      ],
+      "box_enabled_disabled": [
+        640.0,
+        256.0,
+        0.0
+      ],
+      "box_enabled_enabled": [
+        640.0,
+        280.66,
+        0.0
+      ],
+      "entry_repeat": [
+        0.0,
+        -256.0,
+        0.0
+      ],
+      "step32_top_repeat": [
+        0.0,
+        896.0,
+        31.996
+      ],
+      "ramp45_+0_repeat": [
+        0.0,
+        512.0,
+        93.409
+      ],
+      "slab120_under_repeat": [
+        -256.0,
+        -768.0,
+        -0.003
+      ],
+      "curb8_repeat": [
+        -256.0,
+        -512.0,
+        8.0
+      ]
+    },
+    "model": {
+      "compared": 55,
+      "agree": 36,
+      "differ": [
+        "ramp40_-48",
+        "ramp40_+0",
+        "ramp40_+48",
+        "ramp40_+96",
+        "ramp45_-48",
+        "ramp45_+0",
+        "ramp45_+48",
+        "ramp50_-96",
+        "ramp50_-48",
+        "ramp50_+0",
+        "ramp50_+48",
+        "ramp60_-96",
+        "ramp60_-48",
+        "ramp60_+0",
+        "ramp60_+48",
+        "slab110_under",
+        "slab115_under",
+        "slab120_under",
+        "slab125_under"
+      ]
+    },
+    "ramps": {
+      "by_angle": {
+        "30": [
+          "holds",
+          "holds",
+          "holds",
+          "holds",
+          "holds"
+        ],
+        "35": [
+          "holds",
+          "holds",
+          "holds",
+          "holds",
+          "holds"
+        ],
+        "40": [
+          "holds",
+          "holds",
+          "holds",
+          "holds",
+          "holds"
+        ],
+        "45": [
+          "holds",
+          "holds",
+          "holds",
+          "holds",
+          "holds"
+        ],
+        "50": [
+          "holds",
+          "slides",
+          "slides",
+          "slides",
+          "holds"
+        ],
+        "60": [
+          "slides",
+          "slides",
+          "slides",
+          "slides",
+          "holds"
+        ]
+      },
+      "steepest_holding": 45,
+      "gentlest_sliding": 50
+    },
+    "wall": {
+      "classes": {
+        "wall-16": "pushed",
+        "wall+4": "pushed",
+        "wall+12": "straight",
+        "wall+20": "straight",
+        "wall+28": "straight",
+        "wall+36": "straight",
+        "wall+44": "straight"
+      },
+      "radius_above": 4,
+      "radius_at_most": 12,
+      "consistent": true,
+      "pushed_to": [
+        8.933
+      ]
+    },
+    "door": {
+      "classes": {
+        "door-64": "pushed",
+        "door-32": "other",
+        "door+0": "other",
+        "door+32": "other",
+        "door+64": "pushed"
+      },
+      "reading": "blocks"
+    },
+    "boxes": {
+      "box_disabled_written": false,
+      "box_enabled_written": true,
+      "box_enabled_disabled": false,
+      "box_enabled_enabled": true
+    },
+    "toggles": [
+      {
+        "enable": 0,
+        "before_after": [
+          "0",
+          "1"
+        ],
+        "read_after": "1"
+      },
+      {
+        "enable": 1,
+        "before_after": [
+          "1",
+          "0"
+        ],
+        "read_after": "0"
+      }
+    ],
+    "repeats": {
+      "entry": {
+        "dz": 0.0,
+        "dxy": 0.0
+      },
+      "step32_top": {
+        "dz": 0.0,
+        "dxy": 0.0
+      },
+      "ramp45_+0": {
+        "dz": 0.0,
+        "dxy": 0.0
+      },
+      "slab120_under": {
+        "dz": -0.001,
+        "dxy": 0.0
+      },
+      "curb8": {
+        "dz": 0.0,
+        "dxy": 0.0
+      }
+    }
+  },
+  "accepted_measurement": true,
+  "evidence_sha256": {
+    "plan.json": "dbc5027d3c69b1cd12b6cec693d81f84e57f8153c5a1e00172a424fc11f0a2d1",
+    "result.json": "82bf944966abcb82c85c897a4b8a2e598793cfb35805b1f7b57f803d53b4e0ff",
+    "ready.json": "2231a4c7ea922689d8843ff5284472bc98d24d1e9b0af40c01d2f30802b5b2a8",
+    "analysis-tp.json": "95b48e2ec4d827a4d8817f8a9f35dcaba545e87524c2b8f7a8e5e88222ca7b4d",
+    "probe.log": "2947bcb25cbbbdfc71dcb4ca1664f2ebd2150ec6f3be4a696936836d5bc34900",
+    "papyrus.log": "ee824baa03b1ad0d435decc24e33a5c14162576efc4e69cfe9325f9e450c5d56"
+  },
+  "notes": "Test profile: our own test plugin was loaded. Evidence files stay private with the person who measured."
+}

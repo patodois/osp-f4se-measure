@@ -14,6 +14,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"tools"))
 import analyze_tp
 import analyze_tw
+import harness_result
 import test_profile as tp
 import tp_design
 import tw_design
@@ -184,6 +185,21 @@ class WalkGymTests(unittest.TestCase):
         (run/"ready.json").write_text(json.dumps(dict(plugins=dict(items=items))))
         (run/"probe.log").write_text(gym_log(reads, self.inputs, **k))
         return run
+
+    def test_the_summary_has_the_readings_and_no_names(self):
+        run = self.run_folder()
+        a = analyze_tp.analyse(run)
+        plan = json.loads((run/"plan.json").read_text())
+        plan["test_profile"] = dict(plugins=[dict(file=tw_design.PLUGIN_FILE, sha256="a" * 64, case_sha256="b" * 64,
+                                                  writer_commit="e0986db")])
+        plan["plugin_installed_sha256"] = "c" * 64
+        data = harness_result.build_tp(run, plan, dict(success=True), a, {}, "Windows 10, test profile", "c",
+                                       "2026-12-13")
+        self.assertEqual(data["experiment"], "TPW")
+        self.assertEqual(data["models"]["counts"]["settled"], data["models"]["counts"]["asked"])
+        self.assertEqual(data["models"]["wall"]["radius_at_most"], 20)
+        self.assertIn("entry", data["models"]["rest_points"])
+        self.assertEqual(harness_result.check(data), [])
 
     def test_the_readings_on_a_simulated_game(self):
         a = analyze_tp.analyse(self.run_folder())

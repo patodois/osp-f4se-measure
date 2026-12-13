@@ -1,0 +1,114 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "TP0",
+  "profile": "test",
+  "test_plugins": [
+    {
+      "sha256": "401d469b97010fc8d85a10c28cb62b8d9500c40e23deb62ec1a9fdca201cafed",
+      "case_sha256": "53d3a6e9627605e4351736057b262bd8215fd0499c6cef5824c82718022085fc",
+      "writer_commit": "e0986db"
+    }
+  ],
+  "question": "The test profile's room check on our quest lab test plugin and whether its activator, which has no model, can be activated.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine), test profile",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "86b168c",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_tp.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "design_version": 102,
+    "design_sha256": "0b814fa43fc6b53f3dabc209c10a54eda83943f9ce7419284ee174693ddeae71",
+    "protocol_sha256": "d257cefbd19652b1c2cc0843ebfe7480c85417818bef7fd9144fb62aadaac3d0",
+    "reads": 70,
+    "outcome_ceiling": "observed (test profile; each rule still needs a point in the game as installed)"
+  },
+  "models": {
+    "room_check": {
+      "passed": true,
+      "complete": true,
+      "mismatches": 0,
+      "plugin_index": 7,
+      "plugin_last": true,
+      "forms": 31,
+      "stand_z": [
+        -78.966667,
+        -103.726395
+      ],
+      "stand": [
+        [
+          0.0,
+          -155.557,
+          -78.967
+        ],
+        [
+          0.0,
+          -147.003,
+          -103.726
+        ]
+      ],
+      "traces": [
+        {
+          "heights": [
+            -104.35,
+            0.0,
+            -118.393,
+            -97.962,
+            -86.773,
+            -82.893,
+            -69.403,
+            -87.061
+          ],
+          "end_xy": [
+            0.0,
+            -149.199
+          ]
+        },
+        {
+          "heights": [
+            -109.055,
+            -68.846,
+            0.0,
+            -101.948,
+            -91.577,
+            -82.385,
+            -69.318,
+            -84.054
+          ],
+          "end_xy": [
+            0.0,
+            -150.095
+          ]
+        }
+      ]
+    },
+    "activations": {
+      "r_acti_1": {
+        "result": "1",
+        "events": 1
+      },
+      "r_acti_2": {
+        "result": "1",
+        "events": 1
+      }
+    }
+  },
+  "accepted_measurement": true,
+  "evidence_sha256": {
+    "plan.json": "4622846cac22ea7ce27dc16c1700aea43bef1857eedadcdb6ca2485c9a185e84",
+    "result.json": "4f799534c6c1b531504322758628254a5fcea0a20f6d5550177db3340b0f18a1",
+    "ready.json": "03e62c0e6af75a9417941b4010c16470336a55f6d78479242ab908ace02e5c2d",
+    "analysis-tp.json": "4efe3e96d8c87be6c2de1c6396075e1d0d1ba38f4548380369ba35a5904302ca",
+    "probe.log": "a085bf934b6d21fabcb7396c42ff26e444ad92b48906c5d45b35ea167bacd9c2",
+    "papyrus.log": "546f158f783bead87f836be9e631c5a2174c5ea5a9e3af3d72e22dd1a0a5f4d1"
+  },
+  "notes": "Test profile: our own test plugin was loaded. Evidence files stay private with the person who measured."
+}

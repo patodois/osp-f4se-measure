@@ -1956,7 +1956,8 @@ def build_cf3(run, plan, result, analysis, ready, platform, harness_commit, date
 
 def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date):
     """TP0, TP1 or TP2 (docs/tp.md): the test profile's room check and, for TP1, each group's verdict (at best
-    `observed`). The test plugin by its hashes and its writer's commit only."""
+    `observed`); TPW (the walk gym's rest points) and TPC (the diagnostic rooms' outcomes) as readings. The test plugin
+    by its hashes and its writer's commit only."""
     test = plan["test_profile"]
     part = plan["experiment"]["part"]
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -1964,7 +1965,17 @@ def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date)
     models = dict(room_check=dict(passed=room["passed"], complete=room["complete"], mismatches=len(room["mismatches"]),
                                   plugin_index=room["plugin_index"], plugin_last=room["plugin_last"],
                                   forms=room["forms"], stand_z=room["stand_z"]))
-    if part == "0":
+    if room.get("stand"):
+        models["room_check"]["stand"] = [[_tp_number(v) for v in xyz] for xyz in room["stand"]]
+    if room.get("traces"):
+        # Revision 4's settle traces at the entry point: the height at once and after 0.25 to 4 s, then x and y.
+        models["room_check"]["traces"] = [dict(heights=[_tp_number(v) for v in t[2:10]],
+                                               end_xy=[_tp_number(v) for v in t[10:12]]) for t in room["traces"]]
+    if part == "W":
+        models.update(_tp_walk(analysis["walk"]))
+    elif part == "C":
+        models.update(_tp_rooms(analysis["cellcheck"]))
+    elif part == "0":
         models["activations"] = {role: dict(result=a["result"], events=len(a["events"]))
                                  for role, a in analysis["activations"].items()}
     else:
@@ -1985,7 +1996,11 @@ def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date)
         result_format=FORMAT, kind="harness_experiment", experiment="TP" + part, profile="test",
         test_plugins=[dict(sha256=t["sha256"], case_sha256=t["case_sha256"], writer_commit=t["writer_commit"])
                       for t in test["plugins"]],
-        question="The test profile's room check on our quest lab test plugin" + (
+        question="Where the player comes to rest when placed over our walk gym's steps, ramps, slabs, dips, curb, wall, "
+                 "door line and boxes (no movement key), against our walk model." if part == "W" else
+                 "Why the player does not rest in our rooms: four rooms of one test plugin, the same floor and entry "
+                 "point, varying one record field each, read in report mode." if part == "C" else
+                 "The test profile's room check on our quest lab test plugin" + (
             " and whether its activator, which has no model, can be activated." if part == "0" else
             ", then a first observation of a reference's own script entry, the alias quest's forced references, "
             "properties and alias event, objectives, condition functions 56, 72 and 47 with their run-on subjects, "
@@ -2005,6 +2020,50 @@ def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date)
         accepted_measurement=bool(result.get("success")) and room["passed"],
         evidence_sha256={name: digest(run / name) for name in evidence if (run / name).is_file()},
         notes="Test profile: our own test plugin was loaded. Evidence files stay private with the person who measured.")
+
+
+def _tp_number(value):
+    try:
+        return round(float(value), 3)
+    except (TypeError, ValueError):
+        return None
+
+
+def _tp_walk(w):
+    """The walk gym's readings: counts, the rest point of each placement by our own label, the model's agreement, the
+    ramps, the wall's radius bracket, the door, the boxes and toggles, and the repeats."""
+    rest = {d["label"] + ("_repeat" if d.get("repeat") else ""): [_tp_number(v) for v in (d["read"] or {}).get("rest") or []]
+            for d in w["drops"]}
+    return dict(
+        counts=w["counts"], rest_points=rest,
+        model=dict(compared=w["model"]["compared"], agree=w["model"]["agree"], differ=w["model"]["differ"]),
+        ramps=dict(by_angle=w["ramps"]["by_angle"], steepest_holding=w["ramps"]["steepest_holding"],
+                   gentlest_sliding=w["ramps"]["gentlest_sliding"]),
+        wall=dict(classes=w["wall"]["classes"], radius_above=w["wall"]["radius_above"],
+                  radius_at_most=w["wall"]["radius_at_most"], consistent=w["wall"]["consistent"],
+                  pushed_to=w["wall"]["pushed_to"]),
+        door=dict(classes=w["door"]["classes"], reading=w["door"]["reading"]),
+        boxes={k: v["collision"] for k, v in w["boxes"].items()},
+        toggles=[dict(enable=t["enable"], before_after=t["line"][1:3], read_after=t["ref_disabled"]) for t in w["toggles"]],
+        repeats=w["repeats"])
+
+
+def _tp_rooms(c):
+    """The diagnostic rooms: per room its visits' outcome and lowest height, the floor's 3D and the interior and
+    attached reads; then the decision (version 1: the water height; version 2: which single difference)."""
+    rooms = {}
+    for role, v in c["cells"].items():
+        rooms["room_" + role[-1]] = dict(outcome=v["outcome"], visits=v["visits"], swims=v.get("swims"),
+                                         min_z=[_tp_number(z) for z in v["min_z"]], floors_3d_all=v["floors_3d_all"],
+                                         interior=v["inside"], attached=v["attached"])
+    out = dict(rooms=rooms, scripts_void=len(c.get("scripts_logged", [])))
+    if c.get("version") == 2:
+        out["cause"] = {k: v for k, v in c["cause"].items() if k in ("verdict", "reading", "failing")}
+        out["cause"]["failing"] = ["room_" + r[-1] for r in out["cause"].get("failing", [])]
+        out["cause"]["prediction"] = c.get("prediction")
+    else:
+        out["water_height"] = {k: v for k, v in c["water_height"].items() if k in ("verdict", "reading")}
+    return out
 
 
 def _tp_plain(value):

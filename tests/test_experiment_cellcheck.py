@@ -12,6 +12,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"tools"))
 import analyze_tp
 import experiment_core
+import harness_result
 import tc_design
 import test_profile as tp
 
@@ -158,6 +159,20 @@ class CellCheckTests(unittest.TestCase):
         self.assertEqual(a["cellcheck"]["water_height"]["reading"], "supported")
         self.assertTrue(all(v["floors_3d_all"] and v["in_cell"] for v in a["cellcheck"]["visits"]))
         self.assertEqual(a["cellcheck"]["predictions"]["cell_e"]["swims"], True)
+
+    def test_the_summary_has_rooms_and_no_names(self):
+        for v, run in ((1, self.run_folder(WATER)),):
+            a = analyze_tp.analyse(run)
+            plan = json.loads((run/"plan.json").read_text())
+            plan["test_profile"] = dict(plugins=[dict(file=tc_design.PLUGIN_FILE, sha256="a" * 64,
+                                                      case_sha256="b" * 64, writer_commit="fbd6bdd24b56")])
+            plan["plugin_installed_sha256"] = "c" * 64
+            data = harness_result.build_tp(run, plan, dict(success=True), a, {}, "Windows 10, test profile", "c",
+                                           "2026-12-13")
+            self.assertEqual(data["experiment"], "TPC")
+            self.assertEqual(data["models"]["water_height"], dict(verdict="observed", reading="supported"))
+            self.assertEqual(data["models"]["rooms"]["room_a"]["outcome"], "no_rest")
+            self.assertEqual(harness_result.check(data), [])
 
     def test_the_water_height_refuted(self):
         game = dict(WATER, cell_b=WATER["cell_a"])

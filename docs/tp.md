@@ -66,6 +66,8 @@ batch included).
   The cell check, then where the player comes to rest when placed by the console over steps, ramps, slabs, dips,
   a curb, beside a wall, over the door's line and over the boxes (one written disabled, one disabled and enabled
   again at run time), against our walk model's predictions; no movement key. First measurements only.
+  Ran clean ([TPW](../results/tpw-test-profile-2026-12-13.json)): the player at rest at the entry point, 76 of 76
+  placements settled; ramps hold up to 45 degrees, the capsule's radius in (4, 12], boxes collide only while enabled.
 - **tp-7** (the talk stage, [tp7-protocol.md](tp7-protocol.md), part T): a third test plugin of ours, alone in its
   run. A smoke: the actor of ours there and loaded, its hello, the scene that begins with its quest, the timers
   scene, and the greeting picked between quests of priorities 90 and 10, driven by the probe and console
@@ -73,10 +75,17 @@ batch included).
 - **tp-4b** (the quest lab version 2, [tp4-protocol.md](tp4-protocol.md), revision 4): tp-4 stopped at its cell
   check, the player below the floor and moving as in every earlier run; the player's position reported, not gated,
   with two settle traces at the entry point.
+  Ran clean ([TP0](../results/tp0-test-profile-2026-12-13-lab2.json),
+  [TP2](../results/tp2-test-profile-2026-12-13-lab2.json)): 70 and 114 calls answered, the room check passed, both
+  activations 1. Every TP2 verdict repeats tp-3's, G11's objectives inconclusive on the same reads; G14 observed
+  `hide_clears_completed`. The traces show the player put back on the entry point (an exact 0.0) and sinking to
+  between -69 and -125 again within a second, never at rest.
 - **tp-8** (the cell check plugin, [tp8-protocol.md](tp8-protocol.md), part C): a diagnosis. Four cells with the same
   floor and entry point, differing in their data flags and water height, each entered and read in report mode, with
   traces of the player's height, swim state, cell and the floor's 3D; the water height as the cause is supported or
   refuted by a rule fixed before the run.
+  Ran clean ([TPC](../results/tpc-test-profile-2026-12-13.json)): no room rests, the floor's 3D loaded, the rooms
+  interior and attached; the water height refuted; the swim native does not exist in the script engine.
 - **tp-9** (the cell check plugin version 2, [tp9-protocol.md](tp9-protocol.md), part C): tp-8 refuted the water
   height and found the floor's 3D loaded; four cells with the walk gym's cell record, varying the floor's extent, the
   entry point and the entry marker's place in the order; the cause read from which cells do not rest.

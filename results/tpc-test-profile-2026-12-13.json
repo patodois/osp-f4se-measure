@@ -1,0 +1,203 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "TPC",
+  "profile": "test",
+  "test_plugins": [
+    {
+      "sha256": "3252df2801d63a2bab82ddbdd49c8466e1af6e6626035035ee318c9a18be98f8",
+      "case_sha256": "09c7ae2510c9b2ee7cadc61102ba66f93d459b4b825d1ec4fee7f193dff9c7d9",
+      "writer_commit": "fbd6bdd24b56"
+    }
+  ],
+  "question": "Why the player does not rest in our rooms: four rooms of one test plugin, the same floor and entry point, varying one record field each, read in report mode.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine), test profile",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "86b168c",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_tp.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "design_version": 1,
+    "design_sha256": "0db2ae884452658442acca7babd3fc5c9c43706c6b62845771e426b6082238ef",
+    "protocol_sha256": "25b02e9b0f0a82df2dd7aea9657753f98a32d68c2379d83512758c56a2d7cf4b",
+    "reads": 199,
+    "outcome_ceiling": "observed (test profile; each rule still needs a point in the game as installed)"
+  },
+  "models": {
+    "room_check": {
+      "passed": true,
+      "complete": true,
+      "mismatches": 0,
+      "plugin_index": 7,
+      "plugin_last": true,
+      "forms": 66,
+      "stand_z": [
+        -106.088928,
+        -122.784706,
+        -69.4207,
+        -90.782776,
+        -83.806213,
+        -119.684921,
+        -71.580925,
+        -92.041252,
+        -69.395996,
+        -81.730629,
+        -119.803551,
+        -71.952858
+      ],
+      "stand": [
+        [
+          0.0,
+          -151.649,
+          -106.089
+        ],
+        [
+          0.0,
+          -143.799,
+          -122.785
+        ],
+        [
+          0.0,
+          -158.454,
+          -69.421
+        ],
+        [
+          0.0,
+          -153.581,
+          -90.783
+        ],
+        [
+          0.0,
+          -152.165,
+          -83.806
+        ],
+        [
+          0.0,
+          -149.291,
+          -119.685
+        ],
+        [
+          0.0,
+          -156.661,
+          -71.581
+        ],
+        [
+          0.0,
+          -153.379,
+          -92.041
+        ],
+        [
+          0.0,
+          -158.52,
+          -69.396
+        ],
+        [
+          0.0,
+          -155.07,
+          -81.731
+        ],
+        [
+          0.0,
+          -149.026,
+          -119.804
+        ],
+        [
+          0.0,
+          -157.615,
+          -71.953
+        ]
+      ]
+    },
+    "rooms": {
+      "room_a": {
+        "outcome": "no_rest",
+        "visits": 2,
+        "swims": null,
+        "min_z": [
+          -124.771,
+          -99.569
+        ],
+        "floors_3d_all": true,
+        "interior": [
+          1.0,
+          1.0
+        ],
+        "attached": [
+          1.0,
+          1.0
+        ]
+      },
+      "room_b": {
+        "outcome": "no_rest",
+        "visits": 2,
+        "swims": null,
+        "min_z": [
+          -126.117,
+          -114.139
+        ],
+        "floors_3d_all": true,
+        "interior": [
+          1.0,
+          1.0
+        ],
+        "attached": [
+          1.0,
+          1.0
+        ]
+      },
+      "room_d": {
+        "outcome": "no_rest",
+        "visits": 1,
+        "swims": null,
+        "min_z": [
+          -120.106
+        ],
+        "floors_3d_all": true,
+        "interior": [
+          1.0
+        ],
+        "attached": [
+          1.0
+        ]
+      },
+      "room_e": {
+        "outcome": "no_rest",
+        "visits": 1,
+        "swims": null,
+        "min_z": [
+          -107.492
+        ],
+        "floors_3d_all": true,
+        "interior": [
+          1.0
+        ],
+        "attached": [
+          1.0
+        ]
+      }
+    },
+    "scripts_void": 1,
+    "water_height": {
+      "verdict": "observed",
+      "reading": "refuted"
+    }
+  },
+  "accepted_measurement": true,
+  "evidence_sha256": {
+    "plan.json": "6c22906828eaf507ace688baf1bfbd7eab4e7b1f1792cfcc386e7405c229d268",
+    "result.json": "fa041f5672c9e20f7f12ea08d43c55592b0f651d53182f37cb16c431d06b4b53",
+    "ready.json": "6dcf02de11f1bafbf53aab8042486932c8b2d7687d68b0027e28eda3292bdb66",
+    "analysis-tp.json": "6dc72814e0895779faaf243ff0b89066c58b9083042df6a6d73add1a3b731e65",
+    "probe.log": "ba78a6dc323016367f07c5324ec24a4262388fe254d84aa028fafbe43f4b3d82",
+    "papyrus.log": "ca18e2e324a115ec6af4ff7531f1ad6cebf6730addfeacde789f646677e981df"
+  },
+  "notes": "Test profile: our own test plugin was loaded. Evidence files stay private with the person who measured."
+}
