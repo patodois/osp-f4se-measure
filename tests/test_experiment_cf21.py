@@ -41,8 +41,18 @@ SROWS = ([dict(role=f"q{n:02d}", form=0xF000 + n, kind="inherited", script="Coun
             for n in range(4)]
          + [dict(role=f"n{n:02d}", form=0xF300 + n, kind="none", script="PlainQuest", expect="", quest=True)
             for n in range(4)])
+def _pl(i, rot):
+    return dict(id=i, pos=[float(i % 7), 2.0, 3.0], rot=rot)
+
+
+MROWS = [dict(role=f"m{n:02d}", kind="STAT", match=1 - n % 2, target=_pl(0xD100 + n, [0.0, 0.0, 90.0]),
+              **_pl(0xD000 + n, [0.0, 0.0, 10.0])) for n in range(16)]
+MACTORS = [dict(role=f"a{n:02d}", cell=0xC000 + n, coc=f"OspCell{n:02d}", **_pl(0xA000 + n, [0.0, 0.0, 200.0]),
+                moves=[dict(match=0, target=_pl(0xD200 + n, [0.0, 0.0, 30.0])),
+                       dict(match=1, target=_pl(0xD300 + n, [0.0, 0.0, 300.0]))]) for n in range(7)]
+MINPUT = dict(cell=0xE100, coc="OspMoveCell", rows=MROWS, actors=MACTORS)
 INPUTS = dict(plugin="Fallout4.esm", plugins={"Fallout4.esm": 0}, health="Health", e=dict(rows=ROWS), l=dict(cells=LCELLS),
-              s=dict(rows=SROWS))
+              s=dict(rows=SROWS), m=MINPUT)
 
 
 def copy():
@@ -109,6 +119,35 @@ def s_lines(wrong=(), missing=()):
         else:
             state = "" if r["role"] in wrong else r["expect"].lower()
             out.append(f"{t} sstate 1 {state}".rstrip())
+    return out
+
+
+def pose(i, cell, rot, pos=(1.0, 2.0, 3.0)):
+    return f"{i} {cell} {pos[0]} {pos[1]} {pos[2]} {rot[0]} {rot[1]} {rot[2]} 1.0"
+
+
+def m_lines(rotate=True, actor_turns=False, unanswered=()):
+    """MoveRef as the probe would write it: with match 1 the target's rotation, with 0 the reference's own."""
+    _, reads = D.steps("M", INPUTS, LOG)
+    rot = {r["role"]: (r["rot"], r["target"]["rot"]) for r in MROWS}
+    rot.update({f"{a['role']}.{n}": (a["rot"], x["target"]["rot"]) for a in MACTORS for n, x in enumerate(a["moves"])})
+    out = []
+    for r in reads:
+        t, q = r["tag"], r["question"]
+        if q == "level":
+            out.append(f"{t} player 1 2 3 0 0 0 1")
+        elif q == "landed":
+            out.append(f"{t} angle {pose(20, r['cell'], (0, 0, 0))}")
+        elif q == "angle":
+            own, tgt = rot[r["role"] if r["what"] == "target" else next(k for k in rot if k.split('.')[0] == r["role"])]
+            out.append(f"{t} angle {pose(5, r['cell'], tgt if r['what'] == 'target' else own)}")
+        elif q == "moveref" and r["role"] not in unanswered:
+            own, tgt = rot[r["role"]]
+            after = tgt if (r["match"] and rotate) else own
+            if actor_turns and r["actor"] and not r["match"]:
+                after = (own[0], own[1], own[2] + 45.0)
+            b, a = pose(5, r["cell"], own), pose(5, r["cell"], after)
+            out.append(f"{t} moveref {b} {a} {a} {r['match']}")
     return out
 
 
@@ -205,7 +244,7 @@ class DesignTests(unittest.TestCase):
 
     def test_declaration(self):
         b = batch_registry.batches()["cf21"]
-        self.assertEqual((b.label, b.parts, b.hits_parts, b.design), ("CF21", ("E", "L", "S"), ("L",), "cf21_design"))
+        self.assertEqual((b.label, b.parts, b.hits_parts, b.design), ("CF21", ("E", "L", "S", "M"), ("L",), "cf21_design"))
 
 
 class PartLTests(unittest.TestCase):
@@ -297,6 +336,55 @@ class PartSTests(unittest.TestCase):
         self.assertEqual((a["verdicts"]["pex_auto_state_inherited_v1"], a["s"]["disagreeing"]), ("contradicts", ["q03"]))
         a = analyse(s_lines(missing=("q00", "q01", "q02")), "S")
         self.assertEqual(a["verdicts"]["pex_auto_state_inherited_v1"], "open")         # 7 inherited judged
+
+
+class PartMTests(unittest.TestCase):
+    def test_moves_only_the_listed_pairs(self):
+        st, reads = D.steps("M", INPUTS, LOG)
+        cmds = [c for s in st for c in s.get("commands", [])]
+        for c in cmds:
+            core.validate_command(c)
+        self.assertEqual(D.safety(st, "M", INPUTS), [])
+        moves = [c for c in cmds if "osp_probe.MoveRef" in c]
+        self.assertEqual(len(moves), 16 + 2 * 7)
+        self.assertEqual(sum(c.startswith("coc ") for c in cmds), 1 + 7)
+        a = MACTORS[0]
+        mine = [c for c in moves if f'"Fallout4.esm" {a["id"]} ' in c]
+        self.assertEqual([c.split(" ")[-1] for c in mine], ["0", "1"])
+        bad = json.loads(json.dumps(st))
+        k = next(n for n, s in enumerate(bad) if any("MoveRef" in c for c in s.get("commands", [])))
+        for c in (f'cgf "osp_probe.MoveRef" "{LOG}" "x" "Fallout4.esm" {MROWS[0]["id"]} "Fallout4.esm" '
+                  f'{MROWS[1]["target"]["id"]} 1',
+                  f'cgf "osp_probe.MoveRef" "{LOG}" "x" "Fallout4.esm" {MROWS[0]["id"]} "Fallout4.esm" '
+                  f'{MROWS[0]["target"]["id"]} {1 - MROWS[0]["match"]}',
+                  f'cgf "osp_probe.LockSet" "{LOG}" "x" "Fallout4.esm" 1 0', "coc OspLockCell00"):
+            bad[k]["commands"] = [c]
+            self.assertTrue(D.safety(bad, "M", INPUTS), c)
+
+    def test_input_checks(self):
+        for change in (lambda m: m["rows"][0].update(match=2), lambda m: m["rows"][1]["target"].update(id=MROWS[0]["id"]),
+                       lambda m: m["actors"][0]["moves"].reverse(), lambda m: m["actors"][0].update(rot=[0.0]),
+                       lambda m: m.update(coc="bad name")):
+            bad = copy()
+            change(bad["m"])
+            with self.assertRaises(ValueError):
+                D.steps("M", bad, LOG)
+
+    def test_outcomes(self):
+        a = analyse(m_lines(), "M")
+        self.assertEqual(a["verdicts"], {"timeline_move_stored_rotation_v1": "contradicts",
+                                         "timeline_actor_stored_rotation_v1": "contradicts",
+                                         "timeline_actor_target_rotation_v1": "contradicts"})
+        self.assertEqual(a["m"]["by_match"]["timeline_move_stored_rotation_v1"], {"0": "supports", "1": "contradicts"})
+        self.assertEqual(a["m"]["by_match"]["timeline_actor_target_rotation_v1"], {"0": "contradicts", "1": "supports"})
+        self.assertEqual(a["m"]["summary"]["references:1"], dict(judged=8, kept=0, took=8))
+        a = analyse(m_lines(rotate=False), "M")
+        self.assertEqual(a["verdicts"]["timeline_move_stored_rotation_v1"], "supports")
+        self.assertEqual(a["verdicts"]["timeline_actor_stored_rotation_v1"], "supports")
+        a = analyse(m_lines(rotate=False, actor_turns=True), "M")
+        self.assertEqual(a["m"]["disagreeing"]["timeline_actor_stored_rotation_v1"], [f"a{n:02d}.0" for n in range(7)])
+        a = analyse(m_lines(rotate=False, unanswered=("a00.0", "a01.0")), "M")
+        self.assertEqual(a["verdicts"]["timeline_actor_stored_rotation_v1"], "open")          # 5 judged with match 0
 
 
 class AnalysisTests(unittest.TestCase):
