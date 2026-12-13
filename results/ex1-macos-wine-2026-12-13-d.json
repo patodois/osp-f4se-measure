@@ -1,0 +1,165 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "EX1",
+  "question": "First explorations of pending engine rules that reads alone can settle (docs/ex1.md): enable flags, enable parents, globals and placed positions (B3R); the land under the player (B1); holders never opened and placed actors (B2R); leveled actors across loads (B6S). Protocols fixed before the run; at best observed, and only on the platform named.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "macOS 26.6.2 (arm64) under Wine (Highball, x64 engine 10.0, DXVK), exploration",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "7677a04",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_ex1.py",
+    "decision_rules": "docs/ex1-b1.md, docs/ex1-b2.md, docs/ex1-b3.md, docs/ex1-b6.md",
+    "design": "tools/ex1_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "B2R",
+      "B6S"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): RefInfo, GlobalValue, Ask, Level, Values, Inventory, Holds and Player, after console loads and positions where a part moves",
+    "start": "a level-1 save, a fresh game process per launch (parts may share one launch), never saved"
+  },
+  "models": {
+    "B2R": {
+      "design_sha256": "2becf75342270b95f00c8f04a4fb9deb58e1a185ada8874f81f3831b228771c6",
+      "design_version": 2,
+      "protocols_sha256": {
+        "b1": "95e68acd3a6882c8b304c9e5d2c8530b542e1f23105a79167c089407f35e133b",
+        "b2": "a5c246fde6edfc9ca34c5491267e02ccfda265ee9f736e025086abdde87620b7",
+        "b3": "2e14cd6bf52be9c191a427457eba19c385c397be25617654ac8520f6e48bbe80",
+        "b6": "d4ced38545f112d9330570ece8ae89a1e8b71e98b4c5053c54d099cea0135d56"
+      },
+      "inputs_sha256": "3d45e077add169db92be30dd393f6217c3631de259d89a8bd203b5c572ad93cc",
+      "probe_sha256": "fb93332f0f2833088f44becee3eb8a5822721ac385de61d81e0bbe93ab0fe8bb",
+      "sequence_sha256": "15f7037c15e0ee9e09f5b06995584a11c55914c3b633e5c59fa2274817839271",
+      "probe_calls": 176,
+      "probe_answered": 176,
+      "rules": {
+        "vm_player_base_object_v1": {
+          "judged": 1,
+          "outcome": "supports"
+        },
+        "av_level_record_v1": {
+          "judged": 7,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "av_base_records_v1": {
+          "judged": 42,
+          "disagree": 11,
+          "outcome": "contradicts"
+        },
+        "av_npc_attributes_plus_four_v1": {
+          "judged": 42,
+          "plus_four": 35,
+          "listed_only": 0,
+          "outcome": "open"
+        },
+        "inventory_unopened_container_counts_v1": {
+          "judged": 6,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "inventory_start_records_v1": {
+          "judged": 7,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "inventory_outfit_worn_v1": {
+          "judged": 6,
+          "disagree": 6,
+          "player_items": 2,
+          "player_disagree": 0,
+          "outcome": "contradicts"
+        },
+        "npc_default_outfit_worn_v1": {
+          "judged": 6,
+          "disagree": 6,
+          "player_items": 2,
+          "player_disagree": 0,
+          "outcome": "contradicts"
+        },
+        "inventory_carried_weight_v1": {
+          "judged": 7,
+          "disagree": 6,
+          "unjudged": 6,
+          "outcome": "contradicts"
+        },
+        "vm_keyword_records_v1": {
+          "judged": 6,
+          "disagree": 0,
+          "outcome": "supports"
+        }
+      },
+      "health": null,
+      "chain": {
+        "index": 0,
+        "parts": 2,
+        "session": "ex1-3a4bddbeee36436890c9c1ab81f1cbff"
+      }
+    },
+    "B6S": {
+      "design_sha256": "2becf75342270b95f00c8f04a4fb9deb58e1a185ada8874f81f3831b228771c6",
+      "design_version": 2,
+      "protocols_sha256": {
+        "b1": "95e68acd3a6882c8b304c9e5d2c8530b542e1f23105a79167c089407f35e133b",
+        "b2": "a5c246fde6edfc9ca34c5491267e02ccfda265ee9f736e025086abdde87620b7",
+        "b3": "2e14cd6bf52be9c191a427457eba19c385c397be25617654ac8520f6e48bbe80",
+        "b6": "d4ced38545f112d9330570ece8ae89a1e8b71e98b4c5053c54d099cea0135d56"
+      },
+      "inputs_sha256": "3d45e077add169db92be30dd393f6217c3631de259d89a8bd203b5c572ad93cc",
+      "probe_sha256": "fb93332f0f2833088f44becee3eb8a5822721ac385de61d81e0bbe93ab0fe8bb",
+      "sequence_sha256": "1beee9f032da44f17060be8060342620f59de4efbf38ec3bffb155c8da4bf8d7",
+      "probe_calls": 74,
+      "probe_answered": 74,
+      "rules": {},
+      "health": null,
+      "chain": {
+        "index": 1,
+        "parts": 2,
+        "session": "ex1-3a4bddbeee36436890c9c1ab81f1cbff"
+      }
+    }
+  },
+  "outcomes": {
+    "vm_player_base_object_v1": "supports",
+    "av_level_record_v1": "supports",
+    "av_base_records_v1": "contradicts",
+    "av_npc_attributes_plus_four_v1": "open",
+    "inventory_unopened_container_counts_v1": "supports",
+    "inventory_start_records_v1": "supports",
+    "inventory_outfit_worn_v1": "contradicts",
+    "npc_default_outfit_worn_v1": "contradicts",
+    "inventory_carried_weight_v1": "contradicts",
+    "vm_keyword_records_v1": "supports"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "exploration: supports, contradicts or open per protocol; at best observed on this platform; no registry status changes from it (a Windows confirmation with its own pre-registration follows)",
+  "evidence_sha256": {
+    "part_B2R/plan.json": "7780a1e60ba44ff403059acb42b8d66ac1a52cf3fa818551a05c8aede754c62c",
+    "part_B2R/result.json": "27485f36d113a1aa4ba8991b5ae13ae06bfb1011682f7b059ab4bba86e0b4a4b",
+    "part_B2R/ready.json": "39b97fd181c6c1ae2e9a9bb8aeffeff698323a5ac3169a9a1e128426b8ef952b",
+    "part_B2R/harness.jsonl": "026afad6d7a1dc3ab88edaaa348b2dede9325e98ef115afb1690bab007b7aa5a",
+    "part_B2R/analysis-ex1.json": "11fea0bba32046908844635918b78777c42356d68454f962ffa26c0f10fad088",
+    "part_B2R/probe-log.json": "03e51d082c85805c993cea0aee5a77807446477a6d33fa07bcee3f316a15f201",
+    "part_B2R/probe.log": "5bb3586e978a0fe3d68bdbb52c1e5e8ba5d2a64e744f9f2f2fda4dae7c313b2f",
+    "part_B2R/scripts-before.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_B2R/scripts-after.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_B6S/plan.json": "f3cbc962e982b047b5f3fa9944f78be293f10bb3ffa17b4ed40afb48ebcd19fb",
+    "part_B6S/result.json": "1835e05c08bf9f43e046e43f0354703377ac2dc0f497c790ce71f48aaed8664f",
+    "part_B6S/ready.json": "e81e970ee52aa64096846c2cecfd35000206e9fec5461b79f381f96ea392a20d",
+    "part_B6S/harness.jsonl": "7b620cc358f219155987bbbf24749c0fc547397c801cf37e07d5998899869e27",
+    "part_B6S/analysis-ex1.json": "dbc864da9fb35bc46804d50e245ff7993e8cd57a336801495d40ae1ada7f89e2",
+    "part_B6S/probe-log.json": "259ede7aa6589ee8518f374537bb1e5b1500ca6d96da44858626db1bf777e450",
+    "part_B6S/probe.log": "0f9fa2f4fa04750a9d8650062c5a7c8fdc9aa020ecc18eee7aad0bbed084aa03"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Runs made at 7677a04 (design 2), judged with the analysis code of e96fecf. B2R: the attributes rule is open under protocol B2 (35 of 42 read listed plus 4, none at the listed sum alone); the base values rule differs only on derived values (action points on every actor, health on five); the outfit rules read items held but not equipped on actors never loaded, which this read cannot test; carried weight compared unopened containers whose inventory lists no items (a read fault). None of these is evidence about the engine. Reads identical to the Linux runs and to a second macOS launch. Human input: not watched on this platform."
+}

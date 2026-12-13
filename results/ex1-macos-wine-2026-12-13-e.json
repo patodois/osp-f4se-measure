@@ -1,0 +1,278 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "EX1",
+  "question": "First explorations of pending engine rules that reads alone can settle (docs/ex1.md): enable flags, enable parents, globals and placed positions (B3R); the land under the player (B1); holders never opened and placed actors (B2R); leveled actors across loads (B6S). Protocols fixed before the run; at best observed, and only on the platform named.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "macOS 26.6.2 (arm64) under Wine (Highball, x64 engine 10.0, DXVK), exploration",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "e96fecf",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_ex1.py",
+    "decision_rules": "docs/ex1-b1.md, docs/ex1-b2.md, docs/ex1-b3.md, docs/ex1-b6.md",
+    "design": "tools/ex1_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "AQR",
+      "B3R",
+      "B6S",
+      "XGC"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): RefInfo, GlobalValue, Ask, Level, Values, Inventory, Holds and Player, after console loads and positions where a part moves",
+    "start": "a level-1 save, a fresh game process per launch (parts may share one launch), never saved"
+  },
+  "models": {
+    "AQR": {
+      "design_sha256": "b4d2032c9169b599598b8d159a22611afc9bf856511c6aae62471a21c260f6b0",
+      "design_version": 3,
+      "protocols_sha256": {
+        "b1": "0360ba52bcd578478c733b2379284410e72cf7f00dbd37e337fcfa4d1bf439c9",
+        "b2": "330aa04719c54b80124e793c89020ca93165ce9f3e453b630812f038d55d3001",
+        "b3": "79c1f087fe00920422e46fbaf553ba994417e6080b6a45f550e5e8a5ce113ded",
+        "b6": "9091c1f9d9d14513f4d29ec7a8c6206c566fa55b04cb193ef3bc60853e7eeb76",
+        "b3c": "eeb6ea8d4ae418458cffd314afbfc1a4b88a82e56b5f14991b39f33d164b2e65"
+      },
+      "inputs_sha256": "8f8208b1c142a516a5fdcc4894e812e4a3a46443e155f4bfc10a292ff1dadbd2",
+      "probe_sha256": "fb93332f0f2833088f44becee3eb8a5822721ac385de61d81e0bbe93ab0fe8bb",
+      "sequence_sha256": "61dbe7e6360f1379951fa2d9f0770980786d921febecde8771d0db5bc82c9929",
+      "probe_calls": 48,
+      "probe_answered": 48,
+      "rules": {
+        "quest_alias_location_ref_v1": {
+          "read": 15,
+          "running": 15,
+          "agree": 15,
+          "disagree": 0,
+          "read_empty": 0,
+          "predicted_empty": 0,
+          "outcome": "supports"
+        },
+        "quest_alias_location_ref_placed_v1": {
+          "read": 1,
+          "running": 1,
+          "agree": 1,
+          "disagree": 0,
+          "read_empty": 1,
+          "predicted_empty": 1,
+          "outcome": "open"
+        },
+        "quest_alias_location_ref_distinct_v1": {
+          "read": 15,
+          "running": 15,
+          "agree": 12,
+          "disagree": 3,
+          "read_empty": 0,
+          "predicted_empty": 3,
+          "outcome": "contradicts"
+        },
+        "quest_alias_unique_actor_ref_v1": {
+          "read": 15,
+          "running": 15,
+          "agree": 12,
+          "disagree": 3,
+          "read_empty": 0,
+          "predicted_empty": 3,
+          "outcome": "contradicts"
+        }
+      },
+      "health": null,
+      "chain": {
+        "index": 0,
+        "parts": 3,
+        "session": "ex1-7768591700724cfc8dbe8f0dfd60daac"
+      }
+    },
+    "B3R": {
+      "design_sha256": "b4d2032c9169b599598b8d159a22611afc9bf856511c6aae62471a21c260f6b0",
+      "design_version": 3,
+      "protocols_sha256": {
+        "b1": "0360ba52bcd578478c733b2379284410e72cf7f00dbd37e337fcfa4d1bf439c9",
+        "b2": "330aa04719c54b80124e793c89020ca93165ce9f3e453b630812f038d55d3001",
+        "b3": "79c1f087fe00920422e46fbaf553ba994417e6080b6a45f550e5e8a5ce113ded",
+        "b6": "9091c1f9d9d14513f4d29ec7a8c6206c566fa55b04cb193ef3bc60853e7eeb76",
+        "b3c": "eeb6ea8d4ae418458cffd314afbfc1a4b88a82e56b5f14991b39f33d164b2e65"
+      },
+      "inputs_sha256": "8f8208b1c142a516a5fdcc4894e812e4a3a46443e155f4bfc10a292ff1dadbd2",
+      "probe_sha256": "fb93332f0f2833088f44becee3eb8a5822721ac385de61d81e0bbe93ab0fe8bb",
+      "sequence_sha256": "1bd7eaa0f70df39db81bf779a06814b3ab08bc7c8125fd47457355b6ab0546d1",
+      "probe_calls": 80,
+      "probe_answered": 80,
+      "rules": {
+        "vm_host_is_disabled_flag_v1": {
+          "judged": 16,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "world_placed_position_v1": {
+          "judged": 54,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "world_position_natives_v1": {
+          "judged": 54,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "vm_host_is_disabled_chain_v1": {
+          "judged": 19,
+          "separating": 12,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "xesp_child_follows_parent_v1": {
+          "judged": 19,
+          "separating": 12,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "xesp_initial_state_chain_v1": {
+          "judged": 19,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "xesp_flag_bit0_opposite_v1": {
+          "judged": 9,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "xesp_child_own_flag_ignored_v1": {
+          "judged": 12,
+          "follows_own_flag": 0,
+          "outcome": "supports"
+        },
+        "vm_host_global_fltv_v1": {
+          "judged": 24,
+          "constant_disagree": 0,
+          "other_disagree": 0,
+          "disagreeing_roles": [],
+          "outcome": "supports"
+        }
+      },
+      "health": null,
+      "chain": {
+        "index": 1,
+        "parts": 3,
+        "session": "ex1-7768591700724cfc8dbe8f0dfd60daac"
+      }
+    },
+    "XGC": {
+      "design_sha256": "b4d2032c9169b599598b8d159a22611afc9bf856511c6aae62471a21c260f6b0",
+      "design_version": 3,
+      "protocols_sha256": {
+        "b1": "0360ba52bcd578478c733b2379284410e72cf7f00dbd37e337fcfa4d1bf439c9",
+        "b2": "330aa04719c54b80124e793c89020ca93165ce9f3e453b630812f038d55d3001",
+        "b3": "79c1f087fe00920422e46fbaf553ba994417e6080b6a45f550e5e8a5ce113ded",
+        "b6": "9091c1f9d9d14513f4d29ec7a8c6206c566fa55b04cb193ef3bc60853e7eeb76",
+        "b3c": "eeb6ea8d4ae418458cffd314afbfc1a4b88a82e56b5f14991b39f33d164b2e65"
+      },
+      "inputs_sha256": "8f8208b1c142a516a5fdcc4894e812e4a3a46443e155f4bfc10a292ff1dadbd2",
+      "probe_sha256": "fb93332f0f2833088f44becee3eb8a5822721ac385de61d81e0bbe93ab0fe8bb",
+      "sequence_sha256": "03a589ff4c89e50d3709ca096d731a717ad60591dada3037d1d1f44c010f283a",
+      "probe_calls": 110,
+      "probe_answered": 110,
+      "rules": {
+        "vm_global_runtime_value_v1": {
+          "judged": 16,
+          "agree": 16,
+          "disagree": 0,
+          "before_is_stored": 16,
+          "outcome": "supports"
+        },
+        "xesp_script_change_propagates_v1": {
+          "judged": 38,
+          "agree": 38,
+          "disagree": 0,
+          "parent_not_toggled": 0,
+          "outcome": "supports"
+        }
+      },
+      "health": null,
+      "chain": {
+        "index": 2,
+        "parts": 3,
+        "session": "ex1-7768591700724cfc8dbe8f0dfd60daac"
+      }
+    },
+    "B6S": {
+      "design_sha256": "b4d2032c9169b599598b8d159a22611afc9bf856511c6aae62471a21c260f6b0",
+      "design_version": 3,
+      "protocols_sha256": {
+        "b1": "0360ba52bcd578478c733b2379284410e72cf7f00dbd37e337fcfa4d1bf439c9",
+        "b2": "330aa04719c54b80124e793c89020ca93165ce9f3e453b630812f038d55d3001",
+        "b3": "79c1f087fe00920422e46fbaf553ba994417e6080b6a45f550e5e8a5ce113ded",
+        "b6": "9091c1f9d9d14513f4d29ec7a8c6206c566fa55b04cb193ef3bc60853e7eeb76",
+        "b3c": "eeb6ea8d4ae418458cffd314afbfc1a4b88a82e56b5f14991b39f33d164b2e65"
+      },
+      "inputs_sha256": "8f8208b1c142a516a5fdcc4894e812e4a3a46443e155f4bfc10a292ff1dadbd2",
+      "probe_sha256": "fb93332f0f2833088f44becee3eb8a5822721ac385de61d81e0bbe93ab0fe8bb",
+      "sequence_sha256": "cecce19363bf166d602e8d8128573eab89fb68fcea2c13f6116be0b256326f4d",
+      "probe_calls": 74,
+      "probe_answered": 74,
+      "rules": {},
+      "health": null,
+      "chain": null
+    }
+  },
+  "outcomes": {
+    "quest_alias_location_ref_v1": "supports",
+    "quest_alias_location_ref_placed_v1": "open",
+    "quest_alias_location_ref_distinct_v1": "contradicts",
+    "quest_alias_unique_actor_ref_v1": "contradicts",
+    "vm_host_is_disabled_flag_v1": "supports",
+    "world_placed_position_v1": "supports",
+    "world_position_natives_v1": "supports",
+    "vm_host_is_disabled_chain_v1": "supports",
+    "xesp_child_follows_parent_v1": "supports",
+    "xesp_initial_state_chain_v1": "supports",
+    "xesp_flag_bit0_opposite_v1": "supports",
+    "xesp_child_own_flag_ignored_v1": "supports",
+    "vm_host_global_fltv_v1": "supports",
+    "vm_global_runtime_value_v1": "supports",
+    "xesp_script_change_propagates_v1": "supports"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "exploration: supports, contradicts or open per protocol; at best observed on this platform; no registry status changes from it (a Windows confirmation with its own pre-registration follows)",
+  "evidence_sha256": {
+    "part_AQR/plan.json": "5d721b002b7bdc0e62816cd477a5b4f77734c1cade7acdac59fe2cbfd5755677",
+    "part_AQR/result.json": "6a64018cb5ea3d093bad3348e201e706d1cc744a0145c690053566b241d70574",
+    "part_AQR/ready.json": "10fbf70d8e011fcebdf2e3bad82fe843f351f3c07a7d80c316bdf11c0c1b0533",
+    "part_AQR/harness.jsonl": "9c951cfaa6f6d76c7870f212818c3ca5d57ad354b0a38baf7f40091b0eadb78c",
+    "part_AQR/analysis-ex1.json": "4787c997516614953dc6ceb9d275ef78d9218a39b6d189e56da2aea98989e3e4",
+    "part_AQR/probe-log.json": "6bc3b544df126411656e9e465e8e6bbda32ab932d193259b3a89e0ba11dcefad",
+    "part_AQR/probe.log": "fb1ee8174f76d07badf32bfd77ed43e9b60cbbcc8ebebe6846462af422a2ca02",
+    "part_AQR/scripts-before.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_AQR/scripts-after.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_B3R/plan.json": "819ca645d0111d98165e71f24533de20c586d8b286cab701ba32c5a5d246996d",
+    "part_B3R/result.json": "24d9c751804d0d0bd8000d938d07c12a916dc0670f99edf424442603969335c2",
+    "part_B3R/ready.json": "f926ce8d80f2c2e414fe1f7767bc0dd31aca66167c4f440294cdba2b6beda5a1",
+    "part_B3R/harness.jsonl": "c3faee187cf63d20ce67f24e09e4dc52995d224166e73b6cd9c1a1d080e501cb",
+    "part_B3R/analysis-ex1.json": "45df91a6e5a63cd23815c01b3c54d69377be55700e6b70283c58d0d8c5ea4612",
+    "part_B3R/probe-log.json": "5d90e62b311398c78f6aa98acfa1613f0d35d4058b94dad5919ad42603c5b0f2",
+    "part_B3R/probe.log": "0cb0dddee99c254e13b420493aa2cb33cc4209fe8fbc7beca82e27ecd527cc40",
+    "part_XGC/plan.json": "2950adb20ad594a948773337deb78df2b8ecc2909572e2a85b98ccf3d5f93fff",
+    "part_XGC/result.json": "0cda1873fd04625b4f17b6659ee0964c596f7acec66585372a6ad8a88c2c1c84",
+    "part_XGC/ready.json": "2cee6a2548546a8d05deb87c97634ec5e1bb8ee2982d320e86f15a483d276941",
+    "part_XGC/harness.jsonl": "c92b28ba7c7e3ad60bc79877c4100a98eb9604ac6310a0eaee92925d12bbf0bb",
+    "part_XGC/analysis-ex1.json": "8a40abdc08180720ad5d4ce480c58561eaede719f33c81d2a6c32d0485830d7e",
+    "part_XGC/probe-log.json": "fb2449d01f038c6d7a0f8c686eaa7ea4866f8b676d4549cf5cdc145a44d6a0b7",
+    "part_XGC/probe.log": "e6fe41931b6c882ac8b0f1976db0f1d83c5b4e167f156f66b528d9d44ab4c7a0",
+    "part_B6S/plan.json": "41c8b9e80877dfa34b3f5ae3c863c94060275af0253461ed2deb9891eba70c32",
+    "part_B6S/result.json": "c6d9602a129d752c6b78ff323b8c1014bb933ae8921c1b8c15ed31f944314a12",
+    "part_B6S/ready.json": "68d61a2142ee438d202fb52460b4446b3741d11afde7c85ac882588d7d37b4cc",
+    "part_B6S/harness.jsonl": "d1e0d001c7b2a34aea3a82f30bbc1abd634426ca7f7f75c2276b6b62165e8508",
+    "part_B6S/analysis-ex1.json": "78a361858c2823169da208e38cd981616472226141a617f1d4513bdfacb8030c",
+    "part_B6S/probe-log.json": "158f4fd40b54eb930897ab91a7136490526c91eee283d759ddba1ce1e585175b",
+    "part_B6S/probe.log": "14634a088eac25c387f12e60c48658890a4ca7e4056e2042092eed3c7d37ef23",
+    "part_B6S/scripts-before.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_B6S/scripts-after.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Design 3 (e96fecf), first run of AQR and XGC. XGC set globals and switched enable parents by the console (closed-list verbs disable and enable on those parents only). AQR: the unique actor rule's three differences are aliases of the player's own base, which the game fills with the player reference and our prediction did not (a selection fault). The distinct rule's three differences are location lists naming several references, where the game filled one of them (in one case the only enabled one); the quests carry scripts, so a script fill is not excluded yet. Human input: not watched on this platform."
+}
