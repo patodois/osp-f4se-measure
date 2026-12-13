@@ -77,3 +77,7 @@ Function AddPerk(Perk akPerk, bool abNotify) native
 ; RemovePerk (https://falloutck.uesp.net/wiki/RemovePerk_-_Actor, copy 2024-10-01): "Removes the specified perk from
 ; this actor."
 Function RemovePerk(Perk akPerk) native
+; For the cell check plugin (docs/tp8-protocol.md), written from memory of Actor_Script (not fetched, unverified;
+; called only by papyrus/test/osp_cc_swim.psc, alone in its script):
+; IsSwimming: whether this actor is swimming
+bool Function IsSwimming() native

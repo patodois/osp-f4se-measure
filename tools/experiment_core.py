@@ -343,13 +343,15 @@ JUMP_PATTERNS = {
     # DM1's spawn, gear, fight, wear, setv, fireat, hurt, killslot, remove, statsof and the moves of
     # adoptref and adoptalias; docs/dm1.md; AM1's giveread and placedmany; docs/am1.md; EF1's eftrack,
     # efspells, efaddict and efdose; docs/ef1.md)
-    "cgf": r'cgf "osp_probe\.(?:open|mark|stage|stagedone|running|completed|objectivedisplayed|'
+    "cgf": r'cgf "(?:osp_probe\.(?:open|mark|stage|stagedone|running|completed|objectivedisplayed|'
            r'objectivecompleted|player|globalvalue|valueof|values|xpforlevel|level|change|rewardxp|placed|'
            r'inventory|inventorynear|inventoryplaced|holds|draws|spawns|nativesitems|nativesequip|fillto|ask|'
            r'setglobal|scan|aliasref|aliascollection|startquest|clock|drawsvalue|refinfo|hitsarm|hitsav|adopt|'
            r'adoptref|adoptalias|spawn|gear|fight|wear|setv|watch|fireat|status|hurt|killslot|remove|statsof|'
            r'deadref|giveread|placedmany|eftrack|efspells|efaddict|efdose|formkind|stageset|questreset|questround|'
-           r'queststop|activateref|objective|setcount|settle|toggle)"'
+           r'queststop|activateref|objective|setcount|settle|toggle)'
+           # the cell check plugin's diagnostic reads (docs/tp8-protocol.md), each in its own test script
+           r'|osp_cc_(?:where\.where|swim\.swim|inside\.inside|attached\.attached))"'
            r' "osp_[0-9a-f]{32}"(?: "[a-z0-9_ .-]{1,128}"| -?[0-9]{1,10}){0,9}',
     # The test profile (docs/test-profile.md): start, stop or reset only a quest of our own test plugins, named by
     # its editor ID, which our case files begin with `osp`. Never a quest of the game.
@@ -374,7 +376,9 @@ PROBE_ARITY = {"open": 0, "mark": 1, "stage": 3, "stagedone": 4, "running": 3, "
                # TP2's (docs/tp2-protocol.md)
                "objective": 6, "setcount": 6,
                # the walk gym's (docs/tp5-protocol.md)
-               "settle": 1, "toggle": 4}
+               "settle": 1, "toggle": 4,
+               # the cell check plugin's (docs/tp8-protocol.md), each the function of its own script
+               "where": 4, "swim": 1, "inside": 1, "attached": 1}
 # Verbs the game's command table does not list (checked against the ready
 # snapshot's catalogue otherwise).
 NOT_IN_TABLE = {"set"}

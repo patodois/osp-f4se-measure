@@ -76,7 +76,8 @@ def round_state(read, own):
 def cell(run, plan, own, reads):
     inputs = plan["experiment"]["inputs"]
     text = "\n".join(f"osp {tag} {' '.join(l)}" for tag, ls in own.items() for l in ls)
-    bad, complete = D.cell_gate(text, inputs, reads)
+    # The cell check plugin's visits are checked one by one (tools/analyze_tc.py); here only the load order.
+    bad, complete = ([], True) if inputs.get("design") == "tc" else D.cell_gate(text, inputs, reads)
     ready = json.loads((Path(run) / "ready.json").read_text()) if (Path(run) / "ready.json").is_file() else {}
     items = ready.get("plugins", {}).get("items", [])
     ours = [p for p in items if str(p.get("name", "")).casefold() == inputs["plugin"].casefold()]
@@ -338,6 +339,15 @@ def analyse(run):
             result["void"] = True
         write_json(run / "analysis-tp.json", result)
         return result
+    if part == "C":
+        import analyze_tc
+        result["cellcheck"] = analyze_tc.analyse(run, plan, own)
+        checks = [v["check"] for v in result["cellcheck"]["visits"]]
+        bad = [m for c in checks for m in c["mismatches"]]
+        result["cell"] = dict(result["cell"], passed=all(c["complete"] for c in checks) and not bad, mismatches=bad,
+                              mode="report")
+        write_json(run / "analysis-tp.json", result)
+        return result
     if part == "W":
         import analyze_tw
         result["walk"] = analyze_tw.analyse(run, plan, own)
@@ -587,6 +597,10 @@ def main(argv):
     c = a["cell"]
     head = (f"TP{a['part']}: {p['answered']} of {p['calls']} probe calls answered; cell check "
             f"{'passed' if c['passed'] else 'FAILED'} (index {c['plugin_index']}, {len(c['mismatches'])} mismatch(es))")
+    if a["part"] == "C":
+        import analyze_tc
+        print(f"{head}; {analyze_tc.summary(a)}")
+        return 0
     if a["part"] == "W":
         import analyze_tw
         print(f"{head}; {analyze_tw.summary(a)}")

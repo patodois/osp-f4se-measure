@@ -70,3 +70,10 @@ batch included).
   run. A smoke: the actor of ours there and loaded, its hello, the scene that begins with its quest, the timers
   scene, and the greeting picked between quests of priorities 90 and 10, driven by the probe and console
   placements only; the choice scene waits for a menu-input step the harness does not have.
+- **tp-4b** (the quest lab version 2, [tp4-protocol.md](tp4-protocol.md), revision 4): tp-4 stopped at its cell
+  check, the player below the floor and moving as in every earlier run; the player's position reported, not gated,
+  with two settle traces at the entry point.
+- **tp-8** (the cell check plugin, [tp8-protocol.md](tp8-protocol.md), part C): a diagnosis. Four cells with the same
+  floor and entry point, differing in their data flags and water height, each entered and read in report mode, with
+  traces of the player's height, swim state, cell and the floor's 3D; the water height as the cause is supported or
+  refuted by a rule fixed before the run.

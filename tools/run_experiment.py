@@ -1629,19 +1629,19 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         # The test profile (docs/test-profile.md, docs/tp.md): our test plugin, its scripts and the plugin list for
         # this run only. The protocol's SHA-256 and the plugin's are pinned in tp_design.py and checked here, before
         # anything is launched; the inputs come from the plugin's side files under build/.
-        import tp_design,tw_design,tt_design
+        import tp_design,tw_design,tt_design,tc_design
         part=getattr(args,"tp_part","0")
-        part=part if part in tp_design.PARTS+tw_design.PARTS+tt_design.PARTS else "0"
+        part=part if part in tp_design.PARTS+tw_design.PARTS+tt_design.PARTS+tc_design.PARTS else "0"
         source=getattr(args,"test_plugin",None)
         if not isinstance(source,Path) or not source.resolve().is_relative_to((ROOT/"build").resolve()):
             raise ValueError("TP needs --test-plugin FILE under build/ (the test plugin and its side files)")
         info=test_profile.load_test_plugin(source,getattr(args,"test_plugin_sha256",None))
         index=getattr(args,"test_plugin_index",None)
         # One test plugin per run; the design is the plugin's: the walk gym's (tw_design.py), the talk stage's
-        # (tt_design.py) or the quest lab's.
-        other={tw_design.PLUGIN_FILE:tw_design,tt_design.PLUGIN_FILE:tt_design}.get(info["file"])
+        # (tt_design.py), the cell check plugin's (tc_design.py) or the quest lab's.
+        other={tw_design.PLUGIN_FILE:tw_design,tt_design.PLUGIN_FILE:tt_design,tc_design.PLUGIN_FILE:tc_design}.get(info["file"])
         if (other.PARTS if other else tp_design.PARTS).count(part)!=1:
-            raise ValueError("TP: part W runs the walk gym, part T the talk stage, parts 0 to 2 the quest lab")
+            raise ValueError("TP: part W runs the walk gym, part T the talk stage, part C the cell check plugin, parts 0 to 2 the quest lab")
         walk=other is not None   # a design of its own module (not the quest lab's)
         if walk:
             inputs=other.make_inputs(info,index if type(index) is int else -1)
@@ -1662,7 +1662,8 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest(),
                    extra=[dict(script=HITS_SCRIPT,pex=str(hits),pex_sha256=hashlib.sha256(hits.read_bytes()).hexdigest())])
         scripts=[]
-        for script in sorted(set(info["scripts"])|{TEST_LOG_SCRIPT}):
+        # The test plugin's scripts, our log helper, and a design's own diagnostic scripts (the cell check's).
+        for script in sorted(set(info["scripts"])|{TEST_LOG_SCRIPT}|set(getattr(other,"EXTRA_SCRIPTS",()))):
             if not test_profile.TEST_SCRIPT.fullmatch(script) or script in test_profile.PROBE_SCRIPTS:
                 raise ValueError("a test script is ours, osp_NAME, and not the probe's")
             compiled=pex.parent/"test"/(script+".pex")
@@ -2522,7 +2523,7 @@ def main(argv=None):
     parser.add_argument("--test-plugin-index",type=int,help="test profile: the plugin's expected load-order index (the count of the game's own full plugins)")
     parser.add_argument("--plugins-txt",type=Path,help="the user's plugin list (default on Windows: plugins.txt in %%LOCALAPPDATA%%\\Fallout4)")
     parser.add_argument("--test-profile-baseline",action="store_true",help="record the plugin list's SHA-256 as the measurement state (build/test-profile/baseline.json); refused when a test file of ours is present")
-    parser.add_argument("--tp-part",choices=("0","1","2","W","T"),default="0",help="TP: part 0 (the smoke cell), 1 (the quest lab, first measurement), 2 (TP2: aliases, objectives, properties, functions 56, 72 and 47), W (the walk gym: placements and rest heights) or T (the talk stage: a smoke of its actor, hello, scenes and greeting); docs/tp.md")
+    parser.add_argument("--tp-part",choices=("0","1","2","W","T","C"),default="0",help="TP: part 0 (the smoke cell), 1 (the quest lab, first measurement), 2 (TP2: aliases, objectives, properties, functions 56, 72 and 47), W (the walk gym: placements and rest heights), T (the talk stage: a smoke of its actor, hello, scenes and greeting) or C (the cell check plugin: why the player does not rest); docs/tp.md")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
     args=parser.parse_args(argv)
     try:
