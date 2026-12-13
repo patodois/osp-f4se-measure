@@ -306,9 +306,15 @@ JUMP_PATTERNS = {
     # reference, with one form ID, `male`/`female` or no parameter; EF1 (docs/ef1.md)
     # adds the two effect condition functions (has magic effect, has spell); PK1 (docs/pk1.md)
     # adds an actor value's value and base value, named by its editor ID.
+    # EX1 design 6's read-only condition shapes (explore-6, docs/ex1-b4c.md there), ported for the confirmation batches:
+    # the item count of a form on a reference (optional prefix as above), and, by quest form ID only, quest running and
+    # current stage (no prefix or the player's) and stage done (no prefix, the stage a plain number); and the distance
+    # to one reference named by its eight-digit form ID (optional prefix as above). Each only evaluates a condition
+    # function into a global the design names; the probe reads the global back.
     "set": r"set " + _EDID + " to (?:" + _NUM + r"|(?:" + _REF + r"\.)?(?:(?:getinfaction|getfactionrank|hasperk|"
-           r"haskeyword|getincell|getincurrentlocation|getisid|getglobalvalue|hasmagiceffect|hasspell) " + _FORM + r"|getissex (?:male|female)|"
-           r"(?:getvalue|getbasevalue) " + _EDID + r"|getdead))",
+           r"haskeyword|getincell|getincurrentlocation|getisid|getglobalvalue|hasmagiceffect|hasspell|getitemcount|"
+           r"getdistance) " + _FORM + r"|getissex (?:male|female)|(?:getvalue|getbasevalue) " + _EDID + r"|getdead)|"
+           r"(?:player\.)?(?:getquestrunning|getstage) " + _FORM + r"|getstagedone " + _FORM + r" [0-9]{1,5})",
     "getglobalvalue": r"getglobalvalue " + _EDID,
     # C1: the console's pick by reference ID (docs/c1.md, version 2)
     "prid": r"prid " + _FORM,
