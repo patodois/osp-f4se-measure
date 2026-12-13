@@ -2188,6 +2188,59 @@ def build_cf13(runs, platform, harness_commit, date):
                         for x in ("V", "E") if x not in parts)))
 
 
+
+CF14_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.log", "analysis-cf14.json")
+
+
+def build_cf14(runs, platform, harness_commit, date):
+    """CF14: confirmation batch 14, one part (docs/cf14.md), one run judged against docs/cf14-preregistration.md by
+    the analysis pinned there. A failed run is not judged. Records appear by role, actors by slot."""
+    if len(runs) != 1:
+        raise ValueError("a CF14 summary takes its one run")
+    run = runs[0]
+    plan = json.loads((run / "plan.json").read_text())
+    if plan["name"] != "cf14":
+        raise ValueError("a CF14 summary takes CF14 runs only")
+    res = json.loads((run / "result.json").read_text())
+    if res.get("success") is not True or not (run / "analysis-cf14.json").is_file():
+        raise ValueError("a failed CF14 run is not judged (docs/cf14-preregistration.md, What any outcome does)")
+    a = json.loads((run / "analysis-cf14.json").read_text())
+    e = plan["experiment"]
+    if e.get("preregistration_sha256") != a.get("preregistration_sha256"):
+        raise ValueError("the analysis and the plan name different pre-registrations")
+    ready = json.loads((run / "ready.json").read_text())
+    g, f = ready.get("game", {}), ready.get("f4se", {})
+    p = a.get("probe_log") or {}
+    verdicts = {rule: x["verdict"] for rule, x in a["verdicts"].items()}
+    part = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                preregistration_sha256=e["preregistration_sha256"], inputs_sha256=e["inputs_sha256"],
+                probe_sha256=e["probe"]["pex_sha256"], sequence_sha256=plan.get("sequence_sha256"),
+                probe_calls=p.get("calls"), probe_answered=p.get("answered"), events=p.get("events"),
+                rules=a["verdicts"], player_died=(a.get("reported") or {}).get("player_died"))
+    return _short(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="CF14",
+        question="Confirmation batch 14: the damage model's pending rules (the formula outside DM1, the reduction's "
+                 "bounds at another damage, health taken as damage, the hit event of a computed hit, death by a hit, "
+                 "armour on an actor other than the player), the perk sites outside PK1, the dead state and the two "
+                 "timeline switches for dead actors, read on Windows at new points.",
+        game=dict(version=g.get("runtime_version") or g.get("version"),
+                  f4se_version=f.get("version") if isinstance(f, dict) else None),
+        platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_cf14.py", decision_rules="docs/cf14-preregistration.md",
+                     design="tools/cf14_design.py"),
+        plugin_dll_sha256=plan["plugin_installed_sha256"],
+        method=dict(parts=["A"],
+                    read_outs="the probe's user log (papyrus/osp_probe.psc) and the hit counter's events "
+                              "(papyrus/osp_hits.psc): Watch, FireAt, Status, KillSlot, Setv, Gear, Fight, Ask",
+                    start="a level-1 save, one fresh game process, never saved"),
+        models=dict(A=part), verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement=bool(verdicts),
+        status="see verdicts; the run judged by itself",
+        evidence_sha256={n: digest(run / n) for n in CF14_EVIDENCE if (run / n).is_file()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). Records "
+              "appear by role only, actors by slot."))
+
 def _cf3_after(analysis):
     """CF3, reported after the run (never judged): fits of the measured part that the pre-registration did not fix,
     read from the analysis's own samples, so that what the drop and the jump support can be stated plainly."""
