@@ -36,21 +36,22 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 5
-PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L", "AQC", "APR", "B6M")
+VERSION = 6
+PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L", "AQC", "APR", "B6M", "B4C")
 READ_ONLY_PARTS = ("B2R", "B3R", "AQR", "B2X", "AQC", "APR")
 # The four protocols, fixed before any session sheet existed (path, SHA-256).
 PROTOCOLS = {
-    "b1": ("docs/ex1-b1.md", "1cee4702d47273d06313d2e27d520235338184a07a00d8277da514cf0ec2bd77"),
-    "b2": ("docs/ex1-b2.md", "a4160dfe951ce4368f69c69896ae67105c7e895512159feb7d8e5e6f2f508f46"),
-    "b3": ("docs/ex1-b3.md", "3d12a41d96618d74d8e40bc087662c46386bd8b9cb19cfe12a72219e68c0d124"),
-    "b6": ("docs/ex1-b6.md", "8e6bfc93c418098faad40d285184d89bbfab9d7292c926284a134b3eb7bde74d"),
-    "b6m": ("docs/ex1-b6m.md", "bddaa5a2034c22cc0112513bba6db05b69365562e89d46f276fe183e273b0aa1"),
-    "b2x": ("docs/ex1-b2x.md", "23bc7ceb8a0aad030397729366c9d5c89f09970e3c04f1a876f59187c89546ff"),
-    "b3c": ("docs/ex1-b3c.md", "e6ef34b250f9b574301042f1f388a50e7367d66f329bb282a1068b14afb364d3"),
+    "b1": ("docs/ex1-b1.md", "3f56f0aef6670577c0cd29bfa68c1cc4b1e518003563d5fdb6a7f65910536b4a"),
+    "b2": ("docs/ex1-b2.md", "47e100d2d293babcb77edca9e4c5e0add7fffa437a2d334c9c3b8cfdb529dffe"),
+    "b3": ("docs/ex1-b3.md", "8cbee4e14fcec7b2f336743acdf923cf55fdb84ef2a4b63f0ba58ead2ec2d3b1"),
+    "b6": ("docs/ex1-b6.md", "4c24c4ee28bd95962609455e5044634870c8a6f7be9957361d12b7209dfe859f"),
+    "b4c": ("docs/ex1-b4c.md", "65a1645835e2f0682005f08ac5dcd8bc45a3897be7a1454294cf50471bad49b1"),
+    "b6m": ("docs/ex1-b6m.md", "84fcf9d54d0135a3e5185fd2c45e9505501038f49dc8d6cc15327fb0a50c8d0b"),
+    "b2x": ("docs/ex1-b2x.md", "f96c7ccd9f38692e14e7a1ab76035ab7b46c14af99ea5a5143f11ba651faf38c"),
+    "b3c": ("docs/ex1-b3c.md", "e5f2a1f44e86571a504abc2d95d21c4285ab9dc36003d256a9966788e04d4df9"),
 }
 # The private input build/experiments/ex1.json, fixed with the protocols (each names its SHA-256).
-INPUTS_SHA256 = "93e042743d36440bf9ed8e906e1a436af49bfafe1050cc322b020c6485931ba9"
+INPUTS_SHA256 = "728066bf63af162a79079317e847d35495a3ddba8bf2f54fa97a9809c42bb350"
 PLAYER_REF = 0x14
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load
@@ -72,14 +73,15 @@ MIN = dict(land_points=6, land_vertices=12, land_quads=12, borders=6, flags=12, 
            xesp_opposite=2, globals=20, positions=12, actors=4, av_pairs=20, attributes=24, containers=4,
            entry_loads=5, entry_reads=30, chance_trials=20, alias_one_row=6, alias_other=4, global_sets=12,
            toggles=20, b2x_attributes=12, b2x_clear_attributes=7, b2x_actors=6, b2l_actors=4, b2l_carried=2,
-           collections=8, actor_positions=12)
+           collections=8, actor_positions=12, cond_47=6, cond_56=8, cond_58=8, cond_59=8, cond_72=4, cond_14=9)
+COND_FUNCTIONS = (47, 56, 58, 59, 72, 14)
 AGILITY, ENDURANCE, HEALTH_AV, ACTION_POINTS = 0x2C7, 0x2C4, 0x2D4, 0x2D5
 AUTO_STATS = 0x10           # the base's ACBS flag the plus-four hypothesis splits on (design 4, from B2R's reads)
 MOVETO = re.compile(r"player\.moveto ([0-9a-f]{8})")
 CHANCE_Z = 2.576            # the two-sided 99% band of a binomial fraction (normal approximation)
 LAND_CANDIDATES = ("swne", "nwse", "units4", "units16", "north", "east", "colfirst", "stream", "spacing124")
 SAFE_FUNCTIONS = ("open", "player", "mark", "ask", "refinfo", "globalvalue", "level", "values", "inventory", "holds",
-                  "aliasref", "setglobal", "aliascollection")
+                  "aliasref", "setglobal", "aliascollection", "running", "stage", "stagedone")
 GLOBAL_STEP = 7             # XGC: each non-constant global is set to its stored value (whole part) plus this
 ALIAS_RULES = {1: "quest_alias_location_ref_v1", 2: "quest_alias_location_ref_placed_v1",
                3: "quest_alias_location_ref_distinct_v1", 4: "quest_alias_unique_actor_ref_v1"}
@@ -88,6 +90,8 @@ SAFE_ASK = ("sex", "keyword", "cell")
 PLUGINS = ("Fallout4.esm", "DLCRobot.esm", "DLCworkshop01.esm", "DLCCoast.esm", "DLCworkshop02.esm",
            "DLCworkshop03.esm", "DLCNukaWorld.esm")
 RULES = dict(
+    b4c=("cond_fn_47_item_count_v1", "cond_fn_56_quest_running_v1", "cond_fn_58_quest_stage_v1",
+         "cond_fn_59_stage_done_v1", "cond_fn_72_reference_base_v1", "cond_fn_14_actor_value_v1"),
     b6m=("npc_leveled_entry_seeded_pick_v1", "npc_leveled_item_chance_none_seeded_v1",
          "quest_collection_alias_location_refs_v1", "world_actor_placed_position_v1"),
     b2x=("av_npc_attributes_plus_four_v1", "hyp_attr_flag_clear_floor_one", "hyp_action_points_agility",
@@ -249,7 +253,44 @@ def check_inputs(inputs, part):
     _ident(inputs.get("health_av"), "health_av")
     return dict(B2R=check_b2, B3R=check_b3, B6S=check_b6, B1T=check_b1, B1U=check_b1, AQR=check_aqr,
                 XGC=check_b3, B2X=check_b2x, B2L=check_b2, AQC=check_aqc, APR=check_apr,
-                B6M=lambda x: check_b6(x, "b6m"))[part](inputs)
+                B6M=lambda x: check_b6(x, "b6m"), B4C=check_b4c)[part](inputs)
+
+
+def check_b4c(inputs):
+    s = inputs.get("b4c") or {}
+    if not EDID.fullmatch((s.get("scratch") or {}).get("edid", "")) or type(s.get("sentinel")) is not int:
+        raise ValueError("ex1.json: B4C's scratch global (editor ID and id) and its sentinel")
+    _ident(s["scratch"].get("id"), "the scratch global")
+    rows = s.get("rows") or []
+    _roles(rows, "condition reads")
+    need = {47: "item", 56: "quest", 58: "quest", 59: "quest", 72: "base", 14: "av"}
+    for r in rows:
+        if r.get("fn") not in need:
+            raise ValueError(f"ex1.json: {r['role']}: a condition function of design 6")
+        _ident(r.get(need[r["fn"]]), r["role"])
+        if r["fn"] == 59 and type(r.get("stage")) is not int:
+            raise ValueError(f"ex1.json: {r['role']}: the stage")
+        if r["fn"] == 14 and not EDID.fullmatch(r.get("av_edid", "")):
+            raise ValueError(f"ex1.json: {r['role']}: the actor value's editor ID")
+    return inputs
+
+
+def b4c_expression(inputs, r):
+    """The console's expression of one B4C row (closed pattern `set` in tools/experiment_core.py)."""
+    f = lambda x: f"{load_order_id(inputs, x):08x}"
+    pre = "player." if r.get("prefix") else ""
+    return {47: lambda: f"player.getitemcount {f(r.get('item', 0))}", 56: lambda: f"{pre}getquestrunning {f(r.get('quest', 0))}",
+            58: lambda: f"{pre}getstage {f(r.get('quest', 0))}", 59: lambda: f"getstagedone {f(r.get('quest', 0))} {r.get('stage')}",
+            72: lambda: f"player.getisid {f(r.get('base', 0))}", 14: lambda: f"player.getvalue {r.get('av_edid', '').casefold()}"}[r["fn"]]()
+
+
+def b4c_commands(inputs):
+    """Every `set` command B4C may type: the sentinel and one per row, all into the input's scratch global."""
+    s = inputs.get("b4c") or {}
+    if not s:
+        return set()
+    g = s["scratch"]["edid"].casefold()
+    return {f"set {g} to {s['sentinel']}"} | {f"set {g} to {b4c_expression(inputs, r)}" for r in s["rows"]}
 
 
 def check_aqc(inputs):
@@ -595,6 +636,36 @@ def part_apr(b):
     b.flush()
 
 
+def part_b4c(b):
+    """The condition functions through the console: every row's native read (a block), then per row the scratch
+    global set to the sentinel and to the function's value and read back, then the native reads again."""
+    i, s = b.inputs, b.inputs["b4c"]
+    def natives(at):
+        for r in s["rows"]:
+            fn, m = r["fn"], dict(question="native", role=r["role"], fn=r["fn"], at=at)
+            if fn == 56:
+                b.call("Running", [b.plugin, r["quest"]], **m)
+            elif fn == 58:
+                b.call("Stage", [b.plugin, r["quest"]], **m)
+            elif fn == 59:
+                b.call("StageDone", [b.plugin, r["quest"], r["stage"]], **m)
+            elif fn == 47:
+                b.call("Holds", ["player", 0, b.plugin, r["item"]], **m)
+            elif fn == 72:
+                b.call("RefInfo", [b.plugin, PLAYER_REF], expect_base=load_order_id(i, r["base"]), **m)
+            else:
+                b.call("Values", ["player", 0, b.plugin, r["av"]], **m)
+        b.flush()
+    natives("before")
+    g = s["scratch"]["edid"]
+    for r in s["rows"]:
+        b.console(f"set {g} to {s['sentinel']}", f"set {g} to {b4c_expression(i, r)}")
+        b.call("GlobalValue", [b.plugin, s["scratch"]["id"]], question="console", role=r["role"], fn=r["fn"],
+               prefix=int(bool(r.get("prefix"))), sentinel=s["sentinel"])
+        b.flush()
+    natives("after")
+
+
 def part_b6(b, key="b6s"):
     i, s = b.inputs, b.inputs[key]
     b.health()
@@ -660,6 +731,10 @@ def safety(step_list, inputs=None):
             low = c.casefold()
             if low in allowed or SETPOS.fullmatch(low):
                 continue
+            if low.startswith("set "):
+                if low not in b4c_commands(i):
+                    out.append(f"step {n}: a set that is not one of B4C's scratch reads")
+                continue
             if low.startswith("coc "):
                 if low[4:] not in cocs:
                     out.append(f"step {n}: a cell load the input does not list")
@@ -695,7 +770,7 @@ def _xgc_global(args, inputs):
 
 def moves(step_list):
     """Whether the steps load a cell or set a position (a CHAIN part that does may only come last)."""
-    return any(c.casefold().startswith(("coc ", "player.setpos ", "player.setav ", "player.moveto ")) or TOGGLE.fullmatch(c.casefold())
+    return any(c.casefold().startswith(("coc ", "player.setpos ", "player.setav ", "player.moveto ", "set ")) or TOGGLE.fullmatch(c.casefold())
                or '"osp_probe.setglobal"' in c.casefold() for s in step_list for c in s.get("commands", []))
 
 
@@ -710,7 +785,7 @@ def steps(part, inputs, log):
     b.flush()
     dict(B2R=part_b2, B3R=part_b3, B6S=part_b6, B1T=part_b1, B1U=lambda x: part_b1(x, reverse=True), AQR=part_aqr,
          XGC=part_xgc, B2X=part_b2x, B2L=part_b2l, AQC=part_aqc, APR=part_apr,
-         B6M=lambda x: part_b6(x, "b6m"))[part](b)
+         B6M=lambda x: part_b6(x, "b6m"), B4C=part_b4c)[part](b)
     b.call("Player", [], question="where", phase="end")
     b.flush(WAIT_AT_END)
     b.text.append("snapshot end")

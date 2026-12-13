@@ -1,0 +1,72 @@
+# EX1 protocol B4C: condition functions through the console (part B4C)
+
+Design 6, written before any run of B4C. Design digest `800aaadc4a5f67d7b969c5d6a74ef95bacf57841f0f72628c67308ace01ec6c9`; private input SHA-256 `728066bf63af162a79079317e847d35495a3ddba8bf2f54fa97a9809c42bb350`. Outcome at best
+`observed`, labelled by platform; no registry status changes from these runs. A rule an outcome supports goes to a
+Windows confirmation with its own pre-registration.
+
+## Scope
+
+The backlog's batch B4 lists twelve condition functions. C1 (Windows, published) already read 67, 70, 71, 74 and 359
+by the console and by the Papyrus native; they are left out here. Function 1 (distance) needs placed references
+loaded near the player and is left for a later design. B4C reads the other six: 47 (item count), 56 (quest
+running), 58 (quest stage), 59 (stage done), 72 (is the reference's base) and 14 (actor value).
+
+A read here settles the function's value at the save, through the console's own evaluation of the function. It
+does not test a condition list in a quest's own context (a stage log entry, a run-on target other than the player
+or none), which the rules' own planned measurements need; that half stays open.
+
+## Rules
+
+| Rule | Read as |
+|---|---|
+| `cond_fn_47_item_count_v1` | 47 on the player is the count of the item named that the player holds |
+| `cond_fn_56_quest_running_v1` | 56 is 1 when the quest named runs, else 0; with the player as subject the same |
+| `cond_fn_58_quest_stage_v1` | 58 is the quest's current stage; with the player as subject the same |
+| `cond_fn_59_stage_done_v1` | 59 is 1 when the stage named of the quest named is done, else 0 |
+| `cond_fn_72_reference_base_v1` | 72 on the player is 1 when the base named is the player's base, else 0 |
+| `cond_fn_14_actor_value_v1` | 14 on the player is the current value of the actor value named |
+
+## Route
+
+C1's route 1: the console evaluates a condition function as the value of `set GLOBAL to [player.]FUNCTION ARGS`
+into one scratch global of the game that no quest reads (the one EF1 and PK1 used), set first to a sentinel (-7);
+the probe then reads the global (GlobalValue). A sentinel left means the line did not run: "not answered". The
+console output file is not used: on this game build the game wrote no such file (Windows, 2026-12-05).
+
+The closed console list (`tools/experiment_core.py`, pattern `set`) gains four function shapes, each a full match
+with form IDs only: `[REF.]getitemcount FORM`, `[player.]getquestrunning FORM`, `[player.]getstage FORM` and
+`getstagedone FORM STAGE` (a plain number). The design's safety check accepts a `set` only when it is the sentinel or
+one of this input's rows, into this input's scratch global; nothing else is set.
+
+The reference answer of each row is the Papyrus native of the same meaning, read through the probe before and after
+the console reads: IsRunning, GetStage, GetStageDone, GetItemCount (Holds), the player's base (RefInfo), GetValue
+(Values).
+
+## Rows, chosen before the run
+
+- 56: 8 quests that start with the game (each with at least two stages) and 4 that do not, chosen at random among the
+  first master's quests no DLC overrides; 4 of the first again with the player as subject.
+- 58: the same 8 and 2 of the 4; 4 again with the player as subject.
+- 59: 6 further start-game quests, their lowest and their highest stage (12 rows).
+- 47: the 2 items of the player's default outfit and 4 miscellaneous items the player's records do not list.
+- 72: the player's base and 3 other actor bases.
+- 14: the seven attributes, health and action points.
+
+61 rows.
+
+## Decision rules
+
+- A row is judged when the console read is answered and the native answers the same value before and after (a value
+  that changed during the run is reported as unstable, not judged). It agrees within 0.001.
+- Per function: **supports** when every judged row agrees and at least the minimum were judged (47: 6, 56: 8, 58: 8,
+  59: 8, 72: 4, 14: 9); **contradicts** when at least 2 judged rows disagree and they outnumber the agreeing ones;
+  else open. The rows with the player as subject are also reported apart, and the number of distinct values seen
+  (a function seen only at one value is reported as such).
+
+## What each outcome means
+
+- The same outcome on two platforms goes to a Windows confirmation for that rule.
+- Stays open in any case: the condition's evaluation inside a quest's condition list, run-on targets other than the
+  player or none, and subjects other than the player.
+
+Expected time: one launch of about 20 minutes (B4C about 14, the rest launch and quit).

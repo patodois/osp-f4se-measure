@@ -253,6 +253,61 @@ def part_apr(found, reads, inputs):
             largest_difference=round(worst, 3), outcome=_outcome(judged, D.MIN["actor_positions"], bad))}
 
 
+COND_RULES = {47: "cond_fn_47_item_count_v1", 56: "cond_fn_56_quest_running_v1", 58: "cond_fn_58_quest_stage_v1",
+              59: "cond_fn_59_stage_done_v1", 72: "cond_fn_72_reference_base_v1", 14: "cond_fn_14_actor_value_v1"}
+
+
+def native_value(found, r):
+    """The probe's native answer of one B4C row as a number, or None."""
+    fn = r["fn"]
+    kind = {56: "running", 58: "stage", 59: "stagedone", 47: "holds", 72: "ref", 14: "values"}[fn]
+    w = line(found, r, kind)
+    if not w or w == ["none"]:
+        return None
+    if fn == 72:
+        ref = ref_words(w)
+        return None if ref is None else float(ref["base"] == r["expect_base"])
+    v = _nums(w[:1], 1)
+    return None if v is None else float(v[0])
+
+
+def part_b4c(found, reads, inputs):
+    native = defaultdict(dict)
+    for r in reads:
+        if r.get("question") == "native":
+            native[r["role"]][r["at"]] = native_value(found, r)
+    rows = defaultdict(lambda: dict(read=0, answered=0, unstable=0, judged=0, disagree=0, values=set(), prefixed=0,
+                                    prefixed_disagree=0))
+    for r in reads:
+        if r.get("question") != "console":
+            continue
+        row = rows[r["fn"]]
+        row["read"] += 1
+        w = line(found, r, "global")
+        v = _nums(w[:1], 1) if w and w != ["none"] else None
+        if v is None or abs(v[0] - r["sentinel"]) < 1e-6:
+            continue
+        row["answered"] += 1
+        n = native.get(r["role"], {})
+        if n.get("before") is None or n.get("before") != n.get("after"):
+            row["unstable"] += 1
+            continue
+        ok = abs(v[0] - n["before"]) <= 1e-3
+        row["values"].add(n["before"])
+        if r["prefix"]:
+            row["prefixed"] += 1
+            row["prefixed_disagree"] += not ok
+        row["judged"] += 1
+        row["disagree"] += not ok
+    out = {}
+    for fn, rule in COND_RULES.items():
+        row = dict(rows[fn])
+        row["values"] = len(row.get("values", ()))
+        row["outcome"] = _outcome(row.get("judged", 0), D.MIN[f"cond_{fn}"], row.get("disagree", 0))
+        out[rule] = row
+    return out
+
+
 def part_b2x(found, reads, inputs):
     ok = {r["role"] for r in reads if r.get("question") == "x_ref"
           and (lambda w: w is not None and w["form"] == r["expect_ref"] and not w["disabled"])(ref_words(line(found, r, "ref")))}
@@ -649,7 +704,7 @@ def analyse(run):
     else:
         result["rules"] = dict(B2R=part_b2, B3R=part_b3, B1T=part_b1, B1U=part_b1, AQR=part_aqr,
                                XGC=part_xgc, B2X=part_b2x, B2L=part_b2l, AQC=part_aqc,
-                               APR=part_apr)[part](found, reads, inputs)
+                               APR=part_apr, B4C=part_b4c)[part](found, reads, inputs)
         if part in ("B1T", "B1U", "B2L"):
             result["health"] = health(found, reads)
     write_json(run / "analysis-ex1.json", result)

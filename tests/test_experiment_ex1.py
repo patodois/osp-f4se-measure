@@ -66,7 +66,7 @@ def make_inputs():
         pts += [p for p in land_points([c])]
     for n, p in enumerate(pts):
         p["role"] = f"p{n:03d}"
-    return dict(
+    _inputs = dict(
         plugins={"Fallout4.esm": 0}, plugin="Fallout4.esm", health="Health", health_av=0x700,
         aqr=[dict(role=f"a{n:02d}", quest=0x5000 + n // 2, alias=n % 7, rule=r, predict=0 if n in (9, 14) else 0x6000 + n)
              for n, r in enumerate([1] * 7 + [2] + [3] * 4 + [4] * 4)],
@@ -103,7 +103,15 @@ def make_inputs():
         b6m=dict(coc="CellLeveledTwo", cell=0xC000, actors=[
             dict(role=f"m{n:02d}", ref=0xC100 + n, base=0xC200, list=0xC300,
                  entries=[dict(level=1, id=0xC400, npc_level=2, pc_mult=0)],
-                 chance=[dict(id=0xC500, lvld=25, leaves=[0xC600, 0xC601], certain=1)]) for n in range(10)]))
+                 chance=[dict(id=0xC500, lvld=25, leaves=[0xC600, 0xC601], certain=1)]) for n in range(10)]),
+        b4c=dict(scratch=dict(edid="gScratch", id=0xD000), sentinel=-7, rows=(
+            [dict(fn=56, quest=0xD100 + n) for n in range(8)] + [dict(fn=56, quest=0xD100, prefix=1)]
+            + [dict(fn=58, quest=0xD100 + n) for n in range(8)] + [dict(fn=59, quest=0xD100 + n, stage=10 * n) for n in range(8)]
+            + [dict(fn=47, item=0xD200 + n) for n in range(6)] + [dict(fn=72, base=0x7 if n == 0 else 0xD300 + n) for n in range(4)]
+            + [dict(fn=14, av=0x2C2 + n, av_edid=f"Value{n}") for n in range(9)])))
+    for n, r in enumerate(_inputs["b4c"]["rows"]):
+        r["role"] = f"c{n:02d}"
+    return _inputs
 
 
 INPUTS = make_inputs()
@@ -407,6 +415,35 @@ def b6_lines(reads, inputs, level=2, present=(True, False)):
     return out
 
 
+def b4c_lines(reads, wrong=(), silent=(), drift=()):
+    """The fake game: natives answer 1, 20, 1, 2, base 7, 5.0; the console gives the same unless told otherwise."""
+    nat = {56: 1.0, 58: 20.0, 59: 1.0, 47: 2.0, 14: 5.0}
+    rows = {r["role"]: r for r in INPUTS["b4c"]["rows"]}
+    out = []
+    for r in reads:
+        t, q = r["tag"], r.get("question")
+        if q == "native":
+            v = nat.get(r["fn"], 0) + (1 if r["role"] in drift and r["at"] == "after" else 0)
+            if r["fn"] == 56:
+                out.append(f"{t} running {int(v)}")
+            elif r["fn"] == 58:
+                out.append(f"{t} stage {int(v)}")
+            elif r["fn"] == 59:
+                out.append(f"{t} stagedone {int(v)}")
+            elif r["fn"] == 47:
+                out.append(f"{t} holds {int(v)} 0")
+            elif r["fn"] == 72:
+                out.append(f"{t} ref 20 7 1 0 1 0 0 0")
+            else:
+                out.append(f"{t} values {v} {v} 1")
+        elif q == "console":
+            fn = r["fn"]
+            v = float(rows[r["role"]]["base"] == 7) if fn == 72 else nat[fn]
+            v = -7 if r["role"] in silent else v + (1 if r["role"] in wrong else 0)
+            out.append(f"{t} global {v}")
+    return out
+
+
 def aqc_lines(reads, order=(), short=()):
     out = []
     for r in reads:
@@ -519,6 +556,55 @@ class AnalysisTests(unittest.TestCase):
             self.assertEqual(a[rule]["outcome"], "supports", rule)
         self.assertEqual(a["loaded"]["loaded"], 6)
         self.assertEqual(a["av_npc_attributes_plus_four_v1"]["outcome"], "open")
+
+    def test_b4c(self):
+        a = self.run_part("B4C", b4c_lines)["rules"]
+        for rule in D.RULES["b4c"]:
+            self.assertEqual(a[rule]["outcome"], "supports", rule)
+        self.assertEqual(a["cond_fn_72_reference_base_v1"]["values"], 2)
+        self.assertEqual(a["cond_fn_56_quest_running_v1"]["prefixed"], 1)
+        b = self.run_part("B4C", lambda r: b4c_lines(r, wrong=("c17", "c18"), silent=("c00",), drift=("c30",)))["rules"]
+        self.assertEqual(b["cond_fn_59_stage_done_v1"]["outcome"], "contradicts")
+        self.assertEqual(b["cond_fn_56_quest_running_v1"]["answered"], 8)
+        self.assertEqual(b["cond_fn_47_item_count_v1"]["unstable"], 1)
+
+    def test_b4c_sets_only_the_scratch_global_to_its_rows(self):
+        st, _ = D.steps("B4C", INPUTS, LOG)
+        sets = [c for s in st for c in s.get("commands", []) if c.startswith("set ")]
+        self.assertEqual(len(sets), 2 * len(INPUTS["b4c"]["rows"]))
+        self.assertIn("set gScratch to getstagedone 0000d101 10", sets)
+        self.assertIn("set gScratch to player.getquestrunning 0000d100", sets)
+        self.assertTrue(D.moves(st))
+        for bad in ("set gScratch to 5", "set gOther to getstage 0000d100", "set gScratch to getstage 0000d999",
+                    "set gScratch to player.getitemcount 0000d2ff"):
+            self.assertTrue(D.safety([dict(commands=[bad])], INPUTS), bad)
+
+    def test_the_condition_reads_are_closed_and_nothing_writes(self):
+        for ok in ("set gscratch to player.getitemcount 0001eed7", "set gscratch to 0012abcd.getitemcount 0001eed7",
+                   "set gscratch to getquestrunning 0001ed62", "set gscratch to player.getquestrunning 0001ed62",
+                   "set gscratch to getstage 0001ed62", "set gscratch to player.getstage 0001ed62",
+                   "set gscratch to getstagedone 0001ed62 10", "set gscratch to player.getisid 00000007",
+                   "set gscratch to player.getvalue strength"):
+            core.validate_command(ok)
+        for bad in ("set gscratch to getstage mq101", "set gscratch to getquestrunning mq101",
+                    "set gscratch to getstagedone 0001ed62", "set gscratch to getstagedone 0001ed62 10 1",
+                    "set gscratch to 0012abcd.getstagedone 0001ed62 10", "set gscratch to 0012abcd.getstage 0001ed62",
+                    "set gscratch to player.getitemcount caps001", "set gscratch to player.getitemcount 0001eed7 5",
+                    "set gscratch to getstage 0001ed62 + 1", "set gscratch to player.additem 0001eed7 1",
+                    "set gscratch to player.removeitem 0001eed7 1", "set gscratch to setstage 0001ed62 10",
+                    "set gscratch to startquest 0001ed62", "set gscratch to stopquest 0001ed62",
+                    "set gscratch to resetquest 0001ed62", "set gscratch to completequest 0001ed62",
+                    "set gscratch to player.setav strength 10", "set gscratch to player.getitemcount",
+                    "player.removeitem 0001eed7 1", "startquest 0001ed62",
+                    "stopquest 0001ed62", "resetquest 0001ed62", "completequest 0001ed62", "setobjectivecompleted 0001ed62 10 1",
+                    "set gscratch to getstage 0001ed62\nsetstage 0001ed62 10",
+                    "set gscratch to getstage 0001ed62; setstage 0001ed62 10"):
+            with self.assertRaises(ValueError, msg=bad):
+                core.validate_command(bad.replace("\\n", "\n"))
+        # the EX1 safety check refuses the jump's writing kinds that the closed list keeps for other experiments
+        # (setstage, additem and removeallitems stay on the shared list for the jump, IT1 and DM1; EX1 never types them)
+        for bad in ("setstage 0001ed62 10", "getstage 0001ed62", "player.removeallitems", "player.additem 0001eed7 1"):
+            self.assertTrue(D.safety([dict(commands=[bad])], INPUTS), bad)
 
     def test_aqc(self):
         a = self.run_part("AQC", aqc_lines)["rules"]["quest_collection_alias_location_refs_v1"]

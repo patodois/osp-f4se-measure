@@ -1,9 +1,10 @@
 # EX1 protocol B6M: a leveled cell chosen for its chance lists, collection aliases, placed actors (parts B6M, AQC, APR)
 
-Design 5 (design 4's second commit), written before any run of these parts. Design digest `e199732e08be7fd1d114e5aaa95074d83385b09606d4d383f9d1ac7a8905d7c4`; private input
-SHA-256 `93e042743d36440bf9ed8e906e1a436af49bfafe1050cc322b020c6485931ba9`. Outcome at best `observed`, labelled by
+Design 5 (design 4's second commit), written before any run of these parts. Design digest `800aaadc4a5f67d7b969c5d6a74ef95bacf57841f0f72628c67308ace01ec6c9`; private input
+SHA-256 `728066bf63af162a79079317e847d35495a3ddba8bf2f54fa97a9809c42bb350`. Outcome at best `observed`, labelled by
 platform; no registry status changes from these runs. A rule an outcome supports goes to a Windows confirmation with
-its own pre-registration.
+its own pre-registration. Design 6 adds part B4C (protocol B4C); the pins changed for that, these parts are
+unchanged.
 
 ## Why
 

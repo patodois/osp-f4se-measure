@@ -1,6 +1,6 @@
 # EX1 protocol B3C: quest aliases at the save, set globals, toggled enable parents (parts AQR and XGC)
 
-Design 3, written before any run of AQR or XGC. Design digest `e199732e08be7fd1d114e5aaa95074d83385b09606d4d383f9d1ac7a8905d7c4`; private input SHA-256 `93e042743d36440bf9ed8e906e1a436af49bfafe1050cc322b020c6485931ba9`. Design 4 adds parts B2X and B2L (protocol B2X) and design 5 parts AQC, APR and B6M (protocol B6M); the pins below changed for those, this part is unchanged.
+Design 3, written before any run of AQR or XGC. Design digest `800aaadc4a5f67d7b969c5d6a74ef95bacf57841f0f72628c67308ace01ec6c9`; private input SHA-256 `728066bf63af162a79079317e847d35495a3ddba8bf2f54fa97a9809c42bb350`. Design 4 adds parts B2X and B2L (protocol B2X), design 5 parts AQC, APR and B6M (protocol B6M) and design 6 part B4C (protocol B4C); the pins below changed for those, this part is unchanged.
 Outcome at best `observed`, labelled by platform; no registry status changes from these runs. A rule an outcome
 supports goes to a Windows confirmation with its own pre-registration.
 
