@@ -53,3 +53,26 @@ batch (CF7's route).
 `cf8_design.safety` refuses any console command but the plugin's snapshot, the listed cells' loads, the player's
 position, the player's health raised and restored, and probe calls on the part's list (Ask only for a cell). Nothing
 places or moves an actor other than the player, saves, fires or equips.
+
+## Result (2026-12-13, Windows)
+
+Design version 2. The three parts ran once each on the iMac through the session kit (sessions confirm-8b, -9b and
+-10b), 142 of 142, 142 of 142 and 38 of 38 probe calls answered;
+[results/cf8-windows-2026-12-13.json](../results/cf8-windows-2026-12-13.json). A recount on the Mac from copies of the
+logs (byte-identical to the bench's) gave the bench's analysis files. The version 1 run (a load longer than its wait)
+is not judged.
+
+- Across the two launches: `land_vhgt_row_accumulation_v1` confirmed (38 and 36 judged, all at the engine's height);
+  `world_cell_natives_v1` confirmed (8 and 7 border points, all in the expected cell); `land_quad_diagonal_nw_se_v1`
+  refuted (13 quad centres at the other split in each launch, none at its own).
+- `land_vhgt_units_8_v1`, `land_grid_origin_southwest_v1`, `land_grid_spacing_128_v1` and
+  `land_quad_diagonal_sw_ne_v1`: inconclusive in both launches. Each had more judged points than needed and none at an
+  alternative; one point in each launch rested off every candidate (a vertex 29.9 units above the engine's height, a
+  quad centre 109.5), and under the protocol a point at no candidate leaves the rule open.
+- `inventory_container_fixed_only_copies_cf6_v1` confirmed (9 of 9 at the record's sums).
+- `inventory_container_template_drawn_per_reference_cf6_v1` refuted as worded: each templated base read one total on
+  8 of 8 copies, its record's sums. Reported after the run, not judged: each of its templated items has an object
+  template of two combinations, the default with no modification and one carrying a keyword and a modification that
+  changes the value; no copy carried it. CF6's and CF7's bases whose copies differed held items with two or more
+  combinations without a keyword, or weapons with 3 to 19 combinations. The rule's wording, "several combinations",
+  was too wide for these bases; which combinations a placed copy can draw is not measured.

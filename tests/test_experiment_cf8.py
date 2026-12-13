@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"tools"))
 import cf8_design as D
 import analyze_cf8
+import harness_result
 import run_experiment as harness
 
 LOG = "osp_" + "1" * 32
@@ -412,6 +413,41 @@ class PartBTests(unittest.TestCase):
     def test_only_copies_placed_in_the_run_count(self):
         v = analyse("B", lines_b(copy_index=0x01))["verdicts"]
         self.assertEqual({x["verdict"] for x in v.values()}, {"inconclusive"})
+
+
+class SummaryTests(unittest.TestCase):
+    def runs(self, root, at_lines, au_lines, b_lines):
+        out = []
+        for part, lines in (("AT", at_lines), ("AU", au_lines), ("B", b_lines)):
+            run = root / part
+            run.mkdir()
+            write_run(run, part, lines)
+            plan = json.loads((run / "plan.json").read_text())
+            plan.update(plugin_installed_sha256="3" * 64, sequence_sha256="4" * 64)
+            (run / "plan.json").write_text(json.dumps(plan))
+            (run / "result.json").write_text(json.dumps(dict(success=True)))
+            (run / "ready.json").write_text(json.dumps(dict(game=dict(version="1.10.163.0"), f4se=dict(version="0.6.23"))))
+            analyze_cf8.analyse(run)
+            out.append(run)
+        return out
+
+    def test_the_land_rules_are_judged_across_both_launches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            runs = self.runs(root, lines_a("AT"), lines_a("AU", on_object=(VERTEX[0],)), lines_b())
+            s = harness_result.build_cf8(runs, "windows", "0123abc", "2026-12-13")
+            self.assertEqual(harness_result.check(s), [])
+            v = s["verdicts"]
+            self.assertEqual(v[D.RULES_A["units"]], "inconclusive")  # confirmed in one launch, open in the other
+            self.assertEqual(v[D.RULES_A["accumulation"]], "inconclusive")
+            self.assertEqual(v[D.RULES_A["cells"]], "confirmed")
+            self.assertEqual(v[D.RULES_A["other"]], "refuted")
+            self.assertEqual(sorted(s["models"]), ["AT", "AU", "B"])
+            self.assertEqual(len(s["evidence_sha256"]), 15)
+            with self.assertRaisesRegex(ValueError, "both launches"):
+                harness_result.build_cf8(runs[:1] + runs[2:], "windows", "0123abc", "2026-12-13")
+            with self.assertRaisesRegex(ValueError, "two runs"):
+                harness_result.build_cf8([runs[0], runs[0]], "windows", "0123abc", "2026-12-13")
 
 
 if __name__ == "__main__":
