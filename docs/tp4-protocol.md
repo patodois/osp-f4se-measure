@@ -1,7 +1,7 @@
-# TP on the quest lab version 2 (session tp-4)
+# TP on the quest lab version 2 (sessions tp-4 and tp-4b)
 
 Fixed before the run sheet existed, with the design (`tools/tp_design.py`, the quest lab version 2's pins and gates,
-digest `a8b4276ad89c42a0f7ad69ef674fb8c139f83292853a9e87c20cf64b28f8d6bc`) and the analysis (`tools/analyze_tp.py`).
+digest `0b814fa43fc6b53f3dabc209c10a54eda83943f9ce7419284ee174693ddeae71`, design version 102) and the analysis (`tools/analyze_tp.py`).
 The test plugin is the quest lab version 2 (plugin SHA-256
 `401d469b97010fc8d85a10c28cb62b8d9500c40e23deb62ec1a9fdca201cafed`, case file SHA-256
 `53d3a6e9627605e4351736057b262bd8215fd0499c6cef5824c82718022085fc`, writer commit `e0986db`): version 1's 23
@@ -49,6 +49,21 @@ Revision 2's check ([tp1-protocol.md](tp1-protocol.md)), with two changes:
 
 A definite mismatch stops the run; a check whose lines are not all in the log after 20 s lets the run go on and the
 analysis judges it; a run whose check did not pass makes every group and reading `void`.
+
+## Revision 4 (tp-4b, design version 102)
+
+tp-4 (revision 3, design version 101) stopped at the cell check: every form, reference, quest and global as written,
+but the player read at (0, -149.5, -119.6) and 2 s later (0, -156.7, -74.6). Every run on this room has read the player
+below the floor's top and moving: tp-1 -0.6, -82.7, -78.8; tp-2 -70.0, -107.1, -93.6; tp-3 -69.7, -95.1, -109.4 (x and y
+at the entry point exactly, on version 1's floor); tp-4 -119.6, -74.6, with y moving 7.2 units in 2 s, on version 2's.
+All eleven heights lie between -120 and -0.6, and none rests: the floor does not hold the player at the entry point,
+on either floor. No tolerance makes these reads a player at rest, so revision 4 does not loosen the gate; it reports
+the player's position (x, y and height) instead of gating it, as revision 2 did for the height, because no reading of
+parts 0 and 2 depends on where the player stands (every drive is the probe's, by form ID). It adds two `Settle` reads
+of the probe at the entry point after the two stand reads, without a placement (its position at once and at 0.25,
+0.5, 1, 1.5, 2, 3 and 4 s of game time): reported, to tell a player falling and being put back (heights spread
+between the floor and about -120 within a second) from one held below the floor (heights steady). The rest of the
+check, forms, references, quests and globals, still gates.
 
 ## Not here
 

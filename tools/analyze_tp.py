@@ -91,7 +91,9 @@ def cell(run, plan, own, reads):
         bad.append(f"the player's height moved: {z} (version 1's rule)")   # a version 1 run keeps its own rule
     return dict(passed=complete and not bad, complete=complete, mismatches=bad, plugin_index=index,
                 design_version=plan["experiment"].get("design_version", 1),
-                plugin_last=last, forms=sum(r["question"] == "formkind" for r in reads), stand_z=z)
+                plugin_last=last, forms=sum(r["question"] == "formkind" for r in reads), stand_z=z,
+                stand=[l[1:4] for r in reads if r["question"] == "stand" for l in own.get(r["tag"], [])[:1]],
+                traces=[l[1:] for r in reads if r["question"] == "trace" for l in own.get(r["tag"], [])[:1]])
 
 
 # ------------------------------------------------------------------------------------------- readings

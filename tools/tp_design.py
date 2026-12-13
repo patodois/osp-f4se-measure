@@ -47,10 +47,10 @@ WRITER_COMMIT = "3a832b6"
 LAB2_PLUGIN_SHA256 = "401d469b97010fc8d85a10c28cb62b8d9500c40e23deb62ec1a9fdca201cafed"
 LAB2_CASE_SHA256 = "53d3a6e9627605e4351736057b262bd8215fd0499c6cef5824c82718022085fc"
 LAB2_WRITER_COMMIT = "e0986db"
-LAB2_VERSION = 1
+LAB2_VERSION = 2              # 2 (tp-4b): the player's position reported, not gated; two settle traces at the entry
 LAB2_PARTS = ("0", "2")
 LAB2_PROTOCOL = "docs/tp4-protocol.md"
-LAB2_PROTOCOL_SHA256 = "3b98ec16d038a53f815d130f694076877ffda0da3b6ae987c1d23c91b5198b26"
+LAB2_PROTOCOL_SHA256 = "d257cefbd19652b1c2cc0843ebfe7480c85417818bef7fd9144fb62aadaac3d0"
 # G14 (lab version 2 only, docs/tp4-protocol.md): tp-3's G11 left objectives inconclusive (objective 10 hidden after it
 # was completed read not completed). New points: objective 20 shown, completed, hidden, shown again; objective 10
 # shown, failed, hidden (index, action, value; actions as G11's).
@@ -58,6 +58,7 @@ G14_ACTIONS = ((20, 1, 1), (20, 2, 1), (20, 1, 0), (20, 1, 1), (10, 1, 1), (10, 
 G14_RULE = "quest_objectives_v1"
 FLOOR_TOP = 0.0               # the tiles' top face (the builder's drop check: 1,053 points rest at z 0)
 REST_TOLERANCE = 2.0          # units: each height read within this of the floor's top
+TRACES = 2                    # lab version 2, revision 4: Settle reads at the entry point, no placement (reported)
 STILL_TOLERANCE = 1.0         # units: the two reads 2 s apart differ by less than this
 CELL = "ospqlRoom"            # our cell's editor ID (coc)
 WAIT_AFTER_OPEN = 2000
@@ -160,7 +161,10 @@ def make_inputs(plugin, mod_index):
         given = globals_.get(role, {}).get("value")
         if given is not None and float(given) != float(value):
             raise ValueError("the case's default of " + role + " is not the one TP's readings assume")
-    return dict(plugin=PLUGIN_FILE, mod_index=mod_index, forms=forms, refs=refs, lab=lab,
+    # Lab version 2 (revision 4, tp-4b): tp-1 to tp-4 never read the player resting on the floor (heights -0.6 to
+    # -120, moving up to 45 units in 2 s; in tp-4, y moving 7 units in 2 s), so its position is reported, not gated.
+    gates = dict(rest_gate=False, xy_gate=False) if lab == 2 else {}
+    return dict(plugin=PLUGIN_FILE, mod_index=mod_index, forms=forms, refs=refs, lab=lab, **gates,
                 ref_roles=list(REFERENCES) if lab == 1 else ref_roles,
                 cell_id=forms["room"]["id"], load_order_base=mod_index << 24,
                 tp2=_tp2_facts(case, refs, load_order_id))
@@ -219,7 +223,8 @@ def lab2_digest():
     text = json.dumps(dict(version=LAB2_VERSION, parts=LAB2_PARTS, plugin=LAB2_PLUGIN_SHA256, case=LAB2_CASE_SHA256,
                            writer=LAB2_WRITER_COMMIT, floor=FLOOR_TOP, rest=REST_TOLERANCE, still=STILL_TOLERANCE,
                            stand_ms=STAND_MS, position=POSITION_TOLERANCE, tp1=design_digest(), tp2=tp2_digest(),
-                           g14=[G14_ACTIONS, G14_RULE]),
+                           g14=[G14_ACTIONS, G14_RULE], revision=4, traces=TRACES, gated=["forms", "refs", "quests",
+                                                                                          "globals"]),
                       sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
@@ -233,7 +238,7 @@ def protocol_of(part, lab=1):
 
 def version_of(part, lab=1):
     if lab == 2:
-        return 100 + LAB2_VERSION     # 101: the lab version 2 design (its own numbering, above TP1's and TP2's)
+        return 100 + LAB2_VERSION     # 102: the lab version 2 design, revision 4 (101: tp-4, the height gated)
     return TP2_VERSION if part in TP2_PARTS else VERSION
 
 
@@ -344,6 +349,13 @@ def cell_check(b):
     b.flush(STAND_MS)
     b.call("Player", [], question="stand", phase="second")
     b.flush()
+    if b.inputs.get("lab", 1) == 2:
+        # Revision 4: where the player is over 4 s of game time, twice, without a placement (reported).
+        for n in range(TRACES):
+            b.flush()
+            b.call("Settle", [], question="trace", nth=n)
+            b.pending = 0
+            b.wait(4000 + 2500)
     for role, f in b.inputs["forms"].items():
         b.call("FormKind", [b.plugin, f["id"]], question="formkind", role=role)
     b.flush()
@@ -527,7 +539,7 @@ def steps(part, inputs, log):
 PROBE_CALL = re.compile(r'cgf "osp_probe\.([a-z]+)" "[^"]*"(?: "[^"]*")?((?: (?:"[^"]*"|-?[0-9]+))*)$')
 SAFE = ("open", "mark", "player", "formkind", "refinfo", "running", "stage", "stagedone", "globalvalue", "hitsarm",
         "questround", "stageset", "questreset", "queststop", "startquest", "activateref", "aliasref", "objective",
-        "setcount")
+        "setcount", "settle")
 SAFE_CONSOLE = re.compile(r"(?:player\.aps osp_hits|coc ospqlroom|setstage ospql[a-z]+ [0-9]{1,3}|startquest ospql[a-z]+)")
 
 
@@ -552,7 +564,7 @@ def safety(step_list, inputs=None):
             elif m.group(1) == "setcount":
                 if not allowed or not re.search(r' "k[0-9]+" ' + re.escape(allowed) + r'[0-9]{1,4}$', low):
                     out.append(f"step {n}: SetCount on a holder or item other than the case's fn 47 condition's")
-            elif m.group(1) not in ("open", "mark", "player", "hitsarm") and f'"{PLUGIN_FILE}"' not in low:
+            elif m.group(1) not in ("open", "mark", "player", "hitsarm", "settle") and f'"{PLUGIN_FILE}"' not in low:
                 out.append(f"step {n}: a probe call on a plugin other than ours")
     return out
 
@@ -614,7 +626,7 @@ def cell_gate(text, inputs, reads):
         q = r["question"]
         if q == "stand":
             xy = [_number(w) for w in words[:2]] if kind == "player" and len(words) >= 3 else [None, None]
-            if None in xy or any(abs(a - e) > POSITION_TOLERANCE for a, e in zip(xy, entry)):
+            if inputs.get("xy_gate", True) and (None in xy or any(abs(a - e) > POSITION_TOLERANCE for a, e in zip(xy, entry))):
                 bad.append(f"the player is not at the entry point ({r['phase']} read): {words[:2]}")
             z.append(_number(words[2]) if kind == "player" and len(words) >= 3 else None)
         elif q == "formkind":
@@ -642,7 +654,7 @@ def cell_gate(text, inputs, reads):
         elif q == "global":
             if kind != "global" or _number(words[0]) != float(inputs.get("global_defaults", GLOBAL_DEFAULTS)[r["role"]]):
                 bad.append(f"{r['role']}: global {words}")
-    if (inputs.get("lab", 1) == 2 or inputs.get("rest_gate")) and (len(z) != 2 or None in z or any(abs(v - FLOOR_TOP) > REST_TOLERANCE for v in z)
+    if inputs.get("rest_gate", inputs.get("lab", 1) == 2) and (len(z) != 2 or None in z or any(abs(v - FLOOR_TOP) > REST_TOLERANCE for v in z)
                                       or abs(z[0] - z[1]) >= STILL_TOLERANCE):
         bad.append(f"the player does not rest on the floor: {z}")
     return bad, True

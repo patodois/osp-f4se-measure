@@ -506,6 +506,8 @@ def simulated_log(reads, inputs, wrong_kind=None, fall=False, console=None, move
             game.put(t, f"stage {game.stage[r['quest']]}")
         elif q == "stagedone":
             game.put(t, f"stagedone {int(r['stage'] in game.done[r['quest']])}")
+        elif q == "trace":
+            game.put(t, "settle 0 -160 -60 -80 -100 -20 -50 -90 -110 -40 0 -158 4.1")
         elif q == "arm":
             game.put(t, "hitsarm 1")
         else:
@@ -594,13 +596,20 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(g["G10"]["forced"]["verdict"], "void")
         self.assertEqual(g["G9"]["verdict"], "void")
 
-    def test_the_lab_2_gates_the_height_again(self):
-        a = analyze_tp.analyse(self.run_folder("0", version=101, lab=2))
-        self.assertTrue(a["cell"]["passed"], a["cell"])
-        a = analyze_tp.analyse(self.run_folder("0", version=101, lab=2, fall=True))
+    def test_the_lab_2_reports_the_player_and_tp4s_plan_still_gates_it(self):
+        a = analyze_tp.analyse(self.run_folder("0", version=102, lab=2, fall=True, moved=True))
+        self.assertTrue(a["cell"]["passed"], a["cell"])                 # revision 4: reported, not gated
+        self.assertEqual(len(a["cell"]["traces"]), tp_design.TRACES)
+        self.assertEqual(a["cell"]["stand"][1][1], "-120")
+        run = self.run_folder("0", version=101, lab=2, fall=True)        # tp-4's plan: inputs without the switches
+        plan = json.loads((run/"plan.json").read_text())
+        for k in ("rest_gate", "xy_gate"):
+            plan["experiment"]["inputs"].pop(k)
+        (run/"plan.json").write_text(json.dumps(plan))
+        a = analyze_tp.analyse(run)
         self.assertFalse(a["cell"]["passed"])
         self.assertIn("rest on the floor", a["cell"]["mismatches"][0])
-        g = analyze_tp.analyse(self.run_folder("2", version=101, lab=2))["groups"]
+        g = analyze_tp.analyse(self.run_folder("2", version=102, lab=2))["groups"]
         self.assertEqual(g["G12"]["functions"]["fn47"]["reading"], "as_written")
         self.assertEqual((g["G14"]["verdict"], g["G14"]["reading"]), ("observed", "kept"))   # the simulation keeps it
         self.assertNotIn("G14", analyze_tp.analyse(self.run_folder("2"))["groups"])
