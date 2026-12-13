@@ -27,6 +27,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `CF3` | Confirmation batch 3: the walk and run ground speeds in four key directions and the camera at rest, predicted from M1 at new points; the drop from rest, the jump, the start of a hold, a diagonal and sneaking measured with their analysis fixed first ([cf3.md](cf3.md), [cf3-preregistration.md](cf3-preregistration.md)). The drops close the console without the usual pause after its key (`quick_close`). | none (the pre-registration's SHA-256 pinned) | Windows |
 | `CF4` | Confirmation batch 4: the dead-at-start flag and the addiction odds predicted at new points; the current location after a cell load and the sums of containers never opened with leveled lists measured for the first time with their criteria fixed beforehand ([cf4.md](cf4.md), [cf4-preregistration.md](cf4-preregistration.md)) |
 | `CF5` | Confirmation batch 5: the current location after a cell load (refuted), containers with leveled lists read where they stand (vendor chests included) and in loaded cells, the diagonal and sneaking speeds (confirmed), each `observed` after CF3 or CF4, predicted at new points ([cf5.md](cf5.md), [cf5-preregistration.md](cf5-preregistration.md)) |
+| `CF6` | Confirmation batch 6: the perk rank rule PK1 left unjudged, decided on the hits of five shots a point, and one removal (part A); a first measurement of what a never-opened container's record fixes against what is drawn for it, by reads where it stands and placed copies of its base (part B) ([cf6.md](cf6.md), [cf6-preregistration.md](cf6-preregistration.md)) |
 
 ## What a run needs
 
@@ -78,6 +79,7 @@ python3 tools/run_experiment.py CF2 --cf2-part A --probe build/probe/osp_probe.p
 python3 tools/run_experiment.py CF3
 python3 tools/run_experiment.py CF4 --cf4-part A --probe build/probe/osp_probe.pex  # then B (osp_hits.pex next to the probe)
 python3 tools/run_experiment.py CF5 --cf5-part A --probe build/probe/osp_probe.pex  # then --cf5-part B (no probe)
+python3 tools/run_experiment.py CF6 --cf6-part A --probe build/probe/osp_probe.pex  # then B (part A: osp_hits.pex next to the probe)
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
@@ -420,7 +422,11 @@ items and cures (EF1's `EfDose`), in a session never saved. CF5
 ([cf5.md](cf5.md)) in part A loads listed interior places by the console,
 raises and restores the player's health and reads containers and the player
 through the probe; in part B it sets the player's heading and holds movement,
-Caps Lock and sneak keys as CF3 does; each in a session never saved. A
+Caps Lock and sneak keys as CF3 does; each in a session never saved. CF6
+([cf6.md](cf6.md)) in part A does what PK1's part C does (a placed actor,
+the player's shots, perks given and taken by the probe and the console); in
+part B it reads containers and places copies of container bases at the
+player, read and deleted by the probe; each in a session never saved. A
 run that starts from a save and
 reads through the probe (all of the above but JUMP) stops at the first snapshot
 it did not ask for: a save loaded again (the player died and the game reloaded,
