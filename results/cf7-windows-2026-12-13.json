@@ -1,0 +1,759 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF7",
+  "question": "Confirmation batch 7: nine rules an exploration supported on macOS (initial enable flags, enable-parent chains, a global's stored value, a placed reference's position) read at new points on Windows, and three container readings judged for the first time on placed copies of new bases (the listing fixed by the record, one draw per placed reference, a fixed-only base's sums).",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "ac8cb05",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf7.py",
+    "decision_rules": "docs/cf7-preregistration.md",
+    "design": "tools/cf7_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A",
+      "B"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): part A, RefInfo and GlobalValue at the save's place; part B, InventoryPlaced on copies of each base",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "aa658fe567ddf9283b2efebdbb515e5fa52a26dad78c88fc5b1ea154a78a20b4",
+      "design_version": 1,
+      "preregistration_sha256": "f828f92bdf04693b4a2ecd52d425afe3ca00d21c840a9100f26a19a25bb66dff",
+      "inputs_sha256": "88c3c5dc3702b911e510bff8b2faac50ce7471b6eee76bf1c0cc13acc6c930b6",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "f69bddef09cec1a8db60db1503f2b711fd4245eaaedd6e3cf4210664dafb9103",
+      "probe_calls": 107,
+      "probe_answered": 107,
+      "rules": {
+        "vm_host_is_disabled_flag_v1": {
+          "verdict": "confirmed",
+          "judged": 24,
+          "needed": 16,
+          "smaller_class": 12,
+          "disagree": []
+        },
+        "vm_host_is_disabled_chain_v1": {
+          "verdict": "confirmed",
+          "judged": 29,
+          "separating": 22,
+          "needed": 20,
+          "disagree": []
+        },
+        "xesp_child_follows_parent_v1": {
+          "verdict": "confirmed",
+          "judged": 29,
+          "separating": 22,
+          "needed": 20,
+          "disagree": []
+        },
+        "xesp_initial_state_chain_v1": {
+          "verdict": "confirmed",
+          "judged": 29,
+          "needed": 20,
+          "disagree": []
+        },
+        "xesp_flag_bit0_opposite_v1": {
+          "verdict": "confirmed",
+          "judged": 12,
+          "needed": 6,
+          "disagree": []
+        },
+        "xesp_child_own_flag_ignored_v1": {
+          "verdict": "confirmed",
+          "judged": 22,
+          "needed": 8,
+          "follows_own_flag": 0,
+          "follows_chain": 22
+        },
+        "vm_host_global_fltv_v1": {
+          "verdict": "confirmed",
+          "judged": 32,
+          "needed": 24,
+          "constant_disagree": [],
+          "other_disagree": []
+        },
+        "world_placed_position_v1": {
+          "verdict": "confirmed",
+          "judged": 72,
+          "needed": 24,
+          "disagree": [],
+          "largest_difference": 0.0
+        },
+        "world_position_natives_v1": {
+          "verdict": "confirmed",
+          "judged": 72,
+          "needed": 24,
+          "disagree": [],
+          "largest_difference": 0.0
+        }
+      },
+      "reported": {
+        "parents": {
+          "judged": 20,
+          "agree_with_flag": 20
+        },
+        "references_loaded": 0,
+        "unanswered": [],
+        "globals_unanswered": []
+      }
+    },
+    "B": {
+      "design_sha256": "aa658fe567ddf9283b2efebdbb515e5fa52a26dad78c88fc5b1ea154a78a20b4",
+      "design_version": 1,
+      "preregistration_sha256": "f828f92bdf04693b4a2ecd52d425afe3ca00d21c840a9100f26a19a25bb66dff",
+      "inputs_sha256": "88c3c5dc3702b911e510bff8b2faac50ce7471b6eee76bf1c0cc13acc6c930b6",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "c1c1bc896c31f6860aead8cb3423c6fb5c04b38abed77b0d1b6b25cd4201d059",
+      "probe_calls": 34,
+      "probe_answered": 34,
+      "reads": [
+        {
+          "copy": 0,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 25.300001,
+          "value": 863,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 11,
+          "listing_equals_record": false,
+          "role": "n1"
+        },
+        {
+          "copy": 1,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 27.5,
+          "value": 855,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 11,
+          "listing_equals_record": false,
+          "role": "n1"
+        },
+        {
+          "copy": 2,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 30.425001,
+          "value": 754,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 11,
+          "listing_equals_record": false,
+          "role": "n1"
+        },
+        {
+          "copy": 3,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 25.799999,
+          "value": 690,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 11,
+          "listing_equals_record": false,
+          "role": "n1"
+        },
+        {
+          "copy": 4,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 26.6,
+          "value": 704,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 11,
+          "listing_equals_record": false,
+          "role": "n1"
+        },
+        {
+          "copy": 5,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 30.700001,
+          "value": 746,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 11,
+          "listing_equals_record": false,
+          "role": "n1"
+        },
+        {
+          "copy": 6,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 26.225,
+          "value": 694,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 11,
+          "listing_equals_record": false,
+          "role": "n1"
+        },
+        {
+          "copy": 7,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 31.800001,
+          "value": 813,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 11,
+          "listing_equals_record": false,
+          "role": "n1"
+        },
+        {
+          "copy": 0,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 9.95,
+          "value": 1048,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 7,
+          "listing_equals_record": true,
+          "role": "n2"
+        },
+        {
+          "copy": 1,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 10.45,
+          "value": 1017,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 7,
+          "listing_equals_record": true,
+          "role": "n2"
+        },
+        {
+          "copy": 2,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 9.049999,
+          "value": 986,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 7,
+          "listing_equals_record": true,
+          "role": "n2"
+        },
+        {
+          "copy": 3,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 11.15,
+          "value": 1091,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 7,
+          "listing_equals_record": true,
+          "role": "n2"
+        },
+        {
+          "copy": 4,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 9.049999,
+          "value": 986,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 7,
+          "listing_equals_record": true,
+          "role": "n2"
+        },
+        {
+          "copy": 5,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 9.049999,
+          "value": 986,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 7,
+          "listing_equals_record": true,
+          "role": "n2"
+        },
+        {
+          "copy": 6,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 9.049999,
+          "value": 986,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 7,
+          "listing_equals_record": true,
+          "role": "n2"
+        },
+        {
+          "copy": 7,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 9.95,
+          "value": 1030,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 7,
+          "listing_equals_record": true,
+          "role": "n2"
+        },
+        {
+          "copy": 0,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3.525,
+          "value": 860,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 4,
+          "listing_equals_record": false,
+          "role": "n3"
+        },
+        {
+          "copy": 1,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 4.05,
+          "value": 881,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 4,
+          "listing_equals_record": false,
+          "role": "n3"
+        },
+        {
+          "copy": 2,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 5.1,
+          "value": 934,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 4,
+          "listing_equals_record": false,
+          "role": "n3"
+        },
+        {
+          "copy": 3,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3.525,
+          "value": 860,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 4,
+          "listing_equals_record": false,
+          "role": "n3"
+        },
+        {
+          "copy": 4,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3.525,
+          "value": 866,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 4,
+          "listing_equals_record": false,
+          "role": "n3"
+        },
+        {
+          "copy": 5,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 4.949999,
+          "value": 896,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 4,
+          "listing_equals_record": false,
+          "role": "n3"
+        },
+        {
+          "copy": 6,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 4.95,
+          "value": 907,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 4,
+          "listing_equals_record": false,
+          "role": "n3"
+        },
+        {
+          "copy": 7,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3.525,
+          "value": 862,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 4,
+          "listing_equals_record": false,
+          "role": "n3"
+        },
+        {
+          "copy": 0,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 31.4,
+          "value": 126,
+          "w_fixed": 31.4,
+          "v_fixed": 126,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": null,
+          "listing_equals_record": null,
+          "role": "c1"
+        },
+        {
+          "copy": 1,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 31.4,
+          "value": 126,
+          "w_fixed": 31.4,
+          "v_fixed": 126,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": null,
+          "listing_equals_record": null,
+          "role": "c1"
+        },
+        {
+          "copy": 2,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 31.4,
+          "value": 126,
+          "w_fixed": 31.4,
+          "v_fixed": 126,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": null,
+          "listing_equals_record": null,
+          "role": "c1"
+        },
+        {
+          "copy": 3,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 31.4,
+          "value": 126,
+          "w_fixed": 31.4,
+          "v_fixed": 126,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": null,
+          "listing_equals_record": null,
+          "role": "c1"
+        },
+        {
+          "copy": 0,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3850.0,
+          "value": 52000,
+          "w_fixed": 3850.0,
+          "v_fixed": 52000,
+          "excess_weight": -0.0,
+          "excess_value": 0,
+          "listed": null,
+          "listing_equals_record": null,
+          "role": "c2"
+        },
+        {
+          "copy": 1,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3850.0,
+          "value": 52000,
+          "w_fixed": 3850.0,
+          "v_fixed": 52000,
+          "excess_weight": -0.0,
+          "excess_value": 0,
+          "listed": null,
+          "listing_equals_record": null,
+          "role": "c2"
+        },
+        {
+          "copy": 2,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3850.0,
+          "value": 52000,
+          "w_fixed": 3850.0,
+          "v_fixed": 52000,
+          "excess_weight": -0.0,
+          "excess_value": 0,
+          "listed": null,
+          "listing_equals_record": null,
+          "role": "c2"
+        },
+        {
+          "copy": 3,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3850.0,
+          "value": 52000,
+          "w_fixed": 3850.0,
+          "v_fixed": 52000,
+          "excess_weight": -0.0,
+          "excess_value": 0,
+          "listed": null,
+          "listing_equals_record": null,
+          "role": "c2"
+        }
+      ],
+      "rules": {
+        "inventory_container_listing_fixed_cf6_v1": {
+          "verdict": "refuted",
+          "judged": 24,
+          "needed": 16,
+          "unlisted": 0,
+          "disagree": [
+            {
+              "container": "n1",
+              "copy": 0,
+              "listed": 11
+            },
+            {
+              "container": "n1",
+              "copy": 1,
+              "listed": 11
+            },
+            {
+              "container": "n1",
+              "copy": 2,
+              "listed": 11
+            },
+            {
+              "container": "n1",
+              "copy": 3,
+              "listed": 11
+            },
+            {
+              "container": "n1",
+              "copy": 4,
+              "listed": 11
+            },
+            {
+              "container": "n1",
+              "copy": 5,
+              "listed": 11
+            },
+            {
+              "container": "n1",
+              "copy": 6,
+              "listed": 11
+            },
+            {
+              "container": "n1",
+              "copy": 7,
+              "listed": 11
+            },
+            {
+              "container": "n3",
+              "copy": 0,
+              "listed": 4
+            },
+            {
+              "container": "n3",
+              "copy": 1,
+              "listed": 4
+            },
+            {
+              "container": "n3",
+              "copy": 2,
+              "listed": 4
+            },
+            {
+              "container": "n3",
+              "copy": 3,
+              "listed": 4
+            },
+            {
+              "container": "n3",
+              "copy": 4,
+              "listed": 4
+            },
+            {
+              "container": "n3",
+              "copy": 5,
+              "listed": 4
+            },
+            {
+              "container": "n3",
+              "copy": 6,
+              "listed": 4
+            },
+            {
+              "container": "n3",
+              "copy": 7,
+              "listed": 4
+            }
+          ]
+        },
+        "inventory_container_template_drawn_per_reference_cf6_v1": {
+          "predicted": "per_reference",
+          "verdict": "confirmed",
+          "judged": 3,
+          "needed": 3,
+          "cases": {
+            "n1": {
+              "valid": 8,
+              "distinct": 8,
+              "judged": true,
+              "reading": "per_reference"
+            },
+            "n2": {
+              "valid": 8,
+              "distinct": 5,
+              "judged": true,
+              "reading": "per_reference"
+            },
+            "n3": {
+              "valid": 8,
+              "distinct": 7,
+              "judged": true,
+              "reading": "per_reference"
+            }
+          }
+        },
+        "inventory_container_fixed_only_copies_cf6_v1": {
+          "verdict": "confirmed",
+          "judged": 8,
+          "needed": 6,
+          "disagree": []
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "vm_host_is_disabled_flag_v1": "confirmed",
+    "vm_host_is_disabled_chain_v1": "confirmed",
+    "xesp_child_follows_parent_v1": "confirmed",
+    "xesp_initial_state_chain_v1": "confirmed",
+    "xesp_flag_bit0_opposite_v1": "confirmed",
+    "xesp_child_own_flag_ignored_v1": "confirmed",
+    "vm_host_global_fltv_v1": "confirmed",
+    "world_placed_position_v1": "confirmed",
+    "world_position_natives_v1": "confirmed",
+    "inventory_container_listing_fixed_cf6_v1": "refuted",
+    "inventory_container_template_drawn_per_reference_cf6_v1": "confirmed",
+    "inventory_container_fixed_only_copies_cf6_v1": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; a part whose run failed is absent",
+  "evidence_sha256": {
+    "part_A/plan.json": "fca5ea8aed6fc9480461277b8132d1cff872131975c305eb165630d1a7f7521e",
+    "part_A/result.json": "180be96bf3dcb0a8180e81e4db5664bfa36b4d002567d9cb8c9895f3ded583b7",
+    "part_A/ready.json": "c422c45a3f04b5717031f3795e06cb4fe476d3963affbcff6f7da36c02048641",
+    "part_A/harness.jsonl": "aeb46122f42cfdb8d6fa46b7778302551a157e1e4eab55257cd06bf012cd1e40",
+    "part_A/probe.log": "8297a4991ac75e7183eb13028d5d66f94fbfcda2d277e192db9868b2b592154b",
+    "part_A/analysis-cf7.json": "b5efaf4b51a1d8b5baeb44bd9910eab4b85bfdfec948c7f5647625542239e272",
+    "part_B/plan.json": "bbd0723cc0667e53ca525a647f81cb311ee88af8aaea082499a76087d963a678",
+    "part_B/result.json": "59df77546a167d3aa2185340f24f454a0ce4d990aed54c260f93fc3d73890ef9",
+    "part_B/ready.json": "2bb49d88d667d27d5f53e64b9ef2aff84cce32bea8d4d5bb7d1fa921af87be74",
+    "part_B/harness.jsonl": "976d27855d12d351978d4fbb640e9ecba819e1d8d4e7b25a09c734848c196ea6",
+    "part_B/probe.log": "bba2ac496f141177620ea5e95b79e11eb1e20dd0c86aca995a413d9656e8bb09",
+    "part_B/analysis-cf7.json": "77247cd35af493c6604627d43eae9b71d362ecd443c963883998b779e95b968d"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Both runs were made on the iMac by the Sol (the Codex agent there) through the session kit. Records appear by role only. The text below was added after the run: reported, not judged. After the run (reported, not judged). The refuted listing: in every one of the 24 templated copies each record entry was listed at its record count; the copies of n1 and n3 listed besides them ammunition forms the record does not hold (3 in every n1 copy, 1 in every n3 copy), each the ammunition its listed weapon's own record names (every weapon of those bases whose record names one), one at 100 in every copy, the others between 3 and 11 and different between copies. n2, whose record already holds its weapon's ammunition (50), listed it at 50 and nothing else. The reading, not the analysis, is wrong: the extra forms are items the copies hold. CF6's bases held armor only, where the reading held. The draw per reference: n2, with no added ammunition, read 5 distinct totals among 8, so its confirmation does not rest on the ammunition counts."
+}

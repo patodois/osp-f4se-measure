@@ -1730,6 +1730,15 @@ def build_cf6(runs, platform, harness_commit, date):
 
 
 CF7_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.log", "analysis-cf7.json")
+CF7_NOTES = (
+    "After the run (reported, not judged). The refuted listing: in every one of the 24 templated copies each record "
+    "entry was listed at its record count; the copies of n1 and n3 listed besides them ammunition forms the record "
+    "does not hold (3 in every n1 copy, 1 in every n3 copy), each the ammunition its listed weapon's own record names "
+    "(every weapon of those bases whose record names one), one at 100 in every copy, the others between 3 and 11 and "
+    "different between copies. n2, whose record already holds its weapon's ammunition (50), listed it at 50 and "
+    "nothing else. The reading, not the analysis, is wrong: the extra forms are items the copies hold. CF6's bases "
+    "held armor only, where the reading held. The draw per reference: n2, with no added ammunition, read 5 distinct "
+    "totals among 8, so its confirmation does not rest on the ammunition counts.")
 
 
 def build_cf7(runs, platform, harness_commit, date):
@@ -1790,8 +1799,9 @@ def build_cf7(runs, platform, harness_commit, date):
         accepted_measurement=bool(verdicts),
         status="see verdicts; a part whose run failed is absent",
         evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
-        notes="Evidence files stay private with the person who measured (they hold record identifiers). Records "
-              "appear by role only."))
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). Both runs "
+              "were made on the iMac by the Sol (the Codex agent there) through the session kit. Records appear by "
+              "role only. The text below was added after the run: reported, not judged. " + CF7_NOTES))
 
 
 def _cf3_after(analysis):
