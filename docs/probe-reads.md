@@ -132,11 +132,11 @@ and that run's script log should show no error for it.
 | `LockWatch` `TAG PLUGIN ID` (3) | `lockwatch ID LOCKED LEVEL OPEN LOADED REGISTERED`, or `lockwatch none` without the reference or our armed second script; each change the game then sends comes as `ev lock SEQ T REFID LOCKED LEVEL` | ScriptObject.RegisterForRemoteEvent; ObjectReference.OnLockStateChanged as a remote event |
 | `LockSet` `TAG PLUGIN ID LOCK` (4) | `lockset LOCKTEXT LOCKTEXT` (the five words of LockState before, then right after) or `lockset none` (also for the player) | ObjectReference.Lock(LOCK, not as owner) |
 | `MoveRef` `TAG PLUGIN ID TARGET_PLUGIN TARGET_ID MATCH` (6) | `moveref POSE POSE POSE MATCH` (the nine words of Angle before, right after, and one second of game time later) or `moveref none` (also when the reference moved is the player) | ObjectReference.MoveTo(target, no offset, MATCH), Utility.Wait |
-| `Fall` `TAG HEIGHT SAMPLES MS` (4) | `fall X Y Z0 HEIGHT T0 N T1 Z1 ... TN ZN` (where the player stood, the raise, the real time of the raise, then each sample's real time and height) or `fall none` (an argument outside 1 to 2048, 1 to 60, 10 to 1000) | ObjectReference.SetPosition, GetPositionZ, Utility.Wait, GetCurrentRealTime |
+| `Fall` `TAG HEIGHT SAMPLES MS` (4) | `fall X Y Z0 HEIGHT T0 N T Z ...` (where the player stood, the raise, the real time of the raise, then N = SAMPLES + 1 samples of real time and height, sample 0 read at once after the raise) or `fall none` (an argument outside 1 to 512, 1 to 60, 10 to 1000) | ObjectReference.SetPosition, GetPositionZ, Utility.Wait, GetCurrentRealTime |
 
 `Fall` waits first for the game to run again (a wait returns only once the console is closed), so the raise and its
 time are the fall's start; the samples are real time, so the analysis fits the height against real time, not against
-the sample count. `MoveRef` and `LockSet` refuse the player. `ScriptState` names the form itself with an alias ID of
+the sample count. Sample 0 is read with no wait: the first Linux known-case run (CF20 part K) sampled only after a wait, and its first sample came 0.53 s after the raise, when a fall of 128 units is already over. A wait lasts at least about one frame, about 0.1 s on the Linux bench, whatever MS asks; the raise is capped at 512 units (about 1.2 s of fall) to keep clear of fall damage. `MoveRef` and `LockSet` refuse the player. `ScriptState` names the form itself with an alias ID of
 -1. The script name travels in parts as in QuestProperty.
 
 The stubs added (`papyrus/stubs/`), each line as the member listing gives it: `ObjectReference.IsLocked`,

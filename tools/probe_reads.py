@@ -24,7 +24,7 @@ KINDS = {"distance": "Distance", "combat": "Combat", "qprop": "QuestProperty", "
 REVISION_3 = ("HasEffect", "LockState", "Angle", "ScriptState", "LockWatch", "LockSet", "MoveRef", "Fall")
 # the calls that change the game (a design's safety names each one it makes)
 CHANGES_GAME = ("LockSet", "MoveRef", "Fall")
-FALL_LIMITS = dict(height=(1, 2048), samples=(1, 60), ms=(10, 1000))
+FALL_LIMITS = dict(height=(1, 512), samples=(1, 60), ms=(10, 1000))
 COMBAT_STATES = {0: "not in combat", 1: "in combat", 2: "searching"}
 
 
