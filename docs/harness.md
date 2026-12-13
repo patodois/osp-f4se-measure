@@ -130,8 +130,14 @@ with `result.json` and, for E1, E2 and M1, the analysis
   line) and waits for both, then requires the two positions to lie at least
   `min_units` apart in the plane. Either one failing stops the run at once
   and nothing more is sent: a probe that never answers, or a load that took
-  no effect, costs minutes instead of the whole session. The plan refuses
-  malformed checks, and checks in an experiment that does not run the probe.
+  no effect, costs minutes instead of the whole session. Two more checks
+  read a probe call's own lines once it has finished: `assert_hits` (CF14
+  version 5) names a FireAt read and requires at least `min_hits` of its
+  shots to have lowered the target's health; `assert_value` (CF23) names an
+  EfTrack read and an actor value index and requires the value to have
+  fallen by at least `min_fall` from its first read, or to end at most at
+  `max_end`. The plan refuses malformed checks, and checks in an experiment
+  that does not run the probe.
 
 ## Private inputs
 
