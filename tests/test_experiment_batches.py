@@ -142,7 +142,7 @@ class DerivedTests(unittest.TestCase):
         probe = {n for n, b in BATCHES.items() if b.probe_parts}
         self.assertLessEqual(probe, set(harness.PROBE_EXPERIMENTS))
         self.assertNotIn("cf3", harness.PROBE_EXPERIMENTS)
-        for name in ("cf1", "cf2", "cf4", "cf5", "cf6", "cf7", "cf8", "cf9", "cf10", "cf12", "cf13", "cf15"):
+        for name in ("cf1", "cf2", "cf4", "cf5", "cf6", "cf7", "cf8", "cf9", "cf10", "cf12", "cf13", "cf15", "cf17"):
             self.assertIn(name, harness.PROBE_EXPERIMENTS)
             self.assertIn(name, harness.LEVEL_ONE_EXPERIMENTS)
         self.assertNotIn("cf3", harness.LEVEL_ONE_EXPERIMENTS)

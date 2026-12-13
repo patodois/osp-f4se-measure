@@ -122,6 +122,16 @@ with `result.json` and, for E1, E2 and M1, the analysis
   Replayed over the 54 Windows runs kept on the Mac, it never stops a run whose
   marks all answered, and stops the four runs whose probe went quiet (CF13 part
   E's first run would have stopped 16 minutes earlier).
+- **Early checks.** A probe batch's design may put two steps between its
+  batches (EX1 designs 11 and 12, common since CF17). `assert_answered`
+  names probe read tags and waits up to its timeout (at most 120 s) for a
+  line of each in the probe's user log; `assert_moved` names an earlier read
+  of the player and a read after a cell load (a `player` line or a `ref`
+  line) and waits for both, then requires the two positions to lie at least
+  `min_units` apart in the plane. Either one failing stops the run at once
+  and nothing more is sent: a probe that never answers, or a load that took
+  no effect, costs minutes instead of the whole session. The plan refuses
+  malformed checks, and checks in an experiment that does not run the probe.
 
 ## Private inputs
 
