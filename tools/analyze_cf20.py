@@ -106,21 +106,6 @@ def checks(found, reads, inputs, log_text):
         put("removeitem", "unread", holds)
     else:
         put("removeitem", verdict(all(holds[a] == holds["start"] + v for a, v in want)), holds)
-    # Fall: risen by at least half its height, back within 16 units of where it stood, never rising after its top
-    for r in by.get("fall", []):
-        p = parsed(found, r)
-        name = f"fall:{r['role']}"
-        if p is None or not p.get("found"):
-            put(name, "unread" if p is None else "fail")
-            continue
-        z = [s[1] for s in p["samples"]]
-        top = max(range(len(z)), key=lambda n: z[n])
-        rose = z[top] >= p["z0"] + p["height"] / 2
-        landed = abs(z[-1] - p["z0"]) <= T["fall_land"]
-        falling = all(z[n + 1] <= z[n] + T["fall_rise"] for n in range(top, len(z) - 1))
-        times = all(p["samples"][n + 1][0] >= p["samples"][n][0] for n in range(len(z) - 1)) and p["samples"][0][0] >= p["t0"]
-        put(name, verdict(rose and landed and falling and times and p["height"] == r["height"]),
-            dict(samples=len(z), top=z[top] - p["z0"], last=z[-1] - p["z0"]))
     # Angle and LockState in the cell, against the records
     for r in by.get("angle", []):
         p = parsed(found, r)

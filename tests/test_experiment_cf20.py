@@ -40,16 +40,6 @@ def pose(ref_id, pos, rot):
     return f"{ref_id} 3000 {pos[0]} {pos[1]} {pos[2]} {rot[0]} {rot[1]} {rot[2]} 1.0"
 
 
-def fall_line(tag, height, samples, ms, rise=True):
-    """A synthetic Fall answer: sample 0 at the raise, then a drop under a constant pull (or no rise at all)."""
-    z0, t0, out = 100.0, 10.0, []
-    for n in range(samples + 1):
-        t = t0 + n * max(ms, 100) / 1000
-        z = max(z0, z0 + height - 343.3 * (t - t0) ** 2) if rise else z0 + 0.03
-        out += [f"{t:.3f}", f"{z:.3f}"]
-    return f"{tag} fall 1 2 {z0} {height} {t0} {samples + 1} " + " ".join(out)
-
-
 def lines(wrong=(), silent=()):
     """The known cases' answers; wrong: check names to break; silent: questions with no answer."""
     _, reads = D.steps("K", INPUTS, LOG)
@@ -85,8 +75,6 @@ def lines(wrong=(), silent=()):
             if "removeitem" in wrong and r["at"] == "removed1":
                 n = 5
             out.append(f"{t} holds {n} 0")
-        elif q == "fall":
-            out.append(fall_line(t, r["height"], r["samples"], r["ms"]))
         elif q == "lockstate":
             locked = r["role"] == "locked"
             out.append(f"{t} lockstate {k[r['role']]['id']} {int(locked)} {k['locked']['lock'] if locked else 0} 0 1")
@@ -107,19 +95,6 @@ def lines(wrong=(), silent=()):
         else:
             raise AssertionError(q)
     return out + ["ev lock 1 12.5 40961 1 25"]
-
-
-def f_lines(rise=True):
-    _, reads = D.steps("F", INPUTS, LOG)
-    out = []
-    for r in reads:
-        if r["question"] == "level":
-            out.append(f"{r['tag']} player 1 2 3 0 0 0 1")
-        elif r["question"] == "angle":
-            out.append(f"{r['tag']} angle {pose(20, [1, 2, 3], [0, 0, 90])}")
-        else:
-            out.append(fall_line(r["tag"], r["height"], r["samples"], r["ms"], rise))
-    return out
 
 
 def analyse(text_lines, part="K"):
@@ -147,11 +122,12 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(sum(c.startswith("coc ") for c in cmds), 1)
         # every function revision 3 adds is called
         called = {c.split('"')[1].split(".")[1] for c in cmds if c.startswith("cgf ")}
-        for f in ("HasEffect", "LockState", "Angle", "ScriptState", "LockWatch", "LockSet", "MoveRef", "Fall"):
+        for f in ("HasEffect", "LockState", "Angle", "ScriptState", "LockWatch", "LockSet", "MoveRef"):
             self.assertIn(f, called)
         # the first changes come after the reads at the save
         first_change = next(n for n, c in enumerate(cmds) if c.startswith(("player.additem", "set ")))
-        self.assertTrue(all("osp_probe.Fall" not in c and "LockSet" not in c for c in cmds[:first_change]))
+        self.assertTrue(all("LockSet" not in c and "MoveRef" not in c for c in cmds[:first_change]))
+        self.assertFalse([c for c in cmds if "osp_probe.Fall" in c])
 
     def test_safety_refuses_other_changes(self):
         st, _ = D.steps("K", INPUTS, LOG)
@@ -159,7 +135,7 @@ class DesignTests(unittest.TestCase):
         k = next(n for n, s in enumerate(bad) if any("LockSet" in c for c in s.get("commands", [])))
         for c in (f'cgf "osp_probe.LockSet" "{LOG}" "x" "Fallout4.esm" {0xA003} 1',
                   f'cgf "osp_probe.MoveRef" "{LOG}" "x" "Fallout4.esm" {0xA004} "Fallout4.esm" {0xA003} 1',
-                  f'cgf "osp_probe.Fall" "{LOG}" "x" 2048 60 50', "player.removeitem 0000f100 3",
+                  "player.removeitem 0000f100 3",
                   "player.removeitem 0000a001 1", "coc OtherCell01", "set ospgscratch to getiscurrentweather 0000f009"):
             bad[k]["commands"] = [c]
             self.assertTrue(D.safety(bad, "K", INPUTS), c)
@@ -167,7 +143,7 @@ class DesignTests(unittest.TestCase):
     def test_input_checks(self):
         for change in (lambda k: k["locked"].update(lock=None), lambda k: k["unlocked"].update(lock=25),
                        lambda k: k["moved"].update(id=0xA004), lambda k: k["cell"].update(coc="a b"),
-                       lambda k: k["fall"][0].update(height=4096), lambda k: k["quests"][0].update(script="A:B:C:D"),
+                       lambda k: k["quests"][0].update(script="A:B:C:D"),
                        lambda k: k.update(weathers=[])):
             bad = copy()
             change(bad["k"])
@@ -219,26 +195,7 @@ class DesignTests(unittest.TestCase):
 
     def test_declaration(self):
         b = batch_registry.batches()["cf20"]
-        self.assertEqual((b.label, b.parts, b.hits_parts, b.design), ("CF20", ("K", "F"), ("K",), "cf20_design"))
-
-
-class PartFTests(unittest.TestCase):
-    def test_part_f_is_fall_alone(self):
-        st, reads = D.steps("F", INPUTS, LOG)
-        cmds = [c for s in st for c in s.get("commands", [])]
-        falls = [c for c in cmds if "osp_probe.Fall" in c]
-        self.assertEqual([c.split('" ')[-1] for c in falls], [f"{h} {n} {ms}" for h, n, ms in D.FALLS_F])
-        self.assertFalse([c for c in cmds if not c.startswith(("cgf ", "ospsnap", "qqq"))])
-        self.assertEqual(D.safety(st, "F", INPUTS), [])
-        self.assertTrue(all(h <= 512 for h, _, _ in D.FALLS_F))
-
-    def test_a_rise_seen_at_sample_zero_passes_and_none_fails(self):
-        a = analyse(f_lines(), "F")
-        self.assertEqual({k: x["result"] for k, x in a["checks"].items() if k.startswith("fall")},
-                         {"fall:f0": "pass", "fall:f1": "pass"})
-        self.assertEqual(a["revision_3"], "pass")
-        a = analyse(f_lines(rise=False), "F")
-        self.assertEqual(a["checks"]["fall:f0"]["result"], "fail")
+        self.assertEqual((b.label, b.parts, b.hits_parts, b.design), ("CF20", ("K",), ("K",), "cf20_design"))
 
 
 class AnalysisTests(unittest.TestCase):
@@ -260,8 +217,8 @@ class AnalysisTests(unittest.TestCase):
             self.assertEqual(a["revision_3"], "fail", wrong)
 
     def test_silence_is_unread(self):
-        a = analyse(lines(silent=("fall", "lockwatch")))
-        self.assertEqual(a["checks"]["fall:f0"]["result"], "unread")
+        a = analyse(lines(silent=("sstate", "lockwatch")))
+        self.assertEqual(a["checks"]["sstate:q0"]["result"], "unread")
         self.assertEqual(a["checks"]["lockwatch:locked"]["result"], "unread")
         self.assertEqual(a["revision_3"], "unread")
 

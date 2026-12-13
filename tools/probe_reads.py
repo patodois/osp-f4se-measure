@@ -3,8 +3,8 @@
 
 Revision 2: four reads that change nothing, Distance, Combat, QuestProperty and QuestState of papyrus/osp_probe.psc.
 Revision 3: four more reads (HasEffect, LockState, Angle, ScriptState), a registration of our second script for lock
-events (LockWatch, whose events come back as `ev lock` lines, read by `lock_events()`), and three calls that change the
-game (LockSet, MoveRef, Fall). `call()`
+events (LockWatch, whose events come back as `ev lock` lines, read by `lock_events()`), and two calls that change the
+game (LockSet, MoveRef). `call()`
 gives the console line of one read (through situation.probe_command, so it passes the closed list), and `parse()`
 reads the words of one log line (as analyze_it1.probe_lines splits it: kind, then the words after the kind) into a
 dict, or None when the line is malformed. A `none` line parses to {"found": False}.
@@ -20,11 +20,10 @@ NO_SPACE = "-"
 KINDS = {"distance": "Distance", "combat": "Combat", "qprop": "QuestProperty", "queststate": "QuestState",
          # revision 3
          "haseffect": "HasEffect", "lockstate": "LockState", "angle": "Angle", "sstate": "ScriptState",
-         "lockwatch": "LockWatch", "lockset": "LockSet", "moveref": "MoveRef", "fall": "Fall"}
-REVISION_3 = ("HasEffect", "LockState", "Angle", "ScriptState", "LockWatch", "LockSet", "MoveRef", "Fall")
+         "lockwatch": "LockWatch", "lockset": "LockSet", "moveref": "MoveRef"}
+REVISION_3 = ("HasEffect", "LockState", "Angle", "ScriptState", "LockWatch", "LockSet", "MoveRef")
 # the calls that change the game (a design's safety names each one it makes)
-CHANGES_GAME = ("LockSet", "MoveRef", "Fall")
-FALL_LIMITS = dict(height=(1, 512), samples=(1, 60), ms=(10, 1000))
+CHANGES_GAME = ("LockSet", "MoveRef")
 COMBAT_STATES = {0: "not in combat", 1: "in combat", 2: "searching"}
 
 
@@ -91,13 +90,6 @@ def call(function, log, tag, *arguments):
         if not isinstance(form, int) or form < 0 or not isinstance(alias, int) or alias < -1:
             raise ValueError("ScriptState takes a form ID and an alias ID (-1: the form itself)")
         args = [plugin, form, alias, *script_parts(script)]
-    elif function == "Fall":
-        height, samples, ms = arguments
-        for name, value in zip(("height", "samples", "ms"), (height, samples, ms)):
-            low, high = FALL_LIMITS[name]
-            if not isinstance(value, int) or not low <= value <= high:
-                raise ValueError(f"Fall: {name} outside {low} to {high}")
-        args = [height, samples, ms]
     else:
         raise ValueError(f"{function}: not a revision 2 or 3 call")
     return probe_command(function, log, tag, args)
@@ -209,13 +201,4 @@ def parse(kind, words):
             poses = [_pose(words[k:k + 9]) for k in (0, 9, 18)]
             if all(poses):
                 return dict(found=True, before=poses[0], after=poses[1], later=poses[2], match=words[27] == "1")
-    elif kind == "fall":
-        if len(words) >= 6 and all(NUMBER.fullmatch(w) for w in words) and INTEGER.fullmatch(words[3]) \
-                and INTEGER.fullmatch(words[5]):
-            n = int(words[5])
-            rest = words[6:]
-            if n >= 1 and len(rest) == 2 * n:
-                return dict(found=True, x=float(words[0]), y=float(words[1]), z0=float(words[2]),
-                            height=int(words[3]), t0=float(words[4]),
-                            samples=[(float(rest[2 * k]), float(rest[2 * k + 1])) for k in range(n)])
     return None
