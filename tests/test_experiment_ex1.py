@@ -1,0 +1,393 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""EX1 (docs/ex1.md): the design's steps and safety, the harness's plan and pins, CHAIN with a read-only part in
+front, and the analysis of synthetic probe logs (no game data: every record and height here is made up)."""
+import hashlib
+import json
+from pathlib import Path
+import random
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import experiment_core as core
+import ex1_design as D
+import analyze_ex1 as A
+import launch_share
+import run_experiment as harness
+
+LOG = "osp_" + "a" * 32
+
+
+def heights(seed=7):
+    """35 x 35 heights (the cell's vertices and a ring) from made-up bytes, accumulated by rows in units of 8."""
+    rng = random.Random(seed)
+    b = [[rng.randint(-6, 6) for _ in range(35)] for _ in range(35)]
+    h, col = [[0.0] * 35 for _ in range(35)], 100.0
+    for r in range(35):
+        col += b[r][0]; acc = col; h[r][0] = acc * 8
+        for c in range(1, 35):
+            acc += b[r][c]; h[r][c] = acc * 8
+    return h
+
+
+def land_cell(role, gx, gy, cell, seed):
+    return dict(role=role, coc=f"Cell{role}", cell=cell, grid=[gx, gy], heights=heights(seed))
+
+
+def land_points(cells):
+    pts = []
+    for c in cells:
+        gx, gy = c["grid"]
+        X0, Y0 = 4096 * gx, 4096 * gy
+        v = q = 0
+        for r in range(2, 31, 3):
+            for k in range(2, 31, 3):
+                x, y = X0 + 128 * k, Y0 + 128 * r
+                if v < 6:
+                    pts.append(dict(kind="vertex", x=float(x), y=float(y))); v += 1
+                cc = D.land_candidates(c, x + 64, y + 64)
+                if q < 6 and abs(cc["swne"] - cc["nwse"]) >= D.Z_SEP:
+                    pts.append(dict(kind="quad", x=float(x + 64), y=float(y + 64))); q += 1
+        for inside, cid in ((1, c["cell"]), (0, c["cell"] + 1)):
+            pts.append(dict(kind="border", x=float(X0 + (8 if inside else -8)), y=float(Y0 + 1024), z=5000.0,
+                            expect_cell=cid, inside=inside))
+        for n, p in enumerate(pts):
+            p.setdefault("cell", c["role"]); p.setdefault("role", f"{c['role']}p{n:02d}")
+    return pts
+
+
+def make_inputs():
+    cells = [land_cell("t1", -3, 2, 0x100, 1), land_cell("t2", 4, -1, 0x200, 2), land_cell("t3", 0, 5, 0x300, 3)]
+    pts = []
+    for c in cells:
+        pts += [p for p in land_points([c])]
+    for n, p in enumerate(pts):
+        p["role"] = f"p{n:03d}"
+    return dict(
+        plugins={"Fallout4.esm": 0}, plugin="Fallout4.esm", health="Health",
+        b3r=dict(
+            flag_refs=[dict(role=f"f{n:02d}", ref=0x1000 + n, flag=int(n < 8), pos=[n * 10.0, 5.0, -2.5]) for n in range(16)],
+            xesp=[dict(role=f"x{n:02d}", ref=0x2000 + n, parent=0x3000 + n, parent_flag=pf, opposite=op, own_flag=0,
+                       xesp_flags=op, pos=[1.0, 2.0, 3.0], parent_pos=[4.0, 5.0, 6.0])
+                  for n, (pf, op) in enumerate([(1, 0)] * 6 + [(0, 1)] * 6 + [(1, 1)] * 4 + [(0, 0)] * 4)],
+            globals=[dict(role=f"g{n:02d}", id=0x4000 + n, fltv=float(n) / 2, constant=int(n < 8)) for n in range(24)]),
+        b2r=dict(
+            player=dict(ref=0x14, base=0x7, level=1, outfit=[dict(id=0x5001, weight=1.0)]),
+            containers=[dict(role=f"c{n}", ref=0x6000 + n, base=0x6100 + n, absent=0x6900,
+                             fixed=[dict(id=0x6200 + n, count=2, weight=0.5), dict(id=0x6300, count=1, weight=1.0)])
+                        for n in range(6)],
+            actors=[dict(role=f"a{n}", ref=0x7000 + n, base=0x7100 + n, level=6, acbs_flags=0, sex=n % 2,
+                         attrs=[dict(av=0x2c2 + k, attribute=1, race=0.0, base=0.0) for k in range(7)]
+                         + [dict(av=0x2d4 + k, attribute=0, race=40.0, base=100.0 + k) for k in range(4)],
+                         outfit=[dict(id=0x7200 + n, weight=3.0)], cnto=[dict(id=0x7300, count=1)],
+                         kw_race=0x7400, kw_base=0x7401, kw_neither=0x7402) for n in range(6)],
+            weights={str(0x5001): 1.0, str(0x6200): 0.5, str(0x6300): 1.0}),
+        b6s=dict(coc="CellLeveled", cell=0x8000, actors=[
+            dict(role=f"s{n:02d}", ref=0x8100 + n, base=0x8200, list=0x8300,
+                 entries=[dict(level=1, id=0x8400, npc_level=2, pc_mult=0), dict(level=9, id=0x8401, npc_level=9, pc_mult=0)],
+                 chance=[dict(id=0x8500, lvld=50, leaves=[0x8600]), dict(id=0x8501, lvld=50, leaves=[0x8601])])
+            for n in range(8)]),
+        b1t=dict(cells=cells, points=pts))
+
+
+INPUTS = make_inputs()
+
+
+class DesignTests(unittest.TestCase):
+    def test_every_command_fits_the_closed_list_and_tags_are_unique(self):
+        for part in D.PARTS:
+            st, reads = D.steps(part, INPUTS, LOG)
+            for s in st:
+                for c in s.get("commands", []):
+                    core.validate_command(c)
+            self.assertEqual(len({r["tag"] for r in reads}), len(reads))
+            self.assertEqual(D.safety(st, INPUTS), [])
+            moves = D.moves(st)
+            self.assertEqual(moves, part not in D.READ_ONLY_PARTS, part)
+            self.assertEqual(launch_share.read_only(st) == [], part in D.READ_ONLY_PARTS, part)
+
+    def test_land_candidates(self):
+        c = INPUTS["b1t"]["cells"][0]
+        gx, gy = c["grid"]
+        x, y = 4096 * gx + 128 * 5, 4096 * gy + 128 * 7
+        v = D.land_candidates(c, x, y)
+        self.assertAlmostEqual(v["swne"], v["nwse"])
+        self.assertAlmostEqual(v["swne"], D.height(c["heights"], 7, 5))
+        self.assertAlmostEqual(v["units4"][0], v["swne"] / 2)
+        self.assertAlmostEqual(v["north"][0], D.height(c["heights"], 25, 5))
+        self.assertAlmostEqual(v["east"][0], D.height(c["heights"], 7, 27))
+        # the first row reads the same under both alternative accumulations; the first column under colfirst differs
+        x0 = 4096 * gx + 128 * 9
+        w = D.land_candidates(c, x0, 4096 * gy)
+        self.assertAlmostEqual(w["colfirst"][0], w["swne"])
+        self.assertAlmostEqual(w["stream"][0], w["swne"])
+        # a quad's centre lies on both diagonals' shared edge only when the twist is zero
+        q = D.land_candidates(c, x + 64, y + 64)
+        h = lambda r, k: D.height(c["heights"], r, k)
+        self.assertAlmostEqual(q["swne"], (h(7, 5) + h(8, 6)) / 2)
+        self.assertAlmostEqual(q["nwse"], (h(8, 5) + h(7, 6)) / 2)
+        self.assertGreater(D.lift_height(c, x, y), max(D.candidate_values(v)))
+
+    def test_refusals(self):
+        bad = json.loads(json.dumps(INPUTS))
+        bad["b3r"]["xesp"] = [x for x in bad["b3r"]["xesp"] if x["parent_flag"] ^ x["opposite"] == x["own_flag"]]
+        with self.assertRaisesRegex(ValueError, "tell the chain"):
+            D.steps("B3R", bad, LOG)
+        bad = json.loads(json.dumps(INPUTS))
+        bad["b2r"]["actors"][0]["acbs_flags"] = 0x80
+        with self.assertRaisesRegex(ValueError, "bit 7"):
+            D.steps("B2R", bad, LOG)
+        bad = json.loads(json.dumps(INPUTS))
+        bad["b2r"]["containers"][0]["absent"] = bad["b2r"]["containers"][0]["fixed"][0]["id"]
+        with self.assertRaisesRegex(ValueError, "absent item"):
+            D.steps("B2R", bad, LOG)
+        bad = json.loads(json.dumps(INPUTS))
+        bad["b1t"]["points"][0]["x"] += 9000
+        with self.assertRaisesRegex(ValueError, "outside its cell"):
+            D.steps("B1T", bad, LOG)
+        with self.assertRaisesRegex(ValueError, "part"):
+            D.steps("B7", INPUTS, LOG)
+
+    def test_safety_refuses_other_commands(self):
+        st, _ = D.steps("B6S", INPUTS, LOG)
+        st = json.loads(json.dumps(st))
+        st[1].setdefault("commands", []).extend(["coc SomewhereElse", "player.additem f 1",
+                                                 f'cgf "osp_probe.Kill" "{LOG}" "k1" 1', "player.setpos x abc"])
+        why = " ".join(D.safety(st, INPUTS))
+        self.assertIn("cell load the input does not list", why)
+        self.assertIn("not allowed", why)
+
+    def test_reverse_order_reads_the_same_points(self):
+        _, t = D.steps("B1T", INPUTS, LOG)
+        _, u = D.steps("B1U", INPUTS, LOG)
+        roles = lambda rs: sorted(r["role"] for r in rs if r.get("question") == "land")
+        self.assertEqual(roles(t), roles(u))
+        self.assertNotEqual([r.get("role") for r in t], [r.get("role") for r in u])
+
+    def test_describe(self):
+        d = D.describe(INPUTS)
+        self.assertEqual(set(d), set(D.PARTS))
+        self.assertTrue(all(v["reads"] > 0 for v in d.values()))
+
+
+class PlanTests(unittest.TestCase):
+    def plan(self, part, inputs_sha=None, protocol_sha=None):
+        raw = json.dumps(INPUTS).encode()
+        protocols = {k: (p, protocol_sha or hashlib.sha256((harness.ROOT / p).read_bytes()).hexdigest())
+                     for k, (p, _) in D.PROTOCOLS.items()}
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            prepared = tmp / "prepared"; prepared.mkdir()
+            (prepared / "ex1.json").write_bytes(raw)
+            pex = tmp / "osp_probe.pex"; pex.write_bytes(b"pex")
+            saves = tmp / "Saves"; saves.mkdir(); (saves / "a.fos").write_bytes(b"s")
+            args = mock.Mock(experiment="ex1", prepared=prepared, ex1_part=part, probe=pex, documents=tmp,
+                             output=tmp / "out", settings_list=None, game_dir=None, saves_dir=None, highball=tmp)
+            profile = dict(platform="windows", loader=str(pex), game=str(pex))
+            with mock.patch.object(harness, "WINDOWS", True), \
+                 mock.patch.object(harness, "load_windows_profile", return_value=profile), \
+                 mock.patch.object(harness, "load_launch_profile", return_value=profile), \
+                 mock.patch.object(harness, "saves_directory", return_value=saves), \
+                 mock.patch.object(D, "INPUTS_SHA256", inputs_sha or hashlib.sha256(raw).hexdigest()), \
+                 mock.patch.object(D, "PROTOCOLS", protocols):
+                return harness.prepare_plan(args)
+
+    def test_plan(self):
+        for part in D.PARTS:
+            e = self.plan(part)["experiment"]
+            self.assertEqual((e["name"], e["part"], e["design_sha256"]), ("ex1", part, D.design_digest()))
+        self.assertIn("ex1", harness.PROBE_EXPERIMENTS)
+        self.assertIn("ex1", launch_share.CHAINABLE)
+
+    def test_pins(self):
+        with self.assertRaisesRegex(ValueError, "input fixed"):
+            self.plan("B2R", inputs_sha="1" * 64)
+        with self.assertRaisesRegex(ValueError, "protocol fixed"):
+            self.plan("B2R", protocol_sha="1" * 64)
+
+    def test_the_pinned_protocols_are_the_files(self):
+        for path, digest in D.PROTOCOLS.values():
+            text = (harness.ROOT / path).read_bytes()
+            self.assertEqual(hashlib.sha256(text).hexdigest(), digest, path)
+            self.assertIn(D.INPUTS_SHA256, text.decode(), path)
+            self.assertIn(D.design_digest(), text.decode(), path)
+
+    def test_chain_takes_a_read_only_part_first_only(self):
+        reads, moves = self.plan("B2R"), self.plan("B6S")
+        for p in (reads, moves):
+            p.update(save="s", documents="d", saves_directory="v", game_directory="g", plugin_build_sha256="1",
+                     plugin_installed_sha256="1", profile=dict(platform="windows"))
+        self.assertEqual(launch_share.check_chain([reads, moves])["parts"], ["EX1 part B2R", "EX1 part B6S"])
+        with self.assertRaisesRegex(ValueError, "not a read"):
+            launch_share.check_chain([moves, reads])
+
+    def test_cli_refusals(self):
+        with self.assertRaises(SystemExit):
+            harness.main(["AV1", "--ex1-part", "B6S", "--dry-run"])
+        with self.assertRaises(SystemExit):
+            harness.main(["EX1", "--dry-run"])  # no --probe
+
+
+def write_run(folder, part, lines, inputs=INPUTS):
+    steps, reads = D.steps(part, inputs, LOG)
+    plan = dict(name="ex1", experiment=dict(name="ex1", part=part, design_version=D.VERSION,
+                design_sha256=D.design_digest(), inputs=inputs, inputs_sha256="2" * 64, reads=reads,
+                protocols_sha256={k: "3" * 64 for k in D.PROTOCOLS}, probe=dict(log=LOG, pex_sha256="0" * 64)))
+    (folder / "plan.json").write_text(json.dumps(plan))
+    (folder / "probe.log").write_text("\n".join(f"[12/13/2026 - 03:00:00PM] osp {l}" for l in lines) + "\n")
+    return reads
+
+
+def lid(x):
+    return x  # the first master's load-order index is 0
+
+
+def b3_lines(reads, own=False, glob_off=()):
+    out, parents = [], {}
+    for r in reads:
+        t, q = r["tag"], r.get("question")
+        if q == "flag":
+            out.append(f"{t} ref {r['expect_ref']} 1 2 {r['flag']} 0 {r['pos'][0]} {r['pos'][1]} {r['pos'][2]}")
+        elif q == "parent":
+            parents[r["role"]] = r["flag"]
+            out.append(f"{t} ref {r['expect_ref']} 1 2 {r['flag']} 0 4.0 5.0 6.0")
+        elif q == "child":
+            d = r["own_flag"] if own else parents[r["role"]] ^ r["opposite"]
+            out.append(f"{t} ref {r['expect_ref']} 1 2 {d} 0 1.0 2.0 3.0")
+        elif q == "global":
+            out.append(f"{t} global {r['fltv'] + (5 if r['role'] in glob_off else 0)}")
+        elif q == "where":
+            out.append(f"{t} player 1 2 3 0 0 0 1")
+    return out
+
+
+def b2_lines(reads, plus=4):
+    out = []
+    for r in reads:
+        t, q = r["tag"], r.get("question")
+        if q == "player_ref":
+            out.append(f"{t} ref 20 {r['expect_base']} 1 0 1 0 0 0")
+        elif q in ("player_level", "actor_level"):
+            out.append(f"{t} level {r['expect_level']}")
+        elif q == "av":
+            got = r["listed"] + (plus if r["attribute"] else 0)
+            out.append(f"{t} values {got} {got} 1")
+        elif q in ("container_entry", "container_absent", "actor_entry"):
+            out.append(f"{t} holds {r['count']} -1")
+        elif q in ("actor_outfit", "player_outfit"):
+            out.append(f"{t} holds 1 1")
+        elif q == "player_inventory":
+            out.append(f"{t} inventory 1 1.0 5 1 {0x5001} 1 1")
+        elif q == "container_inventory":
+            out.append(f"{t} inventory 0 2.0 7 2 {0x6200} 2 {0x6300} 1")
+        elif q == "keyword":
+            out.append(f"{t} ask 99 {r['expect']} {r['expect']}")
+        elif q == "actor_sex":
+            out.append(f"{t} ask 99 0")
+    return out
+
+
+def b1_lines(reads, inputs, diagonal="swne", lost=()):
+    cells = {c["role"]: c for c in inputs["b1t"]["cells"]}
+    pts = {p["role"]: p for p in inputs["b1t"]["points"]}
+    out = []
+    for r in reads:
+        t, q = r["tag"], r.get("question")
+        if q == "land":
+            p = pts[r["role"]]
+            z = 9999.0 if p["kind"] == "border" else D.land_candidates(cells[p["cell"]], p["x"], p["y"])[diagonal]
+            if r["role"] in lost:
+                z += 300
+            out.append(f"{t} player {r['x']} {r['y']} {z} 0 0 0 1")
+        elif q == "border":
+            out.append(f"{t} ask 20 1 {r['expect_cell']}")
+    return out
+
+
+def b6_lines(reads, inputs, level=2, present=(True, False)):
+    out = []
+    for r in reads:
+        t, q = r["tag"], r.get("question")
+        if q == "cell":
+            out.append(f"{t} ask 20 1 {r['expect_cell']}")
+        elif q == "s_ref":
+            out.append(f"{t} ref {r['expect_ref']} 1 2 0 1 0 0 0")
+        elif q == "s_level":
+            out.append(f"{t} level {level}")
+        elif q == "s_sex":
+            out.append(f"{t} ask 99 0")
+        elif q == "s_inventory":
+            items = [i for i, keep in zip((0x8600, 0x8601), present) if keep]
+            out.append(f"{t} inventory 1 1.0 1 {len(items)} " + " ".join(f"{i} 1 1" for i in items))
+    return out
+
+
+class AnalysisTests(unittest.TestCase):
+    def run_part(self, part, make):
+        with tempfile.TemporaryDirectory() as d:
+            _, reads = D.steps(part, INPUTS, LOG)
+            write_run(Path(d), part, make(reads))
+            return A.analyse(d)
+
+    def test_b3_supports_and_contradicts(self):
+        a = self.run_part("B3R", b3_lines)["rules"]
+        for rule in ("vm_host_is_disabled_flag_v1", "vm_host_is_disabled_chain_v1", "xesp_child_follows_parent_v1",
+                     "xesp_initial_state_chain_v1", "xesp_flag_bit0_opposite_v1", "xesp_child_own_flag_ignored_v1",
+                     "vm_host_global_fltv_v1", "world_placed_position_v1"):
+            self.assertEqual(a[rule]["outcome"], "supports", rule)
+        b = self.run_part("B3R", lambda r: b3_lines(r, own=True, glob_off=("g00",)))["rules"]
+        self.assertEqual(b["xesp_child_own_flag_ignored_v1"]["outcome"], "contradicts")
+        self.assertEqual(b["vm_host_is_disabled_chain_v1"]["outcome"], "contradicts")
+        self.assertEqual(b["vm_host_global_fltv_v1"]["outcome"], "contradicts")
+
+    def test_b2(self):
+        a = self.run_part("B2R", b2_lines)["rules"]
+        for rule in D.RULES["b2"]:
+            self.assertEqual(a[rule]["outcome"], "supports", rule)
+        b = self.run_part("B2R", lambda r: b2_lines(r, plus=0))["rules"]
+        self.assertEqual(b["av_npc_attributes_plus_four_v1"]["outcome"], "contradicts")
+
+    def test_b1(self):
+        a = self.run_part("B1T", lambda r: b1_lines(r, INPUTS))["rules"]
+        self.assertEqual(a["land_quad_diagonal_sw_ne_v1"]["outcome"], "supports")
+        self.assertEqual(a["land_quad_diagonal_nw_se_v1"]["outcome"], "contradicts")
+        self.assertEqual(a["world_cell_natives_v1"]["outcome"], "supports")
+        self.assertEqual(a["play_cast_settles_on_ground_v1"]["outcome"], "supports")
+        b = self.run_part("B1U", lambda r: b1_lines(r, INPUTS, diagonal="nwse"))["rules"]
+        self.assertEqual(b["land_quad_diagonal_nw_se_v1"]["outcome"], "supports")
+        lost = [p["role"] for p in INPUTS["b1t"]["points"] if p["kind"] == "quad"][:2]
+        c = self.run_part("B1T", lambda r: b1_lines(r, INPUTS, lost=lost))["rules"]
+        self.assertEqual(c["play_cast_settles_on_ground_v1"]["outcome"], "contradicts")
+
+    def test_b6_across(self):
+        with tempfile.TemporaryDirectory() as root:
+            runs = []
+            for n in range(6):
+                d = Path(root) / f"r{n}"; d.mkdir()
+                _, reads = D.steps("B6S", INPUTS, LOG)
+                write_run(d, "B6S", b6_lines(reads, INPUTS, present=(n % 2 == 0, True)))
+                A.analyse(d); runs.append(d)
+            out = A.across(Path(root) / "across.json", runs)["b6"]
+            self.assertEqual(out["npc_leveled_entry_seeded_pick_v1"]["outcome"], "supports")
+            self.assertEqual(out["npc_leveled_entry_seeded_pick_v1"]["first_entry_only"], 8)
+            # one list present in half the loads, the other always: the second is outside the band
+            self.assertEqual(out["npc_leveled_item_chance_none_seeded_v1"]["outcome"], "contradicts")
+            d = Path(root) / "odd"; d.mkdir()
+            _, reads = D.steps("B6S", INPUTS, LOG)
+            write_run(d, "B6S", b6_lines(reads, INPUTS, level=5))
+            A.analyse(d)
+            out = A.across(Path(root) / "across2.json", runs + [d])["b6"]
+            self.assertEqual(out["npc_leveled_entry_seeded_pick_v1"]["outcome"], "contradicts")
+
+    def test_scaled_entries_match_any_level(self):
+        a = dict(entries=[dict(npc_level=2, pc_mult=0), dict(npc_level=9, pc_mult=0), dict(npc_level=1000, pc_mult=1)])
+        self.assertEqual(A.entry_matches(a, 9), [1])
+        self.assertEqual(A.entry_matches(a, 4), [2])
+        self.assertEqual(A.entry_matches(dict(entries=a["entries"][:2]), 4), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

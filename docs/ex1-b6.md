@@ -1,0 +1,61 @@
+# EX1 protocol B6: leveled actors across loads (part B6S)
+
+Written before any run. Design digest `9d6081182855c144cf03b3244a147a61083fdb3f52e0b7a7197a5eb25d1bae00`; private
+input SHA-256 `d42f8c0b2f5a01e6495ce71aedf67fe3781bb932a675899f3157932835c64691`. Outcome at best `observed`,
+labelled by platform (Linux under Proton); no registry status changes from this run.
+
+## Rules
+
+| Rule | Read as |
+|---|---|
+| `npc_leveled_entry_seeded_pick_v1` | each leveled list an actor reaches yields one of its stored entries per load (the engine's own pick is a seeded hash and is not expected to match the game's) |
+| `npc_leveled_item_chance_none_seeded_v1` | a leveled item list in an actor's outfit whose chance-none byte is not zero gives nothing that percent of the time |
+
+## Actors, chosen before the run
+
+- One interior cell of the first master, not the test save's place and named by no earlier experiment's input,
+  whose 14 placed actors (none persistent, none with an enable parent, a script or an alias) all reach a
+  leveled actor list through their bases: 6 reach a list of 9 entries, 5 one of 7 and 3 one of 3 (three lists). Every
+  entry is an actor base; all but one entry of each of the two longer lists store their own level with bit 7 clear
+  and distinct, so the read level names the entry; the last entry of those two lists is scaled by the player's level
+  (bit 7 set).
+- 9 of the actors wear an outfit that reaches leveled item lists with chance-none 50: 21 lists in all (3 actors with
+  1, 6 with 3), no two lists of one outfit sharing an item, so a held item names its list.
+- The actors' bases and templates store aggression 0 or 1 and no script. Their factions' relations to the player are
+  not checked, so the player's health is raised to 5,000 before the load (DM1's) and each launch ends within minutes.
+- Every entry list, entry level and flag word and every chance-none byte was read again through the engine's
+  `record_dump` and agreed.
+
+## Procedure
+
+Each launch is one sample: from the test save (never saved), the health raised, the console's load of the cell,
+30 s, the parent cell read, then for each actor in a fixed order RefInfo, Level, Ask sex and Inventory (each actor in
+its own block). Ten launches over two sessions.
+
+## Decision rules
+
+- An actor's read is judged in a load when the cell read names the cell and RefInfo answers the expected reference,
+  enabled. A load counts when its cell read names the cell.
+- Entry pick: an actor-load's level matches the entries whose stored level (bit 7 clear) equals it; when none does,
+  it matches the list's entries scaled by the player's level, which no read level rules out (counted apart as
+  unresolved). **supports** (the premise of one stored entry per load) when every judged actor-load matches at least
+  one entry, over at least 30 judged actor-loads and 5 loads; **contradicts** when any judged actor-load matches
+  none; else open. Reported beside, not
+  judged: per actor, how many distinct entries the loads showed, and how many actors showed only the list's first
+  entry (the one a level-1 player qualifies for; the engine's pick does not weigh entry levels).
+- Chance none: one trial per actor-load and listed chance list; present when the actor holds any item the list can
+  give. For each chance-none value, the fraction present against 1 minus chance-none over 100, inside a band of
+  2.576 standard deviations (binomial, normal approximation). **supports** when every value with at least 20 trials
+  is inside its band and none has fewer; **contradicts** when a value with at least 20 trials is outside its band;
+  else open.
+- Both rules are judged only over the B6S runs together (`tools/analyze_ex1.py --across`).
+
+## What each outcome means
+
+- supports: reported as `observed` on Linux; a Windows confirmation with its own pre-registration follows. The pick
+  itself stays open by design (the engine's seed is not the game's).
+- contradicts: the pending rule's premise failed on Linux; the Windows bench confirms before anything changes.
+- Stays open: lists whose entries share a level, entries scaled by the player's level (bit 7 set), chance-none values
+  other than 50, and actors that are persistent or already loaded before the save.
+
+Expected time: about 6 minutes per launch, ten launches.

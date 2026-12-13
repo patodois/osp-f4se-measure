@@ -1,0 +1,539 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""EX1 (docs/ex1.md): first explorations of the engine registry's pending rules that reads alone can settle, run on
+the Linux (Proton) and macOS (Wine) benches. An exploration never changes a registry status: its outcome is at best
+`observed` on the platform that ran it, and a confirmation on the Windows bench follows before any verdict changes.
+Every read goes through a probe route earlier experiments already used (no change to the probe, the plugin or the
+harness's command list). The reads, the points, the candidate readings, the decision rules and the minimums are fixed
+in four protocols written before any run (docs/ex1-b1.md, docs/ex1-b2.md, docs/ex1-b3.md, docs/ex1-b6.md), whose
+SHA-256 are pinned here (PROTOCOLS) with the private input's (INPUTS_SHA256); the harness refuses to prepare an EX1
+plan when any differs. The records and points come from a private input under build/ (`ex1.json`), never from this
+file.
+
+Five parts, each a separate stretch of one launch from the level-1 test save, never saved:
+
+- B2R (reads only, at the save's place): the player's reference, level and inventory; placed containers never opened
+  and placed actors never loaded, read by reference ID (Holds of each record entry and of one item they do not list,
+  then Inventory; actors also Level, Values of each actor value their race or base lists, Ask sex and keyword).
+- B3R (reads only, at the save's place): RefInfo of persistent references (initially disabled or enabled by their
+  record flag, and enable-parent children with their parents) and GlobalValue of globals.
+- B6S (one cell load): the player's health raised (DM1's), the console's load of one interior cell whose placed
+  actors are leveled, then each actor's RefInfo, Level, Ask sex and Inventory. Run once per launch; launches are the
+  samples across loads.
+- B1T and B1U (cell loads and console positions): the player taken to three exterior cells; at each listed point the
+  console sets the player above the ground (z first, then x and y, then z again), and after a settle the probe reads
+  the player's position (and, at points beside a cell border, the parent cell). B1U is B1T in the reverse order.
+
+B2R and B3R only read, so either can lead a CHAIN launch (tools/launch_share.py) in front of B6S or B1T/B1U.
+`steps(part, inputs, log)` returns the harness steps and the reads (one dict per probe call, keyed by its tag `k0`...,
+with what was fixed before the run); `safety(steps, inputs)` returns every reason the steps could harm the player or
+the save; `steps` refuses a design it does not pass.
+"""
+import hashlib
+import json
+import math
+import re
+
+from experiment_core import parse_sequence
+from situation import probe_command, probe_wait
+
+VERSION = 1
+PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U")
+READ_ONLY_PARTS = ("B2R", "B3R")
+# The four protocols, fixed before any session sheet existed (path, SHA-256).
+PROTOCOLS = {
+    "b1": ("docs/ex1-b1.md", "148ccd2e9ec2c3f82b7319657f09185a42d54e81664c2c5c246ff4a6c097789d"),
+    "b2": ("docs/ex1-b2.md", "b64e268c3a28943042bbf5f3510a0f93f107cc108699e4273ce4f191bf85e7e8"),
+    "b3": ("docs/ex1-b3.md", "e619434cd3591d2b49a44de183c78a08062d193e81a08bf1100e4561adb24e53"),
+    "b6": ("docs/ex1-b6.md", "f8e7253ff6281701137e07f251ac1aadc79ed26b99c773606f8bb0917f346f75"),
+}
+# The private input build/experiments/ex1.json, fixed with the protocols (each names its SHA-256).
+INPUTS_SHA256 = "d42f8c0b2f5a01e6495ce71aedf67fe3781bb932a675899f3157932835c64691"
+PLAYER_REF = 0x14
+WAIT_AFTER_OPEN = 2000
+WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load
+WAIT_AFTER_CONSOLE = 3000
+WAIT_PER_CALL = 2500        # the slowest probe call seen on the benches, per call of a block
+WAIT_SETTLE = 5000          # after the console's last position: a fall of at most LIFT + the point's spread
+WAIT_AT_END = 10000
+BLOCK = 8                   # probe calls in one block (one mark)
+CELL_HEALTH = 5000          # DM1's: the player's health raised before the loads (no god mode)
+LIFT = 64.0                 # the console's height above the highest candidate of the point
+# Tolerances and minimums (the protocols).
+Z_TOL = 4.0                 # a settled height agrees with a candidate within this
+Z_SEP = 16.0                # two candidates are told apart at a point when they differ by at least this
+XY_TOL = 2.0                # the read x and y of a judged point are within this of the console's
+POS_TOL = 0.5               # a placed reference's read position against its record's
+GLOBAL_ABS, GLOBAL_REL = 1e-3, 1e-5
+WEIGHT_ABS, WEIGHT_REL = 0.01, 1e-5
+MIN = dict(land_points=6, land_vertices=12, land_quads=12, borders=6, flags=12, flag_class=6, xesp=14, xesp_separating=4,
+           xesp_opposite=2, globals=20, positions=12, actors=4, av_pairs=20, attributes=24, containers=4,
+           entry_loads=5, entry_reads=30, chance_trials=20)
+CHANCE_Z = 2.576            # the two-sided 99% band of a binomial fraction (normal approximation)
+LAND_CANDIDATES = ("swne", "nwse", "units4", "units16", "north", "east", "colfirst", "stream", "spacing124")
+SAFE_FUNCTIONS = ("open", "player", "mark", "ask", "refinfo", "globalvalue", "level", "values", "inventory", "holds")
+SAFE_ASK = ("sex", "keyword", "cell")
+PLUGINS = ("Fallout4.esm", "DLCRobot.esm", "DLCworkshop01.esm", "DLCCoast.esm", "DLCworkshop02.esm",
+           "DLCworkshop03.esm", "DLCNukaWorld.esm")
+RULES = dict(
+    b1=("land_vhgt_row_accumulation_v1", "land_vhgt_units_8_v1", "land_grid_origin_southwest_v1",
+        "land_grid_spacing_128_v1", "land_quad_diagonal_sw_ne_v1", "land_quad_diagonal_nw_se_v1",
+        "play_cast_settles_on_ground_v1", "world_cell_natives_v1", "world_placed_position_v1"),
+    b2=("inventory_unopened_container_counts_v1", "inventory_start_records_v1", "inventory_outfit_worn_v1",
+        "inventory_carried_weight_v1", "npc_default_outfit_worn_v1", "av_base_records_v1",
+        "av_npc_attributes_plus_four_v1", "av_level_record_v1", "vm_player_base_object_v1", "vm_keyword_records_v1"),
+    b3=("vm_host_is_disabled_flag_v1", "vm_host_is_disabled_chain_v1", "xesp_child_follows_parent_v1",
+        "xesp_initial_state_chain_v1", "xesp_flag_bit0_opposite_v1", "xesp_child_own_flag_ignored_v1",
+        "vm_host_global_fltv_v1", "world_position_natives_v1"),
+    b6=("npc_leveled_entry_seeded_pick_v1", "npc_leveled_item_chance_none_seeded_v1"),
+)
+ROLE = re.compile(r"[a-z][a-z0-9_]{0,31}")
+EDID = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,99}")
+PROBE_CALL = re.compile(r'cgf "osp_probe\.([a-z]+)" "osp_[0-9a-f]{32}"(.*)')
+SETPOS = re.compile(r"player\.setpos [xyz] -?[0-9]+(?:\.[0-9]+)?")
+
+
+# ---------------------------------------------------------------------------------------------------- the land
+
+def grid_index(cell, x, y):
+    """(u, v): the point's place in the cell's vertex grid (columns from the west edge, rows from the south)."""
+    gx, gy = cell["grid"]
+    return (x - 4096.0 * gx) / 128.0, (y - 4096.0 * gy) / 128.0
+
+
+def height(h, r, c):
+    """The engine's height of vertex (row r, column c); rows and columns -1 and 33 are the neighbours' ring."""
+    return h[r + 1][c + 1]
+
+
+def _tri(h, u, v, diagonal):
+    i, j = min(int(math.floor(u)), 31), min(int(math.floor(v)), 31)
+    fu, fv = u - i, v - j
+    h00, h10, h01, h11 = h(j, i), h(j, i + 1), h(j + 1, i), h(j + 1, i + 1)
+    if diagonal == "swne":
+        if fu >= fv:
+            return h00 + fu * (h10 - h00) + fv * (h11 - h10)
+        return h00 + fv * (h01 - h00) + fu * (h11 - h01)
+    if fu + fv <= 1.0:
+        return h00 + fu * (h10 - h00) + fv * (h01 - h00)
+    return h11 + (1.0 - fu) * (h01 - h11) + (1.0 - fv) * (h10 - h11)
+
+
+def raw_bytes(cell):
+    """(offset, b): the stored offset (with the first byte) and the 33 x 33 signed bytes the engine's heights imply
+    under row accumulation and units of 8 (b[0][0] folded into the offset)."""
+    h = lambda r, c: height(cell["heights"], r, c) / 8.0
+    b = [[0.0] * 33 for _ in range(33)]
+    for r in range(33):
+        for c in range(33):
+            if c:
+                b[r][c] = h(r, c) - h(r, c - 1)
+            elif r:
+                b[r][0] = h(r, 0) - h(r - 1, 0)
+    return h(0, 0), b
+
+
+def alternative_grid(cell, name):
+    """A 33 x 33 height function (row, column) for an alternative reading of the same stored bytes."""
+    base = lambda r, c: height(cell["heights"], r, c)
+    if name in ("swne", "nwse", "spacing124"):
+        return base
+    if name == "units4":
+        return lambda r, c: base(r, c) / 2.0
+    if name == "units16":
+        return lambda r, c: base(r, c) * 2.0
+    if name == "north":
+        return lambda r, c: base(32 - r, c)
+    if name == "east":
+        return lambda r, c: base(r, 32 - c)
+    off, b = raw_bytes(cell)
+    if name == "colfirst":
+        # the first row's bytes accumulate along the row, then each column's bytes down the column
+        top = [off + sum(b[0][1:k + 1]) for k in range(33)]
+        return lambda r, c: 8.0 * (top[c] + sum(b[m][c] for m in range(1, r + 1)))
+    if name == "stream":
+        # one running sum over the stored order, never reset at a row
+        flat, acc = [], off
+        for r in range(33):
+            for c in range(33):
+                if r or c:
+                    acc += b[r][c]
+                flat.append(acc)
+        return lambda r, c: 8.0 * flat[33 * r + c]
+    raise ValueError(name)
+
+
+def land_candidates(cell, x, y):
+    """Every candidate height at (x, y) of a point inside the cell: the two diagonals of the engine's heights and,
+    for each alternative reading, the nearer of its two diagonals' heights (so an alternative is never told apart by
+    the diagonal alone)."""
+    u, v = grid_index(cell, x, y)
+    if not (0.0 <= u <= 32.0 and 0.0 <= v <= 32.0):
+        raise ValueError("a land point outside its cell")
+    out = {}
+    for name in LAND_CANDIDATES:
+        g = alternative_grid(cell, name)
+        if name in ("swne", "nwse"):
+            out[name] = _tri(g, u, v, name)
+            continue
+        uu, vv = (u * 128.0 / (4096.0 / 33.0), v * 128.0 / (4096.0 / 33.0)) if name == "spacing124" else (u, v)
+        uu, vv = min(uu, 32.0), min(vv, 32.0)
+        out[name] = (_tri(g, uu, vv, "swne"), _tri(g, uu, vv, "nwse"))
+    return out
+
+
+def candidate_values(c):
+    return [x for v in c.values() for x in (v if isinstance(v, tuple) else (v,))]
+
+
+def lift_height(cell, x, y):
+    return max(candidate_values(land_candidates(cell, x, y))) + LIFT
+
+
+# ---------------------------------------------------------------------------------------------------- inputs
+
+def _ident(value, what):
+    if type(value) is not int or not 0 < value <= 0xFFFFFF:
+        raise ValueError(f"ex1.json: {what} needs an ID within its plugin (1 to 0xFFFFFF)")
+    return value
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _roles(rows, what):
+    roles = [r.get("role") for r in rows]
+    if not all(isinstance(r, str) and ROLE.fullmatch(r) for r in roles) or len(set(roles)) != len(roles):
+        raise ValueError(f"ex1.json: {what} need distinct short roles")
+
+
+def load_order_id(inputs, ident):
+    return (inputs["plugins"][inputs["plugin"]] << 24) | ident
+
+
+def check_inputs(inputs, part):
+    order = inputs.get("plugins")
+    if not isinstance(order, dict) or order.get("Fallout4.esm") != 0 or any(
+            p not in PLUGINS or type(i) is not int or not 0 <= i < 0xFE for p, i in order.items()):
+        raise ValueError("ex1.json: plugins maps each official plugin used to its load-order index (the first is 0)")
+    if inputs.get("plugin") != "Fallout4.esm":
+        raise ValueError("ex1.json: the records named are in the first master")
+    if not EDID.fullmatch(inputs.get("health", "")):
+        raise ValueError("ex1.json: health names the health actor value for the console")
+    return dict(B2R=check_b2, B3R=check_b3, B6S=check_b6, B1T=check_b1, B1U=check_b1)[part](inputs)
+
+
+def check_b3(inputs):
+    s = inputs.get("b3r") or {}
+    flags, xesp, globs = s.get("flag_refs", []), s.get("xesp", []), s.get("globals", [])
+    _roles(flags, "flag references"); _roles(xesp, "enable-parent children"); _roles(globs, "globals")
+    for f in flags:
+        _ident(f.get("ref"), f["role"])
+        if f.get("flag") not in (0, 1) or len(f.get("pos") or []) != 3 or not all(map(_number, f["pos"])):
+            raise ValueError(f"ex1.json: {f['role']}: flag 0 or 1 and its record's position")
+    if sum(f["flag"] for f in flags) < MIN["flag_class"] or sum(1 - f["flag"] for f in flags) < MIN["flag_class"]:
+        raise ValueError("ex1.json: too few references of one flag class")
+    for x in xesp:
+        _ident(x.get("ref"), x["role"]); _ident(x.get("parent"), x["role"])
+        if any(x.get(k) not in (0, 1) for k in ("parent_flag", "opposite", "own_flag")):
+            raise ValueError(f"ex1.json: {x['role']}: parent_flag, opposite and own_flag are 0 or 1")
+        if (x["xesp_flags"] & 1) != x["opposite"]:
+            raise ValueError(f"ex1.json: {x['role']}: opposite is bit 0 of the stored flags")
+    sep = [x for x in xesp if (x["parent_flag"] ^ x["opposite"]) != x["own_flag"]]
+    if len(sep) < MIN["xesp_separating"] or sum(x["opposite"] for x in xesp) < MIN["xesp_opposite"]:
+        raise ValueError("ex1.json: too few children that tell the chain from their own flag")
+    for g in globs:
+        _ident(g.get("id"), g["role"])
+        if not _number(g.get("fltv")) or g.get("constant") not in (0, 1):
+            raise ValueError(f"ex1.json: {g['role']}: its stored value and constant flag")
+    return inputs
+
+
+def check_b2(inputs):
+    s = inputs.get("b2r") or {}
+    p, conts, acts = s.get("player") or {}, s.get("containers", []), s.get("actors", [])
+    if p.get("ref") != PLAYER_REF or not isinstance(p.get("base"), int):
+        raise ValueError("ex1.json: the player's reference and base")
+    _roles(conts, "containers"); _roles(acts, "actors")
+    if len(conts) < MIN["containers"] or len(acts) < MIN["actors"]:
+        raise ValueError("ex1.json: too few containers or actors")
+    for c in conts:
+        _ident(c.get("ref"), c["role"]); _ident(c.get("absent"), c["role"])
+        if not c.get("fixed") or any(type(e.get("count")) is not int or e["count"] < 1 for e in c["fixed"]):
+            raise ValueError(f"ex1.json: {c['role']}: its record's fixed entries with counts")
+        if c["absent"] in {e["id"] for e in c["fixed"]}:
+            raise ValueError(f"ex1.json: {c['role']}: the absent item is listed")
+    for a in acts:
+        _ident(a.get("ref"), a["role"])
+        if a.get("acbs_flags", 0) & 0x80 or type(a.get("level")) is not int:
+            raise ValueError(f"ex1.json: {a['role']}: an untemplated base with bit 7 clear and its level")
+        if not a.get("attrs") or not a.get("outfit"):
+            raise ValueError(f"ex1.json: {a['role']}: listed actor values and outfit armours")
+        for k in ("kw_race", "kw_neither"):
+            _ident(a.get(k), a["role"])
+    if not isinstance(s.get("weights"), dict):
+        raise ValueError("ex1.json: the item weight table")
+    return inputs
+
+
+def check_b6(inputs):
+    s = inputs.get("b6s") or {}
+    if not EDID.fullmatch(s.get("coc", "")):
+        raise ValueError("ex1.json: the cell B6S loads")
+    _ident(s.get("cell"), "the B6S cell")
+    acts = s.get("actors", [])
+    _roles(acts, "B6S actors")
+    if not acts:
+        raise ValueError("ex1.json: B6S needs its actors")
+    for a in acts:
+        _ident(a.get("ref"), a["role"])
+    return inputs
+
+
+def check_b1(inputs):
+    s = inputs.get("b1t") or {}
+    cells, points = s.get("cells", []), s.get("points", [])
+    _roles(cells, "land cells"); _roles(points, "land points")
+    by = {c["role"]: c for c in cells}
+    for c in cells:
+        if not EDID.fullmatch(c.get("coc", "")) or len(c.get("grid") or []) != 2:
+            raise ValueError(f"ex1.json: {c['role']}: its console name and grid square")
+        _ident(c.get("cell"), c["role"])
+        h = c.get("heights")
+        if not (isinstance(h, list) and len(h) == 35 and all(len(row) == 35 and all(map(_number, row)) for row in h)):
+            raise ValueError(f"ex1.json: {c['role']}: 35 x 35 heights (the cell's vertices and the neighbours' ring)")
+    for p in points:
+        c = by.get(p.get("cell"))
+        if c is None or p.get("kind") not in ("vertex", "quad", "border") or not all(map(_number, (p.get("x"), p.get("y")))):
+            raise ValueError(f"ex1.json: {p.get('role')}: a cell, a kind and a position")
+        if p["kind"] == "border":
+            _ident(p.get("expect_cell"), p["role"])
+            if not _number(p.get("z")):
+                raise ValueError(f"ex1.json: {p['role']}: a border point names its console height")
+        else:
+            land_candidates(c, p["x"], p["y"])
+    if sum(p["kind"] == "vertex" for p in points) < MIN["land_vertices"] or sum(
+            p["kind"] == "quad" for p in points) < MIN["land_quads"] or sum(p["kind"] == "border" for p in points) < MIN["borders"]:
+        raise ValueError("ex1.json: too few land points of a kind")
+    return inputs
+
+
+def design_digest():
+    """SHA-256 of the fixed design (constants only, no records; the protocols' pins are not part of it, since each
+    protocol names this digest)."""
+    text = json.dumps(dict(version=VERSION, parts=PARTS, read_only=READ_ONLY_PARTS,
+        waits=[WAIT_AFTER_OPEN, WAIT_AFTER_LOAD, WAIT_AFTER_CONSOLE, WAIT_PER_CALL, WAIT_SETTLE, WAIT_AT_END, BLOCK],
+        cell_health=CELL_HEALTH, lift=LIFT, tolerances=[Z_TOL, Z_SEP, XY_TOL, POS_TOL, GLOBAL_ABS, GLOBAL_REL,
+        WEIGHT_ABS, WEIGHT_REL], minimums=MIN, chance_z=CHANCE_Z, land=LAND_CANDIDATES, safe=SAFE_FUNCTIONS,
+        safe_ask=SAFE_ASK, rules=RULES), sort_keys=True)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+# ---------------------------------------------------------------------------------------------------- the steps
+
+class _Builder:
+    def __init__(self, inputs, log):
+        self.inputs, self.log, self.plugin = inputs, log, inputs["plugin"]
+        self.text, self.reads, self.pending, self.marks = [], [], 0, 0
+
+    def call(self, function, arguments, **meaning):
+        tag = f"k{len(self.reads)}"
+        self.text.append(probe_command(function, self.log, tag, arguments))
+        self.reads.append(dict(tag=tag, function=function, **meaning))
+        self.pending += 1
+        if self.pending >= BLOCK:
+            self.flush()
+        return tag
+
+    def wait(self, milliseconds):
+        while milliseconds > 0:
+            self.text.append(f"wait {min(60000, milliseconds)}")
+            milliseconds -= 60000
+
+    def flush(self, wait=None):
+        if not self.pending:
+            return
+        self.text.append(probe_command("Mark", self.log, f"m{self.marks}"))
+        self.marks += 1
+        self.wait(wait if wait is not None else max(probe_wait(self.pending + 1), WAIT_PER_CALL * (self.pending + 1)))
+        self.pending = 0
+
+    def console(self, *commands, wait=WAIT_AFTER_CONSOLE):
+        self.flush()
+        self.text += list(commands)
+        self.wait(wait)
+
+    def health(self):
+        h = self.inputs["health"]
+        self.console(f"player.setav {h} {CELL_HEALTH}", f"player.restoreav {h} 1000000")
+
+
+def part_b3(b):
+    i, s = b.inputs, b.inputs["b3r"]
+    for f in s["flag_refs"]:
+        b.call("RefInfo", [b.plugin, f["ref"]], question="flag", role=f["role"], expect_ref=load_order_id(i, f["ref"]),
+               flag=f["flag"], pos=f["pos"])
+    for x in s["xesp"]:
+        b.call("RefInfo", [b.plugin, x["parent"]], question="parent", role=x["role"],
+               expect_ref=load_order_id(i, x["parent"]), flag=x["parent_flag"], pos=x.get("parent_pos"))
+        b.call("RefInfo", [b.plugin, x["ref"]], question="child", role=x["role"], expect_ref=load_order_id(i, x["ref"]),
+               parent_flag=x["parent_flag"], opposite=x["opposite"], own_flag=x["own_flag"], pos=x.get("pos"))
+    for g in s["globals"]:
+        b.call("GlobalValue", [b.plugin, g["id"]], question="global", role=g["role"], fltv=g["fltv"],
+               constant=g["constant"])
+    b.flush()
+
+
+def part_b2(b):
+    i, s = b.inputs, b.inputs["b2r"]
+    p = s["player"]
+    b.call("RefInfo", [b.plugin, PLAYER_REF], question="player_ref", expect_base=load_order_id(i, p["base"]))
+    b.call("Level", ["player", 0], question="player_level", expect_level=p.get("level"))
+    for o in p.get("outfit", []):
+        b.call("Holds", ["player", 0, b.plugin, o["id"]], question="player_outfit", item=o["id"])
+    b.call("Inventory", ["player", 0], question="player_inventory")
+    b.flush()
+    for c in s["containers"]:
+        for e in c["fixed"]:
+            b.call("Holds", [b.plugin, c["ref"], b.plugin, e["id"]], question="container_entry", role=c["role"],
+                   item=e["id"], count=e["count"])
+        b.call("Holds", [b.plugin, c["ref"], b.plugin, c["absent"]], question="container_absent", role=c["role"],
+               item=c["absent"], count=0)
+        b.flush()
+        b.call("Inventory", [b.plugin, c["ref"]], question="container_inventory", role=c["role"])
+        b.flush()
+    for a in s["actors"]:
+        b.call("RefInfo", [b.plugin, a["ref"]], question="actor_ref", role=a["role"], expect_ref=load_order_id(i, a["ref"]))
+        b.call("Level", [b.plugin, a["ref"]], question="actor_level", role=a["role"], expect_level=a["level"])
+        b.call("Ask", ["ref", b.plugin, a["ref"], "sex", 0], question="actor_sex", role=a["role"], expect_sex=a.get("sex"))
+        for k, want in (("kw_race", 1), ("kw_base", 1), ("kw_neither", 0)):
+            if a.get(k):
+                b.call("Ask", ["ref", b.plugin, a["ref"], "keyword", a[k]], question="keyword", role=a["role"],
+                       source=k, expect=want)
+        for v in a["attrs"]:
+            b.call("Values", [b.plugin, a["ref"], b.plugin, v["av"]], question="av", role=a["role"], av=v["av"],
+                   attribute=v["attribute"], listed=v["race"] + v["base"])
+        for o in a["outfit"]:
+            b.call("Holds", [b.plugin, a["ref"], b.plugin, o["id"]], question="actor_outfit", role=a["role"], item=o["id"])
+        for e in a.get("cnto", []):
+            b.call("Holds", [b.plugin, a["ref"], b.plugin, e["id"]], question="actor_entry", role=a["role"], item=e["id"],
+                   count=e["count"])
+        b.flush()
+        b.call("Inventory", [b.plugin, a["ref"]], question="actor_inventory", role=a["role"])
+        b.flush()
+
+
+def part_b6(b):
+    i, s = b.inputs, b.inputs["b6s"]
+    b.health()
+    b.console(f"coc {s['coc']}", wait=WAIT_AFTER_LOAD)
+    b.call("Ask", ["player", b.plugin, 0, "cell", s["cell"]], question="cell", expect_cell=load_order_id(i, s["cell"]))
+    b.flush()
+    for a in s["actors"]:
+        b.call("RefInfo", [b.plugin, a["ref"]], question="s_ref", role=a["role"], expect_ref=load_order_id(i, a["ref"]))
+        b.call("Level", [b.plugin, a["ref"]], question="s_level", role=a["role"])
+        b.call("Ask", ["ref", b.plugin, a["ref"], "sex", 0], question="s_sex", role=a["role"])
+        b.call("Inventory", [b.plugin, a["ref"]], question="s_inventory", role=a["role"])
+        b.flush()
+
+
+def _fmt(v):
+    return f"{v:.1f}"
+
+
+def part_b1(b, reverse=False):
+    i, s = b.inputs, b.inputs["b1t"]
+    by = {c["role"]: c for c in s["cells"]}
+    cells = list(reversed(s["cells"])) if reverse else s["cells"]
+    b.health()
+    for c in cells:
+        b.console(f"coc {c['coc']}", wait=WAIT_AFTER_LOAD)
+        b.call("Ask", ["player", b.plugin, 0, "cell", c["cell"]], question="tour_cell", cell=c["role"],
+               expect_cell=load_order_id(i, c["cell"]))
+        b.flush()
+        pts = [p for p in s["points"] if p["cell"] == c["role"]]
+        for p in (reversed(pts) if reverse else pts):
+            z = p["z"] if p["kind"] == "border" else lift_height(by[p["cell"]], p["x"], p["y"])
+            b.console(f"player.setpos z {_fmt(z)}", f"player.setpos x {_fmt(p['x'])}", f"player.setpos y {_fmt(p['y'])}",
+                      f"player.setpos z {_fmt(z)}", wait=WAIT_SETTLE)
+            b.call("Player", [], question="land", role=p["role"], cell=p["cell"], kind=p["kind"], x=float(_fmt(p["x"])),
+                   y=float(_fmt(p["y"])), z_set=float(_fmt(z)))
+            if p["kind"] == "border":
+                b.call("Ask", ["player", b.plugin, 0, "cell", p["expect_cell"]], question="border", role=p["role"],
+                       expect_cell=load_order_id(i, p["expect_cell"]), inside=p.get("inside"))
+            b.flush()
+
+
+def safety(step_list, inputs=None):
+    """Every reason the steps could harm the player or the save; empty when none. Every console command is the
+    plugin's snapshot, a probe call of a function on SAFE_FUNCTIONS (Ask only for sex, a keyword or a cell), a load
+    of a cell the private input lists, a console position of the player, or the player's health raised to CELL_HEALTH
+    and restored (DM1's). Nothing places, moves or kills an actor other than the player, saves, fires or equips."""
+    i = inputs or {}
+    cocs = {c["coc"].casefold() for c in (i.get("b1t") or {}).get("cells", [])}
+    if i.get("b6s"):
+        cocs.add(i["b6s"]["coc"].casefold())
+    health = i.get("health", "").casefold()
+    allowed = {"ospsnap", "qqq"}
+    if health:
+        allowed |= {f"player.setav {health} {CELL_HEALTH}", f"player.restoreav {health} 1000000"}
+    out = []
+    for n, s in enumerate(step_list):
+        for c in s.get("commands", []):
+            low = c.casefold()
+            if low in allowed or SETPOS.fullmatch(low):
+                continue
+            if low.startswith("coc "):
+                if low[4:] not in cocs:
+                    out.append(f"step {n}: a cell load the input does not list")
+                continue
+            m = PROBE_CALL.fullmatch(low)
+            if not m:
+                out.append(f"step {n}: a console command that is not allowed: {c.split(' ')[0]}")
+            elif m.group(1) not in SAFE_FUNCTIONS:
+                out.append(f"step {n}: probe function {m.group(1)} is not on the safe list")
+            elif m.group(1) == "ask" and not any(f'"{w}"' in m.group(2) for w in SAFE_ASK):
+                out.append(f"step {n}: an Ask that is not a sex, keyword or cell read")
+    return out
+
+
+def moves(step_list):
+    """Whether the steps load a cell or set a position (a CHAIN part that does may only come last)."""
+    return any(c.casefold().startswith(("coc ", "player.setpos ", "player.setav ")) for s in step_list
+               for c in s.get("commands", []))
+
+
+def steps(part, inputs, log):
+    """(steps, reads) of one part; refuses a design that safety() does not pass."""
+    if part not in PARTS:
+        raise ValueError("EX1 part is one of " + ", ".join(PARTS))
+    check_inputs(inputs, part)
+    b = _Builder(inputs, log)
+    b.text += [probe_command("Open", log, "open"), f"wait {WAIT_AFTER_OPEN}", "snapshot start"]
+    b.call("Player", [], question="where", phase="start")
+    b.flush()
+    dict(B2R=part_b2, B3R=part_b3, B6S=part_b6, B1T=part_b1, B1U=lambda x: part_b1(x, reverse=True))[part](b)
+    b.call("Player", [], question="where", phase="end")
+    b.flush(WAIT_AT_END)
+    b.text.append("snapshot end")
+    b.text.append("qqq")
+    st = parse_sequence("\n".join(b.text) + "\n")
+    refused = safety(st, inputs)
+    if refused:
+        raise ValueError("EX1 design refused by the safety check: " + "; ".join(refused))
+    if part in READ_ONLY_PARTS and moves(st):
+        raise ValueError("EX1: a read-only part loads a cell or sets a value")
+    return st, b.reads
+
+
+def wait_seconds(step_list):
+    return sum(s.get("wait_ms", 0) for s in step_list) / 1000
+
+
+def describe(inputs):
+    """Counts of the design for this input (no names)."""
+    out = {}
+    for p in PARTS:
+        st, reads = steps(p, inputs, "osp_" + "0" * 32)
+        out[p] = dict(reads=len(reads), minutes=round(wait_seconds(st) / 60, 1))
+    return out

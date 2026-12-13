@@ -1,0 +1,50 @@
+# EX1: first explorations on the Linux and macOS benches
+
+EX1 reads, in the running game, what the engine registry's pending rules of the reads backlog assert, on the two
+exploration benches (Linux under Proton, macOS under Wine). It follows the bench policy: an exploration is labelled
+by its platform, its outcome is at best `observed`, and it only generates hypotheses. **No EX1 run changes a
+registry status.** A rule an exploration supports goes to a confirmation run on the Windows bench, with its own
+pre-registration, before any verdict changes.
+
+Everything EX1 sends goes through probe routes earlier experiments used (RefInfo, GlobalValue, Level, Values,
+Inventory, Holds, Ask for sex, keyword and cell, Player) and console commands already on the harness's closed list
+(the console's cell load, the player's console position, the player's health raised and restored as DM1 did). No
+probe function, plugin or command list changed for it.
+
+## Parts
+
+| Part | What it does | Read only | Rules (protocol) |
+|---|---|---|---|
+| `B2R` | at the save's place: the player's reference, level, outfit and inventory; 6 placed containers never opened and 6 placed actors never loaded, read by reference ID | yes | 10 ([ex1-b2.md](ex1-b2.md)) |
+| `B3R` | at the save's place: 16 persistent references by their record flag, 20 enable-parent children with their parents, 24 globals | yes | 8 ([ex1-b3.md](ex1-b3.md)) |
+| `B6S` | one interior cell with 14 placed leveled actors, loaded by the console; each actor's reference, level, sex and inventory | no | 2, judged across launches ([ex1-b6.md](ex1-b6.md)) |
+| `B1T`, `B1U` | three exterior cells; 66 points set by the console above the ground, the settled position read, and the parent cell beside two cell borders per cell | no | 8 ([ex1-b1.md](ex1-b1.md)) |
+
+`B1U` is `B1T` with the cells and points in the reverse order (a second load of the same points). `B2R` and `B3R`
+only read, so they lead a CHAIN launch (`tools/launch_share.py`, `ex1` is chainable) in front of a part that loads a
+cell. Each protocol is fixed before any run; its SHA-256 and the private input's are pinned in
+`tools/ex1_design.py` (`PROTOCOLS`, `INPUTS_SHA256`) and checked by the harness before launch.
+
+## Where each part runs
+
+- Linux bench: `B2R` + `B6S` (B2 and B6). B6 needs about ten separate loads and the Linux bench has the longest record
+  of clean launches; `B2R` rides in front of the first `B6S` of each session, so B2 is read twice across two loads.
+- macOS bench: `B3R` + `B1T`, then `B3R` + `B1U` (B3 and B1). The land tour is one long launch with many console
+  positions; the macOS bench runs it twice in two orders, and `B3R` is read twice.
+
+No batch is split between the benches, so their runs never duplicate.
+
+## Commands
+
+```sh
+python3 tools/run_experiment.py EX1 --ex1-part B3R --probe build/probe/osp_probe.pex --dry-run
+python3 tools/run_experiment.py CHAIN --part "EX1 --ex1-part B2R --probe build/probe/osp_probe.pex" \
+    --part "EX1 --ex1-part B6S --probe build/probe/osp_probe.pex"
+python3 tools/analyze_ex1.py build/windows-runs/RUN
+python3 tools/analyze_ex1.py --across build/ex1-across.json RUN1 RUN2 ...
+```
+
+The private input `build/experiments/ex1.json` is made outside this repository from the master files with our own
+read-only record reader for the selection; every fact a prediction rests on (record flags, positions, enable-parent
+words, global values, container entries, actor levels and flags, leveled entries, chance-none bytes, land heights)
+was read again through the engine's readers (`record_dump`, `fo4-unpack walk --drops`) and agreed.

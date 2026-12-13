@@ -1,0 +1,75 @@
+# EX1 protocol B2: holders never opened or loaded, and the player at the start (part B2R)
+
+Written before any run. Design digest `9d6081182855c144cf03b3244a147a61083fdb3f52e0b7a7197a5eb25d1bae00`; private
+input SHA-256 `d42f8c0b2f5a01e6495ce71aedf67fe3781bb932a675899f3157932835c64691`. Outcome at best `observed`,
+labelled by platform (Linux under Proton); no registry status changes from this run.
+
+## Rules
+
+| Rule | Read as |
+|---|---|
+| `inventory_unopened_container_counts_v1` | GetItemCount on a container never opened answers its record's fixed entry counts |
+| `inventory_start_records_v1` | a holder's first inventory is its record's entries (each count once) and nothing else |
+| `inventory_outfit_worn_v1`, `npc_default_outfit_worn_v1` | an actor holds one of each armour of its default outfit and wears it |
+| `inventory_carried_weight_v1` | the carried weight is the sum of count times the item record's weight |
+| `av_base_records_v1` | an actor value's base starts at the race's plus the base's listed values |
+| `av_npc_attributes_plus_four_v1` | an actor's listed attribute reads the listed sum plus 4 |
+| `av_level_record_v1` | an untemplated actor with bit 7 of its flags clear is at its record's level |
+| `vm_player_base_object_v1` | the player's reference has the player's actor base as its base object |
+| `vm_keyword_records_v1` | HasKeyword answers from the base's and the race's keyword lists |
+
+## Holders, chosen before the run
+
+- 6 persistent placed containers of the first master whose base lists at least 2 fixed entries (leveled lists may
+  stand beside them; 2 to 7 fixed entries each), no script on the container or its base, read by reference ID
+  without loading their cells, none named by an earlier experiment's input; one item no container lists as the
+  absent item.
+- 6 persistent placed actors of the first master: untemplated bases with bit 7 of the flags clear, a default outfit
+  holding armours, a race that lists keywords the base does not, and race or base values listing the seven
+  attributes; no script, no enable parent, not initially disabled, not an alias's target, read by reference ID
+  without loading their cells (RefInfo reports whether each is loaded).
+  Each actor: 14 listed actor values (7 attributes, 7 others), 1 or 2 outfit armours, 0 to 2 fixed entries.
+- The player: its reference, its base and level, its base's outfit.
+- A table of item weights (record weights of the item kinds the rule reads) for the carried-weight sums.
+- Every count, level, flag word and outfit list was read again through the engine's `record_dump` and agreed.
+
+## Procedure
+
+At the save's place, with no console change: the player's RefInfo, Level, Holds of each outfit item, Inventory.
+Each container: Holds of each fixed entry and of the absent item first, then Inventory, in its own blocks. Each
+actor: RefInfo, Level, Ask sex, Ask keyword (race's, base's when it has one, one of neither), Values of each listed
+actor value, Holds of each outfit armour and each fixed entry, then Inventory alone.
+
+## Decision rules
+
+- A read is judged when it answers in its format. A holder is judged when all its listed reads were judged.
+- Container counts: **supports** when every judged container's fixed counts equal the record's and the absent item
+  counts 0, with at least 4 judged; **contradicts** when any judged container differs; else open.
+- Start records: the same over containers and actors (an actor's expected count adds one when the item is also an
+  outfit armour).
+- Outfit worn (both rules): **supports** when every judged actor holds at least one of each outfit armour and
+  IsEquipped answers 1, with at least 4 judged; **contradicts** when any differs; else open. The player's outfit is
+  reported beside, not judged.
+- Carried weight: a holder is judged when every item its Inventory lists has a weight in the table; the read weight
+  agrees with the sum within 0.01 plus 1e-5. **supports** when all agree and at least 3 were judged; **contradicts**
+  when any differs; else open.
+- Base records: each judged non-attribute value's base (GetBaseValue) against the listed sum within 0.001;
+  **supports** when all agree over at least 20 pairs; **contradicts** when any differs; else open.
+- Attributes plus four: each judged attribute's base against the listed sum plus 4. **supports** when all agree over
+  at least 24; **contradicts** when at least 2 equal the listed sum alone and they outnumber the plus-four reads;
+  else open.
+- Level: **supports** when every judged actor and the player read their record's level, with at least 4 actors;
+  **contradicts** when any differs; else open.
+- Player base: **supports** when the base read is the player's base; **contradicts** when it is another; open when
+  unanswered.
+- Keywords: an actor is judged when its keyword reads answered: race's and base's 1, neither's 0. **supports** when
+  every judged actor agrees, with at least 4; **contradicts** when any differs; else open.
+
+## What each outcome means
+
+- The same outcome in both B2R reads (two sessions, two loads): reported as `observed` on Linux for that rule;
+  supports and contradicts go to a Windows confirmation. Different outcomes: open.
+- Stays open: whether an actor never loaded has drawn its leveled entries (no leveled entry is judged), outfits with
+  leveled lists, templated actors, and the carried weight of anything whose weight the table lacks (weapons).
+
+Expected time: about 9 minutes in front of the first B6S of each Linux session.

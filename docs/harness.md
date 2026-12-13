@@ -27,6 +27,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `CHAIN` | Several parts of the experiments above in one launch, each with its own folder, evidence and verdict ([below](#one-launch-several-parts-chain)). | each part's own | Windows, macOS/Wine, Linux/Proton |
 | `CF3` | Confirmation batch 3: the walk and run ground speeds in four key directions and the camera at rest, predicted from M1 at new points; the drop from rest, the jump, the start of a hold, a diagonal and sneaking measured with their analysis fixed first ([cf3.md](cf3.md), [cf3-preregistration.md](cf3-preregistration.md)). The drops close the console without the usual pause after its key (`quick_close`). | none (the pre-registration's SHA-256 pinned) | Windows |
 | `CF4` | Confirmation batch 4: the dead-at-start flag and the addiction odds predicted at new points; the current location after a cell load and the sums of containers never opened with leveled lists measured for the first time with their criteria fixed beforehand ([cf4.md](cf4.md), [cf4-preregistration.md](cf4-preregistration.md)) |
+| `EX1` | Explorations on the Linux and macOS benches (outcome at best `observed` by platform): B2R and B3R read at the save's place and lead a CHAIN launch; B6S loads one cell of leveled actors (one sample per launch); B1T and B1U set the player on listed land points ([ex1.md](ex1.md)) |
 
 ## What a run needs
 
@@ -80,6 +81,7 @@ python3 tools/run_experiment.py CF1 --cf1-part A --probe build/probe/osp_probe.p
 python3 tools/run_experiment.py CF2 --cf2-part A --probe build/probe/osp_probe.pex  # then B
 python3 tools/run_experiment.py CF3
 python3 tools/run_experiment.py CF4 --cf4-part A --probe build/probe/osp_probe.pex  # then B (osp_hits.pex next to the probe)
+python3 tools/run_experiment.py CHAIN --part "EX1 --ex1-part B2R --probe build/probe/osp_probe.pex" --part "EX1 --ex1-part B6S --probe build/probe/osp_probe.pex"
 python3 tools/run_experiment.py CHAIN --part "CF2 --cf2-part A --probe build/probe/osp_probe.pex" --part "CF2 --cf2-part B --probe build/probe/osp_probe.pex"
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing

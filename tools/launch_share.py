@@ -19,7 +19,7 @@ import re
 
 MAX_PARTS = 6
 # Experiments whose parts load the test save and talk only through console batches and the probe.
-CHAINABLE = ("av1", "it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2")
+CHAINABLE = ("av1", "it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "ex1")
 # Console verbs that only read (the plugin's own two commands and the console's get functions).
 READ_ONLY_VERBS = {"ospsnap", "ospnodes", "getav", "getisid", "getcombatstate", "getdistance", "getincell",
                    "getequipped", "getpos", "getangle", "getinfaction", "getfactionrank", "getlocked", "getlocklevel",

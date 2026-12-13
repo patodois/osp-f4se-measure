@@ -1,0 +1,85 @@
+# EX1 protocol B1: the land under the player (parts B1T and B1U)
+
+Written before any run. Design digest `9d6081182855c144cf03b3244a147a61083fdb3f52e0b7a7197a5eb25d1bae00`
+(`tools/ex1_design.py`, `design_digest()`); private input SHA-256
+`d42f8c0b2f5a01e6495ce71aedf67fe3781bb932a675899f3157932835c64691` (`build/experiments/ex1.json`). Outcome at best
+`observed`, labelled by platform (macOS under Wine); no registry status changes from this run.
+
+## Rules
+
+| Rule | Read as |
+|---|---|
+| `land_vhgt_units_8_v1` | stored height steps are 8 units |
+| `land_vhgt_row_accumulation_v1` | the stored bytes accumulate along each row from the row's first byte |
+| `land_grid_origin_southwest_v1` | the vertex grid starts at the cell's south-west corner |
+| `land_grid_spacing_128_v1` | vertices are 128 units apart (33 per side over 4,096) |
+| `land_quad_diagonal_sw_ne_v1`, `land_quad_diagonal_nw_se_v1` | the two candidate triangle splits of a grid square |
+| `play_cast_settles_on_ground_v1` | a character dropped onto the ground rests with its feet on it |
+| `world_cell_natives_v1` | the parent cell switches at the multiples of 4,096 |
+
+`world_placed_position_v1`, the ninth rule of the backlog's batch B1, is read in part B3R (protocol B3).
+
+## Points, chosen before the run
+
+- Three exterior cells of the main world, among its 755 named ones: no placed actor in the 3 x 3 block of cells
+  around, no water height stored, at least 23 twisted grid squares (the splits 16 or more apart) and 11 flat ones;
+  none named by an earlier experiment's input.
+- Per cell, 22 points: 10 vertices (rise to each of the 8 neighbours at most 16, and at least 4 alternative readings
+  at least 16 units from the engine's height), 8 grid-square centres (the two splits at least 12 apart, rise across
+  the square at most 0.4) and 4 border points (the west and the south edge, 8 units inside and 8 outside, at the row
+  or column with the gentlest ground). Vertices and centres at least 200 units apart.
+- Every vertex and centre point was dropped through the engine's walker (`fo4-unpack walk --drops`): kept only when
+  the ground is the top surface, no placed object's surface lies above it or less than 64 below, and the dropped
+  character rests within 1 unit of it. Of 187 candidate points, the first that passed in each kind were kept.
+- The 35 x 35 heights of each cell (its vertices and the neighbours' ring) are the engine's reading: 295 ground
+  heights the walker gave at vertices were compared with them and all agreed.
+
+## Procedure
+
+The player's health is raised to 5,000 (DM1's). For each cell: the console's load, 30 s, the parent cell read. For
+each point: the console sets z, x, y, then z again (z is 64 above the highest candidate at the point; for a border
+point 64 above the highest of the nine nearest vertices), waits 5 s, and the probe reads the player's position; at
+a border point it also reads whether the parent cell is the cell expected (own cell inside, the neighbour outside).
+B1U runs the same points with the cells and points in the reverse order.
+
+## Candidate readings
+
+At a point inside a cell, every candidate is a height from the cell's grid: `swne` and `nwse` (the engine's heights
+under each split), and for each alternative reading of the same bytes the nearer of its two splits: `units4` and
+`units16` (steps of 4 or 16), `north` and `east` (the grid mirrored, starting at the north or the east edge),
+`colfirst` (the first row accumulates along the row, then each column down) and `stream` (one running sum over the
+stored order), `spacing124` (33 vertices spread over 4,096 at 124.1 apart).
+
+## Decision rules
+
+- A point is judged when the read x and y are within 2 units of the console's. A candidate agrees within 4 units.
+- A point tells a rule from its alternatives when the rule's candidate is at least 16 units from each alternative.
+
+| Rule | Points | Rule's candidate | Alternatives |
+|---|---|---|---|
+| units 8 | vertices | `swne` | `units4`, `units16` |
+| row accumulation | vertices | `swne` | `colfirst`, `stream` |
+| origin south-west | vertices | `swne` | `north`, `east` |
+| spacing 128 | vertices | `swne` | `spacing124` |
+| diagonal sw_ne | centres | `swne` | `nwse` |
+| diagonal nw_se | centres | `nwse` | `swne` |
+
+- **supports**: every judged telling point agrees with the rule's candidate, and at least 6 were judged.
+- **contradicts**: at least 2 judged telling points agree with an alternative and not the rule, and they outnumber
+  the points that agree with the rule.
+- **open**: otherwise (too few judged, or points that agree with no candidate).
+- Settling: a point is on the ground when its height lies between the two splits' heights, 4 units either side.
+  **contradicts** when at least 2 judged points rest more than 32 above or 64 below both (the registry's band);
+  **supports** when every judged point is on the ground and at least 12 were judged; else open.
+- Cell borders: **supports** when every judged border read names the expected cell and at least 6 were judged;
+  **contradicts** when any judged read names another; else open.
+
+## What each outcome means
+
+- The same outcome in B1T and B1U: reported as `observed` on macOS for that rule (a rule that is `supports` goes to a
+  Windows confirmation with its own pre-registration; a rule that is `contradicts` goes there as a contradiction to
+  confirm). Different outcomes in the two runs: open.
+- Stays open in any case: heights away from these three cells, cells with water, and what the player's capsule does
+  on slopes steeper than these points'. The diagonal rules are alternatives: at most one of them can be supported.
+
+Expected time: one launch of about 21 minutes (B3R about 4, B1T about 14, the rest launch and quit), twice.

@@ -1,0 +1,69 @@
+# EX1 protocol B3: enable flags, enable parents, globals and placed positions (part B3R)
+
+Written before any run. Design digest `9d6081182855c144cf03b3244a147a61083fdb3f52e0b7a7197a5eb25d1bae00`; private
+input SHA-256 `d42f8c0b2f5a01e6495ce71aedf67fe3781bb932a675899f3157932835c64691`. Outcome at best `observed`,
+labelled by platform (macOS under Wine); no registry status changes from this run.
+
+## Rules
+
+| Rule | Read as |
+|---|---|
+| `vm_host_is_disabled_flag_v1` | IsDisabled answers the record's initially-disabled flag (0x800) |
+| `vm_host_is_disabled_chain_v1`, `xesp_child_follows_parent_v1` | a child with an enable parent is disabled exactly when its parent's state, inverted when bit 0 of the enable-parent flags is set, is disabled |
+| `xesp_initial_state_chain_v1` | at the start the chain is computed from the parent's record flag |
+| `xesp_flag_bit0_opposite_v1` | bit 0 inverts the parent's state |
+| `xesp_child_own_flag_ignored_v1` | a child's own record flag does not decide its state |
+| `vm_host_global_fltv_v1` | GetValue of a global answers its stored float |
+| `world_placed_position_v1`, `world_position_natives_v1` | a placed reference that is not an actor stands at its record's position, as GetPositionX, Y and Z answer it |
+
+## References and globals, chosen before the run
+
+- 16 persistent placed references of the first master (static, collection, moveable static, furniture, activator,
+  idle marker or light bases): 8 initially disabled and 8 enabled, at most one per cell, 14 in interiors. None has an
+  enable parent or is one, a script, a linked reference or an alias that names it, and none was named by an earlier
+  experiment's input.
+- 19 persistent children with an enable parent, each with a distinct parent (both plain placed references with no
+  script, the parent with no enable parent of its own): 6 whose parent is disabled and bit 0 clear, 6 whose parent
+  is enabled and bit 0 set, 3 whose parent is disabled and bit 0 set, 4 whose parent is enabled and bit 0 clear.
+  All 19 children are initially enabled by their own flag, so 12 tell the chain from their own flag.
+- 24 globals of the first master with one stored float, none named by a script property we found: 8 constant and 16
+  not.
+- Every flag, position, enable-parent word and stored float was read again through the engine's `record_dump` and
+  agreed.
+
+## Procedure
+
+At the save's place, with no console change: RefInfo of each flag reference; RefInfo of each child's parent then of
+the child; GlobalValue of each global. Blocks of 8 calls, each closed by a mark.
+
+## Decision rules
+
+- A reference is judged when RefInfo answers the expected form. A global is judged when it answers a number.
+- Flag: **supports** when every judged reference's IsDisabled equals its record flag, at least 12 were judged and at
+  least 6 of each class; **contradicts** when any judged one differs; else open.
+- Chain (both chain rules): a child is judged when it and its parent answered. Its chain value is the parent's read
+  IsDisabled, inverted when bit 0 is set. **supports** when every judged child equals its chain value, at least 14
+  were judged and at least 4 of them tell the chain from their own flag; **contradicts** when any differs; else
+  open. Initial state: the same with the parent's record flag in place of its read value. Bit 0: the same over the
+  children with bit 0 set (at least 2).
+- Own flag ignored: over the children whose own flag differs from the initial chain, **supports** when none follows
+  its own flag (at least 4 judged); **contradicts** when at least 2 follow it and they outnumber those that follow the
+  chain; else open.
+- Globals: a value agrees within 0.001 plus 1e-5 of the stored float. **contradicts** when a constant global
+  disagrees or more than half of the others do; **supports** when none disagrees and at least 20 were judged; else
+  open, with the disagreeing roles reported (a script may have set them before the save).
+- Positions: each judged reference (the flag references, the children and the parents) within 0.5 units of its
+  record's position on every axis. **supports** when all agree and at least 12 were judged; **contradicts** when any
+  differs; else open.
+
+## What each outcome means
+
+- The same outcome in both B3R reads (two launches): reported as `observed` on macOS for that rule; supports and
+  contradicts both go to a Windows confirmation with its own pre-registration. Different outcomes: open.
+- Stays open: references or globals a script changes during play (the save is 2 minutes into a new game, so start-up
+  scripts may already have run: a disagreement there is reported, not explained), enable parents that are actors,
+  chains longer than one step, and bit 1 of the enable-parent flags (`xesp_flag_bit1_not_presence_v1`) and a script's
+  change spreading down a chain (`xesp_script_change_propagates_v1`), which need a change and are left for a later
+  design.
+
+Expected time: about 4 minutes in front of each B1 launch.

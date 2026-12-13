@@ -1,0 +1,438 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""EX1 analysis (docs/ex1.md): the probe's log of one part against the readings and decision rules fixed in the
+protocols (docs/ex1-b1.md, -b2, -b3, -b6) before any run.
+
+    python3 tools/analyze_ex1.py RUN
+    python3 tools/analyze_ex1.py --across OUT.json RUN [RUN...]
+
+The first form writes RUN/analysis-ex1.json (one part). The second combines runs of the same design: the B6S
+samples across loads (both B6 rules are judged only there) and the agreement of repeated parts (B2R, B3R, B1T with
+B1U). Every outcome is `supports`, `contradicts` or `open`, at best `observed` on the platform that ran it; records
+appear by their roles in the private input, never by form ID or name. Standard library only.
+"""
+from collections import Counter, defaultdict
+import hashlib
+import json
+import math
+from pathlib import Path
+import sys
+
+from analyze_it1 import INTEGER, NUMBER, inventory_words, probe_lines
+from experiment_core import write_json
+import ex1_design as D
+
+
+def _outcome(n, minimum, wrong, alternative=0):
+    """contradicts when an alternative explains at least two judged cases and more than the rule does, or (when no
+    alternative is named) when any judged case disagrees; supports when none disagrees and enough were judged."""
+    if alternative:
+        return "contradicts" if alternative >= 2 and alternative > n - wrong else "supports" if not wrong and n >= minimum else "open"
+    return "contradicts" if wrong else "supports" if n >= minimum else "open"
+
+
+def _nums(words, n):
+    if len(words) < n or not all(NUMBER.fullmatch(w) for w in words[:n]):
+        return None
+    return [float(w) for w in words[:n]]
+
+
+def line(found, read, kind):
+    for k, words in found.get(read["tag"], []):
+        if k == kind:
+            return words
+    return None
+
+
+def ref_words(words):
+    """dict of a `ref` line, None when unanswered or not a reference."""
+    if not words or words == ["0"] or len(words) != 8:
+        return None
+    v = _nums(words, 8)
+    return None if v is None else dict(form=int(v[0]), base=int(v[1]), cell=int(v[2]), disabled=int(v[3]),
+                                       loaded=int(v[4]), pos=v[5:8])
+
+
+def inventory(words):
+    """(actor, weight, value, [(form, count[, equipped])]) of an `inventory` line, or None."""
+    if not words or words == ["none"] or len(words) < 4 or words[0] not in ("0", "1"):
+        return None
+    head = _nums(words[1:3], 2)
+    items = inventory_words(words[3:], words[0] == "1")
+    return None if head is None or items is None else (int(words[0]), head[0], head[1], items)
+
+
+def weight_agrees(read, predicted):
+    return abs(read - predicted) <= D.WEIGHT_ABS + D.WEIGHT_REL * abs(predicted)
+
+
+# ---------------------------------------------------------------------------------------------------- B3R
+
+def part_b3(found, reads, inputs):
+    flags, pos, xesp, globs = [], [], {}, []
+    for r in reads:
+        q = r.get("question")
+        if q in ("flag", "parent", "child"):
+            w = ref_words(line(found, r, "ref"))
+            if w is None or w["form"] != r.get("expect_ref"):
+                continue
+            if r.get("pos"):
+                pos.append(max(abs(a - b) for a, b in zip(w["pos"], r["pos"])) <= D.POS_TOL)
+            if q == "flag":
+                flags.append((r["flag"], w["disabled"]))
+            else:
+                xesp.setdefault(r["role"], {})[q] = (r, w)
+        elif q == "global":
+            v = _nums(line(found, r, "global") or [], 1)
+            if v is not None:
+                ok = abs(v[0] - r["fltv"]) <= D.GLOBAL_ABS + D.GLOBAL_REL * abs(r["fltv"])
+                globs.append((r["constant"], ok, r["role"]))
+    out = {}
+    wrong = sum(1 for f, d in flags if f != d)
+    classes_ok = min(sum(1 for f, _ in flags if f == 1), sum(1 for f, _ in flags if f == 0)) >= D.MIN["flag_class"]
+    out["vm_host_is_disabled_flag_v1"] = dict(judged=len(flags), disagree=wrong,
+        outcome=_outcome(len(flags) if classes_ok else 0, D.MIN["flags"], wrong))
+    n, bad = len(pos), sum(1 for ok in pos if not ok)
+    for rule in ("world_placed_position_v1", "world_position_natives_v1"):
+        out[rule] = dict(judged=n, disagree=bad, outcome=_outcome(n, D.MIN["positions"], bad))
+    rows = []
+    for role, d in sorted(xesp.items()):
+        if "parent" in d and "child" in d:
+            r, child = d["child"]
+            parent = d["parent"][1]
+            rows.append(dict(read=child["disabled"], chain=parent["disabled"] ^ r["opposite"],
+                             initial=r["parent_flag"] ^ r["opposite"], own=r["own_flag"], opposite=r["opposite"]))
+    sep = [x for x in rows if x["initial"] != x["own"]]
+    opp = [x for x in rows if x["opposite"]]
+    w_chain = sum(1 for x in rows if x["read"] != x["chain"])
+    enough = len(rows) if len(sep) >= D.MIN["xesp_separating"] else 0
+    for rule in ("vm_host_is_disabled_chain_v1", "xesp_child_follows_parent_v1"):
+        out[rule] = dict(judged=len(rows), separating=len(sep), disagree=w_chain, outcome=_outcome(enough, D.MIN["xesp"], w_chain))
+    w_init = sum(1 for x in rows if x["read"] != x["initial"])
+    out["xesp_initial_state_chain_v1"] = dict(judged=len(rows), disagree=w_init, outcome=_outcome(enough, D.MIN["xesp"], w_init))
+    w_opp = sum(1 for x in opp if x["read"] != x["chain"])
+    out["xesp_flag_bit0_opposite_v1"] = dict(judged=len(opp), disagree=w_opp, outcome=_outcome(len(opp), D.MIN["xesp_opposite"], w_opp))
+    own = sum(1 for x in sep if x["read"] == x["own"])
+    out["xesp_child_own_flag_ignored_v1"] = dict(judged=len(sep), follows_own_flag=own,
+        outcome=_outcome(len(sep), D.MIN["xesp_separating"], own, alternative=own))
+    const_bad = [g for g in globs if g[0] and not g[1]]
+    var_bad = [g for g in globs if not g[0] and not g[1]]
+    n_var = sum(1 for g in globs if not g[0])
+    oc = "contradicts" if const_bad or (n_var and len(var_bad) * 2 > n_var) else "supports" if not var_bad and len(globs) >= D.MIN["globals"] else "open"
+    out["vm_host_global_fltv_v1"] = dict(judged=len(globs), constant_disagree=len(const_bad), other_disagree=len(var_bad),
+                                         disagreeing_roles=sorted(g[2] for g in const_bad + var_bad), outcome=oc)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------- B2R
+
+def carried(inv, weights):
+    """The read weight against the sum over the listed items, or None when an item's weight is not in the table."""
+    total = 0.0
+    for item in inv[3]:
+        w = weights.get(str(item[0] & 0xFFFFFF)) if item[0] >> 24 == 0 else None
+        if w is None:
+            return None
+        total += item[1] * w
+    return weight_agrees(inv[1], total)
+
+
+def part_b2(found, reads, inputs):
+    s = inputs["b2r"]
+    weights = s["weights"]
+    actor = {a["role"]: a for a in s["actors"]}
+    out, per = {}, defaultdict(lambda: defaultdict(list))
+    for r in reads:
+        q, role = r.get("question"), r.get("role", "player")
+        if q == "player_ref":
+            w = ref_words(line(found, r, "ref"))
+            per[role]["base"].append(None if w is None else w["base"] == r["expect_base"])
+        elif q in ("player_level", "actor_level"):
+            v = line(found, r, "level")
+            if v and INTEGER.fullmatch(v[0]) and r.get("expect_level") is not None:
+                per[role]["level"].append(int(v[0]) == r["expect_level"])
+        elif q == "av":
+            v = _nums(line(found, r, "values") or [], 3)
+            if v is not None:
+                per[role]["attr" if r["attribute"] else "av"].append((v[1], r["listed"]))
+        elif q in ("container_entry", "container_absent", "actor_entry"):
+            v = line(found, r, "holds")
+            if v and len(v) == 2 and INTEGER.fullmatch(v[0]):
+                want = r["count"]
+                if q == "actor_entry" and r["item"] in {o["id"] for o in actor[role]["outfit"]}:
+                    want += 1
+                per[role]["entries"].append(int(v[0]) == want)
+        elif q in ("actor_outfit", "player_outfit"):
+            v = line(found, r, "holds")
+            if v and len(v) == 2 and all(INTEGER.fullmatch(x) for x in v):
+                per[role]["outfit"].append(int(v[0]) >= 1 and v[1] == "1")
+        elif q in ("player_inventory", "container_inventory", "actor_inventory"):
+            inv = inventory(line(found, r, "inventory"))
+            if inv is not None:
+                per[role]["carried"].append(carried(inv, weights))
+        elif q == "keyword":
+            v = line(found, r, "ask")
+            if v and len(v) == 3 and all(INTEGER.fullmatch(x) for x in v):
+                per[role]["keyword"].append(int(v[1]) == r["expect"])
+    roles_c = [c["role"] for c in s["containers"]]
+    roles_a = list(actor)
+    def complete(role, key, n):
+        got = per[role][key]
+        return len(got) == n and all(x is not None for x in got)
+    base = per["player"]["base"]
+    out["vm_player_base_object_v1"] = dict(judged=sum(1 for x in base if x is not None),
+        outcome="open" if not base or base[0] is None else "supports" if base[0] else "contradicts")
+    lv = [x for role in ["player"] + roles_a for x in per[role]["level"]]
+    out["av_level_record_v1"] = dict(judged=len(lv), disagree=lv.count(False),
+        outcome=_outcome(len(lv) - 1 if per["player"]["level"] else len(lv), D.MIN["actors"], lv.count(False)))
+    av = [x for role in roles_a for x in per[role]["av"]]
+    bad = sum(1 for got, listed in av if abs(got - listed) > 1e-3)
+    out["av_base_records_v1"] = dict(judged=len(av), disagree=bad, outcome=_outcome(len(av), D.MIN["av_pairs"], bad))
+    at = [x for role in roles_a for x in per[role]["attr"]]
+    plus4 = sum(1 for got, listed in at if abs(got - listed - 4) <= 1e-3)
+    plain = sum(1 for got, listed in at if abs(got - listed) <= 1e-3)
+    out["av_npc_attributes_plus_four_v1"] = dict(judged=len(at), plus_four=plus4, listed_only=plain,
+        outcome=_outcome(len(at), D.MIN["attributes"], len(at) - plus4, alternative=plain))
+    cont = [role for role in roles_c if per[role]["entries"]]
+    cont_bad = sum(1 for role in cont if not all(per[role]["entries"]))
+    out["inventory_unopened_container_counts_v1"] = dict(judged=len(cont), disagree=cont_bad,
+        outcome=_outcome(len(cont), D.MIN["containers"], cont_bad))
+    holders = cont + [role for role in roles_a if per[role]["entries"]]
+    start_bad = sum(1 for role in holders if not all(per[role]["entries"]))
+    out["inventory_start_records_v1"] = dict(judged=len(holders), disagree=start_bad,
+        outcome=_outcome(len(holders), D.MIN["containers"], start_bad))
+    worn = [role for role in roles_a if complete(role, "outfit", len(actor[role]["outfit"]))]
+    worn_bad = sum(1 for role in worn if not all(per[role]["outfit"]))
+    player_worn = per["player"]["outfit"]
+    for rule in ("inventory_outfit_worn_v1", "npc_default_outfit_worn_v1"):
+        out[rule] = dict(judged=len(worn), disagree=worn_bad, player_items=len(player_worn),
+                         player_disagree=player_worn.count(False), outcome=_outcome(len(worn), D.MIN["actors"], worn_bad))
+    cw = [x for role in ["player"] + roles_c + roles_a for x in per[role]["carried"] if x is not None]
+    out["inventory_carried_weight_v1"] = dict(judged=len(cw), disagree=cw.count(False),
+        unjudged=sum(1 for role in ["player"] + roles_c + roles_a for x in per[role]["carried"] if x is None),
+        outcome=_outcome(len(cw), 3, cw.count(False)))
+    kw = [role for role in roles_a if per[role]["keyword"]]
+    kw_bad = sum(1 for role in kw if not all(per[role]["keyword"]))
+    out["vm_keyword_records_v1"] = dict(judged=len(kw), disagree=kw_bad, outcome=_outcome(len(kw), D.MIN["actors"], kw_bad))
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------- B6S
+
+def part_b6(found, reads, inputs):
+    """Per actor of this load: answered, level, sex, inventory (the across form judges the rules)."""
+    rows = defaultdict(dict)
+    cell = None
+    for r in reads:
+        q = r.get("question")
+        if q == "cell":
+            v = line(found, r, "ask")
+            cell = v[1] == "1" if v and len(v) == 3 else None
+        elif q == "s_ref":
+            w = ref_words(line(found, r, "ref"))
+            rows[r["role"]]["ref"] = w is not None and w["form"] == r["expect_ref"] and not w["disabled"]
+        elif q == "s_level":
+            v = line(found, r, "level")
+            rows[r["role"]]["level"] = int(v[0]) if v and INTEGER.fullmatch(v[0]) else None
+        elif q == "s_sex":
+            v = line(found, r, "ask")
+            rows[r["role"]]["sex"] = int(v[1]) if v and len(v) == 2 and INTEGER.fullmatch(v[1]) else None
+        elif q == "s_inventory":
+            inv = inventory(line(found, r, "inventory"))
+            rows[r["role"]]["items"] = None if inv is None else [list(i) for i in inv[3]]
+    return dict(cell_loaded=cell, actors=dict(rows))
+
+
+def entry_matches(actor, level):
+    """Indexes of the list's entries whose own level (bit 7 clear) equals the read level; when none does, the entries
+    scaled by the player's level (bit 7 set), which no read level rules out (counted apart as unresolved)."""
+    fixed = [k for k, e in enumerate(actor["entries"]) if not e.get("pc_mult") and e.get("npc_level") == level]
+    return fixed or [k for k, e in enumerate(actor["entries"]) if e.get("pc_mult")]
+
+
+def chance_trials(actor, items):
+    """(lvld, present) per chance list of the actor's outfit whose leaves no other list of it shares."""
+    held = {i[0] & 0xFFFFFF for i in items if i[0] >> 24 == 0 and i[1] > 0}
+    lists = actor.get("chance", [])
+    out = []
+    for c in lists:
+        others = {x for d in lists if d is not c for x in d["leaves"]}
+        if not c["leaves"] or set(c["leaves"]) & others:
+            continue
+        out.append((c["lvld"], bool(held & set(c["leaves"]))))
+    return out
+
+
+def b6_across(samples, inputs):
+    acts = {a["role"]: a for a in inputs["b6s"]["actors"]}
+    loads = [s for s in samples if s.get("cell_loaded")]
+    picks, nomatch, scaled, per_actor = 0, 0, 0, defaultdict(Counter)
+    trials = defaultdict(list)
+    for s in loads:
+        for role, row in s["actors"].items():
+            a = acts.get(role)
+            if not a or not row.get("ref"):
+                continue
+            if a["entries"] and row.get("level") is not None:
+                m = entry_matches(a, row["level"])
+                picks += 1
+                nomatch += not m
+                scaled += bool(m) and all(a["entries"][k].get("pc_mult") for k in m)
+                per_actor[role][tuple(m)] += 1
+            if row.get("items") is not None:
+                for lvld, present in chance_trials(a, row["items"]):
+                    trials[lvld].append(present)
+    out = {}
+    n_loads = len(loads)
+    oc = "contradicts" if nomatch else "supports" if picks >= D.MIN["entry_reads"] and n_loads >= D.MIN["entry_loads"] else "open"
+    varies = sum(1 for c in per_actor.values() if len(c) > 1)
+    out["npc_leveled_entry_seeded_pick_v1"] = dict(loads=n_loads, judged=picks, no_entry=nomatch, unresolved=scaled,
+        actors=len(per_actor), actors_varying=varies,
+        first_entry_only=sum(1 for c in per_actor.values() if set(c) == {(0,)}), outcome=oc)
+    groups = {}
+    worst = "supports"
+    total = 0
+    for lvld, xs in sorted(trials.items()):
+        n = len(xs); total += n
+        p = 1 - lvld / 100
+        f = sum(xs) / n
+        band = D.CHANCE_Z * math.sqrt(p * (1 - p) / n) if 0 < p < 1 else 0.0
+        inside = abs(f - p) <= band
+        groups[str(lvld)] = dict(trials=n, present=sum(xs), fraction=round(f, 4), expected=p, band=round(band, 4), inside=inside)
+        if n >= D.MIN["chance_trials"] and not inside:
+            worst = "contradicts"
+        elif n < D.MIN["chance_trials"] and worst == "supports":
+            worst = "open"
+    out["npc_leveled_item_chance_none_seeded_v1"] = dict(loads=n_loads, judged=total, groups=groups,
+        outcome=worst if total else "open")
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------- B1T, B1U
+
+def _agrees(value, z):
+    return any(abs(z - v) <= D.Z_TOL for v in (value if isinstance(value, tuple) else (value,)))
+
+
+def _sep(c, key, alts):
+    k = c[key]
+    return all(min(abs(k - v) for v in (c[a] if isinstance(c[a], tuple) else (c[a],))) >= D.Z_SEP for a in alts)
+
+
+LAND_RULES = (
+    ("land_vhgt_units_8_v1", "vertex", "swne", ("units4", "units16")),
+    ("land_vhgt_row_accumulation_v1", "vertex", "swne", ("colfirst", "stream")),
+    ("land_grid_origin_southwest_v1", "vertex", "swne", ("north", "east")),
+    ("land_grid_spacing_128_v1", "vertex", "swne", ("spacing124",)),
+    ("land_quad_diagonal_sw_ne_v1", "quad", "swne", ("nwse",)),
+    ("land_quad_diagonal_nw_se_v1", "quad", "nwse", ("swne",)),
+)
+
+
+def land_points(found, reads, inputs):
+    cells = {c["role"]: c for c in inputs["b1t"]["cells"]}
+    pts, borders = [], []
+    for r in reads:
+        q = r.get("question")
+        if q == "land":
+            w = line(found, r, "player")
+            v = _nums(w or [], 3) if w and len(w) == 7 else None
+            if v is None or abs(v[0] - r["x"]) > D.XY_TOL or abs(v[1] - r["y"]) > D.XY_TOL:
+                continue
+            if r["kind"] != "border":
+                pts.append(dict(role=r["role"], kind=r["kind"], z=v[2], c=D.land_candidates(cells[r["cell"]], r["x"], r["y"])))
+            else:
+                borders.append(dict(role=r["role"], placed=True))
+        elif q == "border":
+            v = line(found, r, "ask")
+            if v and len(v) == 3 and borders and borders[-1]["role"] == r["role"]:
+                borders[-1]["inside_read"] = v[1] == "1"
+    return pts, borders
+
+
+def part_b1(found, reads, inputs):
+    pts, borders = land_points(found, reads, inputs)
+    out = {}
+    for rule, kind, key, alts in LAND_RULES:
+        judged = [p for p in pts if p["kind"] == kind and _sep(p["c"], key, alts)]
+        ok = sum(1 for p in judged if _agrees(p["c"][key], p["z"]))
+        alt = sum(1 for p in judged if not _agrees(p["c"][key], p["z"]) and any(_agrees(p["c"][a], p["z"]) for a in alts))
+        out[rule] = dict(judged=len(judged), agree=ok, alternative=alt, neither=len(judged) - ok - alt,
+                         outcome=_outcome(len(judged), D.MIN["land_points"], len(judged) - ok, alternative=alt))
+    ground = [p for p in pts if min(p["c"]["swne"], p["c"]["nwse"]) - D.Z_TOL <= p["z"] <= max(p["c"]["swne"], p["c"]["nwse"]) + D.Z_TOL]
+    far = [p for p in pts if p["z"] > max(p["c"]["swne"], p["c"]["nwse"]) + 32 or p["z"] < min(p["c"]["swne"], p["c"]["nwse"]) - 64]
+    out["play_cast_settles_on_ground_v1"] = dict(judged=len(pts), on_ground=len(ground), outside_band=len(far),
+        outcome="contradicts" if len(far) >= 2 else "supports" if len(ground) == len(pts) and len(pts) >= D.MIN["land_quads"] else "open")
+    b = [x for x in borders if "inside_read" in x]
+    bad = sum(1 for x in b if not x["inside_read"])
+    out["world_cell_natives_v1"] = dict(judged=len(b), disagree=bad, outcome=_outcome(len(b), D.MIN["borders"], bad))
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------- entry points
+
+def analyse(run):
+    run = Path(run)
+    plan = json.loads((run / "plan.json").read_text())
+    e = plan["experiment"]
+    reads, inputs, part = e["reads"], e["inputs"], e["part"]
+    result = dict(method="probe user log (papyrus/osp_probe.psc); readings and decision rules in docs/ex1-b1.md, "
+                  "docs/ex1-b2.md, docs/ex1-b3.md and docs/ex1-b6.md", part=part, design_sha256=e["design_sha256"],
+                  design_version=e["design_version"], protocols_sha256=e.get("protocols_sha256"),
+                  inputs_sha256=e.get("inputs_sha256"), platform=plan.get("profile", {}).get("platform")
+                  if isinstance(plan.get("profile"), dict) else None, status_ceiling="observed")
+    log = run / "probe.log"
+    if not log.is_file():
+        result.update(probe_log=None, reason="no probe log in the run")
+        write_json(run / "analysis-ex1.json", result)
+        return result
+    data = log.read_bytes()
+    found = probe_lines(data.decode("latin-1"))
+    result["probe_log"] = dict(sha256=hashlib.sha256(data).hexdigest(), bytes=len(data),
+                               lines=sum(len(v) for v in found.values()), calls=len(reads),
+                               answered=sum(1 for r in reads if found.get(r["tag"])),
+                               marks=sum(1 for k in found if k.startswith("m")))
+    if part == "B6S":
+        result["sample"] = part_b6(found, reads, inputs)
+    else:
+        result["rules"] = dict(B2R=part_b2, B3R=part_b3, B1T=part_b1, B1U=part_b1)[part](found, reads, inputs)
+    write_json(run / "analysis-ex1.json", result)
+    return result
+
+
+def across(out, runs):
+    """B6 judged over the B6S samples; repeated parts compared outcome by outcome."""
+    got = [json.loads((Path(r) / "analysis-ex1.json").read_text()) for r in runs]
+    plans = [json.loads((Path(r) / "plan.json").read_text())["experiment"] for r in runs]
+    if len({p["inputs_sha256"] for p in plans}) != 1 or len({p["design_sha256"] for p in plans}) != 1:
+        raise ValueError("the runs do not share one design and input")
+    inputs = plans[0]["inputs"]
+    result = dict(runs=len(runs), parts=dict(Counter(g["part"] for g in got)), status_ceiling="observed")
+    samples = [g["sample"] for g in got if g["part"] == "B6S" and "sample" in g]
+    if samples:
+        result["b6"] = b6_across(samples, inputs)
+    repeated = defaultdict(list)
+    for g in got:
+        for rule, v in (g.get("rules") or {}).items():
+            repeated[rule].append(v["outcome"])
+    result["repeated"] = {rule: dict(outcomes=v, same=len(set(v)) == 1) for rule, v in sorted(repeated.items())}
+    write_json(Path(out), result)
+    return result
+
+
+def main(argv):
+    if len(argv) >= 3 and argv[0] == "--across":
+        a = across(argv[1], argv[2:])
+        print(f"EX1 across {a['runs']} runs: " + json.dumps({k: v["outcome"] for k, v in (a.get("b6") or {}).items()}))
+        return 0
+    if len(argv) != 1:
+        raise SystemExit("usage: analyze_ex1.py RUN | --across OUT.json RUN [RUN...]")
+    a = analyse(argv[0])
+    p = a.get("probe_log") or {}
+    v = {k: x["outcome"] for k, x in (a.get("rules") or {}).items()}
+    print(f"EX1 part {a['part']}: {p.get('answered')} of {p.get('calls')} probe calls answered; outcomes {v}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
