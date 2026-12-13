@@ -597,7 +597,7 @@ def cell_gate(text, inputs, reads):
     if any(r["tag"] not in by_tag for r in wanted):
         return [], False
     bad, z = [], []
-    entry = inputs["refs"]["r_coc"]["position"][:2]
+    entry = inputs["refs"][inputs.get("entry_role", "r_coc")]["position"][:2]
     for r in wanted:
         kind, words = by_tag[r["tag"]][0]
         q = r["question"]
@@ -623,13 +623,15 @@ def cell_gate(text, inputs, reads):
             pos = [_number(w) for w in words[5:8]]
             if None in pos or any(abs(a - e) > POSITION_TOLERANCE for a, e in zip(pos, ref["position"])):
                 bad.append(f"{r['role']}: position differs")
+            if "disabled" in ref and words[3] != str(int(ref["disabled"])):
+                bad.append(f"{r['role']}: disabled {words[3]}, not {int(ref['disabled'])}")
         elif q == "running":
             if kind != "running" or words != ["0"]:
                 bad.append(f"{r['role']}: running {words}")
         elif q == "global":
             if kind != "global" or _number(words[0]) != float(GLOBAL_DEFAULTS[r["role"]]):
                 bad.append(f"{r['role']}: global {words}")
-    if inputs.get("lab", 1) == 2 and (len(z) != 2 or None in z or any(abs(v - FLOOR_TOP) > REST_TOLERANCE for v in z)
+    if (inputs.get("lab", 1) == 2 or inputs.get("rest_gate")) and (len(z) != 2 or None in z or any(abs(v - FLOOR_TOP) > REST_TOLERANCE for v in z)
                                       or abs(z[0] - z[1]) >= STILL_TOLERANCE):
         bad.append(f"the player does not rest on the floor: {z}")
     return bad, True

@@ -100,3 +100,6 @@ float Function GetDistance(ObjectReference akOther) native
 bool Function Activate(ObjectReference akActivator, bool abDefaultProcessingOnly) native
 ; OnActivate, an event: sent when this reference is activated
 Event OnActivate(ObjectReference akActionRef) native
+; For the walk gym (docs/tp5-protocol.md), written from memory of ObjectReference_Script (not fetched for this change):
+; Enable: enables this object (abFadeIn: fade it in) (changes the game)
+Function Enable(bool abFadeIn) native

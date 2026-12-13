@@ -778,6 +778,30 @@ class TestProfileRunTests(Fake):
         self.assertEqual(sorted(p.name for p in self.game.iterdir()), ["Data", "Fallout4.exe", "f4se_loader.exe"])
         self.assertEqual(tp.measurement_guard(self.game, self.listing, self.repo, run.parent), [])
 
+    def test_the_walk_gym_prepares_part_w_only(self):
+        import test_experiment_walkgym as gym
+        import tw_design
+        plugin, digest, case_digest, table = gym.write_gym(self.repo/"build"/"gym")
+        protocol = b"synthetic walk gym protocol"
+        (self.repo/tw_design.PROTOCOL).write_bytes(protocol)
+        patches = [mock.patch.object(tw_design, "PLUGIN_SHA256", digest), mock.patch.object(tw_design, "CASE_SHA256", case_digest),
+                   mock.patch.object(tw_design, "DROPS_SHA256", table),
+                   mock.patch.object(tw_design, "PROTOCOL_SHA256", hashlib.sha256(protocol).hexdigest())]
+        for p in patches:
+            p.start(); self.addCleanup(p.stop)
+        args = self.args("W"); args.test_plugin, args.test_plugin_sha256 = plugin, digest
+        plan = harness.prepare_plan(args)
+        e = plan["experiment"]
+        self.assertEqual((e["part"], e["design_version"], e["design_sha256"]), ("W", 1, tw_design.design_digest()))
+        self.assertEqual(e["inputs"]["design"], "tw")
+        self.assertEqual(plan["test_profile"]["plugins"][0]["writer_commit"], tw_design.WRITER_COMMIT)
+        self.assertTrue(any("osp_probe.Settle" in c for s in plan["steps"] for c in s.get("commands", [])))
+        with self.assertRaises(ValueError):
+            harness.prepare_plan(self.args("W"))          # the quest lab has no part W
+        args = self.args("0"); args.test_plugin, args.test_plugin_sha256 = plugin, digest
+        with self.assertRaises(ValueError):
+            harness.prepare_plan(args)                    # the walk gym has no part 0
+
     def test_a_tp0_run_installs_for_the_run_only_and_says_test_profile(self):
         run, seen = self.run_tp()
         result = json.loads((run/"result.json").read_text())

@@ -326,6 +326,14 @@ def analyse(run):
                   probe_log=dict(calls=len(asked), answered=len(asked & set(own))),
                   cell=cell(run, plan, own, reads),
                   papyrus_events=[[k] + w for s, t, k, w in lines if s == "papyrus" and t == "ev"])
+    if part == "W":
+        import analyze_tw
+        result["walk"] = analyze_tw.analyse(run, plan, own)
+        if not result["cell"]["passed"]:
+            result["void"] = True
+            result["walk"]["reading"] = "void"
+        write_json(run / "analysis-tp.json", result)
+        return result
     if part == "0":
         result["activations"] = {}
         for r in reads:
@@ -537,6 +545,10 @@ def main(argv):
     c = a["cell"]
     head = (f"TP{a['part']}: {p['answered']} of {p['calls']} probe calls answered; cell check "
             f"{'passed' if c['passed'] else 'FAILED'} (index {c['plugin_index']}, {len(c['mismatches'])} mismatch(es))")
+    if a["part"] == "W":
+        import analyze_tw
+        print(f"{head}; {analyze_tw.summary(a)}")
+        return 0
     if a["part"] == "0":
         acts = {k: v["result"] for k, v in a["activations"].items()}
         print(f"{head}; activations {acts}")

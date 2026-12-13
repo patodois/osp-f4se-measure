@@ -57,3 +57,7 @@ batch included).
 - **tp-4** (the quest lab version 2, [tp4-protocol.md](tp4-protocol.md)): the floor replaced by a grid of a solid
   tile; part 0 with the cell check's revision 3 (every reference of the case, the height gated again), and part 2
   only for what tp-3 left open.
+- **tp-5** (the walk gym, [tp5-protocol.md](tp5-protocol.md), part W): a second test plugin of ours, alone in its run.
+  The cell check, then where the player comes to rest when placed by the console over steps, ramps, slabs, dips,
+  a curb, beside a wall, over the door's line and over the boxes (one written disabled, one disabled and enabled
+  again at run time), against our walk model's predictions; no movement key. First measurements only.

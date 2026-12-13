@@ -1629,21 +1629,28 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         # The test profile (docs/test-profile.md, docs/tp.md): our test plugin, its scripts and the plugin list for
         # this run only. The protocol's SHA-256 and the plugin's are pinned in tp_design.py and checked here, before
         # anything is launched; the inputs come from the plugin's side files under build/.
-        import tp_design
+        import tp_design,tw_design
         part=getattr(args,"tp_part","0")
-        part=part if part in tp_design.PARTS else "0"
+        part=part if part in tp_design.PARTS+tw_design.PARTS else "0"
         source=getattr(args,"test_plugin",None)
         if not isinstance(source,Path) or not source.resolve().is_relative_to((ROOT/"build").resolve()):
             raise ValueError("TP needs --test-plugin FILE under build/ (the test plugin and its side files)")
         info=test_profile.load_test_plugin(source,getattr(args,"test_plugin_sha256",None))
         index=getattr(args,"test_plugin_index",None)
-        inputs=tp_design.make_inputs(info,index if type(index) is int else -1)
-        protocol_path,protocol_sha=tp_design.protocol_of(part,inputs["lab"])
+        # One test plugin per run; the design is the plugin's: the walk gym's (tw_design.py) or the quest lab's.
+        walk=info["file"]==tw_design.PLUGIN_FILE
+        if walk!=(part in tw_design.PARTS):raise ValueError("TP: part W runs the walk gym, parts 0 to 2 the quest lab")
+        if walk:
+            inputs=tw_design.make_inputs(info,index if type(index) is int else -1)
+            protocol_path,protocol_sha=tw_design.protocol_of(part)
+        else:
+            inputs=tp_design.make_inputs(info,index if type(index) is int else -1)
+            protocol_path,protocol_sha=tp_design.protocol_of(part,inputs["lab"])
         protocol=(ROOT/protocol_path).read_bytes()
         if hashlib.sha256(protocol).hexdigest()!=protocol_sha:
             raise ValueError("TP: "+protocol_path+" is not the file fixed before the run (SHA-256 differs)")
         probe_log="osp_"+token
-        steps,reads=tp_design.steps(part,inputs,probe_log)
+        steps,reads=(tw_design if walk else tp_design).steps(part,inputs,probe_log)
         sequence=json.dumps(dict(steps=steps),sort_keys=True)
         pex=getattr(args,"probe",None)
         if not isinstance(pex,Path) or not pex.is_file():raise ValueError("TP needs --probe FILE (the compiled osp_probe.pex)")
@@ -1659,11 +1666,12 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
             if not compiled.is_file():raise ValueError("TP needs the compiled test script "+script+".pex in test/ next to the probe")
             scripts.append(dict(script=script,pex=str(compiled),pex_sha256=hashlib.sha256(compiled.read_bytes()).hexdigest()))
         test_plan=dict(plugins=[dict(file=info["file"],sha256=info["sha256"],bytes=info["bytes"],case_sha256=info["case_sha256"],
-                                     writer_commit=tp_design.WRITER_COMMIT if inputs["lab"]==1 else tp_design.LAB2_WRITER_COMMIT)],
+                                     writer_commit=tw_design.WRITER_COMMIT if walk else tp_design.WRITER_COMMIT if inputs["lab"]==1 else tp_design.LAB2_WRITER_COMMIT)],
                        plugin_path=info["path"],mod_index=inputs["mod_index"],scripts=scripts,plugins_txt=str(plugins_txt),
                        save_folder=test_profile.TEST_SAVE_FOLDER,
                        measurement_saves=None if measurement_saves is None else str(measurement_saves))
-        experiment=dict(name=name,part=part,design_version=tp_design.version_of(part,inputs["lab"]),design_sha256=tp_design.digest_of(part,inputs["lab"]),
+        experiment=dict(name=name,part=part,design_version=tw_design.version_of(part) if walk else tp_design.version_of(part,inputs["lab"]),
+                        design_sha256=tw_design.digest_of(part) if walk else tp_design.digest_of(part,inputs["lab"]),
                         protocol_sha256=protocol_sha,inputs=inputs,reads=reads,probe=probe,
                         snapshot_count=1+sum("tag" in step for step in steps))
     elif name=="cf7":
@@ -2511,7 +2519,7 @@ def main(argv=None):
     parser.add_argument("--test-plugin-index",type=int,help="test profile: the plugin's expected load-order index (the count of the game's own full plugins)")
     parser.add_argument("--plugins-txt",type=Path,help="the user's plugin list (default on Windows: plugins.txt in %%LOCALAPPDATA%%\\Fallout4)")
     parser.add_argument("--test-profile-baseline",action="store_true",help="record the plugin list's SHA-256 as the measurement state (build/test-profile/baseline.json); refused when a test file of ours is present")
-    parser.add_argument("--tp-part",choices=("0","1","2"),default="0",help="TP: part 0 (the smoke cell), 1 (the quest lab, first measurement) or 2 (TP2: aliases, objectives, properties, functions 56, 72 and 47); docs/tp.md")
+    parser.add_argument("--tp-part",choices=("0","1","2","W"),default="0",help="TP: part 0 (the smoke cell), 1 (the quest lab, first measurement), 2 (TP2: aliases, objectives, properties, functions 56, 72 and 47) or W (the walk gym: placements and rest heights); docs/tp.md")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
     args=parser.parse_args(argv)
     try:

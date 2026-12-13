@@ -2043,3 +2043,43 @@ Function SetCount(string asLog, string asTag, string asRefPlugin, int aiRefId, s
 	endif
 	Put(asLog, asTag + " setcount " + before + " " + r.GetItemCount(f))
 EndFunction
+
+; The walk gym (docs/tp5-protocol.md). The player's position now, its height after 0.25, 0.5, 1, 1.5, 2, 3 and 4 s of
+; game time (Utility.Wait counts no menu time, so the reads after the first start when the console closes), and its
+; x and y at the end, with the real seconds the whole read took: `settle X0 Y0 Z0 Z1 .. Z7 X Y SECONDS`.
+Function Settle(string asLog, string asTag) global
+	Actor p = Game.GetPlayer()
+	float began = Utility.GetCurrentRealTime()
+	string s = asTag + " settle " + p.GetPositionX() + " " + p.GetPositionY() + " " + p.GetPositionZ()
+	int i = 0
+	while i < 7
+		if i < 2
+			Utility.Wait(0.25)
+		elseif i < 5
+			Utility.Wait(0.5)
+		else
+			Utility.Wait(1.0)
+		endif
+		s = s + " " + p.GetPositionZ()
+		i += 1
+	endwhile
+	Put(asLog, s + " " + p.GetPositionX() + " " + p.GetPositionY() + " " + (Utility.GetCurrentRealTime() - began))
+EndFunction
+
+; The walk gym: disables (aiEnable 0) or enables (1) the reference aiId of asPlugin, without fading:
+; `toggle BEFORE AFTER` (IsDisabled before and after), or `toggle none`. The harness allows it on our references
+; only. Changes the game.
+Function Toggle(string asLog, string asTag, string asPlugin, int aiId, int aiEnable) global
+	ObjectReference r = Game.GetFormFromFile(aiId, asPlugin) as ObjectReference
+	if !r
+		Put(asLog, asTag + " toggle none")
+		return
+	endif
+	int before = r.IsDisabled() as int
+	if aiEnable != 0
+		r.Enable(false)
+	else
+		r.Disable(false)
+	endif
+	Put(asLog, asTag + " toggle " + before + " " + (r.IsDisabled() as int))
+EndFunction
