@@ -358,6 +358,8 @@ def analyse(run):
         inputs = plan["experiment"]["inputs"]
         result["groups"] = dict(G9=g9(reads, own, events, inputs), G10=g10(reads, own, events, inputs),
                                 G11=g11(reads, own), G12=g12(reads, own, events), G13=g13(reads, own, events))
+        if inputs.get("lab", 1) == 2:
+            result["groups"]["G14"] = g14(reads, own)
         result["before_events"] = events.get("before", [])
     else:
         result["groups"] = dict(G1=g1(reads, own, events), G2=g2(reads, own, events), G3=g3(reads, own, events),
@@ -494,6 +496,34 @@ def g11(reads, own):
         cleared = [s[1:] == ("0", "0") for s in stopped]
         reading = "kept" if all(kept) else "cleared" if all(cleared) else "other"
         out["stop"] = dict(rule=D.TP2_RULES["stop"], verdict="observed", reading=reading, values=stopped)
+    return out
+
+
+G14_CANDIDATES = dict(
+    # steps 2 and 3 (objective 20 hidden after completion, then shown again), as (displayed, completed, failed)
+    kept=[("0", "1", "0"), ("1", "1", "0")],
+    hide_clears_completed=[("0", "0", "0"), ("1", "0", "0")],
+    hide_masks_completed=[("0", "0", "0"), ("1", "1", "0")])
+
+
+def g14(reads, own):
+    """G14 (docs/tp4-protocol.md): which candidate the hide and show again of a completed objective fit; every read
+    reported (step 6, a failed objective hidden, is reported only)."""
+    rs = sorted((r for r in reads if r.get("group") == "G14" and r["question"] == "objective"), key=lambda r: r["step"])
+    got = []
+    for r in rs:
+        l = _lines(own, r, "objective")
+        got.append(tuple(l[0][1:4]) if l and len(l[0]) >= 4 else None)
+    out = dict(group="G14", rule=D.G14_RULE, profile="test", reads=[list(g) if g else None for g in got])
+    first = [("1", "0", "0"), ("1", "1", "0")]
+    if len(got) != len(D.G14_ACTIONS) or None in got[:4]:
+        out.update(verdict="inconclusive", why="a read is missing")
+    elif got[:2] != first:
+        out.update(verdict="inconclusive", why="showing and completing did not read as set")
+    else:
+        winners = [k for k, c in G14_CANDIDATES.items() if c == got[2:4]]
+        out.update(dict(verdict="observed", reading=winners[0]) if winners else
+                   dict(verdict="inconclusive", why="no candidate agrees"))
     return out
 
 

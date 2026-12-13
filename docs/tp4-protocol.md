@@ -1,7 +1,7 @@
 # TP on the quest lab version 2 (session tp-4)
 
 Fixed before the run sheet existed, with the design (`tools/tp_design.py`, the quest lab version 2's pins and gates,
-digest `43fb409e9cb729841d9143df93a7bd17f00aaf6b96d4f63403ddffb4bf8beb7f`) and the analysis (`tools/analyze_tp.py`).
+digest `a8b4276ad89c42a0f7ad69ef674fb8c139f83292853a9e87c20cf64b28f8d6bc`) and the analysis (`tools/analyze_tp.py`).
 The test plugin is the quest lab version 2 (plugin SHA-256
 `401d469b97010fc8d85a10c28cb62b8d9500c40e23deb62ec1a9fdca201cafed`, case file SHA-256
 `53d3a6e9627605e4351736057b262bd8215fd0499c6cef5824c82718022085fc`, writer commit `e0986db`): version 1's 23
@@ -16,8 +16,24 @@ plugin per run, from a copy of the level-1 test save, never saved, on native Win
 - **Part 0** (the smoke cell): TP0 as in [tp1-protocol.md](tp1-protocol.md) (the two activations), after the cell
   check below.
 - **Part 2**: TP2 as in [tp2-protocol.md](tp2-protocol.md), groups G9 to G13 with their candidates and decision
-  rule unchanged, after the cell check below. A session runs it only to cover what tp-3 left open; its readings are
-  a second observation on a solid floor, labelled as such, never a confirmation.
+  rule unchanged, after the cell check below, then G14 (below), what tp-3 left open. G9 to G13's readings are a
+  second observation on a solid floor, labelled as such, never a confirmation.
+
+## G14: hiding a completed objective (`quest_objectives_v1`)
+
+tp-3's G11 read objectives 10 and 20 shown, completed and failed as set, but objective 10, hidden after it was
+completed, read neither shown nor completed: no pre-registered candidate named that. G14 asks it at new points,
+after `QuestReset` of the objectives quest with start: objective 20 shown, completed, hidden, shown again; then
+objective 10 shown, failed, hidden; one Objective read after each action (shown, completed, failed). The first two
+reads must be (1, 0, 0) and (1, 1, 0), else `inconclusive`. Candidates on the third and fourth reads:
+
+| Candidate | Hidden | Shown again |
+|---|---|---|
+| `kept` (the registry's) | (0, 1, 0) | (1, 1, 0) |
+| `hide_clears_completed` | (0, 0, 0) | (1, 0, 0) |
+| `hide_masks_completed` | (0, 0, 0) | (1, 1, 0) |
+
+`observed` when exactly one agrees, else `inconclusive`. The failed objective hidden is reported, not judged.
 
 ## The cell check (revision 3)
 

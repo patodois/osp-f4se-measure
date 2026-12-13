@@ -50,7 +50,12 @@ LAB2_WRITER_COMMIT = "e0986db"
 LAB2_VERSION = 1
 LAB2_PARTS = ("0", "2")
 LAB2_PROTOCOL = "docs/tp4-protocol.md"
-LAB2_PROTOCOL_SHA256 = "4eee630f91282c09826378767956cfdbe725f86c26445a9eebfa26ca132b4037"
+LAB2_PROTOCOL_SHA256 = "3b98ec16d038a53f815d130f694076877ffda0da3b6ae987c1d23c91b5198b26"
+# G14 (lab version 2 only, docs/tp4-protocol.md): tp-3's G11 left objectives inconclusive (objective 10 hidden after it
+# was completed read not completed). New points: objective 20 shown, completed, hidden, shown again; objective 10
+# shown, failed, hidden (index, action, value; actions as G11's).
+G14_ACTIONS = ((20, 1, 1), (20, 2, 1), (20, 1, 0), (20, 1, 1), (10, 1, 1), (10, 3, 1), (10, 1, 0))
+G14_RULE = "quest_objectives_v1"
 FLOOR_TOP = 0.0               # the tiles' top face (the builder's drop check: 1,053 points rest at z 0)
 REST_TOLERANCE = 2.0          # units: each height read within this of the floor's top
 STILL_TOLERANCE = 1.0         # units: the two reads 2 s apart differ by less than this
@@ -213,7 +218,8 @@ def lab2_digest():
     """SHA-256 of the quest lab version 2's design (its pins, the cell check's gates, and TP2's digest)."""
     text = json.dumps(dict(version=LAB2_VERSION, parts=LAB2_PARTS, plugin=LAB2_PLUGIN_SHA256, case=LAB2_CASE_SHA256,
                            writer=LAB2_WRITER_COMMIT, floor=FLOOR_TOP, rest=REST_TOLERANCE, still=STILL_TOLERANCE,
-                           stand_ms=STAND_MS, position=POSITION_TOLERANCE, tp1=design_digest(), tp2=tp2_digest()),
+                           stand_ms=STAND_MS, position=POSITION_TOLERANCE, tp1=design_digest(), tp2=tp2_digest(),
+                           g14=[G14_ACTIONS, G14_RULE]),
                       sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
@@ -433,9 +439,9 @@ def alias_refs(b, phase):
     b.flush()
 
 
-def objective(b, index, action, value, phase):
-    b.call("Objective", [b.plugin, b.id("q_objectives"), index, action, value], question="objective", group="G11",
-           index=index, action=action, value=value, phase=phase)
+def objective(b, index, action, value, phase, group="G11", **meaning):
+    b.call("Objective", [b.plugin, b.id("q_objectives"), index, action, value], question="objective", group=group,
+           index=index, action=action, value=value, phase=phase, **meaning)
     b.flush()
 
 
@@ -482,6 +488,11 @@ def part_2(b):
     b.stop("G11", "q_objectives")
     for index in OBJECTIVES:
         objective(b, index, 0, 0, "stopped")
+    if b.inputs.get("lab", 1) == 2:
+        # G14: hiding a completed objective, at new points, after a reset with start.
+        b.reset("G14", "q_objectives")
+        for step, (index, action, value) in enumerate(G14_ACTIONS):
+            objective(b, index, action, value, "g14", group="G14", step=step)
 
 
 def steps(part, inputs, log):

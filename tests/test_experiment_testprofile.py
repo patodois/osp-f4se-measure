@@ -602,6 +602,8 @@ class AnalysisTests(unittest.TestCase):
         self.assertIn("rest on the floor", a["cell"]["mismatches"][0])
         g = analyze_tp.analyse(self.run_folder("2", version=101, lab=2))["groups"]
         self.assertEqual(g["G12"]["functions"]["fn47"]["reading"], "as_written")
+        self.assertEqual((g["G14"]["verdict"], g["G14"]["reading"]), ("observed", "kept"))   # the simulation keeps it
+        self.assertNotIn("G14", analyze_tp.analyse(self.run_folder("2"))["groups"])
 
     def test_the_height_gates_only_a_version_1_run(self):
         a = analyze_tp.analyse(self.run_folder("1", fall=True))
