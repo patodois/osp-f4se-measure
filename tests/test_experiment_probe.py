@@ -209,6 +209,108 @@ class ScriptLogTests(unittest.TestCase):
                 harness.script_log_state(logs)
 
 
+    def logs_with_files(self, directory):
+        logs = Path(directory)/"Logs"/"Script"
+        logs.parent.mkdir(parents=True)
+        state = harness.script_log_state(logs)
+        (logs/"User").mkdir(parents=True)
+        (logs/"Papyrus.0.log").write_text("synthetic"); (logs/"User"/(LOG + ".0.log")).write_text("synthetic")
+        return logs, state
+
+    def test_a_file_still_held_by_the_ending_game_is_tried_again(self):
+        # Seen on Windows: the game reported ended while it still held its log; the cleanup 43 ms later failed.
+        with tempfile.TemporaryDirectory() as directory:
+            logs, state = self.logs_with_files(directory)
+            real, held = Path.unlink, [2]
+
+            def unlink(path, *a, **k):
+                if path.name == "Papyrus.0.log" and held[0]:
+                    held[0] -= 1
+                    raise PermissionError(13, "being used by another process")
+                return real(path, *a, **k)
+            with mock.patch.object(Path, "unlink", unlink), mock.patch.object(harness.time, "sleep") as sleep:
+                removed = harness.clean_script_logs_when_free(state, lambda: True)
+            self.assertEqual(removed, dict(files=2, folders=2, passes=3))
+            self.assertEqual(sleep.call_count, 2)
+            self.assertFalse(logs.exists())
+
+    def test_the_cleanup_waits_for_the_game_and_gives_up_bounded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            logs, state = self.logs_with_files(directory)
+            answers = iter([False, False, True])
+            with mock.patch.object(harness.time, "sleep"):
+                removed = harness.clean_script_logs_when_free(state, lambda: next(answers))
+            self.assertEqual((removed["files"], removed["passes"]), (2, 3))
+            logs, state = self.logs_with_files(Path(directory)/"again")
+            clock = iter(range(0, 1000, 30))
+            with mock.patch.object(harness.time, "sleep"), \
+                    mock.patch.object(harness.time, "monotonic", lambda: next(clock)):
+                with self.assertRaises(PermissionError):
+                    harness.clean_script_logs_when_free(state, lambda: False, timeout=60)
+            self.assertTrue((logs/"Papyrus.0.log").is_file())
+
+    def test_recover_puts_the_script_logs_back_after_a_restored_journal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); run = root/"run"; originals = run/"originals"; originals.mkdir(parents=True)
+            ini = root/"prefs.ini"; ini.write_bytes(b"x=1\r\n")
+            transaction = core.FileTransaction(originals)
+            transaction.stage_edit(ini, lambda raw: raw.replace(b"x=1", b"x=2"))
+            transaction.restore()
+            self.assertEqual(ini.read_bytes(), b"x=1\r\n")
+            # Without a script log record a restored journal is refused, as before.
+            with self.assertRaisesRegex(RuntimeError, "already restored"):
+                harness.recover_run(run, lambda: False)
+            logs, state = self.logs_with_files(root/"documents")
+            (originals/"script-logs.json").write_text(json.dumps(state))
+            with self.assertRaisesRegex(RuntimeError, "game closed"):
+                harness.recover_run(run, lambda: True)
+            self.assertTrue((logs/"Papyrus.0.log").is_file())
+            out = harness.recover_run(run, lambda: False)
+            self.assertEqual(out, dict(journal="already restored", script_logs=dict(files=2, folders=2, passes=1)))
+            self.assertFalse(logs.exists())
+            self.assertEqual(ini.read_bytes(), b"x=1\r\n")
+
+    def test_recover_restores_a_journal_left_open_then_the_logs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); run = root/"run"; originals = run/"originals"; originals.mkdir(parents=True)
+            ini = root/"prefs.ini"; ini.write_bytes(b"x=1\r\n")
+            core.FileTransaction(originals).stage_edit(ini, lambda raw: raw.replace(b"x=1", b"x=2"))
+            logs, state = self.logs_with_files(root/"documents")
+            (originals/"script-logs.json").write_text(json.dumps(state))
+            out = harness.recover_run(run, lambda: False)
+            self.assertEqual(out["journal"], "restored")
+            self.assertEqual(ini.read_bytes(), b"x=1\r\n")
+            self.assertFalse(logs.exists())
+
+
+class FrontLostTests(unittest.TestCase):
+    def test_the_failure_says_when_the_game_had_ended(self):
+        class Game:
+            pid, ended = 7, False
+
+            def alive(self):
+                return not self.ended
+        game, logged = Game(), []
+        console = harness.Console(game, 1, lambda event, **values: logged.append((event, values)))
+        with mock.patch.object(harness, "press_key") as press, mock.patch.object(harness, "front_pid", lambda: 7):
+            console._press([(30, False), (31, False)], [], False, None, False)
+        self.assertEqual(press.call_count, 2)
+        game.ended = True
+        with mock.patch.object(harness, "press_key") as press, mock.patch.object(harness, "front_pid", lambda: 99), \
+                mock.patch.object(harness, "process_comm", lambda pid: "shell.exe"):
+            with self.assertRaisesRegex(RuntimeError, r"^game window is not in front; no further keys sent "
+                                                      r"\(the owned game had ended\)$"):
+                console._press([(30, False)], [], False, None, False)
+        self.assertEqual(press.call_count, 0)
+        self.assertEqual(logged[-1], ("front_lost", dict(front_pid=99, front_image="shell.exe", game_alive=False,
+                                                         keys_sent=0)))
+        game.ended = False
+        with mock.patch.object(harness, "press_key"), mock.patch.object(harness, "front_pid", lambda: None):
+            with self.assertRaisesRegex(RuntimeError, r"keys sent$"):
+                console._press([(30, False)], [], False, None, False)
+        self.assertEqual(logged[-1][1]["front_image"], None)
+
+
 class ProbeRunTests(Fake):
     def test_simulated_probe_run(self):
         self.run_probe()
