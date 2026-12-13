@@ -25,10 +25,10 @@ SETTINGS = {k: dict(physical=v, energy=v) for k, v in
                  max_reduction=0.9900000095367432).items()}
 INPUTS = dict(plugin="Fallout4.esm", start_cell="ArenaOne", avs={k: dict(edid=e, id=i) for k, (e, i) in AVS.items()},
               settings=SETTINGS,
-              attacker=dict(plugin="Fallout4.esm", base=0x1001), fight_victim=dict(plugin="Fallout4.esm", base=0x1002),
-              perk_fighter=dict(plugin="Fallout4.esm", base=0x1003), shot_victim=dict(plugin="Fallout4.esm", base=0x1004),
-              perk_target=dict(plugin="Fallout4.esm", base=0x1005), zero_target=dict(plugin="Fallout4.esm", base=0x1006),
-              dying=dict(plugin="Fallout4.esm", base=0x1007),
+              attacker=dict(plugin="Fallout4.esm", base=0x1001, factions=2, aggression=2, inventory=6, outfit_other=1),
+              **{r: dict(plugin="Fallout4.esm", base=0x1002 + n, factions=0, aggression=0, inventory=0, outfit_other=0)
+                 for n, r in enumerate(("fight_victim", "perk_fighter", "shot_victim", "perk_target", "zero_target",
+                                        "dying"))},
               melee=dict(plugin="Other.esm", id=0x2001, base_damage=10),
               gun=dict(plugin="Third.esm", id=0x2002, ammo=0x2003, base_damage=35),
               energy=dict(plugin="Fallout4.esm", id=0x2004, ammo=0x2005, typed_damage=27),
@@ -258,6 +258,28 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(q.count("shots"), len(D.CONTROL_POINTS) + len(D.DEALT_POINTS) + 2 + len(D.TAKEN_POINTS) + 4)
         self.assertEqual(q.count("kill"), 3)
         self.assertEqual(sum(1 for r in reads if r.get("phase") == "sweep"), 7)
+        # version 2: the attacker's health base set once it is held; a Gear of the attacker alone in the batch just
+        # before every Fight at a victim; a placed actor's perk added in a batch of its own after its Adopt
+        batches = [s for s in st if "commands" in s]
+        calls = [[c for c in s["commands"] if c.startswith("cgf") and "osp_probe.Mark" not in c] for s in batches]
+        name = lambda c: c.split('"')[1]
+        setv = [n for n, cs in enumerate(calls) if any(name(c) == "osp_probe.Setv" and c.split()[-3:] == ["1", "0",
+                str(D.ATTACKER_HEALTH)] for c in cs)]
+        adopt = next(n for n, cs in enumerate(calls) if any(name(c) == "osp_probe.Adopt" for c in cs))
+        self.assertEqual(setv, [adopt + 1])
+        fights = [(n, c) for n, cs in enumerate(calls) for c in cs if name(c) == "osp_probe.Fight"]
+        at_victims = [(n, c) for n, c in fights if c.split()[-1] != "0"]
+        self.assertEqual(len(at_victims), len(D.ACTOR_R) + 1 + 2)
+        for n, c in at_victims:
+            self.assertEqual(len(calls[n]), 1)
+            self.assertEqual([name(x) for x in calls[n - 1]], ["osp_probe.Gear"])
+            self.assertEqual(calls[n - 1][0].split()[4:6], ["1", '"Other.esm"'])
+        for n, s in enumerate(batches):
+            if any(c.startswith("addperk") for c in s["commands"]):
+                self.assertEqual(s["commands"][0], "picklastref")
+                self.assertEqual(len([c for c in s["commands"] if not c.startswith("cgf")]), 2)
+                self.assertIn("osp_probe.Adopt", [name(c) for c in calls[n - 1]])
+                self.assertFalse(any(c.startswith("player.placeatme") for c in s["commands"]))
         # the player's health is never lowered by the run; nothing is fired before the attacker is removed
         removed = next(n for n, r in enumerate(reads) if r["question"] == "remove" and r["slot"] == 1)
         self.assertFalse(any(r["question"] == "shots" for r in reads[:removed]))
@@ -281,8 +303,18 @@ class DesignTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 D.steps("A", inputs, LOG)
         bad(copy(plugin="Other.esm"))
-        bad(copy(perk_target=dict(plugin="Fallout4.esm", base=0x1003)))      # two placed actors of one base
-        bad(copy(dying=dict(plugin="Fallout4.esm", base=0x1001)))            # a spawned actor of a placed base
+        victim = lambda base, **k: dict(dict(plugin="Fallout4.esm", base=base, factions=0, aggression=0, inventory=0,
+                                             outfit_other=0), **k)
+        D.steps("A", copy(fight_victim=victim(0x1009)), LOG)                 # the helper itself passes
+        bad(copy(perk_target=victim(0x1003)))                                # two placed actors of one base
+        bad(copy(dying=victim(0x1001)))                                      # a spawned actor of a placed base
+        # version 2: every actor the attacker or the player hits is of no faction, unaggressive, with no inventory
+        # list and an outfit of armour only
+        for role in D.VICTIM_ROLES:
+            base = INPUTS[role]["base"]
+            for k in D.VICTIM_COUNTS:
+                bad(copy(**{role: victim(base, **{k: 1})}))
+            bad(copy(**{role: dict(plugin="Fallout4.esm", base=base)}))
         bad(copy(attacker=dict(plugin="Other.esm", base=0x1001)))            # the console names the first master
         p = json.loads(json.dumps(INPUTS["perks"])); p["taken"]["fn"] = 1
         bad(copy(perks=p))

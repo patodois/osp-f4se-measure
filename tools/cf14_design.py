@@ -11,6 +11,17 @@ One part (A), one launch from the level-1 save, never saved. The player never di
 PLAYER_HEALTH and the hit counter's guard (DM1 version 2) restores it near death and disarms the aggressor if that
 fails; the player's own death is out of scope.
 
+Design version 2 (after the first run, which is not judged): that run's two fight victims shared the attacker's
+faction, so the attacker never turned on them (Fight read the player as its target), and they came armed and shot
+the player, the second with a hit larger than the guard's margin; the player died. Version 2 takes every actor the
+attacker or the player hits (VICTIM_ROLES) from bases of no faction, unaggressive, with no inventory list and a
+default outfit of armour only (the input carries the counts; check_inputs refuses any other). It also re-arms the
+attacker with the melee weapon (Gear) before each Fight at a victim, adds a placed actor's perk in a console batch of
+its own once the actor is held (PK1's order), and sets the attacker's health base to ATTACKER_HEALTH (the victims
+now hit back with their fists). No god mode: it would change the player's measured losses. The attacker's melee hits
+on the player in the first run were 11 at resistance 0 and 16.5 at most, far under the guard's margin (0.3 of the
+base, 60).
+
 - Arena: the input's start cell (DM1's and PK1's, infrastructure, not a point) by `coc`, 120 seconds, the plugin's
   snapshot (CF9 version 2's gate); then the counter attached and armed, as DM1 did.
 - P, physical hits on the player: an attacker placed by the console (DM1's set-up, a new base), armed by the probe
@@ -36,11 +47,11 @@ import dm1_design
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 1
+VERSION = 2
 PARTS = ("A",)
 PREREGISTRATION = "docs/cf14-preregistration.md"
-PREREGISTRATION_SHA256 = "73797db679e53f9e9b8735fb793637f0cf208829da9b99085e880199d6bcbbb2"
-INPUTS_SHA256 = "49ba4f86e0ebe31eb369ccd57aeb0c077cdc07d1ed03354b9fbb7edeeee4657f"
+PREREGISTRATION_SHA256 = "be96cd037dcb2e2b654e5ad7437ca6d5b6048e2ed6920069581ef0ae82cdc344"
+INPUTS_SHA256 = "9d3e8e1b20a76e678ad2926205fba8a63535f8d26cd67647d7834deaf1f5c13c"
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 120000     # CF9 version 2's: a load took about 90 s on the Windows bench (confirm-8)
 LOAD_GATE = "snapshot"       # CF9 version 2's: after the wait, the plugin's snapshot, confirmed with retries
@@ -59,6 +70,8 @@ DEATH_WAIT = 20000           # after the attacker is sent at a dying victim, bef
 SWEEP_WAIT = 30000           # after the last death, before every dead slot is read
 PLAYER_HEALTH = 200          # low enough that a watch restores (under half its maximum) several times a minute
 FIGHT_HEALTH = 100           # a watched victim
+ATTACKER_HEALTH = 1000       # version 2: the victims now hit back with their fists; the attacker's own health is
+                             # not measured and its hits' damage does not depend on it
 SHOT_HEALTH = 10000          # a shot victim (PK1's)
 DYING_HEALTH = 5             # under one hit of either weapon
 SLOTS = 8                    # papyrus/osp_hits.psc: slot 0 the player
@@ -93,6 +106,8 @@ SAFE = ("open", "mark", "player", "hitsarm", "hitsav", "status", "clock", "adopt
         "spawn", "remove", "ask", "fireat", "killslot")
 ROLE_NPC = ("attacker", "fight_victim", "perk_fighter", "shot_victim", "perk_target", "zero_target", "dying")
 PLACED = ("attacker", "perk_fighter", "perk_target", "zero_target")   # by the console, then held by Adopt
+VICTIM_ROLES = tuple(r for r in ROLE_NPC if r != "attacker")
+VICTIM_COUNTS = ("factions", "aggression", "inventory", "outfit_other")   # each 0 for a victim (version 2)
 EDID = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,99}")
 PLUGIN = re.compile(r"[A-Za-z0-9_]{1,64}\.esm")
 PROBE_CALL = re.compile(r'cgf "osp_probe\.([a-z]+)" "[^"]*"(?: "[^"]*")?((?: (?:"[^"]*"|-?[0-9]+))*)$')
@@ -103,11 +118,12 @@ def design_digest():
     text = json.dumps(dict(version=VERSION, parts=PARTS, waits=[WAIT_AFTER_OPEN, WAIT_AFTER_LOAD, WAIT_AFTER_CHANGE,
         WAIT_AFTER_ATTACKER, WAIT_AFTER_KILL, WAIT_AT_END, WATCH_MARGIN_MS, SHOT_MS, DEATH_WAIT, SWEEP_WAIT],
         load_gate=LOAD_GATE, exposure=[EXPOSURE, ACTOR_EXPOSURE], armour_read=ARMOUR_READ_S, shots=[SHOTS, DEATH_SHOTS],
-        health=[PLAYER_HEALTH, FIGHT_HEALTH, SHOT_HEALTH, DYING_HEALTH], slots=SLOTS, guard=GUARD, av_index=AV_INDEX,
+        health=[PLAYER_HEALTH, FIGHT_HEALTH, SHOT_HEALTH, DYING_HEALTH, ATTACKER_HEALTH], slots=SLOTS, guard=GUARD, av_index=AV_INDEX,
         player_r=PLAYER_R, actor_r=ACTOR_R, control=CONTROL_POINTS, dealt=DEALT_POINTS, armour_av=ARMOUR_AV,
         taken=TAKEN_POINTS, both=BOTH_POINT, zero=ZERO_POINT, rules=RULES, dropped=sorted(DROPPED), safe=SAFE,
         routes=["coc, 120 s, snapshot", "aps osp_hits, HitsArm, HitsAv", "console attacker, Adopt, Gear, Fight, Watch",
-                "Spawn, Setv, Fight, Watch", "console perk on a placed actor, Adopt, Ask perk",
+                "Spawn, Setv, Gear attacker, Fight, Watch", "console place, Adopt, console perk, Ask perk",
+                "victims: no faction, unaggressive, no inventory list, outfit armour only",
                 "Spawn, Setv, FireAt", "Gear armour, Watch 1 s, FireAt", "Spawn, Fight or FireAt, Status",
                 "KillSlot", "Status sweep"]), sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
@@ -159,6 +175,11 @@ def check_inputs(inputs):
         row = inputs.get(role) or {}
         _plugin(row, role, first=True)
         bases.append(_ident(row.get("base"), role + " base"))
+    for role in VICTIM_ROLES:
+        row = inputs[role]
+        if any(row.get(k) != 0 for k in VICTIM_COUNTS):
+            raise ValueError(f"cf14.json: {role} is of no faction, unaggressive, with no inventory list and an outfit of "
+                             "armour only (" + ", ".join(VICTIM_COUNTS) + " each 0)")
     placed = [inputs[r]["base"] for r in PLACED]
     spawned = [inputs[r]["base"] for r in ROLE_NPC if r not in PLACED]
     if len(set(placed)) != len(placed) or set(placed) & set(spawned):
@@ -228,20 +249,21 @@ class _Builder(dm1_design._Builder):
         self.flush()
 
     def place(self, role, slot, perk=None):
-        """An actor placed by the console at the player (DM1's set-up), its items removed, a perk added by the
-        console on the picked reference (PK1's), then held in its slot by Adopt (and the perk asked of it)."""
+        """An actor placed by the console at the player (DM1's set-up), its items removed, held in its slot by Adopt;
+        then (version 2, PK1's order) a perk added by the console on the picked reference in a batch of its own, and
+        asked of it."""
         base = self.inputs[role]["base"]
         lines = [f"player.placeatme {form(base)} 1", "picklastref", "removeallitems"]
         if role == "attacker":
             lines += ["setav aggression 3", "setav confidence 4", "moveto player", "startcombat player"]
-        if perk:
-            lines.append(f"addperk {form(self.inputs['perks'][perk]['id'])}")
         self.console(*lines, wait=WAIT_AFTER_ATTACKER)
         self.call("Adopt", [slot, self.plugin, base], question="adopt", slot=slot, case=role)
+        self.flush()
         if perk:
+            self.console("picklastref", f"addperk {form(self.inputs['perks'][perk]['id'])}")
             self.call("Ask", ["near", self.plugin, base, "perk", self.inputs["perks"][perk]["id"]], question="hasperk",
                       slot=slot, perk=perk, expect=1)
-        self.flush()
+            self.flush()
 
     def player_perk(self, add):
         p = self.inputs["perks"]["dealt"]
@@ -251,7 +273,17 @@ class _Builder(dm1_design._Builder):
         self.flush()
         self.perk_on["dealt"] = add
 
+    def rearm(self):
+        """Version 2: the attacker's items replaced by the melee weapon again (Gear) before it is sent at a victim, so
+        a weapon it picked up or had back never reaches a victim's watch; alone in its batch, before the Fight."""
+        m = self.inputs["melee"]
+        self.call("Gear", [1, m["plugin"], m["id"], 0], question="gear", slot=1, weapon="melee")
+        self.flush()
+
     def arm(self):
+        self.call("Setv", [1, AV_INDEX["health"], ATTACKER_HEALTH], question="setv", slot=1, av="health",
+                  value=ATTACKER_HEALTH)
+        self.flush()
         m = self.inputs["melee"]
         self.call("Gear", [1, m["plugin"], m["id"], 0], question="gear", slot=1, weapon="melee")
         self.call("Fight", [1, 0], question="fight", slot=1, target=0)
@@ -262,6 +294,8 @@ class _Builder(dm1_design._Builder):
         """One watch of EXPOSURE (the player) or ACTOR_EXPOSURE seconds of the actor in slot while the attacker (slot 1) hits it, sent at it first
         by Fight (unless the batch before was its arming, which sends it at the player)."""
         if slot != 0 or not self.engaged:
+            if slot != 0:
+                self.rearm()
             self.call("Fight", [1, slot], question="fight", slot=1, target=slot)
             self.flush(WAIT_AFTER_ATTACKER)
         self.engaged = False
@@ -329,6 +363,7 @@ def part_a(b):
     # D1: deaths by the attacker's hits, one Kill naming it
     for slot in (4, 5):
         b.spawn(slot, "dying", DYING_HEALTH, f"death hit {slot}")
+        b.rearm()
         b.call("Fight", [1, slot], question="fight", slot=1, target=slot)
         b.flush(DEATH_WAIT)
         b.status(slot, f"death hit {slot}", route="hit", phase="after")

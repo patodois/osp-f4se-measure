@@ -543,7 +543,8 @@ def analyse(run):
             w = _line(found, r["tag"], "fight")
             fights.append(dict(target=r["target"], answered=bool(w) and w != ["none"],
                                distance=_num(w[1]) if w and len(w) == 5 else None,
-                               in_combat=dm1._int(w[2]) if w and len(w) == 5 else None))
+                               in_combat=dm1._int(w[2]) if w and len(w) == 5 else None,
+                               combat_target=dm1._int(w[3]) if w and len(w) == 5 else None))
     guards = [x for x in evs if x["kind"] == "guard"]
     result.update(verdicts=V, reported=dict(
         exposures=[{k: v for k, v in x.items() if k != "matched"} for x in exposures],

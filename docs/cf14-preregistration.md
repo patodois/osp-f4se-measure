@@ -1,8 +1,8 @@
 # CF14 pre-registration
 
-Fixed before the run sheets existed, with the design (`tools/cf14_design.py`, design version 1, design digest
-`dc06333bc21b2d41f95695ab36eddf23323edda0ec660a2deade80cd6a5c9fe8`), the analysis (`tools/analyze_cf14.py`) and the private input (`build/experiments/cf14.json`, SHA-256
-`49ba4f86e0ebe31eb369ccd57aeb0c077cdc07d1ed03354b9fbb7edeeee4657f`).
+Fixed before the run sheets existed, with the design (`tools/cf14_design.py`, design version 2, design digest
+`a6f4652512e855d8faca4472010be0c4407d685130978c5730421849dfd7291a`), the analysis (`tools/analyze_cf14.py`) and the private input (`build/experiments/cf14.json`, SHA-256
+`9d3e8e1b20a76e678ad2926205fba8a63535f8d26cd67647d7834deaf1f5c13c`).
 Original code is MIT OR Apache-2.0. The run starts from the level-1 test save, is never saved, on native Windows (no
 translation layer), from a fresh checkout at the commit that holds this file. One part (A), one run.
 
@@ -28,28 +28,44 @@ predictions are separated when they differ by more than the sum of their toleran
 | Block | What happens |
 | --- | --- |
 | Arena | the start cell DM1 and PK1 used (infrastructure, not a point) by `coc`, 120 s, the plugin's snapshot (CF9 version 2's gate); the hit counter attached to the player by the console and armed (DM1's); the player's items removed, its health base set to 200 and restored |
-| P | an attacker placed by the console (DM1's set-up: items removed, aggression 3, confidence 4, moved to the player, combat started), held by Adopt, armed by Gear with the melee weapon; the player's physical resistance forced to 0, 1, 10, 200 and 10000 in turn, one watch of 60 s each |
-| F | a spawned victim (health 100) at physical resistance 0, 10 and 200 (Setv), the attacker sent at it (Fight), 90 s watched each; then a victim placed by the console with the damage-taken perk added by the console (PK1's route), watched at resistance 0 |
-| D1 | two victims spawned at health 5, the attacker sent at each, the state read 20 s later; one Kill naming the attacker; the attacker removed |
-| S | the player's 4 shots a point (FireAt) at a spawned victim (health 10000) at the control points (gun, 0, 0), (energy, 0, 0), (gun, 10, 10), (energy, 10, 10), (gun, 20, 15), (energy, 20, 15), (gun, 100, 50), (energy, 100, 50), (gun, 1000, 50); with the damage-dealt perk on the player at (energy, 0, 0), (energy, 100, 50); the armour piece put on the victim (Gear) after its values were set to physical and energy 10, its values read by a 1 s watch, then the gun and the energy weapon; a placed victim with the damage-taken perk at (gun, 0, 0), (gun, 100, 50), (gun, 1000, 50), then with the player's perk at the gun's 0; a placed victim with the set-to-zero perk at the gun's 0 with the player's perk |
+| P | an attacker placed by the console (DM1's set-up: items removed, aggression 3, confidence 4, moved to the player, combat started), held by Adopt, its health base set to 1000 (Setv), armed by Gear with the melee weapon; the player's physical resistance forced to 0, 1, 10, 200 and 10000 in turn, one watch of 60 s each |
+| F | a spawned victim (health 100) at physical resistance 0, 10 and 200 (Setv), the attacker re-armed (Gear, alone in its batch) and sent at it (Fight), 90 s watched each; then a victim placed by the console, held by Adopt, the damage-taken perk added by the console on it in a batch of its own (PK1's route and order), watched at resistance 0 |
+| D1 | two victims spawned at health 5, the attacker re-armed and sent at each, the state read 20 s later; one Kill naming the attacker; the attacker removed |
+| S | the player's 4 shots a point (FireAt) at a spawned victim (health 10000) at the control points (gun, 0, 0), (energy, 0, 0), (gun, 10, 10), (energy, 10, 10), (gun, 20, 15), (energy, 20, 15), (gun, 100, 50), (energy, 100, 50), (gun, 1000, 50); with the damage-dealt perk on the player at (energy, 0, 0), (energy, 100, 50); the armour piece put on the victim (Gear) after its values were set to physical and energy 10, its values read by a 1 s watch, then the gun and the energy weapon; a placed victim with the damage-taken perk (added as in F) at (gun, 0, 0), (gun, 100, 50), (gun, 1000, 50), then with the player's perk at the gun's 0; a placed victim with the set-to-zero perk at the gun's 0 with the player's perk |
 | D2 | two victims spawned at health 5, each shot twice by the gun; two Kills (killer none, killer the player); 30 s later every slot read (Status) |
 
 Points (types are (weapon, physical resistance, energy resistance)), chosen by the private generator and checked
 there: seven actor bases of the first master, untemplated, script-free, perk-free, of the human race, not essential,
 protected or levelled to the player, listing no physical or energy resistance, the four placed by the console each of
-a base of its own; a melee weapon of base damage 10 and a gun of base damage 35 (its ammunition of its own plugin)
+a base of its own, and (version 2) the six the attacker or the player hits of no faction, unaggressive, with no
+inventory list and a default outfit of armour only (the input carries these counts and the design refuses any other); a melee weapon of base damage 10 and a gun of base damage 35 (its ammunition of its own plugin)
 from two official expansions; an energy weapon of typed energy damage 27 of the first master; an armour piece of the
 first master with no object template, rating 10 and one typed amount, energy 5; three perks of one entry each, no
 condition, priority 0: damage dealt (entry point 35) times 2.5, damage taken (entry point 36) times 0.8, damage taken
 set to 0. None of these records is named by an earlier input (the private exclusion list of every earlier input).
 
-Time: 166 probe calls, 120 console batches, 26 minutes of waits; expected 2796 seconds
-(47 minutes) = waits + batches x 8 s + 300 s for the launch.
+Time: 173 probe calls, 133 console batches, 27 minutes of waits; expected 2960 seconds
+(50 minutes) = waits + batches x 8 s + 300 s for the launch.
 
 The player never dies: its health base is 200, a watch restores it under half its maximum, and the hit
 counter's guard restores it under 0.3 of its base and disarms the aggressor if that fails (DM1 version 2). The
 player's own death is out of scope; a run in which the counter writes a dying or death event for the player is not
 judged.
+
+Amendment (version 2, 2026-12-13, before any run was judged): the first run (version 1) is not judged: the player
+died. Its two fight victims were of the attacker's own faction and armed: the attacker never turned on them (Fight
+read the player as its combat target, or none), every one of the run's 854 hits landed on the player, and the
+second victim, placed by the console with its perk not held when asked, killed the player with one hit larger
+than the guard's margin. Version 2 takes every actor the attacker or the player hits from bases of no faction,
+unaggressive, with no inventory list and a default outfit of armour only (two new bases replace the fight
+victims; the other four already were); re-arms the attacker with the melee weapon (Gear, alone in its batch)
+before each Fight at a victim, so a weapon it picked up or had back never reaches a victim's watch; adds a placed
+actor's perk in a console batch of its own after its Adopt (PK1's order); and sets the attacker's health base to
+1000, since the victims now hit back with their fists (the attacker's own health is not measured and
+its hits' damage does not depend on it). God mode is not used: it would change the player's losses this file
+measures. With no armed actor other than the attacker, the hits on the player are the attacker's melee hits,
+11 at resistance 0 and 16.5 at most in the first run, far under the guard's margin of 60. Predictions, points other than the two
+bases, criteria and decisions are unchanged.
 
 ## Rules, predictions and decisions
 
@@ -175,7 +191,7 @@ in place; `refuted` when a judged body is elsewhere or absent; else `inconclusiv
 ## Reported only
 
 Power attacks (DM1: 1.5 times D); every exposure's classes, hits, restores and the attacker's distance; the
-attacker's in-combat word from Fight (no rule judged on it); the armour read; the guard's events; the killers the
+attacker's in-combat word and combat target from Fight (no rule judged on it); the armour read; the guard's events; the killers the
 death events name; the positions at 1 and 3 s after each Kill.
 
 ## Rules left out of this batch
