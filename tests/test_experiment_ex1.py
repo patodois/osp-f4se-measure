@@ -115,7 +115,7 @@ def make_inputs():
             dict(role=f"t{n:02d}", ref=0xE000 + n, cell=0xE100 + n, xlcn=0xE200 + n if n % 2 == 0 else None,
                  interior=n < 8, pos=[100.0 * n, 50.0, 10.0]) for n in range(16)]),
         qsr=[dict(role=f"q{n:02d}", quest=0xF000 + n, flagged=n < 40) for n in range(56)],
-        grd=dict(coc="Cellt1", coc_cell=0x100, grid_n=2, row=[0, 2],
+        grd=dict(grid_n=2, row=[0, 2], approach=dict(ref=0xF500, square=[3, 2]), approach_reverse=dict(ref=0xF501, square=[7, 2]),
                  stops=[dict(role=f"s{k:02d}", leg="out" if k < 9 else "back", square=[gx, 2], cell=0xF100 + gx,
                              x=4096.0 * gx + 2048, y=4096.0 * 2 + 2048, z=600.0)
                         for k, gx in enumerate(list(range(3, 12)) + [10, 9, 8, 7])],
@@ -562,6 +562,9 @@ def grd_lines(reads, n=2, shape="square", keep_behind=True, early=(), off_stop=(
     out, drawn = [], set()
     for r in reads:
         q = r.get("question")
+        if q == "g_approach":
+            gx, gy = r["square"]
+            out.append(f"{r['tag']} ref 20 7 99 0 1 {4096.0 * gx + 100} {4096.0 * gy + 100} 600.0")
         if q == "g_player":
             gx, gy = r["square"]
             if r["stop"] in off_stop:
@@ -583,8 +586,6 @@ def grd_lines(reads, n=2, shape="square", keep_behind=True, early=(), off_stop=(
                 out.append(f"{r['tag']} ref {r['expect_ref']} 9 77 {disabled} {int(on)} 1.0 2.0 3.0")
         elif q == "health":
             out.append(f"{r['tag']} values 5000 5000 1")
-        elif q == "g_start":
-            out.append(f"{r['tag']} ask 20 1 {r['expect_cell']}")
     return out
 
 
@@ -674,7 +675,10 @@ class AnalysisTests(unittest.TestCase):
     def test_grd_moves_only_by_the_console_position_and_gates_each_stop(self):
         st, reads = D.steps("GRD", INPUTS, LOG, "linux")
         cmds = [c for s in st for c in s.get("commands", [])]
-        self.assertEqual(sum(c.startswith("coc ") for c in cmds), 1)
+        self.assertEqual(sum(c.startswith("coc ") for c in cmds), 0)
+        self.assertEqual([c for c in cmds if c.startswith("player.moveto")], [f"player.moveto {0xF500:08x}"])
+        self.assertEqual([c for s in D.steps("GRU", INPUTS, LOG)[0] for c in s.get("commands", []) if c.startswith("player.moveto")],
+                         [f"player.moveto {0xF501:08x}"])
         self.assertTrue(all(D.SETPOS.fullmatch(c) for c in cmds if c.startswith("player.setpos")))
         self.assertEqual(sum(1 for s in st if s.get("tag", "").startswith("load-")) if False else
                          sum(1 for s in st if str(s.get("tag", "")).endswith(tuple(f"load-{k}" for k in range(1, 15)))), 14)
@@ -684,6 +688,9 @@ class AnalysisTests(unittest.TestCase):
         bad = json.loads(json.dumps(INPUTS)); bad["grd"]["targets"][0]["square"] = [99, 99]
         with self.assertRaises(ValueError):
             D.steps("GRD", bad, LOG)
+        far = json.loads(json.dumps(INPUTS)); far["grd"]["approach"]["square"] = [-10, -2]
+        with self.assertRaisesRegex(ValueError, "square of the first stop"):
+            D.steps("GRD", far, LOG)
 
     def test_aqr(self):
         a = self.run_part("AQR", aqr_lines)["rules"]

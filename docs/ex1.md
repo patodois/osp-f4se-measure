@@ -80,8 +80,12 @@ persistent references (`world_load_exterior_grid_v1`, `world_persistent_refs_dra
 change: the safety check accepts the console's load of the part's start cell (B1's first) and `player.setpos` as
 before. The private input gains their rows; every protocol names the new input and digest.
 
+Design 10 changes how GRD and GRU reach their row: a console move of the player to a persistent reference in the
+first stop's square instead of a cell load 30 squares away and one long position change, after which the game
+exited on macOS (protocol GRD, "Change in design 10"). Every protocol names the new input and digest.
+
 | `QSR` | at the save's place: Running of 64 quests with DNAM bit 0 and 32 without | yes | 1 ([ex1-grd.md](ex1-grd.md)) |
-| `GRD`, `GRU` | one cell load, then the player set at 13 stops along a row of exterior squares (out and back; GRU reversed): which of 26 references are drawn at each | no (moves) | 2 ([ex1-grd.md](ex1-grd.md)) |
+| `GRD`, `GRU` | a move to a reference in the first stop's square, then the player set at 13 stops along a row of exterior squares (out and back; GRU reversed): which of 26 references are drawn at each | no (moves) | 2 ([ex1-grd.md](ex1-grd.md)) |
 
 ## Where each part runs
 

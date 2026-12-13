@@ -36,25 +36,25 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 9
+VERSION = 10
 PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L", "AQC", "APR", "B6M", "B4C", "MLT", "MLR",
          "QSR", "GRD", "GRU")
 READ_ONLY_PARTS = ("B2R", "B3R", "AQR", "B2X", "AQC", "APR", "QSR")
 # The four protocols, fixed before any session sheet existed (path, SHA-256).
 PROTOCOLS = {
-    "b1": ("docs/ex1-b1.md", "74de30ea33419f8ce989cdb8248b5bec8f8334438740df383db0aec211304658"),
-    "b2": ("docs/ex1-b2.md", "7220ebfe28d72577055d742185f23a4529cee005062b1166f7c37a4686146ca6"),
-    "b3": ("docs/ex1-b3.md", "dc40a69a01aa85ae8cc34d9e7c29404b7c4138f476e9eb3ea622a013af0114a3"),
-    "b6": ("docs/ex1-b6.md", "7ab32b6d583b79d8e58c0d5b3bd36960e07489af514ebb7845afb095a3f27028"),
-    "b4c": ("docs/ex1-b4c.md", "b68ad17206fd30745de1f51529d6cf620855cdce8ec7fa762dacd85f50422e12"),
-    "b6m": ("docs/ex1-b6m.md", "71b6e90da3990c7a53d78dedb6c2e94b6230ac034d85b7bb085910fee7bb3d33"),
-    "b2x": ("docs/ex1-b2x.md", "95de2dcd6658cc1e579acb39d95f082cb81e7a67cbb70774a0736f7cf8491d1b"),
-    "mlt": ("docs/ex1-mlt.md", "535c5ca41590e7b7355cb27d35438f97bc390c8bb788534dcd84b36d938d7f2b"),
-    "b3c": ("docs/ex1-b3c.md", "e3fbf485126b2d7553a6c225b4c1a3cef8c6c54bd543e79b469691fe8c270441"),
-    "grd": ("docs/ex1-grd.md", "3d020dfeff49c963abecbc582120ffd71e58beed0d1f49d792ebb5e8035ebce2"),
+    "b1": ("docs/ex1-b1.md", "8b8d37f6a94c0d32f8b74d31612b8dcbcd7628a7c2a50ab57fc4ca744a4cba83"),
+    "b2": ("docs/ex1-b2.md", "47d70a5c61903204c49dff67f52fcab50b1104c025d28ee8a80c3eab33b65a77"),
+    "b3": ("docs/ex1-b3.md", "0ba01bac2e78d6e3b7696232639a737a6b084e09bc557fa8df869fc15d8722b5"),
+    "b6": ("docs/ex1-b6.md", "6ae98d36ccb1a44c7e8cfce9c5c93820865c505375bd57660dc096027c2925cc"),
+    "b4c": ("docs/ex1-b4c.md", "0b1f5099c5a1eb15f7568962dd44e9a26e9fafdd0cd78ab7a5530485bfd7c8ec"),
+    "b6m": ("docs/ex1-b6m.md", "47e8b5d7698935d0ade82caf96023fc2ab4ffe96cd861a1ae4d3a21625ae8d57"),
+    "b2x": ("docs/ex1-b2x.md", "a7ede8dd8e4787c013c54fdae4fc811ff00ffd19a8c3ecb71ea520798074b730"),
+    "mlt": ("docs/ex1-mlt.md", "087de20ccbe11fe22b6a114bae3d44818e7290dcb39acbb2d99667d03c57d9a7"),
+    "b3c": ("docs/ex1-b3c.md", "6c906b171c2bb65c617f212aa5de765e183583f00a3f8e3c3413ff9cbd333c05"),
+    "grd": ("docs/ex1-grd.md", "3f1a1d41ed5cbf8d18a337c3d258ccd37b00779507fe407f71c38da2ab9e6811"),
 }
 # The private input build/experiments/ex1.json, fixed with the protocols (each names its SHA-256).
-INPUTS_SHA256 = "fed1799b69d84958328ca8d9ed7cda4a3a79a8e746100d879fbedc4859ebca0a"
+INPUTS_SHA256 = "fb42cc72ab97affe78a48dba93cd4623b466feec6fb390281bdd05334e1fdc07"
 PLAYER_REF = 0x14
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load (design 7 and before; design 8: LOAD_WAITS)
@@ -306,9 +306,8 @@ def check_qsr(inputs):
 
 def check_grd(inputs):
     s = inputs.get("grd") or {}
-    if not EDID.fullmatch(s.get("coc", "")) or s.get("grid_n") not in GRID_CANDIDATES:
-        raise ValueError("ex1.json: GRD needs its start cell's console name and the INI's grid half-width")
-    _ident(s.get("coc_cell"), "the start cell")
+    if s.get("grid_n") not in GRID_CANDIDATES:
+        raise ValueError("ex1.json: GRD needs the INI's grid half-width")
     stops, targets, pers = s.get("stops") or [], s.get("targets") or [], s.get("persistent") or []
     _roles(stops, "GRD stops"); _roles(targets + pers, "GRD targets")
     def square(v, what):
@@ -329,6 +328,11 @@ def check_grd(inputs):
     for t in pers:
         if not isinstance(t.get("disabled"), bool):
             raise ValueError(f"ex1.json: {t['role']}: whether it is initially disabled")
+    for key, first in (("approach", stops[:1]), ("approach_reverse", stops[-1:])):
+        a = s.get(key) or {}
+        _ident(a.get("ref"), key); square(a.get("square"), key)
+        if not first or a["square"] != first[0]["square"]:
+            raise ValueError(f"ex1.json: GRD's {key} lies in the square of the first stop of its order")
     if sum(t["leg"] == "out" for t in stops) < MIN["grid_stops"] or len({t["ref"] for t in targets + pers}) != len(targets + pers):
         raise ValueError("ex1.json: GRD needs its stops out and distinct targets")
     return inputs
@@ -804,14 +808,18 @@ def part_qsr(b):
 
 
 def part_grd(b, reverse=False):
-    """Last of a CHAIN (it moves the player): the console's load of the start cell, then the player set by the console
-    (z, x, y, z) at each stop of a row of squares, out and back, each move followed by the platform's wait and the
-    gate; at each stop the player's reference, then every target's (one placed reference per square of the row, four
-    off it, and persistent placed references of the band). GRU takes the stops in the reverse order."""
+    """Last of a CHAIN (it moves the player): the player moved by the console to a persistent placed reference in the
+    first stop's square (design 10: a long console position move lost the game on macOS), then set by the console
+    (z, x, y, z) at each stop of a row of squares, out and back, one square at a time, each move followed by the
+    platform's wait and the gate; at each stop the player's reference, then every target's (one placed reference per
+    square of the row, four off it, and persistent placed references of the band). GRU takes the stops in the
+    reverse order, from its own approach reference."""
     i, s = b.inputs, b.inputs["grd"]
+    a = s["approach_reverse" if reverse else "approach"]
     b.health()
-    b.load(f"coc {s['coc']}")
-    b.call("Ask", ["player", b.plugin, 0, "cell", s["coc_cell"]], question="g_start", expect_cell=load_order_id(i, s["coc_cell"]))
+    b.load(b.refill(), f"player.moveto {load_order_id(i, a['ref']):08x}")
+    b.call("RefInfo", [b.plugin, PLAYER_REF], question="g_approach", square=a["square"])
+    b.read_health(at="approach")
     b.flush()
     for t in (list(reversed(s["stops"])) if reverse else s["stops"]):
         b.load(b.refill(), f"player.setpos z {_fmt(t['z'])}", f"player.setpos x {_fmt(t['x'])}",
@@ -860,8 +868,6 @@ def safety(step_list, inputs=None):
     and restored (DM1's). Nothing places, moves or kills an actor other than the player, saves, fires or equips."""
     i = inputs or {}
     cocs = {c["coc"].casefold() for c in (i.get("b1t") or {}).get("cells", [])}
-    if i.get("grd"):
-        cocs.add(i["grd"]["coc"].casefold())
     for key in ("b6s", "b6m"):
         if i.get(key):
             cocs.add(i[key]["coc"].casefold())
@@ -887,8 +893,10 @@ def safety(step_list, inputs=None):
             if mv:
                 refs = {f"{load_order_id(i, a['ref']):08x}" for a in (i.get("b2r") or {}).get("actors", [])}
                 refs |= {f"{load_order_id(i, t['ref']):08x}" for t in (i.get("mlt") or {}).get("stops", [])}
+                refs |= {f"{load_order_id(i, (i.get('grd') or {})[k]['ref']):08x}" for k in ("approach", "approach_reverse")
+                         if (i.get("grd") or {}).get(k)}
                 if mv.group(1) not in refs:
-                    out.append(f"step {n}: a move of the player to a reference that is not one of B2's actors or MLT's markers")
+                    out.append(f"step {n}: a move of the player to a reference that is not one of B2's actors, MLT's markers or GRD's approaches")
                 continue
             if TOGGLE.fullmatch(low):
                 refs = {f"{load_order_id(i, x['parent']):08x}" for x in (i.get("b3r") or {}).get("xesp", [])}
