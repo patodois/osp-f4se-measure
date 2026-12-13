@@ -1630,17 +1630,18 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         # this run only. The protocol's SHA-256 and the plugin's are pinned in tp_design.py and checked here, before
         # anything is launched; the inputs come from the plugin's side files under build/.
         import tp_design
-        protocol=(ROOT/tp_design.PROTOCOL).read_bytes()
-        if hashlib.sha256(protocol).hexdigest()!=tp_design.PROTOCOL_SHA256:
-            raise ValueError("TP: "+tp_design.PROTOCOL+" is not the file fixed before the run (SHA-256 differs)")
+        part=getattr(args,"tp_part","0")
+        part=part if part in tp_design.PARTS else "0"
+        protocol_path,protocol_sha=tp_design.protocol_of(part)
+        protocol=(ROOT/protocol_path).read_bytes()
+        if hashlib.sha256(protocol).hexdigest()!=protocol_sha:
+            raise ValueError("TP: "+protocol_path+" is not the file fixed before the run (SHA-256 differs)")
         source=getattr(args,"test_plugin",None)
         if not isinstance(source,Path) or not source.resolve().is_relative_to((ROOT/"build").resolve()):
             raise ValueError("TP needs --test-plugin FILE under build/ (the test plugin and its side files)")
         info=test_profile.load_test_plugin(source,getattr(args,"test_plugin_sha256",None))
         index=getattr(args,"test_plugin_index",None)
         inputs=tp_design.make_inputs(info,index if type(index) is int else -1)
-        part=getattr(args,"tp_part","0")
-        part=part if part in tp_design.PARTS else "0"
         probe_log="osp_"+token
         steps,reads=tp_design.steps(part,inputs,probe_log)
         sequence=json.dumps(dict(steps=steps),sort_keys=True)
@@ -1662,8 +1663,8 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
                        plugin_path=info["path"],mod_index=inputs["mod_index"],scripts=scripts,plugins_txt=str(plugins_txt),
                        save_folder=test_profile.TEST_SAVE_FOLDER,
                        measurement_saves=None if measurement_saves is None else str(measurement_saves))
-        experiment=dict(name=name,part=part,design_version=tp_design.VERSION,design_sha256=tp_design.design_digest(),
-                        protocol_sha256=tp_design.PROTOCOL_SHA256,inputs=inputs,reads=reads,probe=probe,
+        experiment=dict(name=name,part=part,design_version=tp_design.version_of(part),design_sha256=tp_design.digest_of(part),
+                        protocol_sha256=protocol_sha,inputs=inputs,reads=reads,probe=probe,
                         snapshot_count=1+sum("tag" in step for step in steps))
     else:
         experiment=json.loads((args.prepared/(name+".json")).read_text())
@@ -2482,7 +2483,7 @@ def main(argv=None):
     parser.add_argument("--test-plugin-index",type=int,help="test profile: the plugin's expected load-order index (the count of the game's own full plugins)")
     parser.add_argument("--plugins-txt",type=Path,help="the user's plugin list (default on Windows: plugins.txt in %%LOCALAPPDATA%%\\Fallout4)")
     parser.add_argument("--test-profile-baseline",action="store_true",help="record the plugin list's SHA-256 as the measurement state (build/test-profile/baseline.json); refused when a test file of ours is present")
-    parser.add_argument("--tp-part",choices=("0","1"),default="0",help="TP: part 0 (the smoke cell) or 1 (the quest lab, first measurement); docs/tp.md")
+    parser.add_argument("--tp-part",choices=("0","1","2"),default="0",help="TP: part 0 (the smoke cell), 1 (the quest lab, first measurement) or 2 (TP2: aliases, objectives, properties, functions 56, 72 and 47); docs/tp.md")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
     args=parser.parse_args(argv)
     try:

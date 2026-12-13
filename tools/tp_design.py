@@ -27,9 +27,15 @@ from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
 VERSION = 2                   # 2 (tp-2): log lines read case-insensitively; the player's height is reported, not gated
-PARTS = ("0", "1")
+TP1_PARTS = ("0", "1")
+TP2_PARTS = ("2",)
+PARTS = TP1_PARTS + TP2_PARTS
 PROTOCOL = "docs/tp1-protocol.md"
 PROTOCOL_SHA256 = "5aed17a987c1005a501c4980dd8e46376f12d0a57d4270ffefbd33a2243f13c3"
+# TP2 (part 2): its own protocol, design version and digest; the start and the cell check are TP1's version 2.
+TP2_VERSION = 1
+TP2_PROTOCOL = "docs/tp2-protocol.md"
+TP2_PROTOCOL_SHA256 = "70a4217d97a63ab56622dcfc47a662d7fe7daac29e77b52784ad9b383a7b4477"
 # The quest lab plugin this design is for (fo4-testplugin's output; its side file names both hashes).
 PLUGIN_FILE = "osp_test_questlab.esp"
 PLUGIN_SHA256 = "fa845c4a2b4b49a0fc6a82f13722f40757a9926277ca6da3559ea8bd72f0735e"
@@ -61,11 +67,25 @@ RULES = dict(entries="quest_stage_log_entry_v1", state="cond_log_entry_state_v1"
              fn58="cond_fn_58_quest_stage_v1", fn59="cond_fn_59_stage_done_v1", fn74="cond_fn_74_global_value_v1")
 QUESTS = ("q_entries", "q_order", "q_repeat", "q_norepeat", "q_start", "q_objectives", "q_alias", "q_conditions")
 REFERENCES = ("r_floor", "r_coc", "r_marker", "r_marker2", "r_acti_1", "r_acti_2")
+# TP2 (docs/tp2-protocol.md). The stages of the case's conditions it reads (checked against the case file).
+FN56 = ("q_conditions", 10)                     # [fn 56, q_alias == 1]
+FN72 = (("q_alias", 10), ("q_alias", 20), ("q_conditions", 40))   # [fn 72 on alias 0 (run-on 5) == base]
+FN47 = ("q_conditions", 60)                     # [fn 47 on a reference (run-on 2), an item, >= a value]
+FN47_OFFSETS = (-1, 0, 1)                       # the holder's count set to the value plus each, in this order
+OBJECTIVES = (10, 20)
+# (objective, action, value): 1 SetObjectiveDisplayed, 2 SetObjectiveCompleted, 3 SetObjectiveFailed.
+OBJECTIVE_ACTIONS = ((10, 1, 1), (10, 2, 1), (20, 3, 1), (10, 1, 0))
+TP2_RULES = dict(refscripts="vmad_reference_scripts_v1", propvar="vmad_property_sets_variable_v1",
+                 forced="quest_alias_forced_reference_v1", aliasvalue="vmad_alias_value_v1",
+                 objectives="quest_objectives_v1", stop="quest_stop_v1", fn56="cond_fn_56_quest_running_v1",
+                 fn72="cond_fn_72_reference_base_v1", fn47="cond_fn_47_item_count_v1",
+                 runon="cond_run_on_subject_v1", entries="quest_stage_log_entry_v1",
+                 state="cond_log_entry_state_v1")
 
 
 def design_digest():
     """SHA-256 of the fixed design (constants only, no records of the game)."""
-    text = json.dumps(dict(version=VERSION, parts=PARTS, plugin=PLUGIN_SHA256, case=CASE_SHA256, writer=WRITER_COMMIT,
+    text = json.dumps(dict(version=VERSION, parts=TP1_PARTS, plugin=PLUGIN_SHA256, case=CASE_SHA256, writer=WRITER_COMMIT,
                            cell=CELL, stand=[STAND_MS, "xy"], position=POSITION_TOLERANCE,
                            waits=[WAIT_AFTER_OPEN, WAIT_AFTER_ARM, WAIT_AFTER_LOAD, WAIT_PER_ROUND, WAIT_PER_CONSOLE,
                                   WAIT_AT_END], defaults=GLOBAL_DEFAULTS, ops=OPS_VALUES, ors=OR_COMBINATIONS,
@@ -120,7 +140,69 @@ def make_inputs(plugin, mod_index):
         if given is not None and float(given) != float(value):
             raise ValueError("the case's default of " + role + " is not the one TP's readings assume")
     return dict(plugin=PLUGIN_FILE, mod_index=mod_index, forms=forms, refs=refs,
-                cell_id=forms["room"]["id"], load_order_base=mod_index << 24)
+                cell_id=forms["room"]["id"], load_order_base=mod_index << 24,
+                tp2=_tp2_facts(case, refs, load_order_id))
+
+
+def tp2_digest():
+    """SHA-256 of TP2's fixed design (constants only, no records of the game)."""
+    text = json.dumps(dict(version=TP2_VERSION, parts=TP2_PARTS, plugin=PLUGIN_SHA256, case=CASE_SHA256,
+                           writer=WRITER_COMMIT, cell=design_digest(), fn56=FN56, fn72=FN72, fn47=FN47,
+                           offsets=FN47_OFFSETS, objectives=OBJECTIVES, actions=OBJECTIVE_ACTIONS,
+                           waits=[WAIT_PER_ROUND, WAIT_AT_END], rules=TP2_RULES), sort_keys=True)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _tp2_facts(case, refs, load_order_id):
+    """What TP2's readings need from the case: whether each fn 72 condition holds (its alias's forced reference's
+    base against the record it names), and fn 47's holder, item, operator and value (plugin and object ID, read at
+    run time from the case under build/, never written here)."""
+    quests = {q["role"]: q for q in case.get("quests", [])}
+
+    def condition(quest, stage, function):
+        for st in quests.get(quest, {}).get("stages", []):
+            if st["stage"] == stage:
+                found = [c for e in st["entries"] for c in e.get("conditions", []) if c["function"] == function]
+                if len(found) == 1 and len(st["entries"]) == 2 and "conditions" not in st["entries"][1]:
+                    return found[0]
+        raise ValueError(f"the case's {quest} stage {stage} is not the [fn {function}, none] stage TP2 reads")
+
+    def split(text):
+        source, _, rest = text.partition(":")
+        return source, _object_id(rest)
+
+    c = condition(*FN56, 56)
+    if c.get("param1") != "ours:q_alias" or c.get("op") != 0 or float(c.get("value")) != 1.0:
+        raise ValueError("fn 56's condition is not [q_alias running == 1]")
+    fn72 = []
+    for quest, stage in FN72:
+        c = condition(quest, stage, 72)
+        if c.get("run_on") != 5 or c.get("op") != 0 or float(c.get("value")) != 1.0:
+            raise ValueError("a fn 72 condition does not run on an alias, == 1")
+        alias = next(a for a in quests[quest].get("aliases", []) if a["id"] == c.get("param3", 0))
+        held = alias["forced_reference"].partition(":")[2]
+        fn72.append(dict(quest=quest, stage=stage, holds=refs[held]["base"] == load_order_id(c["param1"])))
+    c = condition(*FN47, 47)
+    if c.get("run_on") != 2 or c.get("op") != 3 or not 1 <= float(c.get("value")) <= 1000:
+        raise ValueError("fn 47's condition is not [a reference's count >= a value of 1..1000]")
+    (hp, hi), (ip, ii) = split(c["reference"]), split(c["param1"])
+    if ip == "ours" or hp == "ours":
+        raise ValueError("fn 47's holder and item are records of a master")
+    return dict(fn72=fn72, fn47=dict(holder_plugin=hp, holder_id=hi, item_plugin=ip, item_id=ii,
+                                    value=int(float(c["value"]))))
+
+
+def protocol_of(part):
+    """(path, SHA-256) of the protocol fixed for a part."""
+    return (TP2_PROTOCOL, TP2_PROTOCOL_SHA256) if part in TP2_PARTS else (PROTOCOL, PROTOCOL_SHA256)
+
+
+def version_of(part):
+    return TP2_VERSION if part in TP2_PARTS else VERSION
+
+
+def digest_of(part):
+    return tp2_digest() if part in TP2_PARTS else design_digest()
 
 
 # ------------------------------------------------------------------------------------------- batches
@@ -306,17 +388,83 @@ def part_1(b):
     b.read_quest("G8", "q_order", 20, phase="end")
 
 
+def activate(b, role, **meaning):
+    b.drive("activate", role=role, **meaning)
+    b.call("ActivateRef", [b.plugin, b.id(role)], question="activatecall", role=role, **meaning)
+    b.flush(WAIT_PER_ROUND)
+
+
+def alias_refs(b, phase):
+    for alias in (0, 1):
+        b.call("AliasRef", [b.plugin, b.id("q_alias"), alias], question="aliasref", group="G10", alias=alias,
+               phase=phase)
+    b.flush()
+
+
+def objective(b, index, action, value, phase):
+    b.call("Objective", [b.plugin, b.id("q_objectives"), index, action, value], question="objective", group="G11",
+           index=index, action=action, value=value, phase=phase)
+    b.flush()
+
+
+def part_2(b):
+    """TP2 (docs/tp2-protocol.md). Every round of a stage with [condition, none] entries also counts for G13."""
+    f47 = b.inputs["tp2"]["fn47"]
+    holds72 = {(r["quest"], r["stage"]): r["holds"] for r in b.inputs["tp2"]["fn72"]}
+    # G9: the activator's properties on a reference without its own script entry and one with it (pShared only).
+    for role in ("r_acti_1", "r_acti_2"):
+        activate(b, role, group="G9")
+    # G10: the alias quest's forced references before it runs, running, and stopped; its script's properties
+    # naming aliases (OnQuestInit); OnActivate of the alias that holds r_acti_1, filled and not.
+    alias_refs(b, "before")
+    b.drive("start", group="G10")
+    b.reset("G10", "q_alias")
+    alias_refs(b, "running")
+    activate(b, "r_acti_1", group="G10", phase="running")
+    # G12 fn 72 on an alias (run-on 5): q_alias's stages 10 and 20 (the quest keeps running after a round).
+    for quest, stage in FN72[:2]:
+        b.round("G12", quest, stage, case="fn72", holds=holds72[(quest, stage)])
+    b.round("G12", *FN56, case="fn56", holds=True)
+    b.stop("G10", "q_alias")
+    alias_refs(b, "stopped")
+    activate(b, "r_acti_1", group="G10", phase="stopped")
+    b.round("G12", *FN56, case="fn56", holds=False)
+    b.round("G12", *FN72[2], case="fn72", holds=holds72[FN72[2]])
+    # G12 fn 47 on a reference (run-on 2): the holder's count set to value - 1, value, value + 1 before each round.
+    for offset in FN47_OFFSETS:
+        count = f47["value"] + offset
+        b.flush()
+        b.call("SetCount", [f47["holder_plugin"], f47["holder_id"], f47["item_plugin"], f47["item_id"], count],
+               question="setcount", group="G12", target=count)
+        b.flush()
+        b.round("G12", *FN47, case="fn47", holds=count >= f47["value"], count=count)
+    # G13: tp-1's G1 reading at the one stage of the case whose condition reads its own quest's stage, twice.
+    for nth in (1, 2):
+        b.round("G13", "q_entries", 20, case="state", nth=nth)
+    # G11: objectives, after a reset with start; then the quest stopped.
+    b.reset("G11", "q_objectives")
+    for index in OBJECTIVES:
+        objective(b, index, 0, 0, "start")
+    for index, action, value in OBJECTIVE_ACTIONS:
+        objective(b, index, action, value, "set")
+    b.stop("G11", "q_objectives")
+    for index in OBJECTIVES:
+        objective(b, index, 0, 0, "stopped")
+
+
 def steps(part, inputs, log):
     """(steps, reads) of one part."""
     if part not in PARTS:
-        raise ValueError("TP part is 0 or 1")
+        raise ValueError("TP part is 0, 1 or 2")
     b = _Builder(inputs, log)
     start(b)
     cell_check(b)
     if part == "0":
         part_0(b)
-    else:
+    elif part == "1":
         part_1(b)
+    else:
+        part_2(b)
     b.call("Player", [], question="where", phase="end")
     b.flush(WAIT_AT_END)
     b.text.append("qqq")
@@ -325,7 +473,7 @@ def steps(part, inputs, log):
         if st:
             st.append(dict(gate="cell"))
         st += parse_sequence(chunk + "\n")
-    refused = safety(st)
+    refused = safety(st, inputs)
     if refused:
         raise ValueError("TP refused by the safety check: " + "; ".join(refused))
     return st, b.reads
@@ -333,14 +481,19 @@ def steps(part, inputs, log):
 
 PROBE_CALL = re.compile(r'cgf "osp_probe\.([a-z]+)" "[^"]*"(?: "[^"]*")?((?: (?:"[^"]*"|-?[0-9]+))*)$')
 SAFE = ("open", "mark", "player", "formkind", "refinfo", "running", "stage", "stagedone", "globalvalue", "hitsarm",
-        "questround", "stageset", "questreset", "queststop", "startquest", "activateref")
+        "questround", "stageset", "questreset", "queststop", "startquest", "activateref", "aliasref", "objective",
+        "setcount")
 SAFE_CONSOLE = re.compile(r"(?:player\.aps osp_hits|coc ospqlroom|setstage ospql[a-z]+ [0-9]{1,3}|startquest ospql[a-z]+)")
 
 
-def safety(step_list):
+def safety(step_list, inputs=None):
     """Every console command is the snapshot, a probe call on SAFE with our plugin's name as its plugin, the hit
-    counter's attach, the load of our cell, or a stage set or start of a quest of ours by its editor ID."""
+    counter's attach, the load of our cell, or a stage set or start of a quest of ours by its editor ID. SetCount
+    (TP2) is the one call on a master's records: only on the holder and item of the case's own fn 47 condition."""
     out = []
+    f47 = ((inputs or {}).get("tp2") or {}).get("fn47")
+    allowed = (f'"{f47["holder_plugin"]}" {f47["holder_id"]} "{f47["item_plugin"]}" {f47["item_id"]} '.casefold()
+               if f47 else None)
     for n, s in enumerate(step_list):
         for c in s.get("commands", []):
             low = c.casefold()
@@ -351,6 +504,9 @@ def safety(step_list):
                 out.append(f"step {n}: a console command TP does not send: {c.split(' ')[0]}")
             elif m.group(1) not in SAFE:
                 out.append(f"step {n}: probe function {m.group(1)} is not on TP's list")
+            elif m.group(1) == "setcount":
+                if not allowed or not re.search(r' "k[0-9]+" ' + re.escape(allowed) + r'[0-9]{1,4}$', low):
+                    out.append(f"step {n}: SetCount on a holder or item other than the case's fn 47 condition's")
             elif m.group(1) not in ("open", "mark", "player", "hitsarm") and f'"{PLUGIN_FILE}"' not in low:
                 out.append(f"step {n}: a probe call on a plugin other than ours")
     return out

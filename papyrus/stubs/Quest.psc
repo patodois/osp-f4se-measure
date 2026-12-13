@@ -38,3 +38,14 @@ Function Reset() native
 Event OnQuestInit() native
 ; OnStageSet, an event: sent when a stage of the quest is set; the stage and the log entry index
 Event OnStageSet(int auiStageID, int auiItemID) native
+; For TP2 (docs/tp2-protocol.md): the objective setters and the failed state, written from memory of the same public
+; listing (Quest_Script, not fetched for this change). A wrong signature makes the call fail at run time; the
+; probe's line is then missing and the group is inconclusive.
+; SetObjectiveDisplayed: shows or hides an objective (abForce: show it again when already shown) (changes the game)
+Function SetObjectiveDisplayed(int aiObjective, bool abDisplayed, bool abForce) native
+; SetObjectiveCompleted: marks an objective completed or not (changes the game)
+Function SetObjectiveCompleted(int aiObjective, bool abCompleted) native
+; SetObjectiveFailed: marks an objective failed or not (changes the game)
+Function SetObjectiveFailed(int aiObjective, bool abFailed) native
+; IsObjectiveFailed: whether an objective is failed
+bool Function IsObjectiveFailed(int aiObjective) native

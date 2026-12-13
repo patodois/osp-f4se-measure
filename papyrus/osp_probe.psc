@@ -2004,3 +2004,42 @@ Function ActivateRef(string asLog, string asTag, string asPlugin, int aiId) glob
 	bool done = r.Activate(Game.GetPlayer(), false)
 	Put(asLog, asTag + " activate " + (done as int) + " " + Utility.GetCurrentRealTime())
 EndFunction
+
+; TP2 (docs/tp2-protocol.md). One objective of a quest of ours: aiAction 1 SetObjectiveDisplayed, 2
+; SetObjectiveCompleted, 3 SetObjectiveFailed, each with aiValue (0 or 1; display without force), 0 none; then
+; `objective INDEX DISPLAYED COMPLETED FAILED` after it, or `objective none`. Changes the game (actions 1 to 3).
+Function Objective(string asLog, string asTag, string asPlugin, int aiId, int aiIndex, int aiAction, int aiValue) global
+	Quest q = Game.GetFormFromFile(aiId, asPlugin) as Quest
+	if !q
+		Put(asLog, asTag + " objective none")
+		return
+	endif
+	bool v = aiValue != 0
+	if aiAction == 1
+		q.SetObjectiveDisplayed(aiIndex, v, false)
+	elseif aiAction == 2
+		q.SetObjectiveCompleted(aiIndex, v)
+	elseif aiAction == 3
+		q.SetObjectiveFailed(aiIndex, v)
+	endif
+	Put(asLog, asTag + " objective " + aiIndex + " " + (q.IsObjectiveDisplayed(aiIndex) as int) + " " + (q.IsObjectiveCompleted(aiIndex) as int) + " " + (q.IsObjectiveFailed(aiIndex) as int))
+EndFunction
+
+; TP2: sets how many of the item aiItemId of asItemPlugin the reference aiRefId of asRefPlugin holds to aiTarget
+; (AddItem or RemoveItem of the difference, silent, nothing transferred): `setcount BEFORE AFTER`, or `setcount none`.
+; The harness allows it only on the holder and item the quest lab's own condition names. Changes the game.
+Function SetCount(string asLog, string asTag, string asRefPlugin, int aiRefId, string asItemPlugin, int aiItemId, int aiTarget) global
+	ObjectReference r = Game.GetFormFromFile(aiRefId, asRefPlugin) as ObjectReference
+	Form f = Game.GetFormFromFile(aiItemId, asItemPlugin)
+	if !(r && f) || aiTarget < 0
+		Put(asLog, asTag + " setcount none")
+		return
+	endif
+	int before = r.GetItemCount(f)
+	if aiTarget > before
+		r.AddItem(f, aiTarget - before, true)
+	elseif aiTarget < before
+		r.RemoveItem(f, before - aiTarget, true, None)
+	endif
+	Put(asLog, asTag + " setcount " + before + " " + r.GetItemCount(f))
+EndFunction

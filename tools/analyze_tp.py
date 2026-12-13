@@ -53,7 +53,7 @@ def frags(events, quest):
 
 
 SHORT = dict(q_entries="entries", q_order="order", q_repeat="repeat", q_norepeat="norepeat", q_start="start",
-             q_conditions="cond")
+             q_conditions="cond", q_alias="alias", q_objectives="objectives")
 
 
 def round_state(read, own):
@@ -86,7 +86,7 @@ def cell(run, plan, own, reads):
         bad.append(f"the plugin's index {index} (expected {inputs['mod_index']}, last {last})")
     z = [D._number(l[3]) for r in reads if r["question"] == "stand"
          for l in own.get(r["tag"], [])[:1] if l[0] == "player" and len(l) >= 4]
-    if plan["experiment"].get("design_version", 1) < 2 and complete and (
+    if plan["experiment"]["part"] in D.TP1_PARTS and plan["experiment"].get("design_version", 1) < 2 and complete and (
             len(z) != 2 or None in z or abs(z[0] - z[1]) >= D.V1_STAND_TOLERANCE):
         bad.append(f"the player's height moved: {z} (version 1's rule)")   # a version 1 run keeps its own rule
     return dict(passed=complete and not bad, complete=complete, mismatches=bad, plugin_index=index,
@@ -336,16 +336,197 @@ def analyse(run):
                     result=next((l[1] for l in mine if l[0] == "activate"), None),
                     events=[e for e in events.get(r["tag"], []) if e[0] in ("acti", "alias")])
         result["before_events"] = events.get("before", [])
+    elif part == "2":
+        inputs = plan["experiment"]["inputs"]
+        result["groups"] = dict(G9=g9(reads, own, events, inputs), G10=g10(reads, own, events, inputs),
+                                G11=g11(reads, own), G12=g12(reads, own, events), G13=g13(reads, own, events))
+        result["before_events"] = events.get("before", [])
     else:
         result["groups"] = dict(G1=g1(reads, own, events), G2=g2(reads, own, events), G3=g3(reads, own, events),
                                 G4=g4(reads, own, events), G5=g5(reads, own, events), G6=g6(reads, own, events),
                                 G7=g7(reads, own, events), G8=g8(reads, own, events))
-        if not result["cell"]["passed"]:
-            for g in result["groups"].values():
-                g["verdict"], g["why"] = "void", "the cell check did not pass"
-                g.pop("reading", None)
+    if part != "0" and not result["cell"]["passed"]:
+        for g in result["groups"].values():
+            g["verdict"], g["why"] = "void", "the cell check did not pass"
+            g.pop("reading", None)
+            for sub in list(g.values()):
+                for v in (sub.values() if isinstance(sub, dict) else ()):
+                    if isinstance(v, dict) and "verdict" in v:
+                        v["verdict"], v["why"] = "void", "the cell check did not pass"
+                        v.pop("reading", None)
+                if isinstance(sub, dict) and "verdict" in sub:
+                    sub["verdict"], sub["why"] = "void", "the cell check did not pass"
+                    sub.pop("reading", None)
     write_json(run / "analysis-tp.json", result)
     return result
+
+
+# ------------------------------------------------------------------------------------------- TP2 (part 2)
+
+def _id(inputs, role):
+    return str(inputs["load_order_base"] | inputs["forms"][role]["id"])
+
+
+def _lines(own, read, kind):
+    return [l[1:] for l in own.get(read["tag"], []) if l[0] == kind]
+
+
+def _drive_events(reads, events, group, question, **match):
+    """The events of the drive reads of `group` and `question` matching `match`, in order, one list per read."""
+    return [events.get(r["tag"], []) for r in reads if r.get("group") == group and r["question"] == question
+            and all(r.get(k) == v for k, v in match.items())]
+
+
+def g9(reads, own, events, inputs):
+    """vmad_reference_scripts_v1 on the activator's two references (from their OnActivate lines)."""
+    kw = _id(inputs, "kw_lab")
+    seen = {}
+    for role in ("r_acti_1", "r_acti_2"):
+        ev = [e for es in _drive_events(reads, events, "G9", "activate", role=role) for e in es
+              if e[:2] == ["acti", "activate"] and len(e) >= 7]
+        seen[role] = ev[0][3:7] if ev else None
+    base, own_entry = ["1", "10", "99", kw], {"base_then_reference": ["1", "20", "99", kw],
+                                             "reference_replaces": ["0", "20", "99", "0"],
+                                             "base_only": ["1", "10", "99", kw]}
+    out = dict(group="G9", rule=D.TP2_RULES["refscripts"], profile="test",
+               values={k: v for k, v in seen.items()}, record_no_variable=[v[2] if v else None for v in seen.values()])
+    if None in seen.values():
+        out.update(verdict="inconclusive", why="an activation line is missing")
+        return out
+    agree = {k: seen["r_acti_1"] == base and seen["r_acti_2"] == v for k, v in own_entry.items()}
+    winners = [k for k, ok in agree.items() if ok]
+    out["agree"] = agree
+    if len(winners) == 1:
+        out.update(verdict="observed", reading=winners[0])
+    else:
+        out.update(verdict="inconclusive", why="no candidate agrees" if not winners else "candidates not separated")
+    return out
+
+
+def g10(reads, own, events, inputs):
+    out = dict(group="G10", profile="test")
+    want = {0: _id(inputs, "r_marker"), 1: _id(inputs, "r_acti_1")}
+    refs = {}
+    for r in reads:
+        if r.get("group") == "G10" and r["question"] == "aliasref":
+            l = _lines(own, r, "aliasref")
+            refs[(r["phase"], r["alias"])] = l[0][2] if l and len(l[0]) >= 3 else None
+    out["aliasref"] = {f"{p} {a}": v for (p, a), v in refs.items()}
+    cands = dict(forced_while_running={"before": "0", "running": True, "stopped": "0"},
+                 forced_always={"before": True, "running": True, "stopped": True},
+                 never={"before": "0", "running": "0", "stopped": "0"})
+    if None in refs.values() or len(refs) != 6:
+        out["forced"] = dict(rule=D.TP2_RULES["forced"], verdict="inconclusive", why="an alias read is missing")
+    else:
+        agree = {k: all(refs[(p, a)] == (want[a] if e is True else e) for p, e in c.items() for a in (0, 1))
+                 for k, c in cands.items()}
+        winners = [k for k, ok in agree.items() if ok]
+        out["forced"] = dict(rule=D.TP2_RULES["forced"], agree=agree, **(
+            dict(verdict="observed", reading=winners[0]) if len(winners) == 1 else
+            dict(verdict="inconclusive", why="no candidate agrees" if not winners else "candidates not separated")))
+    props = [e for es in _drive_events(reads, events, "G10", "start") + _drive_events(reads, events, "G10", "reset")
+             for e in es if e[:2] == ["props", "alias"] and len(e) >= 6]
+    if not props:
+        out["alias_value"] = dict(rule=D.TP2_RULES["aliasvalue"], verdict="inconclusive", why="no properties line")
+    else:
+        got = props[0][2:6]
+        exp = [want[0], want[1], _id(inputs, "r_marker2"), "4"]
+        out["alias_value"] = dict(rule=D.TP2_RULES["aliasvalue"], values=got, verdict="observed",
+                                  reading="alias_values" if got == exp else "other")
+    events_by_phase = {}
+    for phase in ("running", "stopped"):
+        evs = [e for es in _drive_events(reads, events, "G10", "activate", phase=phase) for e in es]
+        events_by_phase[phase] = (any(e[:2] == ["alias", "activate"] for e in evs),
+                                  any(e[:2] == ["acti", "activate"] for e in evs))
+    alias_ran = {p: v[0] for p, v in events_by_phase.items()}
+    if not all(v[1] for v in events_by_phase.values()):
+        out["alias_event"] = dict(verdict="inconclusive", why="the reference's own OnActivate line is missing",
+                                  alias_lines=alias_ran)
+    else:
+        reading = {(True, False): "while_filled", (False, False): "never", (True, True): "always"}.get(
+            (alias_ran["running"], alias_ran["stopped"]), "other")
+        out["alias_event"] = dict(verdict="observed", reading=reading, alias_lines=alias_ran)
+    return out
+
+
+def g11(reads, own):
+    rs = [r for r in reads if r.get("group") == "G11" and r["question"] == "objective"]
+    got = {}
+    for r in rs:
+        l = _lines(own, r, "objective")
+        got[(r["phase"], r["index"], r["action"], r["value"])] = tuple(l[0][1:4]) if l and len(l[0]) >= 4 else None
+    out = dict(group="G11", profile="test", reads={" ".join(map(str, k)): v for k, v in got.items()})
+    sets = [got.get(("set", i, a, v)) for i, a, v in D.OBJECTIVE_ACTIONS]
+    cands = dict(as_set=[("1", "0", "0"), ("1", "1", "0"), ("0", "0", "1"), ("0", "1", "0")],
+                 display_only=[("1", "0", "0"), ("1", "0", "0"), ("0", "0", "0"), ("0", "0", "0")],
+                 not_kept=[("0", "0", "0")] * 4)
+    if None in sets:
+        out["objectives"] = dict(rule=D.TP2_RULES["objectives"], verdict="inconclusive", why="a read is missing")
+    else:
+        winners = [k for k, c in cands.items() if c == sets]
+        out["objectives"] = dict(rule=D.TP2_RULES["objectives"], **(
+            dict(verdict="observed", reading=winners[0]) if winners else dict(verdict="inconclusive",
+                                                                              why="no candidate agrees")))
+    stopped = [got.get(("stopped", i, 0, 0)) for i in D.OBJECTIVES]
+    final = {10: sets[3], 20: sets[2]}
+    if None in stopped or None in sets:
+        out["stop"] = dict(rule=D.TP2_RULES["stop"], verdict="inconclusive", why="a read is missing")
+    else:
+        kept = [s[1:] == final[i][1:] for s, i in zip(stopped, D.OBJECTIVES)]
+        cleared = [s[1:] == ("0", "0") for s in stopped]
+        reading = "kept" if all(kept) else "cleared" if all(cleared) else "other"
+        out["stop"] = dict(rule=D.TP2_RULES["stop"], verdict="observed", reading=reading, values=stopped)
+    return out
+
+
+def g12(reads, own, events):
+    out = dict(group="G12", profile="test", functions={})
+    for fn in ("fn56", "fn72", "fn47"):
+        rs = [r for r in reads if r.get("group") == "G12" and r.get("case") == fn and r["question"] == "round"]
+        rows, void = [], False
+        for r in rs:
+            ok = round_state(r, own)[0]
+            if fn == "fn47":
+                sc = next((x for x in reads if x["question"] == "setcount" and x["target"] == r["count"]), None)
+                l = _lines(own, sc, "setcount") if sc else []
+                ok = ok and bool(l) and len(l[0]) >= 2 and l[0][1] == str(r["count"])
+            void = void or not ok
+            rows.append(dict(stage=r["stage"], holds=r["holds"], valid=ok, first=ran_first(r, events)))
+        if not rs or void:
+            v = dict(verdict="inconclusive", why="a round is void")
+        else:
+            v = dict(verdict="observed", reading="as_written" if all(x["first"] == x["holds"] for x in rows)
+                     else "not_as_written")
+        out["functions"][fn] = dict(rule=D.TP2_RULES[fn], rounds=rows, **v)
+    return out
+
+
+def g13(reads, own, events):
+    """tp-1's G1 reading (every holding entry, conditions read before the stage is current) at new stages: every
+    TP2 round of a stage with [condition, none] entries, and q_entries 20 again."""
+    rounds = []
+    for r in reads:
+        if r["question"] != "round" or r.get("group") not in ("G12", "G13"):
+            continue
+        ok = round_state(r, own)[0]
+        if not ok:
+            rounds.append(None)
+            continue
+        quest, st = r["quest"], r["stage"]
+        after = before = r.get("holds")
+        if r.get("case") == "state":
+            after, before = True, False
+        first, second = f"{st}_0", f"{st}_1"
+        seen = set(frags(events.get(r["tag"], []), SHORT[quest]))
+
+        def run(h, every):
+            return ({first, second} if every else {first}) if h else {second}
+        exp = dict(first_after=run(after, False), every_after=run(after, True), first_before=run(before, False),
+                   every_before=run(before, True), every={first, second})
+        rounds.append((seen, exp))
+    out = verdict("G13", rounds, ("first_after", "every_after", "first_before", "every_before", "every"), len(rounds))
+    out["rules"] = [D.TP2_RULES["entries"], D.TP2_RULES["state"]]
+    return out
 
 
 def main(argv):
@@ -360,7 +541,14 @@ def main(argv):
         acts = {k: v["result"] for k, v in a["activations"].items()}
         print(f"{head}; activations {acts}")
     else:
-        v = {k: g.get("verdict") for k, g in a["groups"].items()}
+        v = {}
+        for k, g in a["groups"].items():
+            if "verdict" in g:
+                v[k] = g["verdict"] if "reading" not in g else f"{g['verdict']} {g['reading']}"
+            for sk, sub in g.items():
+                for name, x in ((sub.items() if sk == "functions" else [(sk, sub)]) if isinstance(sub, dict) else ()):
+                    if isinstance(x, dict) and "verdict" in x and k not in ("G9", "G13"):
+                        v[f"{k}.{name}"] = x["verdict"] if "reading" not in x else f"{x['verdict']} {x['reading']}"
         print(f"{head}; verdicts {v}")
     return 0
 

@@ -11,6 +11,11 @@ move the player to our cell (`coc`), take a light snapshot, run the cell check a
 - **TP0** (the smoke cell): the player activates each activator reference (the activator has no model) by the
   probe's `ActivateRef`; the script on it logs what it sees. Nothing else changes.
 - **TP1** (a first measurement): groups G1 to G8 of the protocol, each round alone in its batch.
+- **TP2** (part 2, [tp2-protocol.md](tp2-protocol.md), pinned separately): groups G9 to G13: a reference's own
+  script entry against its base's, the alias quest (forced references, alias properties, the alias's OnActivate),
+  objectives, condition functions 56, 72 and 47 with their run-on subjects, and tp-1's log entry reading as a
+  hypothesis at new stages. The probe gained `Objective` and `SetCount`; SetCount is refused on any holder or item
+  but the two the case's own fn 47 condition names.
 
 Our scripts (`papyrus/test/`, MIT, our own) are the ones the plugin's `.scripts.json` names, plus the log helper
 `osp_tplog`. Every line is `osp ev KIND ...` in the run's user log through the hit counter's log name
@@ -32,7 +37,7 @@ The probe's new functions (all on our plugin's records): `FormKind`, `StageSet`,
 `QuestStop`, `ActivateRef`. The closed console list gained `startquest`, `stopquest` and `resetquest` of an editor ID
 that begins with `osp`.
 
-Expected minutes from `tp_design.describe`: TP0 about 4 after the load, TP1 about 21 after the load (PK1's 8 s a
+Expected minutes from `tp_design.describe`: TP0 about 4 after the load, TP1 about 21, TP2 about 11 (PK1's 8 s a
 batch included).
 
 ## Runs
@@ -44,3 +49,4 @@ batch included).
   units between reads 2 s apart, x and y unchanged), so the runs stay `void` by version 1's rule.
 - **tp-2** (design version 2): the same parts after [the protocol's revision 2](tp1-protocol.md): log lines read
   case-insensitively, and the height reported instead of gated.
+- **tp-3** (TP2, part 2 only): after tp-2, on the same plugin bytes.

@@ -46,7 +46,17 @@ def write_plugin(folder):
     plugin.write_bytes(b"synthetic test plugin bytes")
     ids = [dict(role=r, signature=s, object_id="%06X" % (0x800 + i), editor_id=EDIDS.get(r, "ospql" + r))
            for i, (r, s) in enumerate(ROLES)]
-    case = dict(plugin=PLUGIN, masters=["Synthetic.esm"],
+    fn72 = lambda base: dict(function=72, op=0, value=1.0, param1=base, run_on=5, param3=0)
+    pair = lambda stage, cond: dict(stage=stage, entries=[dict(conditions=[cond], fragment=f"Frag_{stage}_0"),
+                                                          dict(fragment=f"Frag_{stage}_1")])
+    quests = [dict(role="q_alias", stages=[pair(10, fn72("Synthetic.esm:000101")), pair(20, fn72("ours:acti_lab"))],
+                   aliases=[dict(id=0, forced_reference="ours:r_marker"), dict(id=1, forced_reference="ours:r_acti_1")]),
+              dict(role="q_conditions", aliases=[dict(id=0, forced_reference="ours:r_marker")], stages=[
+                  pair(10, dict(function=56, op=0, value=1.0, param1="ours:q_alias")),
+                  pair(40, fn72("Synthetic.esm:000101")),
+                  pair(60, dict(function=47, op=3, value=5.0, param1="Synthetic.esm:000202", run_on=2,
+                                reference="Synthetic.esm:000303"))])]
+    case = dict(plugin=PLUGIN, masters=["Synthetic.esm"], quests=quests,
                 globals=[dict(role=r, value=float(v)) for r, v in tp_design.GLOBAL_DEFAULTS.items()],
                 cells=[dict(role="room", references=[
                     dict(role=r, base="ours:acti_lab" if r.startswith("r_acti") else "Synthetic.esm:000101",
@@ -222,6 +232,10 @@ class DesignTests(unittest.TestCase):
         protocol = (REPO/tp_design.PROTOCOL).read_bytes()
         self.assertEqual(hashlib.sha256(protocol).hexdigest(), tp_design.PROTOCOL_SHA256)
         self.assertIn(tp_design.design_digest().encode(), protocol)
+        protocol2 = (REPO/tp_design.TP2_PROTOCOL).read_bytes()
+        self.assertEqual(hashlib.sha256(protocol2).hexdigest(), tp_design.TP2_PROTOCOL_SHA256)
+        self.assertIn(tp_design.tp2_digest().encode(), protocol2)
+        self.assertEqual(tp_design.protocol_of("2"), (tp_design.TP2_PROTOCOL, tp_design.TP2_PROTOCOL_SHA256))
         for value in (tp_design.PLUGIN_SHA256, tp_design.CASE_SHA256, tp_design.WRITER_COMMIT):
             self.assertIn(value.encode(), protocol)
 
@@ -234,17 +248,25 @@ class DesignTests(unittest.TestCase):
             tp_design.make_inputs(dict(sha256="0" * 64, case_sha256="0", file=PLUGIN), 2)
 
     def test_every_command_is_on_the_closed_list_and_the_safe_list(self):
+        by_part = {}
         for part in tp_design.PARTS:
             steps, reads = tp_design.steps(part, self.inputs, LOG)
-            commands = [c for s in steps for c in s.get("commands", [])]
+            commands = by_part[part] = [c for s in steps for c in s.get("commands", [])]
             for c in commands:
                 core.validate_command(c)
-            self.assertEqual(tp_design.safety(steps), [])
+            self.assertEqual(tp_design.safety(steps, self.inputs), [])
             self.assertEqual(sum("gate" in s for s in steps), 1)
             self.assertEqual(steps[-1], {"quit": True})
             self.assertEqual(len({r["tag"] for r in reads}), len(reads))
             self.assertIn("coc ospqlRoom", commands)
             self.assertLess(commands.index("player.aps osp_hits"), commands.index("coc ospqlRoom"))
+        setcount = [c for c in by_part["2"] if "SetCount" in c]
+        self.assertEqual(len(setcount), 3)
+        self.assertTrue(tp_design.safety([{"commands": setcount}]))      # without the case's facts: refused
+        other = setcount[0].replace(" 514 ", " 515 ")
+        self.assertNotEqual(other, setcount[0])
+        self.assertTrue(tp_design.safety([{"commands": [other]}], self.inputs))
+        commands = by_part["1"]
         self.assertIn("setstage ospqlRepeat 10", commands)
         self.assertIn("startquest ospqlStart", commands)
         self.assertTrue(tp_design.safety([{"commands": ["setstage someotherquest 10"]}]))
@@ -285,8 +307,9 @@ class Game:
                ("q_entries", 40): [("g_entry", 1, "40_0"), ("g_entry", 2, "40_1")]}
     SHORT = analyze_tp.SHORT
 
-    def __init__(self, inputs):
-        self.inputs = inputs
+    def __init__(self, inputs, mode="first_after"):
+        self.inputs, self.mode = inputs, mode
+        self.count, self.objectives = 3, {}
         self.by_id = {f["id"]: r for r, f in inputs["forms"].items()}
         self.stage = {q: 0 for q in tp_design.QUESTS}
         self.done = {q: set() for q in tp_design.QUESTS}
@@ -314,7 +337,8 @@ class Game:
         a, b, c = (bool(g[k]) for k in ("g_or_a", "g_or_b", "g_or_c"))
         ops = {100: g["g_ops"] == 1, 101: g["g_ops"] != 1, 102: g["g_ops"] > 1, 103: g["g_ops"] >= 1,
                104: g["g_ops"] < 1, 105: g["g_ops"] <= 1}
-        table = {20: self.stage["q_entries"] == 10, 30: 30 in self.done["q_entries"], 50: g["g_ops"] == 1,
+        table = {10: self.running["q_alias"], 40: True, 60: self.count >= 5,
+                 20: self.stage["q_entries"] == 10, 30: 30 in self.done["q_entries"], 50: g["g_ops"] == 1,
                  200: (a or b) and c, 210: a and (b or c), 300: g["g_ops"] == g["g_cmp"], **ops}
         return table[stage]
 
@@ -326,9 +350,18 @@ class Game:
         self.stage[quest] = stage
         self.done[quest].add(stage)
         short = self.SHORT.get(quest, quest)
-        if quest == "q_conditions":
-            name = f"{stage}_0" if self.conditions(stage) else f"{stage}_1"
-            self.ev(f"frag cond {name} {stage} 1 1 0.0")
+        if quest in ("q_conditions", "q_alias"):
+            held = self.conditions(stage) if quest == "q_conditions" else stage == 10
+            names = ([f"{stage}_0", f"{stage}_1"] if self.mode == "every_before" else [f"{stage}_0"]) if held \
+                else [f"{stage}_1"]
+            for name in names:
+                self.ev(f"frag {short} {name} {stage} 1 1 0.0")
+        elif quest == "q_entries" and self.mode == "every_before":
+            entries = self.ENTRIES[(quest, stage)]
+            self.stage[quest] = -1          # conditions read before the stage is current
+            for e in [e for e in entries if self.holds(quest, stage, e)]:
+                self.ev(f"frag entries {e[2]} {stage} 1 1 0.0")
+            self.stage[quest] = stage
         elif quest == "q_entries":
             entries = self.ENTRIES[(quest, stage)]
             first = next((e for e in entries if self.holds(quest, stage, e)), None)
@@ -363,9 +396,13 @@ class Game:
         self.stage[quest], self.done[quest], self.running[quest] = 0, set(), False
 
 
-def simulated_log(reads, inputs, wrong_kind=None, fall=False, console=None, moved=False):
+def simulated_log(reads, inputs, wrong_kind=None, fall=False, console=None, moved=False, mode="first_after"):
     """The user log the probe and our scripts would write for these reads (console: the console lines by read tag)."""
-    game = Game(inputs)
+    game = Game(inputs, mode)
+    kw = inputs["load_order_base"] | inputs["forms"]["kw_lab"]["id"]
+
+    def ref_id(role):
+        return inputs["load_order_base"] | inputs["refs"][role]["id"]
     lo = inputs["load_order_base"]
     stand = iter([0.0, -20.0 if fall else 0.0])
     for r in reads:
@@ -399,9 +436,28 @@ def simulated_log(reads, inputs, wrong_kind=None, fall=False, console=None, move
             before = f"{game.stage[quest]} {int(r['stage'] in game.done[quest])} {int(game.running[quest])}"
             ok = game.set_stage(quest, r["stage"])
             game.put(t, f"stageset {before} {int(ok)} {game.stage[quest]} 1 1 0.0")
-        elif q in ("reset", "stop"):
+        elif q == "stop":
+            game.running[r["quest"]] = False
+            game.put(t, "queststop 1 0 0")
+        elif q == "reset":
             game.reset(r["quest"])
-            game.put(t, f"quest{q} 0 0 0 0 -1")
+            game.objectives = {k: v for k, v in game.objectives.items() if k[0] != r["quest"]}
+            if r.get("start"):
+                game.running[r["quest"]] = True
+                if r["quest"] == "q_alias":
+                    game.ev(f"props alias {ref_id('r_marker')} {ref_id('r_acti_1')} {ref_id('r_marker2')} 4")
+            game.put(t, "questreset 0 0 0 0 1")
+        elif q == "aliasref":
+            held = ref_id("r_marker" if r["alias"] == 0 else "r_acti_1") if game.running["q_alias"] else 0
+            game.put(t, f"aliasref {int(game.running['q_alias'])} 0 {held} 1 2 0 1")
+        elif q == "objective":
+            state = game.objectives.setdefault(("q_objectives", r["index"]), [0, 0, 0])
+            if r["action"]:
+                state[r["action"] - 1] = r["value"]
+            game.put(t, f"objective {r['index']} {state[0]} {state[1]} {state[2]}")
+        elif q == "setcount":
+            game.put(t, f"setcount {game.count} {r['target']}")
+            game.count = r["target"]
         elif q in ("start", "console", "activate"):
             game.put(t, "mark 1")
             line = " ".join(r.get("lines", []))
@@ -411,7 +467,12 @@ def simulated_log(reads, inputs, wrong_kind=None, fall=False, console=None, move
                 quest = r["quest"]
                 game.set_stage(quest, int(line.split()[-1]))
             elif q == "activate":
-                game.ev("acti activate 1 1 10 99 2 1 0.0")
+                values = "1 10 99 %d" % kw
+                if role == "r_acti_2":
+                    values = "1 20 99 %d" % kw if mode == "first_after" else "0 20 99 0"
+                game.ev(f"acti activate {ref_id(role or 'r_acti_1')} {values} 1 0.0")
+                if role == "r_acti_1" and game.running["q_alias"]:
+                    game.ev(f"alias activate 2 {ref_id(role)} 1 0.0")
         elif q == "activatecall":
             game.put(t, "activate 1 0.0")
         elif q == "startcall":
@@ -463,6 +524,50 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual({k: v["reading"] for k, v in g["G5"]["functions"].items()}, dict(fn58="as_written", fn59="as_written"))
         self.assertEqual({k: g["G8"][k]["reading"] for k in ("order", "instance", "stageset", "remote")},
                          dict(order="nested", instance="one_instance_kept", stageset="after_fragment", remote="received"))
+
+    def test_tp2_picks_the_registry_readings_on_a_game_that_follows_them(self):
+        a = analyze_tp.analyse(self.run_folder("2", version=tp_design.TP2_VERSION))
+        self.assertTrue(a["cell"]["passed"], a["cell"])
+        g = a["groups"]
+        self.assertEqual((g["G9"]["verdict"], g["G9"]["reading"]), ("observed", "base_then_reference"))
+        self.assertEqual({k: (g["G10"][k]["verdict"], g["G10"][k]["reading"]) for k in ("forced", "alias_value", "alias_event")},
+                         dict(forced=("observed", "forced_while_running"), alias_value=("observed", "alias_values"),
+                              alias_event=("observed", "while_filled")))
+        self.assertEqual((g["G11"]["objectives"]["reading"], g["G11"]["stop"]["reading"]), ("as_set", "kept"))
+        self.assertEqual({k: (v["verdict"], v["reading"]) for k, v in g["G12"]["functions"].items()},
+                         {k: ("observed", "as_written") for k in ("fn56", "fn72", "fn47")})
+        self.assertEqual([x["holds"] for x in g["G12"]["functions"]["fn47"]["rounds"]], [False, True, True])
+        self.assertEqual([x["holds"] for x in g["G12"]["functions"]["fn72"]["rounds"]], [True, False, True])
+        self.assertEqual((g["G13"]["verdict"], g["G13"]["reading"]), ("observed", "first_after"))
+
+    def test_tp2s_summary_carries_every_reading_at_best_observed(self):
+        run = self.run_folder("2", version=tp_design.TP2_VERSION)
+        a = analyze_tp.analyse(run)
+        plan = json.loads((run/"plan.json").read_text())
+        plan["test_profile"] = dict(plugins=[dict(file=PLUGIN, sha256="a" * 64, case_sha256="b" * 64,
+                                                  writer_commit="3a832b6")])
+        plan["plugin_installed_sha256"] = "c" * 64
+        data = harness_result.build_tp(run, plan, {}, a, {}, "Windows 10, test profile", "c", "2026-12-13")
+        self.assertEqual(data["experiment"], "TP2")
+        self.assertEqual(data["models"]["G10"]["forced"]["reading"], "forced_while_running")
+        self.assertEqual(data["models"]["G12"]["functions"]["fn47"]["reading"], "as_written")
+        self.assertNotIn("values", data["models"]["G11"]["stop"])
+        a["groups"]["G10"]["forced"]["verdict"] = "confirmed"
+        with self.assertRaises(ValueError):
+            harness_result.build_tp(run, plan, {}, a, {}, "Windows 10, test profile", "c", "2026-12-13")
+
+    def test_tp2_picks_tp1s_readings_on_a_game_that_follows_them(self):
+        g = analyze_tp.analyse(self.run_folder("2", version=tp_design.TP2_VERSION, mode="every_before"))["groups"]
+        self.assertEqual(g["G9"]["reading"], "reference_replaces")
+        self.assertEqual(g["G13"]["reading"], "every_before")
+        self.assertEqual({k: v["reading"] for k, v in g["G12"]["functions"].items()},
+                         {k: "as_written" for k in ("fn56", "fn72", "fn47")})
+
+    def test_a_failed_cell_check_voids_tp2(self):
+        g = analyze_tp.analyse(self.run_folder("2", version=tp_design.TP2_VERSION, moved=True))["groups"]
+        self.assertEqual(g["G12"]["functions"]["fn47"]["verdict"], "void")
+        self.assertEqual(g["G10"]["forced"]["verdict"], "void")
+        self.assertEqual(g["G9"]["verdict"], "void")
 
     def test_the_height_gates_only_a_version_1_run(self):
         a = analyze_tp.analyse(self.run_folder("1", fall=True))

@@ -1758,7 +1758,7 @@ def build_cf3(run, plan, result, analysis, ready, platform, harness_commit, date
 
 
 def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date):
-    """TP0 or TP1 (docs/tp.md): the test profile's room check and, for TP1, each group's verdict (at best
+    """TP0, TP1 or TP2 (docs/tp.md): the test profile's room check and, for TP1, each group's verdict (at best
     `observed`). The test plugin by its hashes and its writer's commit only."""
     test = plan["test_profile"]
     part = plan["experiment"]["part"]
@@ -1773,10 +1773,14 @@ def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date)
     else:
         for name, g in analysis["groups"].items():
             row = dict(verdict=g.get("verdict"), reading=g.get("reading"), rounds=g.get("rounds"), valid=g.get("valid"))
-            for key in ("by_code", "functions", "order", "instance", "stageset", "remote", "drives"):
+            for key in ("by_code", "functions", "order", "instance", "stageset", "remote", "drives",
+                        "forced", "alias_value", "alias_event", "objectives", "stop"):
                 if key in g:
                     row[key] = _tp_plain(g[key])
-            if row["verdict"] not in ("observed", "inconclusive", "void"):
+            verdicts = [row["verdict"]] if row["verdict"] is not None else []
+            verdicts += [v.get("verdict") for k, v in g.items() if isinstance(v, dict) and "verdict" in v]
+            verdicts += [v.get("verdict") for v in (g.get("functions") or {}).values() if isinstance(v, dict)]
+            if not verdicts or any(v not in ("observed", "inconclusive", "void") for v in verdicts):
                 raise ValueError("a test-profile verdict is at best observed")
             models[name] = row
     evidence = ["plan.json", "result.json", "ready.json", "analysis-tp.json", "probe.log", "papyrus.log"]
@@ -1786,6 +1790,9 @@ def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date)
                       for t in test["plugins"]],
         question="The test profile's room check on our quest lab test plugin" + (
             " and whether its activator, which has no model, can be activated." if part == "0" else
+            ", then a first observation of a reference's own script entry, the alias quest's forced references, "
+            "properties and alias event, objectives, condition functions 56, 72 and 47 with their run-on subjects, "
+            "and tp-1's log entry reading at new stages." if part == "2" else
             ", then a first observation of stage log entry selection, operator codes, OR groups, a comparison with a "
             "global, two condition functions, the repeat flag, the startup stage and fragment order and instance."),
         game=dict(version=game.get("runtime_version") or game.get("version"),

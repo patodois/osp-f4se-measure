@@ -349,7 +349,7 @@ JUMP_PATTERNS = {
            r'setglobal|scan|aliasref|aliascollection|startquest|clock|drawsvalue|refinfo|hitsarm|hitsav|adopt|'
            r'adoptref|adoptalias|spawn|gear|fight|wear|setv|watch|fireat|status|hurt|killslot|remove|statsof|'
            r'deadref|giveread|placedmany|eftrack|efspells|efaddict|efdose|formkind|stageset|questreset|questround|'
-           r'queststop|activateref)"'
+           r'queststop|activateref|objective|setcount)"'
            r' "osp_[0-9a-f]{32}"(?: "[a-z0-9_ .-]{1,128}"| -?[0-9]{1,10}){0,9}',
     # The test profile (docs/test-profile.md): start, stop or reset only a quest of our own test plugins, named by
     # its editor ID, which our case files begin with `osp`. Never a quest of the game.
@@ -370,7 +370,9 @@ PROBE_ARITY = {"open": 0, "mark": 1, "stage": 3, "stagedone": 4, "running": 3, "
                "remove": 2, "statsof": 3, "deadref": 3, "giveread": 6, "placedmany": 4,
                "eftrack": 7, "efspells": 7, "efaddict": 7, "efdose": 7,
                # the test profile's reads and drives (docs/test-profile.md)
-               "formkind": 3, "stageset": 4, "questreset": 4, "questround": 7, "queststop": 3, "activateref": 3}
+               "formkind": 3, "stageset": 4, "questreset": 4, "questround": 7, "queststop": 3, "activateref": 3,
+               # TP2's (docs/tp2-protocol.md)
+               "objective": 6, "setcount": 6}
 # Verbs the game's command table does not list (checked against the ready
 # snapshot's catalogue otherwise).
 NOT_IN_TABLE = {"set"}
