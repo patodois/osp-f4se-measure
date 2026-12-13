@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"tools"))
 import cf9_design as D
 import analyze_cf9
+import harness_result
 import experiment_core
 import run_experiment as harness
 
@@ -278,6 +279,31 @@ class PartXTests(unittest.TestCase):
     def test_not_running_is_not_judged(self):
         v = analyse("X", lines("X", not_running=("q01", "q02", "q03")))["verdicts"][D.RULES_X["alias"]]
         self.assertEqual((v["read"], v["running"], v["verdict"]), (22, 19, "inconclusive"))
+
+
+class SummaryTests(unittest.TestCase):
+    def test_each_part_is_judged_by_itself(self):
+        with tempfile.TemporaryDirectory() as directory:
+            runs = []
+            for part in ("O", "X"):
+                run = Path(directory) / part
+                run.mkdir()
+                write_run(run, part, lines(part))
+                plan = json.loads((run / "plan.json").read_text())
+                plan.update(plugin_installed_sha256="3" * 64, sequence_sha256="4" * 64)
+                (run / "plan.json").write_text(json.dumps(plan))
+                (run / "result.json").write_text(json.dumps(dict(success=True)))
+                (run / "ready.json").write_text(json.dumps(dict(game=dict(version="1.10.163.0"),
+                                                                f4se=dict(version="0.6.23"))))
+                analyze_cf9.analyse(run)
+                runs.append(run)
+            s = harness_result.build_cf9(runs, "windows", "0123abc", "2026-12-13")
+            self.assertEqual(harness_result.check(s), [])
+            self.assertEqual(sorted(s["models"]), ["O", "X"])
+            self.assertEqual(s["verdicts"][D.RULES_O["own"]], "confirmed")
+            self.assertEqual(len(s["evidence_sha256"]), 10)
+            with self.assertRaisesRegex(ValueError, "two runs"):
+                harness_result.build_cf9([runs[0], runs[0]], "windows", "0123abc", "2026-12-13")
 
 
 if __name__ == "__main__":

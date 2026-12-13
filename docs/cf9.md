@@ -41,3 +41,20 @@ console disable or enable of a listed enable parent (`FORMID.disable` or `.enabl
 takes no other form), SetGlobal only of a listed global to its listed value, and in part O the listed cell loads and
 the player's health raised and restored. Nothing places or moves an actor other than the player, saves, fires or
 equips.
+
+## Result (2026-12-13, Windows)
+
+Design version 2. Each part ran once on the iMac through the session kit (sessions confirm-11 and confirm-12), 50 of
+50 and 179 of 179 probe calls answered; [results/cf9-windows-2026-12-13.json](../results/cf9-windows-2026-12-13.json).
+A recount on the Mac from copies of the logs (byte-identical to the bench's) gave the bench's analysis files.
+
+- Part O: `xesp_child_own_flag_ignored_v1` confirmed: 9 children of 5 parents judged (6 and 3 needed), every one
+  of them on its chain (enabled), none on its own flag; after the toggles 18 of 18 reads followed the parent
+  (reported).
+- Part X: `vm_global_runtime_value_v1` confirmed (16 of 16 globals read back as set; 16 of 16 read their stored
+  value before); `xesp_script_change_propagates_v1` confirmed (44 of 44 reads of 22 children after the toggles, 22
+  telling the rule from a child that keeps its state); `quest_alias_location_ref_v1` inconclusive: 38 aliases of
+  running quests judged (20 needed), 37 held the predicted reference, one was empty, which under the protocol leaves
+  the rule open (two refute it); two quests were not running. Reported after the run, not judged: the empty alias
+  is the only one of the 40 that is both a reference collection alias and carries a voice-type filter, and it is
+  optional; the records do not say why it is empty.
