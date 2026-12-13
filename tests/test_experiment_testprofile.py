@@ -728,7 +728,7 @@ class TestProfileRunTests(Fake):
                          test_plugin=self.plugin, test_plugin_sha256=self.digest, test_plugin_index=1,
                          plugins_txt=self.listing, tp_part=part, probe=self.probe, expect_player=None)
 
-    def run_tp(self, wrong_kind=None, crash=False, game_rewrites_list=True):
+    def run_tp(self, wrong_kind=None, crash=False, game_rewrites_list=True, silent_after=None):
         args = self.args()
         plan = harness.prepare_plan(args); plan["plugin_matches"] = True
         self.assertTrue(Path(plan["run_directory"]).name.startswith("T-tp-"))
@@ -779,14 +779,22 @@ class TestProfileRunTests(Fake):
             batch = (test.game/(command.split()[1] + ".txt")).read_bytes().decode("ascii").split("\r\n")
             control = (out/"control.tag").read_text().splitlines()
             user = test.docs/"Logs/Script/User"; user.mkdir(parents=True, exist_ok=True)
+            state["batches"] = state.get("batches", 0) + 1
+            # silent_after: a game menu opens after that many batches and the script calls stop answering.
+            silent = silent_after is not None and state["batches"] > silent_after
             for line in filter(None, batch):
-                if line.startswith("cgf "):
+                if line.startswith("cgf ") and not silent:
                     words = line.split('"')
                     if words[1].endswith(".Open"):
                         (user/(words[3] + ".0.log")).write_text("")
                         (test.docs/"Logs/Script/Papyrus.0.log").write_text("synthetic\n")
                         continue
                     tag = words[5]
+                    if words[1] == "osp_probe.Mark" and tag not in by_tag:
+                        # The probe's Mark writes its line at once (the harness's silence guard reads it).
+                        with (user/(words[3] + ".0.log")).open("a") as stream:
+                            stream.write("[12/13/2026 - 03:25:58PM] osp " + tag + " mark 1\n")
+                        continue
                     if tag in by_tag and tag not in state["written"]:
                         state["written"].add(tag)
                         with (user/(words[3] + ".0.log")).open("a") as stream:
@@ -898,6 +906,20 @@ class TestProfileRunTests(Fake):
         result = json.loads((run/"result.json").read_text())
         self.assertFalse(result["success"])
         self.assertIn("the cell check failed", result["failure"])
+        self.assert_as_found(run)
+
+    def test_a_silent_probe_stops_the_run_at_once_and_puts_everything_back(self):
+        with mock.patch.object(harness, "MARK_GRACE_SECONDS", 0.05):
+            run, _ = self.run_tp(silent_after=10)
+        result = json.loads((run/"result.json").read_text())
+        self.assertFalse(result["success"])
+        self.assertIn("probe silent: mark", result["failure"])
+        events = [json.loads(line) for line in (run/"harness.jsonl").read_text().splitlines()]
+        stop = next(e for e in events if e["event"] == "probe_silent")
+        self.assertTrue(stop["missing"])
+        # Nothing more sent after the stop but the quit.
+        after = [e for e in events[events.index(stop):] if e["event"] == "batch"]
+        self.assertEqual(after, [])
         self.assert_as_found(run)
 
     def test_a_killed_run_is_recovered_byte_for_byte(self):

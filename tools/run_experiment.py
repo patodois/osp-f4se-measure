@@ -561,7 +561,11 @@ class Console:
     def bring_to_front(self):
         """Activate the game through AppKit; verified by the caller before typing."""
         if WINDOWS:
-            windows.bring_to_front(self.game.pid)
+            taps=windows.bring_to_front(self.game.pid)
+            if isinstance(taps,int) and taps>0:
+                # The game had lost the front and an Alt tap was sent to take it back: a key the game sees
+                # (2026-12-13: a menu opened twice on the iMac without a cause in the logs; this says whether one came).
+                self.log("front_regained",alt_taps=taps)
             return
         if LINUX:
             linux.bring_to_front(self.game.pid)
@@ -1631,6 +1635,45 @@ HITS_SCRIPT="osp_hits"
 TEST_LOG_SCRIPT="osp_tplog"
 # The test profile's cell gate (docs/tp.md): how long the harness waits for the check's lines in the user log.
 GATE_SECONDS=20
+# The probe's silence guard: a probe batch closes with Mark, whose line the probe writes at once. Before each batch,
+# every Mark sent two or more probe batches earlier must be in the user log, waited for up to MARK_GRACE_SECONDS.
+# A game menu over the world stops the script calls (CF13 part E, 2026-12-13: a menu opened, the run went on typing
+# 16 minutes and timed out at its quit), and a console key the game missed sends the batch's text into the world
+# instead; either way the marks stop, and the run stops at once with this status instead of timing out.
+MARK_GRACE_SECONDS=30
+MARK_CALL=re.compile(r'cgf "osp_probe\.Mark" "[^"]*" "([^"]+)"',re.I)
+MARK_LINE=re.compile(r'\] osp (\S+) mark 1\b',re.I)
+
+
+def batch_marks(commands):
+    """The Mark tags a batch's commands send (the probe's closing call of a batch)."""
+    return [m.group(1) for m in (MARK_CALL.match(c) for c in commands) if m]
+
+
+def missing_marks(text,expected):
+    """The expected Mark tags whose answer line the user log text does not hold (tags compared without case: the
+    game's log may change it)."""
+    seen={m.group(1).casefold() for m in MARK_LINE.finditer(text)}
+    return [tag for tag in expected if tag.casefold() not in seen]
+
+
+def marks_due(sent):
+    """The marks to check before the next batch, from the marks of each probe batch sent so far, in order: all but
+    the last batch's (its calls may still be running)."""
+    return [tag for batch in sent[:-1] for tag in batch]
+
+
+def await_marks(user_log,due,grace=None,clock=None,sleep=None):
+    """Read the probe's user log until every due mark has answered or the grace has passed; the marks still missing.
+    Only reads the file."""
+    grace=MARK_GRACE_SECONDS if grace is None else grace
+    clock=clock or time.monotonic;sleep=sleep or time.sleep
+    ends=clock()+grace
+    while True:
+        text=Path(user_log).read_text(errors="replace") if Path(user_log).is_file() else ""
+        missing=missing_marks(text,due)
+        if not missing or clock()>=ends:return missing
+        sleep(1)
 # The game's own INI lists only the strings folder among the loose data
 # folders it reads; with it the game did not open the probe's loose script,
 # nor the script extender's own new classes (its script log said so, observed
@@ -2090,6 +2133,10 @@ def execute(plan,args):
                 for k,s in enumerate(steps):
                     if s.get("commands") and UNQUOTED_SCOF.fullmatch(s["commands"][0]):
                         typed[k]=s["commands"][0]
+            probe_log_name=(plan.get("experiment") or {}).get("probe",{}).get("log") if isinstance((plan.get("experiment") or {}).get("probe"),dict) else None
+            probe_user_log=(Path(plan["documents"])/"Logs"/"Script"/"User"/(probe_log_name+".0.log")
+                            if probe_log_name and plan.get("documents") else None)
+            sent_marks,marks_seen=[],set()
             for i,step in enumerate(steps):
                 if devices:devices.check()
                 if time.monotonic()>deadline:raise TimeoutError("overall experiment time limit exceeded")
@@ -2147,6 +2194,19 @@ def execute(plan,args):
                 if i in typed:
                     console.execute(typed[i])
                     if len(step["commands"])==1:continue
+                if probe_user_log is not None:
+                    # The probe's silence guard (MARK_GRACE_SECONDS): every mark due must have answered.
+                    due=[x for x in marks_due(sent_marks) if x not in marks_seen]
+                    if due:
+                        missing=await_marks(probe_user_log,due)
+                        marks_seen.update(x for x in due if x not in missing)
+                        if missing:
+                            log("probe_silent",step=i,missing=missing,waited_s=MARK_GRACE_SECONDS)
+                            raise RuntimeError("probe silent: mark "+", ".join(missing)+" did not answer within "+
+                                               str(MARK_GRACE_SECONDS)+" s before step "+str(i)+" (a game menu over "
+                                               "the world, or the console out of step); nothing more sent")
+                    marks=batch_marks(step["commands"])
+                    if marks:sent_marks.append(marks)
                 name="burst" if step.get("burst") else step.get("tag")
                 tag=plan["token"]+":"+name if name else None
                 if tag:transaction.rewrite(control,(tag+"\nmode="+("full" if name=="ready" else "light")+"\n").encode("ascii"))

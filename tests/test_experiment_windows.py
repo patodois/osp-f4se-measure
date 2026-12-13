@@ -123,8 +123,12 @@ class DesktopTests(Fake):
 
     def test_bring_to_front_retries_with_alt_and_gives_up(self):
         self.api.focus_after = 1
-        win.bring_to_front(20)
+        self.assertEqual(win.bring_to_front(20), 1)
         self.assertEqual(self.api.events, [("activate", 0x2000, False), ("activate", 0x2000, True)])
+        self.assertEqual(win.bring_to_front(20), 0)
+        self.api.foreground, self.api.focus_after, self.api.events = 10, 0, []
+        self.assertEqual(win.bring_to_front(20), 0)
+        self.assertEqual(self.api.events, [("activate", 0x2000, False)])
         self.api.foreground, self.api.focus_after, self.api.events = 10, 100, []
         with self.assertRaises(RuntimeError): win.bring_to_front(20, attempts=3)
         self.assertEqual(len(self.api.events), 3)
