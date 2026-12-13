@@ -571,8 +571,12 @@ The harness, for that run only and journaled like the other files:
   rotate it); after the run copies the probe's log (`probe.log`) and the main
   script log (`papyrus.log`) into the run (raw, never published), removes each
   file the game wrote there by its exact path and the folders it made, and
-  fails the run when `Logs\Script` is not back as found. `--recover` does the
-  same for a killed run.
+  fails the run when `Logs\Script` is not back as found. A file the ending
+  game still holds is tried again for up to 60 seconds once the game is gone
+  (Windows reports a process ended while it still closes its files: a run whose
+  game ended by itself left the folder so, 2026-12-13). `--recover` does the
+  same for a killed run, and for a run whose files were restored but whose
+  script log folder was not.
 
 The sequence (`tools/situation.py`): the cell load and its wait; `Open` (the
 run's log, `osp_<token>`) and a wait; every read once (tags `b0`, `b1`, ...)
