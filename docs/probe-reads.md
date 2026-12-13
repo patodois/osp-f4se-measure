@@ -87,3 +87,20 @@ evaluated by the game (the rules' planned measurements).
 | vmad_property_sets_variable_v1 | QuestProperty | Partly | For scripts attached to quests only (the read reaches no reference, actor or alias script; the rule's planned measurement is on a placed reference): an auto property that no code of its scripts assigns (checked offline) reads back the VMAD value if the first clause holds. Not judged: "before any event" (the read comes after the scripts were attached and their events may have run; it only shows the value when nothing assigns it); "a property without a variable receives nothing" (a property that is not auto answers through its own get, which says nothing about a variable); "not declared receives nothing" (a name the script does not declare cannot be read; GetPropertyValue's answer for it is undocumented). |
 | fight_combat_state_natives_v1 | Combat | Yes, at the read instants | The read calls the very natives the rule is about: IsInCombat, GetCombatState and GetCombatTarget, on the player and on the actors fighting it (by plugin reference or by slot), with IsDead. Before and during an attack it shows the player's IsInCombat, each attacker's state and target, and the state once killed. Limits: each read is one instant (the batch costs about 8 s), so a state that comes and goes between reads is not seen; the player's own combat against an actor that does not fight back is read only if a design provokes it. |
 | fight_combat_state_events_v1 | Combat | No | The rule is about the delivery of the combat state change event to the actor's scripts, its aliases' scripts and remote registrations. A read sees only the state values at its instants (it supports the meaning of 0, 1 and 2 toward a target, the rule's weak part), never an event or its receivers. It needs a receiver script registered for that event (as our second script receives hit events for DM1), which is a new script, not a read. |
+
+## Condition functions through the console (route 1)
+
+Separate from probe revision 2, the closed list's `set GLOBAL to (...)` pattern takes the read-only shapes EX1 design 6
+introduced, ported unchanged, plus one more:
+
+- `set G to [REF.]getitemcount FORM`;
+- `set G to [player.]getquestrunning QUEST` and `set G to [player.]getstage QUEST`, the quest by form ID only;
+- `set G to getstagedone QUEST N`, no prefix, the stage a plain number of up to five digits;
+- `set G to [REF.]getdistance REF2`, the other reference by its eight-digit form ID.
+
+Each evaluates the condition function itself (the console's named call) into a global the design names (one of ours
+or a test global), set first to a sentinel; the probe's GlobalValue reads it back. Nothing else is accepted: an editor
+ID where a form ID is required, a reference prefix on the quest shapes other than the player's, an extra word, or a
+second command is refused (tests/test_experiment_set_reads.py). This is the route that judges the condition functions
+1, 56, 58 and 59 themselves, within the caveat that the console's named call is the function the condition index
+denotes as far as the game's own command table says so.
