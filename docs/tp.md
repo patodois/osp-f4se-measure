@@ -97,7 +97,14 @@ batch included).
 - **tp-10** (the quest lab version 4, [tp10-protocol.md](tp10-protocol.md)): version 3's records in the walk gym's
   room, where tp-5 read the player at rest; parts 0 and 2 with the player's position and height gated again (revision
   5), G13 at a second stage reading its own quest's stage ([== 50, < 50, none]) and G14 again.
+  Ran clean ([TP0](../results/tp0-test-profile-2026-12-13-lab4.json),
+  [TP2](../results/tp2-test-profile-2026-12-13-lab4.json)): the player rests in this room (z 0.000008, every trace
+  sample), the gate passed; every TP2 verdict as tp-3's and tp-4b's, G13 `every_before` in 12 of 12 rounds with the
+  new stage, G14 `hide_clears_completed`; G11's objectives still inconclusive on the same reads.
 - **tp-11** (the bisection, [tp11-protocol.md](tp11-protocol.md), part B): six single-room test plugins loaded
   together, from the walk gym (the control, entered first and last) one change at a time to tp-9's room F; the first
   row that does not hold names the change, by a rule fixed before the run. No diagnostic script of ours and no 3D
   count; the player's room read by the probe before and after the trace.
+  Ran clean ([TPB](../results/tpb-test-profile-2026-12-13.json)): the walk gym holds on both visits, so the run is not
+  the cause; the editor IDs and an extra record hold; removing the gym's 25 references that are neither floor nor
+  entry makes the room fail (z about -63), and the later rows fail too. Observed: `extra_references`.

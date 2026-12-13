@@ -554,3 +554,20 @@ class BisectionTests(unittest.TestCase):
         self.assertTrue(tp.ready_problems(dict(plugins=dict(items=items[:-1])), list(V3_FILES), 1))
         extra = items + [dict(name="osp_test_other.esp", kind="full", mod_index=7, record_flags_hex="00000000")]
         self.assertTrue(tp.ready_problems(dict(plugins=dict(items=extra)), list(V3_FILES), 1))
+
+    def test_the_summary_has_rows_and_no_names(self):
+        run = self.run_folder(lambda i, r: v3_log(i, r, heights={"B3": SINKING, "B4": SINKING, "C2": SINKING}))
+        a = analyze_tp.analyse(run)
+        plan = json.loads((run/"plan.json").read_text())
+        plan["test_profile"] = dict(plugins=[dict(file=f, sha256="a" * 64, case_sha256="b" * 64, writer_commit="f718b3e96e76")
+                                             for f in V3_FILES])
+        plan["plugin_installed_sha256"] = "c" * 64
+        data = harness_result.build_tp(run, plan, dict(success=True), a, {}, "Windows 10, test profile", "c",
+                                       "2026-12-13")
+        self.assertEqual(data["experiment"], "TPB")
+        self.assertEqual(data["models"]["cause"], dict(verdict="observed", reading="extra_references", row="B3",
+                                                       prediction="undecided"))
+        self.assertEqual(data["models"]["rows"]["B3"], dict(outcome="fails", min_z=-66.1, max_z=-0.4))
+        self.assertEqual(data["models"]["run"], dict(probe_pex_sha256="e" * 64, loose_scripts=1, plugins=6))
+        self.assertEqual(len(data["test_plugins"]), 6)
+        self.assertEqual(harness_result.check(data), [])
