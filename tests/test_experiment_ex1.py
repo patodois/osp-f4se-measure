@@ -270,7 +270,7 @@ class PlanTests(unittest.TestCase):
             args = mock.Mock(experiment="ex1", prepared=prepared, ex1_part=part, probe=pex, documents=tmp,
                              output=tmp / "out", settings_list=None, game_dir=None, saves_dir=None, highball=tmp)
             profile = dict(platform="windows", loader=str(pex), game=str(pex))
-            with mock.patch.object(harness, "WINDOWS", True), \
+            with mock.patch.object(harness, "WINDOWS", True), mock.patch.object(harness, "LINUX", False), \
                  mock.patch.object(harness, "load_windows_profile", return_value=profile), \
                  mock.patch.object(harness, "load_launch_profile", return_value=profile), \
                  mock.patch.object(harness, "saves_directory", return_value=saves), \
@@ -281,9 +281,8 @@ class PlanTests(unittest.TestCase):
     def test_the_plan_records_the_platform_load_wait(self):
         e = self.plan("B6M")["experiment"]
         self.assertEqual((e["load_platform"], e["load_wait_ms"]), ("windows", 120000))
-        with mock.patch.object(harness, "LINUX", True):
-            st, _ = D.steps("B6M", INPUTS, LOG, "linux")
-            self.assertIn(dict(wait_ms=60000), st)
+        st, _ = D.steps("B6M", INPUTS, LOG, "linux")
+        self.assertIn(dict(wait_ms=60000), st)
 
     def test_plan(self):
         for part in D.PARTS:
