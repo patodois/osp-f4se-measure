@@ -36,23 +36,25 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 8
-PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L", "AQC", "APR", "B6M", "B4C", "MLT", "MLR")
-READ_ONLY_PARTS = ("B2R", "B3R", "AQR", "B2X", "AQC", "APR")
+VERSION = 9
+PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L", "AQC", "APR", "B6M", "B4C", "MLT", "MLR",
+         "QSR", "GRD", "GRU")
+READ_ONLY_PARTS = ("B2R", "B3R", "AQR", "B2X", "AQC", "APR", "QSR")
 # The four protocols, fixed before any session sheet existed (path, SHA-256).
 PROTOCOLS = {
-    "b1": ("docs/ex1-b1.md", "c258aaedc563a491683045b8a60bfbffaf94c95d89f96703cc6154497ebe28ee"),
-    "b2": ("docs/ex1-b2.md", "48293aeb2b2a901f81b7722f9b7b8716656cc6b0ee3677248d32d60c42598ed2"),
-    "b3": ("docs/ex1-b3.md", "153a75673da49bba9583bd937ea8dfdebfeda36a8686ea65bf575102091b8932"),
-    "b6": ("docs/ex1-b6.md", "dbba2541b553f15fa2cadcada3f7a822789c2c8f3be0348b906432e063d4e4d2"),
-    "b4c": ("docs/ex1-b4c.md", "639234af4ee2176950033972e7d37e71748ca517d16050c0a85c46a75fe172ac"),
-    "b6m": ("docs/ex1-b6m.md", "2051e2e93fe38e15e00f29274f04a4f6548c3fe3e7ca12ae4f9b5693b387f2f8"),
-    "b2x": ("docs/ex1-b2x.md", "144ee4fef4e3be13b434f0b7e5829826fe6c31e7c56abd942afa5ba8f1fb38ef"),
-    "mlt": ("docs/ex1-mlt.md", "c18267636bf43a20efb91b542f4e9810bcf54fb476b214492fc42c68622b87b2"),
-    "b3c": ("docs/ex1-b3c.md", "a4450627be390148683e0ecca12adf727a364ce607257fccb81766023dbfabd4"),
+    "b1": ("docs/ex1-b1.md", "74de30ea33419f8ce989cdb8248b5bec8f8334438740df383db0aec211304658"),
+    "b2": ("docs/ex1-b2.md", "7220ebfe28d72577055d742185f23a4529cee005062b1166f7c37a4686146ca6"),
+    "b3": ("docs/ex1-b3.md", "dc40a69a01aa85ae8cc34d9e7c29404b7c4138f476e9eb3ea622a013af0114a3"),
+    "b6": ("docs/ex1-b6.md", "7ab32b6d583b79d8e58c0d5b3bd36960e07489af514ebb7845afb095a3f27028"),
+    "b4c": ("docs/ex1-b4c.md", "b68ad17206fd30745de1f51529d6cf620855cdce8ec7fa762dacd85f50422e12"),
+    "b6m": ("docs/ex1-b6m.md", "71b6e90da3990c7a53d78dedb6c2e94b6230ac034d85b7bb085910fee7bb3d33"),
+    "b2x": ("docs/ex1-b2x.md", "95de2dcd6658cc1e579acb39d95f082cb81e7a67cbb70774a0736f7cf8491d1b"),
+    "mlt": ("docs/ex1-mlt.md", "535c5ca41590e7b7355cb27d35438f97bc390c8bb788534dcd84b36d938d7f2b"),
+    "b3c": ("docs/ex1-b3c.md", "e3fbf485126b2d7553a6c225b4c1a3cef8c6c54bd543e79b469691fe8c270441"),
+    "grd": ("docs/ex1-grd.md", "3d020dfeff49c963abecbc582120ffd71e58beed0d1f49d792ebb5e8035ebce2"),
 }
 # The private input build/experiments/ex1.json, fixed with the protocols (each names its SHA-256).
-INPUTS_SHA256 = "7d357310f5393feda7c3ef240beac4093eaafc41f69c051639f7cce0c4970118"
+INPUTS_SHA256 = "fed1799b69d84958328ca8d9ed7cda4a3a79a8e746100d879fbedc4859ebca0a"
 PLAYER_REF = 0x14
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load (design 7 and before; design 8: LOAD_WAITS)
@@ -81,7 +83,10 @@ MIN = dict(land_points=6, land_vertices=12, land_quads=12, borders=6, flags=12, 
            xesp_opposite=2, globals=20, positions=12, actors=4, av_pairs=20, attributes=24, containers=4,
            entry_loads=5, entry_reads=30, chance_trials=20, alias_one_row=6, alias_other=4, global_sets=12,
            toggles=20, b2x_attributes=12, b2x_clear_attributes=7, b2x_actors=6, b2l_actors=4, b2l_carried=2,
-           collections=8, actor_positions=12, cond_47=6, cond_56=8, cond_58=8, cond_59=8, cond_72=4, cond_14=9, mlt_targets=12, loc_cells=8)
+           collections=8, actor_positions=12, cond_47=6, cond_56=8, cond_58=8, cond_59=8, cond_72=4, cond_14=9, mlt_targets=12, loc_cells=8,
+           start_quests=30, grid_stops=8, grid_near=4, grid_far=4, grid_reads=60, persistent_reads=20, persistent_in=6)
+GRID_CANDIDATES = (1, 2, 3, 4)   # design 9: the load window's half-width in squares the grid rule's caller names
+SQUARE = 4096.0
 COND_FUNCTIONS = (47, 56, 58, 59, 72, 14)
 AGILITY, ENDURANCE, HEALTH_AV, ACTION_POINTS = 0x2C7, 0x2C4, 0x2D4, 0x2D5
 AUTO_STATS = 0x10           # the base's ACBS flag the plus-four hypothesis splits on (design 4, from B2R's reads)
@@ -118,6 +123,7 @@ RULES = dict(
         "xesp_initial_state_chain_v1", "xesp_flag_bit0_opposite_v1", "xesp_child_own_flag_ignored_v1",
         "vm_host_global_fltv_v1", "world_position_natives_v1"),
     b6=("npc_leveled_entry_seeded_pick_v1", "npc_leveled_item_chance_none_seeded_v1"),
+    grd=("quest_start_game_enabled_v1", "world_load_exterior_grid_v1", "world_persistent_refs_drawn_in_square_v1"),
 )
 ROLE = re.compile(r"[a-z][a-z0-9_]{0,31}")
 EDID = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,99}")
@@ -262,7 +268,8 @@ def check_inputs(inputs, part):
     _ident(inputs.get("health_av"), "health_av")
     return dict(B2R=check_b2, B3R=check_b3, B6S=check_b6, B1T=check_b1, B1U=check_b1, AQR=check_aqr,
                 XGC=check_b3, B2X=check_b2x, B2L=check_b2, AQC=check_aqc, APR=check_apr,
-                B6M=lambda x: check_b6(x, "b6m"), B4C=check_b4c, MLT=check_mlt, MLR=check_mlt)[part](inputs)
+                B6M=lambda x: check_b6(x, "b6m"), B4C=check_b4c, MLT=check_mlt, MLR=check_mlt, QSR=check_qsr,
+                GRD=check_grd, GRU=check_grd)[part](inputs)
 
 
 def check_mlt(inputs):
@@ -282,6 +289,48 @@ def check_mlt(inputs):
             raise ValueError(f"ex1.json: {t['role']}: the marker's stored position")
     if len({t["ref"] for t in stops}) != len(stops):
         raise ValueError("ex1.json: MLT stops name distinct markers")
+    return inputs
+
+
+def check_qsr(inputs):
+    rows = inputs.get("qsr") or []
+    _roles(rows, "QSR quests")
+    for q in rows:
+        _ident(q.get("quest"), q["role"])
+        if not isinstance(q.get("flagged"), bool):
+            raise ValueError(f"ex1.json: {q['role']}: whether the quest's DNAM carries bit 0")
+    if sum(q["flagged"] for q in rows) < MIN["start_quests"] or len({q["quest"] for q in rows}) != len(rows):
+        raise ValueError("ex1.json: QSR names distinct quests, at least the minimum of them flagged")
+    return inputs
+
+
+def check_grd(inputs):
+    s = inputs.get("grd") or {}
+    if not EDID.fullmatch(s.get("coc", "")) or s.get("grid_n") not in GRID_CANDIDATES:
+        raise ValueError("ex1.json: GRD needs its start cell's console name and the INI's grid half-width")
+    _ident(s.get("coc_cell"), "the start cell")
+    stops, targets, pers = s.get("stops") or [], s.get("targets") or [], s.get("persistent") or []
+    _roles(stops, "GRD stops"); _roles(targets + pers, "GRD targets")
+    def square(v, what):
+        if not (isinstance(v, list) and len(v) == 2 and all(type(x) is int for x in v)):
+            raise ValueError(f"ex1.json: {what}: its grid square")
+    for t in stops:
+        square(t.get("square"), t["role"]); _ident(t.get("cell"), t["role"])
+        if t.get("leg") not in ("out", "back") or not all(map(_number, (t.get("x"), t.get("y"), t.get("z")))):
+            raise ValueError(f"ex1.json: {t['role']}: its leg and console position")
+        if [math.floor(t["x"] / SQUARE), math.floor(t["y"] / SQUARE)] != t["square"]:
+            raise ValueError(f"ex1.json: {t['role']}: the position lies outside its square")
+    for t in targets + pers:
+        _ident(t.get("ref"), t["role"]); square(t.get("square"), t["role"])
+        if not isinstance(t.get("pos"), list) or len(t["pos"]) != 3 or not all(map(_number, t["pos"])):
+            raise ValueError(f"ex1.json: {t['role']}: the stored position")
+        if [math.floor(t["pos"][0] / SQUARE), math.floor(t["pos"][1] / SQUARE)] != t["square"]:
+            raise ValueError(f"ex1.json: {t['role']}: the stored position lies outside its square")
+    for t in pers:
+        if not isinstance(t.get("disabled"), bool):
+            raise ValueError(f"ex1.json: {t['role']}: whether it is initially disabled")
+    if sum(t["leg"] == "out" for t in stops) < MIN["grid_stops"] or len({t["ref"] for t in targets + pers}) != len(targets + pers):
+        raise ValueError("ex1.json: GRD needs its stops out and distinct targets")
     return inputs
 
 
@@ -474,7 +523,7 @@ def design_digest():
         load_waits=LOAD_WAITS, load_gate=LOAD_GATE,
         cell_health=CELL_HEALTH, lift=LIFT, tolerances=[Z_TOL, Z_SEP, XY_TOL, POS_TOL, GLOBAL_ABS, GLOBAL_REL,
         WEIGHT_ABS, WEIGHT_REL], minimums=MIN, chance_z=CHANCE_Z, land=LAND_CANDIDATES, safe=SAFE_FUNCTIONS,
-        safe_ask=SAFE_ASK, rules=RULES), sort_keys=True)
+        safe_ask=SAFE_ASK, rules=RULES, grid=GRID_CANDIDATES, square=SQUARE), sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -747,6 +796,38 @@ def _fmt(v):
     return f"{v:.1f}"
 
 
+def part_qsr(b):
+    """Read only, at the save's place: Running of each selected quest (with and without DNAM bit 0)."""
+    for q in b.inputs["qsr"]:
+        b.call("Running", [b.plugin, q["quest"]], question="q_running", role=q["role"], flagged=q["flagged"])
+    b.flush()
+
+
+def part_grd(b, reverse=False):
+    """Last of a CHAIN (it moves the player): the console's load of the start cell, then the player set by the console
+    (z, x, y, z) at each stop of a row of squares, out and back, each move followed by the platform's wait and the
+    gate; at each stop the player's reference, then every target's (one placed reference per square of the row, four
+    off it, and persistent placed references of the band). GRU takes the stops in the reverse order."""
+    i, s = b.inputs, b.inputs["grd"]
+    b.health()
+    b.load(f"coc {s['coc']}")
+    b.call("Ask", ["player", b.plugin, 0, "cell", s["coc_cell"]], question="g_start", expect_cell=load_order_id(i, s["coc_cell"]))
+    b.flush()
+    for t in (list(reversed(s["stops"])) if reverse else s["stops"]):
+        b.load(b.refill(), f"player.setpos z {_fmt(t['z'])}", f"player.setpos x {_fmt(t['x'])}",
+               f"player.setpos y {_fmt(t['y'])}", f"player.setpos z {_fmt(t['z'])}")
+        m = dict(stop=t["role"], square=t["square"])
+        b.call("RefInfo", [b.plugin, PLAYER_REF], question="g_player", cell=load_order_id(i, t["cell"]), **m)
+        for x in s["targets"]:
+            b.call("RefInfo", [b.plugin, x["ref"]], question="g_target", role=x["role"], kind="temporary",
+                   at=x["square"], expect_ref=load_order_id(i, x["ref"]), **m)
+        for x in s["persistent"]:
+            b.call("RefInfo", [b.plugin, x["ref"]], question="g_target", role=x["role"], kind="persistent",
+                   at=x["square"], disabled=x["disabled"], expect_ref=load_order_id(i, x["ref"]), **m)
+        b.read_health(at=t["role"])
+        b.flush()
+
+
 def part_b1(b, reverse=False):
     i, s = b.inputs, b.inputs["b1t"]
     by = {c["role"]: c for c in s["cells"]}
@@ -779,6 +860,8 @@ def safety(step_list, inputs=None):
     and restored (DM1's). Nothing places, moves or kills an actor other than the player, saves, fires or equips."""
     i = inputs or {}
     cocs = {c["coc"].casefold() for c in (i.get("b1t") or {}).get("cells", [])}
+    if i.get("grd"):
+        cocs.add(i["grd"]["coc"].casefold())
     for key in ("b6s", "b6m"):
         if i.get(key):
             cocs.add(i[key]["coc"].casefold())
@@ -850,7 +933,8 @@ def steps(part, inputs, log, platform="macos"):
     b.flush()
     dict(B2R=part_b2, B3R=part_b3, B6S=part_b6, B1T=part_b1, B1U=lambda x: part_b1(x, reverse=True), AQR=part_aqr,
          XGC=part_xgc, B2X=part_b2x, B2L=part_b2l, AQC=part_aqc, APR=part_apr,
-         B6M=lambda x: part_b6(x, "b6m"), B4C=part_b4c, MLT=part_mlt, MLR=lambda x: part_mlt(x, reverse=True))[part](b)
+         B6M=lambda x: part_b6(x, "b6m"), B4C=part_b4c, MLT=part_mlt, MLR=lambda x: part_mlt(x, reverse=True),
+         QSR=part_qsr, GRD=part_grd, GRU=lambda x: part_grd(x, reverse=True))[part](b)
     b.call("Player", [], question="where", phase="end")
     b.flush(WAIT_AT_END)
     b.text.append("snapshot end")

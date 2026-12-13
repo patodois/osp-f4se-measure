@@ -113,7 +113,19 @@ def make_inputs():
             + [dict(fn=14, av=0x2C2 + n, av_edid=f"Value{n}") for n in range(9)])),
         mlt=dict(world_xlcn=0xE300, stops=[
             dict(role=f"t{n:02d}", ref=0xE000 + n, cell=0xE100 + n, xlcn=0xE200 + n if n % 2 == 0 else None,
-                 interior=n < 8, pos=[100.0 * n, 50.0, 10.0]) for n in range(16)]))
+                 interior=n < 8, pos=[100.0 * n, 50.0, 10.0]) for n in range(16)]),
+        qsr=[dict(role=f"q{n:02d}", quest=0xF000 + n, flagged=n < 40) for n in range(56)],
+        grd=dict(coc="Cellt1", coc_cell=0x100, grid_n=2, row=[0, 2],
+                 stops=[dict(role=f"s{k:02d}", leg="out" if k < 9 else "back", square=[gx, 2], cell=0xF100 + gx,
+                             x=4096.0 * gx + 2048, y=4096.0 * 2 + 2048, z=600.0)
+                        for k, gx in enumerate(list(range(3, 12)) + [10, 9, 8, 7])],
+                 targets=[dict(role=f"g{gx:02d}", kind="row", ref=0xF200 + gx, square=[gx, 2],
+                               pos=[4096.0 * gx + 100, 4096.0 * 2 + 100, 5.0]) for gx in range(1, 14)]
+                 + [dict(role=f"o{n}", kind="off_row", ref=0xF300 + n, square=[gx, gy],
+                         pos=[4096.0 * gx + 100, 4096.0 * gy + 100, 5.0])
+                    for n, (gx, gy) in enumerate(((5, 4), (9, 4), (7, 5), (6, 0)))],
+                 persistent=[dict(role=f"p{gx:02d}", ref=0xF400 + gx, square=[gx, 3], disabled=gx == 6,
+                                  pos=[4096.0 * gx + 300, 4096.0 * 3 + 300, 5.0]) for gx in range(2, 14)]))
     for n, r in enumerate(_inputs["b4c"]["rows"]):
         r["role"] = f"c{n:02d}"
     return _inputs
@@ -534,6 +546,48 @@ def mlt_lines(reads, fall=(), shift=(), wrong_loc=(), none_answer="previous"):
     return out
 
 
+def qsr_lines(reads, stopped=(), controls_running=()):
+    out = []
+    for r in reads:
+        if r.get("question") == "q_running":
+            on = (r["flagged"] and r["role"] not in stopped) or (not r["flagged"] and r["role"] in controls_running)
+            out.append(f"{r['tag']} running {int(on)}")
+    return out
+
+
+def grd_lines(reads, n=2, shape="square", keep_behind=True, early=(), off_stop=()):
+    """Each target drawn when its square is within n of the stop's square (square: both axes; disc: the distance
+    between square corners), and kept drawn behind once drawn (keep_behind); persistent ones disabled when flagged
+    so. early: targets drawn one square before the window reaches them; off_stop: stops where the player is elsewhere."""
+    out, drawn = [], set()
+    for r in reads:
+        q = r.get("question")
+        if q == "g_player":
+            gx, gy = r["square"]
+            if r["stop"] in off_stop:
+                gx += 5
+            out.append(f"{r['tag']} ref 20 7 {r['cell']} 0 1 {4096.0 * gx + 2048} {4096.0 * gy + 2048} 600.0")
+        elif q == "g_target":
+            dx, dy = abs(r["at"][0] - r["square"][0]), abs(r["at"][1] - r["square"][1])
+            d = max(dx, dy) if shape == "square" else (dx * dx + dy * dy) ** 0.5
+            inside = d <= n or (r["role"] in early and d <= n + 1)
+            if inside:
+                drawn.add(r["role"])
+            on = inside or (keep_behind and r["role"] in drawn)
+            disabled = int(r.get("disabled", False))
+            if disabled:
+                on = False
+            if r["kind"] == "temporary" and not on and r["role"] not in drawn:
+                out.append(f"{r['tag']} ref 0")
+            else:
+                out.append(f"{r['tag']} ref {r['expect_ref']} 9 77 {disabled} {int(on)} 1.0 2.0 3.0")
+        elif q == "health":
+            out.append(f"{r['tag']} values 5000 5000 1")
+        elif q == "g_start":
+            out.append(f"{r['tag']} ask 20 1 {r['expect_cell']}")
+    return out
+
+
 def b6m_lines(reads, present):
     out = []
     for r in reads:
@@ -587,6 +641,49 @@ class AnalysisTests(unittest.TestCase):
             _, reads = D.steps(part, INPUTS, LOG)
             write_run(Path(d), part, make(reads))
             return A.analyse(d)
+
+    def test_qsr(self):
+        a = self.run_part("QSR", qsr_lines)["rules"]["quest_start_game_enabled_v1"]
+        self.assertEqual((a["judged"], a["running"], a["controls"], a["outcome"]), (40, 40, 16, "supports"))
+        b = self.run_part("QSR", lambda r: qsr_lines(r, stopped=("q03",), controls_running=("q50",)))["rules"]
+        b = b["quest_start_game_enabled_v1"]
+        self.assertEqual((b["not_running"], b["controls_running"], b["outcome"]), (1, 1, "open"))
+        st, reads = D.steps("QSR", INPUTS, LOG)
+        self.assertFalse(D.moves(st))
+        self.assertEqual(sum(r.get("question") == "q_running" for r in reads), 56)
+
+    def test_grd_finds_the_window_and_judges_persistent_references(self):
+        a = self.run_part("GRD", grd_lines)["rules"]
+        g, p = a["world_load_exterior_grid_v1"], a["world_persistent_refs_drawn_in_square_v1"]
+        self.assertEqual((g["window"], g["judged_stops"], g["outcome"]), ("square2", 13, "supports"))
+        self.assertEqual(g["fits"]["square2"]["wrong"], 0)
+        self.assertGreater(g["fits"]["square1"]["wrong"], 0); self.assertGreater(g["fits"]["square3"]["wrong"], 0)
+        self.assertGreater(g["fits"]["disc2"]["wrong"], 0)     # the off-row targets two squares off on both axes
+        self.assertEqual((p["n"], p["wrong"], p["outcome"]), (2, 0, "supports"))
+        b = self.run_part("GRD", lambda r: grd_lines(r, n=3))["rules"]["world_load_exterior_grid_v1"]
+        self.assertEqual((b["window"], b["outcome"]), ("square3", "supports"))
+        c = self.run_part("GRD", lambda r: grd_lines(r, shape="disc"))["rules"]["world_load_exterior_grid_v1"]
+        self.assertNotEqual(c["outcome"], "supports")
+        d = self.run_part("GRD", lambda r: grd_lines(r, early=("g07",)))["rules"]["world_load_exterior_grid_v1"]
+        self.assertEqual(d["fits"]["square2"]["wrong"], 1)
+        e = self.run_part("GRD", lambda r: grd_lines(r, keep_behind=False))["rules"]
+        self.assertEqual(e["world_load_exterior_grid_v1"]["outcome"], "supports")
+        f = self.run_part("GRD", lambda r: grd_lines(r, off_stop=("s00",)))["rules"]["world_load_exterior_grid_v1"]
+        self.assertEqual(f["judged_stops"], 12)
+
+    def test_grd_moves_only_by_the_console_position_and_gates_each_stop(self):
+        st, reads = D.steps("GRD", INPUTS, LOG, "linux")
+        cmds = [c for s in st for c in s.get("commands", [])]
+        self.assertEqual(sum(c.startswith("coc ") for c in cmds), 1)
+        self.assertTrue(all(D.SETPOS.fullmatch(c) for c in cmds if c.startswith("player.setpos")))
+        self.assertEqual(sum(1 for s in st if s.get("tag", "").startswith("load-")) if False else
+                         sum(1 for s in st if str(s.get("tag", "")).endswith(tuple(f"load-{k}" for k in range(1, 15)))), 14)
+        u = D.steps("GRU", INPUTS, LOG)[1]
+        self.assertEqual([r["stop"] for r in u if r.get("question") == "g_player"],
+                         [r["stop"] for r in reads if r.get("question") == "g_player"][::-1])
+        bad = json.loads(json.dumps(INPUTS)); bad["grd"]["targets"][0]["square"] = [99, 99]
+        with self.assertRaises(ValueError):
+            D.steps("GRD", bad, LOG)
 
     def test_aqr(self):
         a = self.run_part("AQR", aqr_lines)["rules"]

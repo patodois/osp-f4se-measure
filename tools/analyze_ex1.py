@@ -764,6 +764,109 @@ def load_reads(steps, reads, found):
                 per_load=[[x["answered"], x["reads"]] for x in loads])
 
 
+def part_qsr(found, reads, inputs):
+    """QSR: Running of quests with DNAM bit 0 (the rule: started at a new game's start) and without (reported: the save
+    is two minutes into a new game, so a script may have started or stopped any quest since)."""
+    judged, running, unanswered, controls, controls_running = 0, 0, 0, 0, 0
+    for r in reads:
+        if r.get("question") != "q_running":
+            continue
+        w = line(found, r, "running")
+        if not w or w[0] not in ("0", "1"):
+            unanswered += 1
+            continue
+        if r["flagged"]:
+            judged += 1; running += w[0] == "1"
+        else:
+            controls += 1; controls_running += w[0] == "1"
+    outcome = "supports" if judged >= D.MIN["start_quests"] and running == judged else "open"
+    return {"quest_start_game_enabled_v1": dict(judged=judged, running=running, not_running=judged - running,
+            unanswered=unanswered, controls=controls, controls_running=controls_running, outcome=outcome,
+            note="never contradicts here: a flagged quest not running two minutes in may have been stopped by a script")}
+
+
+def _grid_state(words, kind):
+    """1 drawn, 0 not drawn (a temporary reference not found counts as not drawn), None unanswered."""
+    if words is None:
+        return None
+    w = ref_words(words)
+    if w is None:
+        return 0 if words == ["0"] and kind == "temporary" else None
+    return w
+
+
+def part_grd(found, reads, inputs):
+    """GRD and GRU: at each stop the targets' Is3DLoaded against a load window of N squares each way (the grid rule's
+    caller's N), for every candidate N and two shapes (square: both axes within N; disc: within N of the stop's square
+    centre); a target is judged at a stop when inside the window (it must be drawn) or never yet within the window of
+    any judged stop (it must not be); targets the window left behind are reported, not judged."""
+    s = inputs["grd"]
+    stops, order = {}, []
+    for r in reads:
+        q = r.get("question")
+        if q in ("g_player", "g_target"):
+            if r["stop"] not in stops:
+                stops[r["stop"]] = dict(square=r["square"], player=None, cell=None, targets=[]); order.append(r["stop"])
+            if q == "g_player":
+                stops[r["stop"]]["player"] = ref_words(line(found, r, "ref")); stops[r["stop"]]["cell"] = r["cell"]
+            else:
+                stops[r["stop"]]["targets"].append((r, _grid_state(line(found, r, "ref"), r["kind"])))
+    judged_stops = [k for k in order if stops[k]["player"] is not None and
+                    [math.floor(stops[k]["player"]["pos"][0] / D.SQUARE), math.floor(stops[k]["player"]["pos"][1] / D.SQUARE)]
+                    == stops[k]["square"]]
+    def dist(a, b, shape):
+        dx, dy = abs(a[0] - b[0]), abs(a[1] - b[1])
+        return max(dx, dy) if shape == "square" else math.hypot(dx, dy)
+    fits = {}
+    for shape in ("square", "disc"):
+        for n in D.GRID_CANDIDATES:
+            seen, judged, wrong, near, far, behind = [], 0, 0, 0, 0, 0
+            for k in judged_stops:
+                st = stops[k]; seen.append(st["square"])
+                for r, v in st["targets"]:
+                    if v is None or r["kind"] != "temporary":
+                        continue
+                    loaded = v if isinstance(v, int) else int(v["loaded"])
+                    d = dist(r["at"], st["square"], shape)
+                    if d <= n:
+                        judged += 1; wrong += loaded != 1; near += d > n - 1
+                    elif all(dist(r["at"], q, shape) > n for q in seen):
+                        judged += 1; wrong += loaded != 0; far += d <= n + 1
+                    else:
+                        behind += loaded
+            fits[f"{shape}{n}"] = dict(judged=judged, wrong=wrong, edge_in=near, edge_out=far, behind_still_drawn=behind)
+    clean = [k for k, v in fits.items() if v["wrong"] == 0 and v["judged"]]
+    square = [k for k in clean if k.startswith("square")]
+    best = square[0] if square else None
+    if len(judged_stops) < D.MIN["grid_stops"]:
+        grid = "open"
+    elif best:
+        f = fits[best]
+        grid = "supports" if f["edge_in"] >= D.MIN["grid_near"] and f["edge_out"] >= D.MIN["grid_far"] and \
+            f["judged"] >= D.MIN["grid_reads"] else "open"
+    else:
+        grid = "contradicts"
+    n = int(best[6:]) if best else s["grid_n"]
+    pj, pw, pin = 0, 0, 0
+    seen = []
+    for k in judged_stops:
+        st = stops[k]; seen.append(st["square"])
+        for r, v in st["targets"]:
+            if r["kind"] != "persistent" or not isinstance(v, dict):
+                continue
+            d = dist(r["at"], st["square"], "square")
+            if r["disabled"]:
+                pj += 1; pw += not (v["disabled"] == 1 and v["loaded"] == 0)
+            elif d <= n:
+                pj += 1; pin += 1; pw += v["loaded"] != 1
+            elif all(dist(r["at"], q, "square") > n for q in seen):
+                pj += 1; pw += v["loaded"] != 0
+    pers = "contradicts" if pw else "supports" if pj >= D.MIN["persistent_reads"] and pin >= D.MIN["persistent_in"] else "open"
+    return {"world_load_exterior_grid_v1": dict(stops=len(order), judged_stops=len(judged_stops), window=best,
+                                                ini_n=s["grid_n"], fits=fits, outcome=grid),
+            "world_persistent_refs_drawn_in_square_v1": dict(n=n, judged=pj, inside=pin, wrong=pw, outcome=pers)}
+
+
 def analyse(run):
     run = Path(run)
     plan = json.loads((run / "plan.json").read_text())
@@ -791,8 +894,9 @@ def analyse(run):
     else:
         result["rules"] = dict(B2R=part_b2, B3R=part_b3, B1T=part_b1, B1U=part_b1, AQR=part_aqr,
                                XGC=part_xgc, B2X=part_b2x, B2L=part_b2l, AQC=part_aqc,
-                               APR=part_apr, B4C=part_b4c, MLT=part_mlt, MLR=part_mlt)[part](found, reads, inputs)
-        if part in ("B1T", "B1U", "B2L", "MLT", "MLR"):
+                               APR=part_apr, B4C=part_b4c, MLT=part_mlt, MLR=part_mlt, QSR=part_qsr,
+                               GRD=part_grd, GRU=part_grd)[part](found, reads, inputs)
+        if part in ("B1T", "B1U", "B2L", "MLT", "MLR", "GRD", "GRU"):
             result["health"] = health(found, reads)
     write_json(run / "analysis-ex1.json", result)
     return result

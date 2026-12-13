@@ -72,6 +72,17 @@ answered, and a run in which no read answers after a load, there or later, is no
 
 Design 8 puts CF9 version 2's gate after every cell load or move of the player: the platform's wait (macOS and Linux 60 seconds, Windows 120; `ex1_design.LOAD_WAITS`, chosen by the harness from the platform it runs on and recorded in the plan) and then the plugin's snapshot, confirmed by the harness's retries, before any probe call. On Linux, five of ten B6M launches of design 5 met loads of 31 to 36 seconds; the console's key went out of step at 30 seconds and every later read was lost, while the end snapshot's retry put the console back in step. Design 8's second commit, before any macOS run of it, raised macOS from 30 to 60 seconds: an MLT launch of design 7 on macOS lost every read after its sixth move of 24 the same way. Its digest differs from the first commit's, which the Linux sessions explore-9 and explore-10 run; the Linux plan is otherwise the same. `describe(inputs, platform)` gives each part's expected seconds as the waits, plus the console batches times the platform's cost per batch (macOS 5.7 s, Linux 8.0 s, Windows 7 s assumed), plus 300 seconds for the launch.
 
+Design 9 adds `QSR`, `GRD` and `GRU` (protocol GRD, [ex1-grd.md](ex1-grd.md)): Running of 64 quests that start with a
+new game and 32 that do not (read only, at the save's place: `quest_start_game_enabled_v1`), and the player set by
+the console along a row of 15 exterior squares of the main worldspace, 9 stops out and 4 back (GRU in the reverse
+order), with every target's Is3DLoaded read at every stop: one placed reference per square, four off the row and 9
+persistent references (`world_load_exterior_grid_v1`, `world_persistent_refs_drawn_in_square_v1`). No closed-list
+change: the safety check accepts the console's load of the part's start cell (B1's first) and `player.setpos` as
+before. The private input gains their rows; every protocol names the new input and digest.
+
+| `QSR` | at the save's place: Running of 64 quests with DNAM bit 0 and 32 without | yes | 1 ([ex1-grd.md](ex1-grd.md)) |
+| `GRD`, `GRU` | one cell load, then the player set at 13 stops along a row of exterior squares (out and back; GRU reversed): which of 26 references are drawn at each | no (moves) | 2 ([ex1-grd.md](ex1-grd.md)) |
+
 ## Where each part runs
 
 - Linux bench: `B2R` + `B6S` (B2 and B6). B6 needs about ten separate loads and the Linux bench has the longest record
