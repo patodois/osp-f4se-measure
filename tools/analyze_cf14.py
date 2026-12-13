@@ -11,6 +11,7 @@ from pathlib import Path
 import sys
 
 import analyze_dm1 as dm1
+from analyze_ef1 import track
 from analyze_it1 import probe_lines
 from experiment_core import write_json
 import cf14_design as D
@@ -33,6 +34,11 @@ LYING_XY, LYING_Z = 64.0, 32.0   # half a standing human's height across, a quar
 MIN_LYING = 2
 MIN_OUTSIDE, MIN_BOUNDS, MIN_PERKS = 2, 2, 5
 ZERO = 1e-4
+TRIGGER_WINDOW = 0.25    # version 3: a restore is judged when no hit but the one that triggered it lies this close
+SET_TOL = 0.01           # version 3: a value set by Setv reads back within this before the case is used
+TOL_HEALTH = 2.0         # CF13 part E's (EF1's): a rate's total on a track
+MIN_OTHERS = 2           # CF13 part E's
+INDEX_ROLE = {v: k for k, v in D.AV_INDEX.items()}
 
 
 def _num(w):
@@ -139,10 +145,24 @@ def exposure(read, found, evs, melee_low):
     m = dm1.modal(dm1.classes(plain))
     restores = []
     for r in w["restores"]:
-        hit = any(abs(h["t"] - r["t"]) <= dm1.WINDOW_BEFORE for h in near) or any(
-            d["before"] == r["before"] and d["after"] == r["after"] for d in w["drops"])  # the probe's drop in a restore
-        restores.append(dict(before=r["before"], after=r["after"], coincident_hit=hit,
+        # version 3: the hit that triggered the restore (matched to the last drop before it that ended at the
+        # restore's before) is allowed; another hit within TRIGGER_WINDOW of it, or a drop written inside it (the
+        # probe's drop with the restore's own before and after), leaves it out
+        trigger = [n for n, d in enumerate(w["drops"]) if d["t"] <= r["t"] and abs(d["after"] - r["before"]) <= ZERO]
+        allowed = {h["seq"] for h in per[trigger[-1]]} if trigger else set()
+        other = [h for h in near if h["seq"] not in allowed and abs(h["t"] - r["t"]) <= TRIGGER_WINDOW]
+        inside = any(d["before"] == r["before"] and d["after"] == r["after"] for d in w["drops"])
+        restores.append(dict(before=r["before"], after=r["after"], triggered=bool(trigger), other_hits=len(other),
+                             drop_inside=inside, coincident_hit=bool(other) or inside,
                              back_to_maximum=abs(r["after"] - w["maximum"]) <= RESTORE_TOL))
+    set_health = D.PLAYER_HEALTH if slot == 0 else D.FIGHT_HEALTH
+    asked_dr = (read["resist"] or {}).get("dr")
+    read_dr = w["resist"].get("dr")
+    settings = dict(base=w["base"], base_set=set_health, dr=read_dr, dr_set=asked_dr,
+                    held=abs(w["base"] - set_health) <= SET_TOL and (asked_dr is None or (
+                        read_dr is not None and abs(read_dr - asked_dr) <= SET_TOL)))
+    back = [e for e in evs if e["kind"] == "hit" and e["target"] == 1 and e["aggressor"] == slot and slot > 1 and
+            w["t0"] - dm1.WINDOW_BEFORE <= e["t"] <= t1 + dm1.WINDOW_AFTER]
     end = w["end"] or {}
     out.update(state="answered", read_resist=w["resist"], health_start=w["health"], base=w["base"],
                maximum=w["maximum"], drops=len(w["drops"]), hits=len(near), hits_from_attacker=len(by),
@@ -151,7 +171,39 @@ def exposure(read, found, evs, melee_low):
                classes_power=dm1.classes(power), d=m["loss"] if m else None, d_count=m["count"] if m else 0,
                restores=restores, rads_start=w["resist"].get("rads"), dead_at_end=end.get("dead"),
                attacker_distance=[w["attacker_distance"], end.get("attacker_distance")],
-               matched=[len(hs) for hs in per])
+               matched=[len(hs) for hs in per], window=read.get("window"), settings=settings,
+               victim_hits_on_attacker=len(back), _plain=plain, _power=power)
+    return out
+
+
+def by_case(exposures):
+    """Version 3: an exposure is watched in windows; a case's windows whose settings held (the health base and the
+    resistance read at the watch's start equal to the values set) are pooled: their single plain hits' classes and
+    modal loss, their restores. Windows whose settings did not hold are left out and counted."""
+    out = {}
+    for e in exposures:
+        if e.get("state") != "answered":
+            continue
+        c = out.setdefault(e["case"], dict(case=e["case"], slot=e["slot"], windows=0, windows_held=0, _plain=[],
+                                           _power=[], restores=[], drops=0, hits=0, single_hit_drops=0,
+                                           victim_hits_on_attacker=0, rads_start=None))
+        c["windows"] += 1
+        c["victim_hits_on_attacker"] += e["victim_hits_on_attacker"]
+        if not e["settings"]["held"]:
+            continue
+        c["windows_held"] += 1
+        for k in ("drops", "hits", "single_hit_drops"):
+            c[k] += e[k]
+        c["_plain"] += e["_plain"]
+        c["_power"] += e["_power"]
+        c["restores"] += e["restores"]
+        c["rads_start"] = c["rads_start"] or e.get("rads_start")
+        for k in ("base", "maximum"):
+            c.setdefault(k, e[k])
+    for c in out.values():
+        m = dm1.modal(dm1.classes(c["_plain"]))
+        c.update(d=m["loss"] if m else None, d_count=m["count"] if m else 0, classes_plain=dm1.classes(c["_plain"]),
+                 classes_power=dm1.classes(c["_power"]))
     return out
 
 
@@ -252,12 +304,14 @@ def rule_bounds(ex, s):
 
 
 def rule_health(exposures):
+    """Version 3: windows whose settings did not hold are not judged (by_case's precondition), so a base the run
+    did not keep is reported, not a disagreement."""
     rows, bases = [], []
     for e in exposures:
-        if e.get("state") != "answered":
+        if e.get("state") != "answered" or not e["settings"]["held"]:
             continue
         want = D.PLAYER_HEALTH if e["slot"] == 0 else D.FIGHT_HEALTH
-        bases.append(dict(case=e["case"], base=e["base"], set=want, maximum=e["maximum"],
+        bases.append(dict(case=e["case"], window=e.get("window"), base=e["base"], set=want, maximum=e["maximum"],
                           base_kept=abs(e["base"] - want) <= RESTORE_TOL,
                           maximum_is_base=abs(e["maximum"] - e["base"]) <= RESTORE_TOL or bool(e.get("rads_start"))))
         if e.get("rads_start"):
@@ -269,7 +323,9 @@ def rule_health(exposures):
                                                                                      b["maximum_is_base"])]
     return dict(verdict=verdict(len(judged), bad, MIN_RESTORES), judged=len(judged),
                 back_to_maximum=sum(r["back_to_maximum"] for r in judged),
-                coincident=sum(1 for r in rows if not r["judged"]), bases=bases)
+                coincident=sum(1 for r in rows if not r["judged"]), bases=bases,
+                windows_not_held=sum(1 for e in exposures if e.get("state") == "answered" and
+                                     not e["settings"]["held"]))
 
 
 def rule_events(points, exposures, armed):
@@ -362,70 +418,84 @@ def rule_death(rows):
 
 
 def sweep(found, reads, held=None):
+    """Version 3: every sweep read, by slot and stage (a slot is read after more than one stage)."""
     of_tag = (held or (None, {}))[1]
-    out = {}
+    out = []
     for r in reads:
         if r["question"] == "status" and r.get("phase") == "sweep":
             w = _line(found, r["tag"], "status")
+            ep = (of_tag.get(r["tag"].casefold()) or {}).get(r["slot"], 0)
             if w is None or w == ["none"] or len(w) < 16:
-                out[r["slot"]] = dict(answered=False)
+                out.append(dict(slot=r["slot"], stage=r.get("stage"), epoch=ep, answered=False))
                 continue
             st = dm1.state_words(w)
-            out[r["slot"]] = dict(answered=True, dead=st["dead"], disabled=dm1._int(w[11]), loaded=dm1._int(w[12]),
-                                  position=[_num(x) for x in w[13:16]],
-                                  epoch=(of_tag.get(r["tag"].casefold()) or {}).get(r["slot"], 0))
+            out.append(dict(slot=r["slot"], stage=r.get("stage"), epoch=ep, answered=True, dead=st["dead"],
+                            disabled=dm1._int(w[11]), loaded=dm1._int(w[12]), position=[_num(x) for x in w[13:16]]))
     return out
 
 
-def dead_slots(rows, evs, held=None, sw=None):
-    """Slots with a death read: the counter's OnDeath for the slot, or Kill's state at 3 s dead. With `held` and
-    the sweep, a slot counts only when the actor that died is the one the sweep reads (the same epoch); a death of
-    an earlier holder is left out and listed apart (dead_slots_earlier_holder)."""
-    of_event = (held or (None, {}))[0]
-    deaths_ = {(e["slot"], of_event.get(e["seq"], 0) if of_event is not None else None)
-               for e in evs if e["kind"] == "death" and e["slot"] > 0}
-    deaths_ |= {(r["slot"], r.get("epoch") if of_event is not None else None)
-                for r in rows if r["route"] == "kill" and r["dead"] == 1}
-    if of_event is None or sw is None:
-        return sorted({s for s, _ in deaths_}), []
-    now = {s: (v or {}).get("epoch") for s, v in sw.items()}
-    kept = sorted({s for s, ep in deaths_ if now.get(s) is None or now.get(s) == ep})
-    earlier = sorted({s for s, ep in deaths_ if s not in kept})
-    return kept, earlier
+def dead_reads(rows, evs, held, sw):
+    """The sweep reads of an actor with a death read (the counter's OnDeath for the slot's holder, or Kill's state
+    at 3 s dead): each sweep read of the same slot and epoch. Deaths no sweep read reaches (an earlier holder of a
+    slot, read by no stage) are listed apart."""
+    of_event = held[0]
+    died = {(e["slot"], of_event.get(e["seq"], 0)) for e in evs if e["kind"] == "death" and e["slot"] > 0}
+    died |= {(r["slot"], r.get("epoch")) for r in rows if r["route"] == "kill" and r["dead"] == 1}
+    kept = [s for s in sw if (s["slot"], s["epoch"]) in died]
+    reached = {(s["slot"], s["epoch"]) for s in kept}
+    return kept, sorted({s for s, ep in died if (s, ep) not in reached})
 
 
-def rule_dead(slots, sw):
-    judged = [s for s in slots if (sw.get(s) or {}).get("answered")]
-    bad = [s for s in judged if sw[s]["dead"] != 1]
+def rule_dead(kept):
+    judged = [s for s in kept if s["answered"]]
+    bad = [s for s in judged if s["dead"] != 1]
     return dict(verdict=verdict(len(judged), bad, MIN_DEAD), judged=len(judged), alive_at_sweep=len(bad))
 
 
-def rule_left_out(slots, sw):
-    present = [s for s in slots if (sw.get(s) or {}).get("answered") and sw[s]["disabled"] == 0 and
-               sw[s]["loaded"] == 1]
-    v = "refuted" if len(present) >= MIN_LEFT_OUT else "confirmed" if not present and len(slots) >= MIN_LEFT_OUT \
-        else "inconclusive"
-    return dict(verdict=v, judged=len(slots), present=len(present), absent=len(slots) - len(present))
+def left_out_read(kept):
+    """Version 3: timeline_dead_actor_left_out_v1 is settled (refuted by version 2's run); its reads are reported."""
+    answered = [s for s in kept if s["answered"]]
+    present = [s for s in answered if s["disabled"] == 0 and s["loaded"] == 1]
+    return dict(rule=D.LEFT_OUT, settled=D.SETTLED[D.LEFT_OUT], read=len(answered), present=len(present),
+                absent=len(answered) - len(present))
 
 
-def rule_lying(rows, slots, sw):
+def rule_lying(rows, kept, found, reads):
+    """Version 3: the lone kills are judged (each killed alone with the player, placed by one shot, its sweep read
+    of its own stage), when the player read at the kill is at least NEAR from the body; the other kills are
+    reported."""
+    where = {}
+    for r in reads:
+        if r["question"] == "where" and r.get("phase") == "kill":
+            w = _line(found, r["tag"], "player")
+            where[r["case"]] = [_num(x) for x in w[:3]] if w and len(w) >= 3 else None
     cases = []
     for r in rows:
-        if r["route"] != "kill" or r["slot"] not in slots or not r.get("position_at_death"):
+        if r["route"] != "kill" or not r.get("position_at_death"):
             continue
-        s = sw.get(r["slot"]) or {}
-        row = dict(case=r["case"], slot=r["slot"])
-        if not (s.get("answered") and s["disabled"] == 0 and s["loaded"] == 1):
-            row.update(judged=True, present=False, in_place=False)
+        lone = r["case"].startswith("lone kill")
+        s = next((x for x in kept if x["slot"] == r["slot"] and x["epoch"] == r["epoch"] and
+                  (x["stage"] == r["case"] or not lone)), None)
+        row = dict(case=r["case"], slot=r["slot"], lone=lone)
+        a = r["position_at_death"]
+        p = where.get(r["case"])
+        if lone and p and None not in p and None not in a:
+            row["player_distance"] = _r(math.hypot(a[0] - p[0], a[1] - p[1]), 2)
+        if s is None or not s["answered"]:
+            cases.append(row)
+            continue
+        if not (s["disabled"] == 0 and s["loaded"] == 1):
+            row.update(present=False, in_place=False)
         else:
-            a, b = r["position_at_death"], s["position"]
+            b = s["position"]
             if None in a or None in b:
                 cases.append(row)
                 continue
             dxy = math.hypot(b[0] - a[0], b[1] - a[1])
             dz = b[2] - a[2]
-            row.update(judged=True, present=True, dxy=_r(dxy, 2), dz=_r(dz, 2),
-                       in_place=dxy <= LYING_XY and abs(dz) <= LYING_Z)
+            row.update(present=True, dxy=_r(dxy, 2), dz=_r(dz, 2), in_place=dxy <= LYING_XY and abs(dz) <= LYING_Z)
+        if lone and row.get("player_distance") is not None and row["player_distance"] >= D.NEAR:
+            row["judged"] = True
         cases.append(row)
     judged = [c for c in cases if c.get("judged")]
     bad = [c for c in judged if not c["in_place"]]
@@ -439,22 +509,80 @@ def value(points, case, weapon, dr, er, ok=None):
     return None
 
 
-def rule_armour(points):
-    dr, er = D.ARMOUR_AV
-    a = {p["weapon"]: p for p in points if p["case"] == "armour"}
+def rule_armour(points, inputs):
+    """Version 3: the armoured victim (its own resistances, the armour on, its health set after) against the
+    controls at 0 and at the armour's own amounts; judged when its health was read back as set and the two controls
+    are apart."""
+    a = inputs["armour"]
+    arm = {p["weapon"]: p for p in points if p["case"] == "armour"}
     ok = lambda p: p.get("setv_ok")
     out = {}
-    for w, amount in (("gun", "rating"), ("energy", "energy")):
-        base = value(points, "control", w, dr, er, ok)
-        summed = value(points, "control", w, 20, 15, ok)
-        obs = (a.get(w) or {}).get("value")
-        row = dict(armoured=obs, av_only=base, av_plus_armour=summed)
+    for w in ("gun", "energy"):
+        base = value(points, "control", w, 0, 0, ok)
+        summed = value(points, "armour_control", w, a["rating"], a["energy"], ok)
+        p = arm.get(w) or {}
+        obs = p.get("value") if p.get("setv_ok") else None
+        row = dict(armoured=p.get("value"), health_held=p.get("setv_ok"), av_only=base, av_plus_armour=summed)
         if None not in (obs, base, summed) and separated(base, summed):
             row.update(judged=True, fits=fits(obs, dict(sum=summed, av_only=base)))
         out[w] = row
     judged = [r for r in out.values() if r.get("judged")]
     bad = [r for r in judged if "sum" not in r["fits"]]
     return dict(verdict=verdict(len(judged), bad, 2), judged=len(judged), cases=out)
+
+
+def _ends(tr, role):
+    pts = [p for p in tr["points"] if role in p["avs"]]
+    return (pts[0]["avs"][role], pts[-1]["avs"][role]) if pts else (None, None)
+
+
+def _consumed(tr, n=1):
+    for a in tr["acts"]:
+        if a["n"] == n and len(a["result"]) == 4 and a["result"][0] == "1":
+            return float(a["result"][3]) < float(a["result"][2])
+    return False
+
+
+def rule_others(found, reads, inputs):
+    """CF13 part E's other actor (its analysis, version 3 here): held by Adopt, its health read as set (base
+    OTHER_HEALTH, value OTHER_HEALTH - OTHER_DAMAGE within TOL_HEALTH) and still over the drift track; then each
+    case's track ends at min(base, before + magnitude x duration) for a rate, min(base, before + magnitude) for an
+    instant entry, within TOL_HEALTH."""
+    tracks = {r["case"]: track(found.get(r["tag"], []), INDEX_ROLE) for r in reads if r["question"] == "track"}
+    adopt = next((r for r in reads if r["question"] == "adopt" and r.get("case") == "other"), None)
+    adopted = bool(adopt) and any(k == "adopt" and w and w[0] != "none" for k, w in found.get(adopt["tag"], []))
+    ready = next((r for r in reads if r["question"] == "status" and r.get("case") == "other"), None)
+    w = _line(found, ready["tag"], "status") if ready else None
+    st = dm1.state_words(w) if w and w != ["none"] and len(w) >= 16 else None
+    held = bool(st) and abs(st["health"] - ready["health_set"]) <= TOL_HEALTH and \
+        abs(st["base"] - ready["base_set"]) <= TOL_HEALTH
+    dr = tracks.get("other_drift")
+    still = None
+    if dr:
+        first, last = _ends(dr, "health")
+        still = first is not None and abs(last["v"] - first["v"]) <= TOL_HEALTH
+    cases = []
+    for case, role, kind in (("other_rate_item", "food_a", "rate"), ("other_rate_spell", "curie_heal", "rate"),
+                             ("other_instant", "heal_limbs", "instant")):
+        tr = tracks.get(case)
+        c = dict(case=case, kind=kind)
+        if not tr or not adopted or not held or not still or (tr["end"] or {}).get("dead"):
+            c["agree"] = None
+        elif role == "food_a" and not _consumed(tr):
+            c.update(agree=None, left_out="the item not consumed by the actor")
+        else:
+            first, last = _ends(tr, "health")
+            e = next(x for x in inputs["others"]["forms"][role]["entries"] if x["av"] == "health" and x["arch"] == 0)
+            m, d = e["mag"], e["dur"]
+            pred = min(first["b"], first["v"] + (m * d if d else m))
+            c.update(before=first["v"], after=last["v"], predicted=_r(pred), agree=abs(last["v"] - pred) <= TOL_HEALTH)
+        cases.append(c)
+    judged = [c for c in cases if c["agree"] is not None]
+    bad = [c for c in judged if not c["agree"]]
+    return dict(verdict=verdict(len(judged), bad, MIN_OTHERS), judged=len(judged), cases=cases,
+                adopted=adopted, health_held=held, health_read=st and [st["health"], st["base"]], still=still,
+                tracks={k: (None if v is None else dict(points=len(v["points"]), acts=v["acts"], end=v["end"]))
+                        for k, v in tracks.items()})
 
 
 def rule_perks(points, ex, s, inputs, hasperk):
@@ -518,6 +646,17 @@ def rule_perks(points, ex, s, inputs, hasperk):
     return dict(verdict=verdict(len(judged), bad, MIN_PERKS), judged=len(judged), cases=cases)
 
 
+def faced(found, reads):
+    """Version 3: the player's angles read after each turn to +y (x and z expected 0)."""
+    out = []
+    for r in reads:
+        if r["question"] == "where" and r.get("phase") == "faced":
+            w = _line(found, r["tag"], "player")
+            out.append([_num(w[3]), _num(w[5])] if w and len(w) >= 6 else None)
+    return dict(n=len(out), at_zero=sum(1 for a in out if a and None not in a and abs(a[0]) <= 1 and
+                                        min(abs(a[1]), abs(a[1] - 360)) <= 1))
+
+
 def hasperk_reads(found, reads):
     """Whether each perk was held when asked: dealt (the player, after its addition), taken_fighter, taken_target
     and zero_target (the placed actors)."""
@@ -561,25 +700,25 @@ def analyse(run):
     s = inputs["settings"]
     by_tag = {r["tag"]: r for r in reads}
     exposures = [exposure(r, found, evs, inputs["melee"]["id"]) for r in reads if r["question"] == "watch"]
-    ex = {x["case"]: x for x in exposures if x.get("state") == "answered"}
+    ex = by_case(exposures)
     points = []
     for r in reads:
         if r["question"] == "shots":
             p = shot_point(r, found, evs)
             p["_setv_tags"] = list(r.get("setv", []))
-            p["setv_ok"] = setv_ok(p, by_tag) if p["_setv_tags"] else r["case"] in ("armour", "death")
+            p["setv_ok"] = setv_ok(p, by_tag) if p["_setv_tags"] else False
             points.append(p)
     hasperk = hasperk_reads(found, reads)
     armed = any(r["question"] == "arm" and _line(found, r["tag"], "hitsarm") == ["1"] for r in reads)
     held = holders(data.decode("latin-1"))
     rows = deaths(found, reads, evs, points, held)
     sw = sweep(found, reads, held)
-    slots, earlier = dead_slots(rows, evs, held, sw)
+    kept, earlier = dead_reads(rows, evs, held, sw)
     V = {D.RULES["outside"]: rule_outside(ex, s), D.RULES["bounds"]: rule_bounds(ex, s),
          D.RULES["health"]: rule_health(exposures), D.RULES["events"]: rule_events(points, exposures, armed),
-         D.RULES["death"]: rule_death(rows), D.RULES["armour"]: rule_armour(points),
-         D.RULES["perks"]: rule_perks(points, ex, s, inputs, hasperk), D.RULES["dead"]: rule_dead(slots, sw),
-         D.RULES["left_out"]: rule_left_out(slots, sw), D.RULES["lying"]: rule_lying(rows, slots, sw)}
+         D.RULES["death"]: rule_death(rows), D.RULES["armour"]: rule_armour(points, inputs),
+         D.RULES["perks"]: rule_perks(points, ex, s, inputs, hasperk), D.RULES["dead"]: rule_dead(kept),
+         D.RULES["lying"]: rule_lying(rows, kept, found, reads), D.RULES["others"]: rule_others(found, reads, inputs)}
     player_died = any(x["kind"] in ("dying", "death") and x["slot"] == 0 for x in evs)
     if player_died:   # out of scope: the run is not judged (docs/cf14-preregistration.md, The run)
         V = {k: dict(verdict="inconclusive", reason="the player died: the run is not judged", read=v)
@@ -599,9 +738,12 @@ def analyse(run):
                                combat_target=dm1._int(w[3]) if w and len(w) == 5 else None))
     guards = [x for x in evs if x["kind"] == "guard"]
     result.update(verdicts=V, reported=dict(
-        exposures=[{k: v for k, v in x.items() if k != "matched"} for x in exposures],
+        exposures=[{k: v for k, v in x.items() if k != "matched" and not k.startswith("_")} for x in exposures],
+        cases={k: {kk: vv for kk, vv in v.items() if not kk.startswith("_")} for k, v in ex.items()},
+        victim_hits_on_attacker=sum(x.get("victim_hits_on_attacker", 0) for x in exposures),
+        settled=left_out_read(kept), faced=faced(found, reads),
         shot_points=[{k: v for k, v in p.items() if not k.startswith("_")} for p in points],
-        deaths=rows, sweep={str(k): v for k, v in sw.items()}, dead_slots=slots,
+        deaths=rows, sweep=sw, dead_slots=sorted({x["slot"] for x in kept}),
         dead_slots_earlier_holder=earlier, hasperk=hasperk,
         armour_read=armour_read, fights=fights,
         guard=dict(n=len(guards), disarmed=sum(g["disarmed"] for g in guards)),

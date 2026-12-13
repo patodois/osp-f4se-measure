@@ -2222,7 +2222,8 @@ def build_cf14(runs, platform, harness_commit, date):
         question="Confirmation batch 14: the damage model's pending rules (the formula outside DM1, the reduction's "
                  "bounds at another damage, health taken as damage, the hit event of a computed hit, death by a hit, "
                  "armour on an actor other than the player), the perk sites outside PK1, the dead state and the two "
-                 "timeline switches for dead actors, read on Windows at new points.",
+                 "timeline switches for dead actors (version 3: the bodies' place, and effects on an actor other "
+                 "than the player), read on Windows at new points.",
         game=dict(version=g.get("runtime_version") or g.get("version"),
                   f4se_version=f.get("version") if isinstance(f, dict) else None),
         platform=platform, date_utc=date,
