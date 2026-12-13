@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """CF14 (docs/cf14.md): confirmation batch 14, damage and combat. Ten pending rules of the engine's damage model, its
-perk sites, the dead state and the two timeline switches for dead actors, read on the Windows bench with DM1's and
+perk sites, the dead state, the timeline's switch for dead actors' bodies and (version 3) effects on an actor other
+than the player, read on the Windows bench with DM1's and
 PK1's routes (the probe's DM1 functions and our hit counter, papyrus/osp_hits.psc, attached to the player by the
 console) at new bases, weapons, armour, perks and values. The predictions and criteria are fixed in
 docs/cf14-preregistration.md, whose SHA-256 is pinned here (PREREGISTRATION_SHA256) with the private input's
@@ -22,19 +23,49 @@ now hit back with their fists). No god mode: it would change the player's measur
 on the player in the first run were 11 at resistance 0 and 16.5 at most, far under the guard's margin (0.3 of the
 base, 60).
 
+Design version 3 (after version 2's run, a run the design failed with one rule judged; docs/cf14.md, Result), six
+changes and one block:
+- the player faced to +y again (console setangle, read back by Player) before each group of FireAt calls, after
+  the last melee batch: version 2's shots all missed, the player turned during the melee blocks;
+- deaths read by the slot's holder at the read (the analysis's holders(), published after that run);
+- every spawned or placed victim's health (and the resistances a case needs) set by Setv SETTLE_MS after it
+  appears, Spawn setting none: version 2's spawned victims read their level's health a few seconds after the value
+  Spawn set, and Gear on a victim restored it too (the armour point now puts the armour on first and sets the health
+  after, the victim's resistances left at their records' 0, against controls at 0 and at the armour's own amounts);
+  the analysis judges a case only where its values read back as set (the watch's first line, Setv's read back,
+  Status for the dying victims and the other actor); the attacker's health is set after its Gear;
+- the victims made cowardly (confidence 0, Setv through the counter's index CONFIDENCE_INDEX) so they flee instead of
+  hitting back: version 2's victims punched the attacker 175 times and it never hit them; the attacker is sent at its
+  target (Fight, which moves it there) before every window of WINDOW_S seconds of a watch;
+- a restore judged with the hit that triggered it (the watch restores right after the hit that takes the health
+  under half): only another hit within TRIGGER_WINDOW of it (analysis), or a drop written inside it, leaves it out;
+- the kills spaced apart: the bodies the lying rule reads (LONE_KILLERS) are killed one at a time, alone with the
+  player (every other actor removed first), each moved 256 units from the player by one shot of the gun (FireAt's
+  placement), read SWEEP_WAIT later and removed before the next; each stage's dead are read SWEEP_WAIT after its
+  last death and removed (D1 and D2 no longer wait for the end).
+- OA (CF13 part E's other actor, not judged there: its health never left 40 of 40, the console's values set right
+  after the placement did not take): the same base placed, SETTLE_MS, adopted, its health base set by Setv and
+  damaged by the console on the picked reference, read by Status, then CF13's three EfTrack cases and their drift.
+`timeline_dead_actor_left_out_v1` was refuted by version 2's run; its reads are reported, not judged (SETTLED).
+
+Blocks (version 3's order):
 - Arena: the input's start cell (DM1's and PK1's, infrastructure, not a point) by `coc`, 120 seconds, the plugin's
   snapshot (CF9 version 2's gate); then the counter attached and armed, as DM1 did.
+- OA: the other actor (above), its health set and lowered, three EfTrack cases, removed.
 - P, physical hits on the player: an attacker placed by the console (DM1's set-up, a new base), armed by the probe
-  with a new melee weapon, the player's physical resistance forced by the console to each of PLAYER_R, one watch of
-  EXPOSURE seconds each.
+  with a new melee weapon, the player's physical resistance forced by the console to each of PLAYER_R, PLAYER_WINDOWS
+  watches of WINDOW_S seconds each.
 - F, an actor's hits on actors: a spawned victim at physical resistance ACTOR_R (Setv), the attacker sent at it
-  (Fight), the victim watched for ACTOR_EXPOSURE seconds; then a victim placed by the console with a damage-taken perk, watched at 0.
-- D1, deaths by the attacker's hits: victims spawned at DYING_HEALTH, the attacker sent at each, its state read
-  DEATH_WAIT later; one Kill with the attacker as killer. The attacker is then removed.
+  (Fight) before each of ACTOR_WINDOWS watches of WINDOW_S seconds; then a victim placed by the console with a
+  damage-taken perk, watched at 0.
+- D1, deaths by the attacker's hits: victims at DYING_HEALTH, the attacker sent at each DEATH_FIGHTS times, its
+  state read DEATH_WAIT after the first; one Kill with the attacker as killer; SWEEP_WAIT later the three read; the
+  attacker and the three removed.
 - S, the player's shots (PK1's and DM1's FireAt route): a spawned victim at the control points, the player's
   damage-dealt perk at two energy points, the armour point pair; then a placed victim with the damage-taken perk at
   three points and with the player's perk at one; a placed victim with the set-to-zero taken perk at one.
-- D2, deaths by the player's shots and two Kills (killer none and the player); SWEEP_WAIT later every dead slot read.
+- D2, deaths by the player's shots; SWEEP_WAIT later the two read and removed.
+- L, the lone kills (above).
 
 `steps(part, inputs, log)` returns the harness steps and the reads (one dict per probe call, keyed by its tag).
 """
@@ -47,11 +78,11 @@ import dm1_design
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 2
+VERSION = 3
 PARTS = ("A",)
 PREREGISTRATION = "docs/cf14-preregistration.md"
-PREREGISTRATION_SHA256 = "be96cd037dcb2e2b654e5ad7437ca6d5b6048e2ed6920069581ef0ae82cdc344"
-INPUTS_SHA256 = "9d3e8e1b20a76e678ad2926205fba8a63535f8d26cd67647d7834deaf1f5c13c"
+PREREGISTRATION_SHA256 = "0ac87e9fecafbd0922ca917424b4d0e16e8e16f451837f441707ea2876fb946a"
+INPUTS_SHA256 = "9cf5db84bd20663438922fe8589353fb2b2c1eb56d32aa890da6c6f9ff30c872"
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 120000     # CF9 version 2's: a load took about 90 s on the Windows bench (confirm-8)
 LOAD_GATE = "snapshot"       # CF9 version 2's: after the wait, the plugin's snapshot, confirmed with retries
@@ -59,8 +90,8 @@ WAIT_AFTER_CHANGE = 3000     # DM1's
 WAIT_AFTER_ATTACKER = 4000   # DM1's
 WAIT_AFTER_KILL = 8000       # DM1's: Kill and its states at 0, 1 and 3 s
 WAIT_AT_END = 10000
-EXPOSURE = 60                # DM1 version 3's exposures on the player (26 to 63 hits a minute there)
-ACTOR_EXPOSURE = 90          # on an actor: DM1's actor-on-actor fights gave 1 to 8 hits in 15 s
+EXPOSURE = 60                # DM1 version 3's exposures on the player (26 to 63 hits a minute there); version 3
+ACTOR_EXPOSURE = 90          # on an actor (DM1's fights gave 1 to 8 hits in 15 s); version 3 watches these in windows
 WATCH_MARGIN_MS = 8000       # DM1's
 ARMOUR_READ_S = 1            # one-second watch: its first line reads the victim's resistances with the armour worn
 SHOTS = 4                    # the player's shots a point (PK1 fired 3, DM1 8)
@@ -77,13 +108,28 @@ DYING_HEALTH = 5             # under one hit of either weapon
 SLOTS = 8                    # papyrus/osp_hits.psc: slot 0 the player
 GUARD = dm1_design.GUARD
 AV_INDEX = dm1_design.AV_INDEX
+SETTLE_MS = 15000           # version 3: a spawned or placed actor's values set this long after it appears (version 2's
+                             # spawned victims read their level's health again within about 11 s of the value set)
+WINDOW_S = 30                # version 3: a watch runs in windows of this many seconds, the attacker sent first
+PLAYER_WINDOWS = EXPOSURE // WINDOW_S         # 60 s at each resistance, as version 2
+ACTOR_WINDOWS = ACTOR_EXPOSURE // WINDOW_S    # 90 s at each resistance, as version 2
+DEATH_FIGHTS = 2             # version 3: the attacker sent at a dying victim twice, DEATH_WAIT // 2 apart
+CONFIDENCE_INDEX = 17        # the counter's free actor value index (osp_hits.psc holds 20) for confidence
+COWARDLY = 0                 # confidence 0: an actor flees from combat instead of fighting (version 3's victims)
+LONE_KILLERS = (-1, 0, -1)   # version 3: the lone kills (killer none, the player, none), one at a time
+NEAR = 128.0                 # a lone body is judged when the player reads at least this far from it at the kill
+OTHER_HEALTH = 500           # CF13 part E's other actor: its health base, then damaged by OTHER_DAMAGE
+OTHER_DAMAGE = 300
+TRACK_MARGIN_MS = 6000       # EF1's: after an EfTrack call of S seconds, S * 1000 + this
+OTHER_TRACKS = (("other_drift", None, 0, 4), ("other_rate_item", "food_a", 1, 14),
+                ("other_rate_spell", "curie_heal", 2, 6), ("other_instant", "heal_limbs", 2, 4))
 PLAYER_R = (0, 1, 10, 200, 10000)
 ACTOR_R = (0, 10, 200)
 # The shot points: (weapon, physical resistance, energy resistance) of the victim, set by Setv before the shots.
 CONTROL_POINTS = (("gun", 0, 0), ("energy", 0, 0), ("gun", 10, 10), ("energy", 10, 10), ("gun", 20, 15),
                   ("energy", 20, 15), ("gun", 100, 50), ("energy", 100, 50), ("gun", 1000, 50))
 DEALT_POINTS = (("energy", 0, 0), ("energy", 100, 50))
-ARMOUR_AV = (10, 10)         # the victim's physical and energy resistance values set before the armour is put on
+ARMOUR_AV = (0, 0)           # version 3: the victim's own values (its record lists none); the armour alone adds
 TAKEN_POINTS = (("gun", 0, 0), ("gun", 100, 50), ("gun", 1000, 50))
 BOTH_POINT = ("gun", 0, 0)
 ZERO_POINT = ("gun", 0, 0)
@@ -91,7 +137,11 @@ RULES = dict(outside="damage_physical_outside_dm1_v1", bounds="damage_reduction_
              health="damage_hit_health_damage_v1", events="damage_model_events_v1",
              death="damage_death_by_hit_v1", armour="damage_resistance_armour_sum_v1",
              perks="perk_damage_sites_outside_pk1_v1", dead="fight_dead_state_v1",
-             left_out="timeline_dead_actor_left_out_v1", lying="timeline_dead_actor_lying_placeholder_v1")
+             lying="timeline_dead_actor_lying_placeholder_v1", others="effect_other_actors_v1")
+# Version 3: rules settled by an earlier run of this batch; their reads are reported, not judged.
+SETTLED = dict(timeline_dead_actor_left_out_v1="refuted by version 2's run (results/cf14-windows-2026-12-13.json): "
+               "3 of 3 bodies enabled and loaded 30 s after their death")
+LEFT_OUT = "timeline_dead_actor_left_out_v1"
 DROPPED = dict(damage_typed_formula_v2="no typed hit by an actor other than the player can be had: the attacker never "
                "fired an energy weapon in DM1, no weapon carries fire or frost amounts, and the player's typed hits "
                "are the rule's own open case above resistance 0",
@@ -103,7 +153,9 @@ DROPPED = dict(damage_typed_formula_v2="no typed hit by an actor other than the 
                fight_combat_state_natives_v1="no probe function reads the player's IsInCombat or any GetCombatState, "
                "and the console's answer is not written on Windows")
 SAFE = ("open", "mark", "player", "hitsarm", "hitsav", "status", "clock", "adopt", "gear", "fight", "watch", "setv",
-        "spawn", "remove", "ask", "fireat", "killslot")
+        "spawn", "remove", "ask", "fireat", "killslot", "eftrack")
+AV_INDEX = dict(AV_INDEX, confidence=CONFIDENCE_INDEX)
+OTHER_FORMS = ("food_a", "curie_heal", "heal_limbs")
 ROLE_NPC = ("attacker", "fight_victim", "perk_fighter", "shot_victim", "perk_target", "zero_target", "dying")
 PLACED = ("attacker", "perk_fighter", "perk_target", "zero_target")   # by the console, then held by Adopt
 VICTIM_ROLES = tuple(r for r in ROLE_NPC if r != "attacker")
@@ -119,13 +171,19 @@ def design_digest():
         WAIT_AFTER_ATTACKER, WAIT_AFTER_KILL, WAIT_AT_END, WATCH_MARGIN_MS, SHOT_MS, DEATH_WAIT, SWEEP_WAIT],
         load_gate=LOAD_GATE, exposure=[EXPOSURE, ACTOR_EXPOSURE], armour_read=ARMOUR_READ_S, shots=[SHOTS, DEATH_SHOTS],
         health=[PLAYER_HEALTH, FIGHT_HEALTH, SHOT_HEALTH, DYING_HEALTH, ATTACKER_HEALTH], slots=SLOTS, guard=GUARD, av_index=AV_INDEX,
+        settle=SETTLE_MS, windows=[WINDOW_S, PLAYER_WINDOWS, ACTOR_WINDOWS], death_fights=DEATH_FIGHTS,
+        confidence=[CONFIDENCE_INDEX, COWARDLY], lone=LONE_KILLERS, near=NEAR,
+        other=[OTHER_HEALTH, OTHER_DAMAGE, TRACK_MARGIN_MS, OTHER_TRACKS], settled=sorted(SETTLED),
         player_r=PLAYER_R, actor_r=ACTOR_R, control=CONTROL_POINTS, dealt=DEALT_POINTS, armour_av=ARMOUR_AV,
         taken=TAKEN_POINTS, both=BOTH_POINT, zero=ZERO_POINT, rules=RULES, dropped=sorted(DROPPED), safe=SAFE,
         routes=["coc, 120 s, snapshot", "aps osp_hits, HitsArm, HitsAv", "console attacker, Adopt, Gear, Fight, Watch",
                 "Spawn, Setv, Gear attacker, Fight, Watch", "console place, Adopt, console perk, Ask perk",
                 "victims: no faction, unaggressive, no inventory list, outfit armour only",
                 "Spawn, Setv, FireAt", "Gear armour, Watch 1 s, FireAt", "Spawn, Fight or FireAt, Status",
-                "KillSlot", "Status sweep"]), sort_keys=True)
+                "KillSlot", "Status sweep", "v3: setangle before FireAt, Setv after SETTLE_MS, cowardly victims, "
+                "Fight before each window, lone kills placed by one shot, a sweep after each stage",
+                "OA: console place, SETTLE_MS, Adopt, Setv health, console damageav, Status, EfTrack x 4"]),
+        sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -207,6 +265,23 @@ def check_inputs(inputs):
             raise ValueError(f"cf14.json: perk {role} is one entry at point {point}, function {fn}, priority 0")
     if perks["zero"]["value"] != 0 or perks["dealt"]["value"] <= 1 or not 0 < perks["taken"]["value"] < 1:
         raise ValueError("cf14.json: the dealt perk multiplies by more than 1, the taken one by less, zero sets 0")
+    o = inputs.get("others") or {}
+    _plugin(o, "others", first=True)
+    if _ident(o.get("base"), "others base") in placed + spawned:
+        raise ValueError("cf14.json: the other actor's base is its own (Adopt finds it by base)")
+    forms = o.get("forms") or {}
+    if set(forms) != set(OTHER_FORMS):
+        raise ValueError("cf14.json: others.forms are " + ", ".join(OTHER_FORMS))
+    plugins = set()
+    for role, kind in zip(OTHER_FORMS, ("rate", "rate", "instant")):
+        f = forms[role]
+        plugins.add(_plugin(f, "others " + role)); _ident(f.get("id"), "others " + role)
+        health = [e for e in f.get("entries") or [] if e.get("av") == "health" and e.get("arch") == 0]
+        if len(health) != 1 or _number(health[0].get("mag"), role) <= 0 or \
+                (_number(health[0].get("dur"), role) > 0) != (kind == "rate"):
+            raise ValueError(f"cf14.json: others {role} has one value-modifier entry on health, a {kind}")
+    if plugins != {"Fallout4.esm"}:
+        raise ValueError("cf14.json: the other actor's forms are of the first master (EfTrack names one plugin)")
     return inputs
 
 
@@ -248,6 +323,39 @@ class _Builder(dm1_design._Builder):
         self.call("Clock", [], question="clock", phase="start")
         self.flush()
 
+    def settle(self):
+        """Version 3: the wait before an actor's values are set (its level's values come back within it)."""
+        self.flush()
+        self.wait(SETTLE_MS)
+
+    def face(self):
+        """Version 3: the player turned to +y (FireAt places its target there), alone in its batch, then read;
+        before each group of shots (only the melee blocks turned it in version 2's run)."""
+        self.console("player.setangle x 0", "player.setangle z 0")
+        self.call("Player", [], question="where", phase="faced")   # read in the next batch
+
+    def coward(self, slot):
+        self.call("Setv", [slot, CONFIDENCE_INDEX, COWARDLY], question="setv", slot=slot, av="confidence",
+                  value=COWARDLY)
+
+    def ready(self, slot, case, health, dr=None, er=None, coward=True, read=False):
+        """Version 3: the actor's values set by Setv after SETTLE_MS (one batch); with read, its state read in the
+        next batch (where no later read of the case gives its health before use: the watch's first line and each
+        shot's read do)."""
+        self.settle()
+        if coward:
+            self.coward(slot)
+        tags = self.set_victim(slot, dr, er, health)
+        if read:
+            self.status(slot, case, phase="ready", health_set=health)
+            self.flush()
+        return tags
+
+    def removes(self, *slots):
+        for slot in slots:
+            self.call("Remove", [slot], question="remove", slot=slot)
+        self.flush()
+
     def place(self, role, slot, perk=None):
         """An actor placed by the console at the player (DM1's set-up), its items removed, held in its slot by Adopt;
         then (version 2, PK1's order) a perk added by the console on the picked reference in a batch of its own, and
@@ -281,31 +389,39 @@ class _Builder(dm1_design._Builder):
         self.flush()
 
     def arm(self):
+        """Version 3: the attacker geared, then (SETTLE_MS after its placement, after the Gear: version 2's run read
+        a Gear restoring an actor's level health) its health set, then sent at the player."""
+        m = self.inputs["melee"]
+        self.settle()
+        self.call("Gear", [1, m["plugin"], m["id"], 0], question="gear", slot=1, weapon="melee")
+        self.flush()
         self.call("Setv", [1, AV_INDEX["health"], ATTACKER_HEALTH], question="setv", slot=1, av="health",
                   value=ATTACKER_HEALTH)
         self.flush()
-        m = self.inputs["melee"]
-        self.call("Gear", [1, m["plugin"], m["id"], 0], question="gear", slot=1, weapon="melee")
         self.call("Fight", [1, 0], question="fight", slot=1, target=0)
         self.flush(WAIT_AFTER_ATTACKER)
         self.engaged = True
 
     def exposure(self, case, slot, resist, perk=None):
-        """One watch of EXPOSURE (the player) or ACTOR_EXPOSURE seconds of the actor in slot while the attacker (slot 1) hits it, sent at it first
-        by Fight (unless the batch before was its arming, which sends it at the player)."""
-        if slot != 0 or not self.engaged:
-            if slot != 0:
-                self.rearm()
-            self.call("Fight", [1, slot], question="fight", slot=1, target=slot)
-            self.flush(WAIT_AFTER_ATTACKER)
+        """Version 3: one exposure of the actor in slot to the attacker (slot 1), watched in windows of WINDOW_S
+        seconds (PLAYER_WINDOWS on the player, ACTOR_WINDOWS on an actor), the attacker sent at it (Fight, which
+        moves it there) before each; re-armed first when the target is an actor."""
+        if slot != 0:
+            self.rearm()
+        windows = PLAYER_WINDOWS if slot == 0 else ACTOR_WINDOWS
+        for n in range(windows):
+            if not (slot == 0 and self.engaged and n == 0):
+                # in the watch's batch: Fight's one-second move and read overlap the watch's start
+                self.call("Fight", [1, slot], question="fight", slot=1, target=slot)
+            self.call("Watch", [slot, WINDOW_S], question="watch", case=case, slot=slot, weapon="melee",
+                      seconds=WINDOW_S, resist=resist, perk=perk, window=n)
+            self.flush(WINDOW_S * 1000 + WATCH_MARGIN_MS)
         self.engaged = False
-        seconds = EXPOSURE if slot == 0 else ACTOR_EXPOSURE
-        self.call("Watch", [slot, seconds], question="watch", case=case, slot=slot, weapon="melee",
-                  seconds=seconds, resist=resist, perk=perk)
-        self.flush(seconds * 1000 + WATCH_MARGIN_MS)
 
     def set_victim(self, slot, dr, er, health):
-        tags = [self.call("Setv", [slot, AV_INDEX["dr"], dr], question="setv", slot=slot, av="dr", value=dr)]
+        tags = []
+        if dr is not None:
+            tags.append(self.call("Setv", [slot, AV_INDEX["dr"], dr], question="setv", slot=slot, av="dr", value=dr))
         if er is not None:
             tags.append(self.call("Setv", [slot, AV_INDEX["er"], er], question="setv", slot=slot, av="er", value=er))
         tags.append(self.call("Setv", [slot, AV_INDEX["health"], health], question="setv", slot=slot, av="health",
@@ -313,20 +429,53 @@ class _Builder(dm1_design._Builder):
         self.flush()
         return tags
 
-    def fire(self, case, slot, point, setv=True, n=SHOTS, **meaning):
+    def fire(self, case, slot, point, setv=True, n=SHOTS, pre=None, **meaning):
         """The player's n shots at the actor in slot: its resistances and health set first by the probe (alone in
-        their batch) unless setv is False (the armour point: Setv would undo the armour's part of the value)."""
+        their batch) unless setv is False (the armour point: Setv would undo the armour's part of the value); then
+        `pre`, ready()'s Setv reads, are the ones the case's values are checked by (version 3)."""
         weapon, dr, er = point
         w = self.inputs[weapon]
-        tags = self.set_victim(slot, dr, er, SHOT_HEALTH) if setv else []
+        tags = self.set_victim(slot, dr, er, SHOT_HEALTH) if setv else list(pre or [])
         self.call("FireAt", [w["plugin"], w["id"], w["ammo"], n, slot], question="shots", case=case, slot=slot,
                   weapon=weapon, dr=dr, er=er, setv=tags, shots=n, dealt=bool(self.perk_on.get("dealt")), **meaning)
         self.flush(n * SHOT_MS + 5000)
 
-    def spawn(self, slot, role, health, case):
-        self.call("Spawn", [slot, self.plugin, self.inputs[role]["base"], health, 1], question="spawn", slot=slot,
+    def spawn(self, slot, role, case):
+        """Version 3: Spawn sets no value (aiHealth 0); ready() sets them after SETTLE_MS."""
+        self.call("Spawn", [slot, self.plugin, self.inputs[role]["base"], 0, 1], question="spawn", slot=slot,
                   case=case)
         self.flush(WAIT_AFTER_CHANGE)
+
+    def sweep(self, slots, stage):
+        self.wait(SWEEP_WAIT)
+        for slot in slots:
+            self.status(slot, "sweep", phase="sweep", stage=stage)
+        self.flush()
+
+    def other(self):
+        """OA (CF13 part E's other actor): placed by the console, SETTLE_MS, held, its health base set by Setv and
+        then damaged by the console on the picked reference (the last one the console placed), read, then CF13's
+        EfTrack cases on it (EF1's: one call alone in its batch, then a wait longer than it runs)."""
+        o = self.inputs["others"]
+        h = self.health_name()
+        self.console(f"player.placeatme {form(o['base'])} 1", "picklastref", "removeallitems",
+                     wait=WAIT_AFTER_ATTACKER)
+        self.settle()
+        self.call("Adopt", [7, self.plugin, o["base"]], question="adopt", slot=7, case="other")
+        self.flush()
+        self.call("Setv", [7, AV_INDEX["health"], OTHER_HEALTH], question="setv", slot=7, av="health",
+                  value=OTHER_HEALTH)
+        self.flush()
+        self.console("picklastref", f"damageav {h} {OTHER_DAMAGE}")
+        self.status(7, "other", phase="ready", health_set=OTHER_HEALTH - OTHER_DAMAGE, base_set=OTHER_HEALTH)
+        self.flush()
+        for case, role, action, seconds in OTHER_TRACKS:
+            f = o["forms"][role] if role else None
+            self.call("EfTrack", ["Fallout4.esm", f["id"] if f else 0, action, seconds, 0,
+                                  (1 << AV_INDEX["health"]) + 7 * (1 << 20)],
+                      question="track", case=case, form=role, action=action, seconds=seconds, slot=7)
+            self.flush(seconds * 1000 + TRACK_MARGIN_MS)
+        self.remove(7)
 
     def remove(self, slot):
         self.call("Remove", [slot], question="remove", slot=slot)
@@ -343,6 +492,8 @@ class _Builder(dm1_design._Builder):
 def part_a(b):
     i = b.inputs
     b.setup()
+    # OA (version 3): CF13 part E's other actor, before any other actor is in the arena
+    b.other()
     # P: the attacker's hits on the player at each physical resistance
     b.place("attacker", 1)
     b.arm()
@@ -351,68 +502,94 @@ def part_a(b):
         b.exposure(f"player_r{r}", 0, dict(dr=r))
     b.force("dr", 0)
     # F: the attacker's hits on a spawned victim, then on a placed victim with the damage-taken perk
-    b.spawn(2, "fight_victim", FIGHT_HEALTH, "fight victim")
-    for r in ACTOR_R:
-        b.set_victim(2, r, None, FIGHT_HEALTH)
+    b.spawn(2, "fight_victim", "fight victim")
+    for n, r in enumerate(ACTOR_R):
+        if n == 0:
+            b.ready(2, "fight victim", FIGHT_HEALTH, dr=r)
+        else:
+            b.set_victim(2, r, None, FIGHT_HEALTH)
         b.exposure(f"actor_r{r}", 2, dict(dr=r))
     b.remove(2)
     b.place("perk_fighter", 3, perk="taken")
-    b.set_victim(3, 0, None, FIGHT_HEALTH)
+    b.ready(3, "perk fighter", FIGHT_HEALTH, dr=0)
     b.exposure("actor_taken_r0", 3, dict(dr=0), perk="taken")
     b.remove(3)
-    # D1: deaths by the attacker's hits, one Kill naming it
+    # D1: deaths by the attacker's hits, one Kill naming it; the stage's dead read SWEEP_WAIT later
     for slot in (4, 5):
-        b.spawn(slot, "dying", DYING_HEALTH, f"death hit {slot}")
+        b.spawn(slot, "dying", f"death hit {slot}")
+        b.ready(slot, f"death hit {slot}", DYING_HEALTH, read=True)
         b.rearm()
-        b.call("Fight", [1, slot], question="fight", slot=1, target=slot)
-        b.flush(DEATH_WAIT)
+        for n in range(DEATH_FIGHTS):
+            b.call("Fight", [1, slot], question="fight", slot=1, target=slot)
+            b.flush(DEATH_WAIT // DEATH_FIGHTS)
         b.status(slot, f"death hit {slot}", route="hit", phase="after")
         b.flush()
-    b.spawn(6, "dying", DYING_HEALTH, "kill attacker")
+    b.spawn(6, "dying", "kill attacker")
     b.kill(6, 1, "kill attacker")
-    b.remove(1)
+    b.sweep((4, 5, 6), "D1")
+    b.removes(1, 4, 5, 6)
     # S: the player's shots
-    b.spawn(2, "shot_victim", SHOT_HEALTH, "shot victim")
+    b.spawn(2, "shot_victim", "shot victim")
+    b.ready(2, "shot victim", SHOT_HEALTH, dr=0, er=0)
+    b.face()
     for p in CONTROL_POINTS:
         b.fire("control", 2, p)
+    a = i["armour"]
+    for w in ("gun", "energy"):     # version 3: the controls at the armour's own amounts
+        b.fire("armour_control", 2, (w, a["rating"], a["energy"]))
     b.player_perk(True)
+    b.face()
     for p in DEALT_POINTS:
         b.fire("dealt", 2, p)
     b.player_perk(False)
-    dr, er = ARMOUR_AV
-    b.set_victim(2, dr, er, SHOT_HEALTH)
-    a = i["armour"]
+    b.remove(2)
+    # the armour point (version 3): a fresh victim at its own values, the armour on first, its health set after
+    b.spawn(2, "shot_victim", "armour victim")
     b.call("Gear", [2, a["plugin"], a["id"], 0], question="gear", slot=2, weapon="armour")
     b.flush()
+    pre = b.ready(2, "armour victim", SHOT_HEALTH)
     b.call("Watch", [2, ARMOUR_READ_S], question="armour_read", slot=2, seconds=ARMOUR_READ_S)
     b.flush(ARMOUR_READ_S * 1000 + WATCH_MARGIN_MS)
+    b.face()
     for w in ("gun", "energy"):
-        b.fire("armour", 2, (w, dr, er), setv=False)
+        b.fire("armour", 2, (w,) + ARMOUR_AV, setv=False, pre=pre)
     b.remove(2)
     b.place("perk_target", 3, perk="taken")
+    b.ready(3, "perk target", SHOT_HEALTH, dr=0, er=0)
+    b.face()
     for p in TAKEN_POINTS:
         b.fire("taken", 3, p)
     b.player_perk(True)
     b.fire("both", 3, BOTH_POINT)
     b.remove(3)
     b.place("zero_target", 3, perk="zero")
+    b.ready(3, "zero target", SHOT_HEALTH, dr=0, er=0)
+    b.face()
     b.fire("zero", 3, ZERO_POINT)
     b.player_perk(False)
     b.remove(3)
-    # D2: deaths by the player's shots, two Kills
-    for slot in (1, 2):
-        b.spawn(slot, "dying", DYING_HEALTH, f"death shot {slot}")
-        b.fire("death", slot, ("gun", 0, 0), setv=False, n=DEATH_SHOTS)
+    # D2: deaths by the player's shots; the stage's dead read SWEEP_WAIT later, then removed
+    for slot in (4, 5):
+        b.spawn(slot, "dying", f"death shot {slot}")
+        pre = b.ready(slot, f"death shot {slot}", DYING_HEALTH)
+        b.face()
+        b.fire("death", slot, ("gun", 0, 0), setv=False, n=DEATH_SHOTS, pre=pre)
         b.status(slot, f"death shot {slot}", route="shot", phase="after")
         b.flush()
-    b.spawn(3, "dying", DYING_HEALTH, "kill none")
-    b.kill(3, -1, "kill none")
-    b.spawn(7, "dying", DYING_HEALTH, "kill player")
-    b.kill(7, 0, "kill player")
-    b.wait(SWEEP_WAIT)
-    for slot in range(1, SLOTS):
-        b.status(slot, "sweep", phase="sweep")
-    b.flush()
+    b.sweep((4, 5), "D2")
+    b.removes(4, 5)
+    # L (version 3): lone kills, one at a time with only the player alive, each body read and removed
+    for n, killer in enumerate(LONE_KILLERS):
+        case = f"lone kill {n}"
+        b.spawn(6, "dying", case)
+        pre = b.ready(6, case, SHOT_HEALTH)
+        b.face()
+        b.fire("place", 6, ("gun", 0, 0), setv=False, n=1, pre=pre)
+        b.kill(6, killer, case)
+        b.call("Player", [], question="where", phase="kill", case=case)
+        b.flush()
+        b.sweep((6,), case)
+        b.removes(6)
 
 
 def safety(step_list, inputs):
@@ -433,6 +610,8 @@ def safety(step_list, inputs):
     allowed |= {f"addperk {form(i['perks'][p]['id'])}" for p in ("taken", "zero")}
     allowed |= {f"player.{v} {form(i['perks']['dealt']['id'])}" for v in ("addperk", "removeperk")}
     allowed |= {f"player.forceav {dr} {r}" for r in PLAYER_R}
+    o = i["others"]
+    allowed |= {f"player.placeatme {form(o['base'])} 1", f"damageav {h} {OTHER_DAMAGE}"}
     out = []
     for n, st in enumerate(step_list):
         for c in st.get("commands", []):
