@@ -115,7 +115,13 @@ def make_inputs():
             dict(role=f"t{n:02d}", ref=0xE000 + n, cell=0xE100 + n, xlcn=0xE200 + n if n % 2 == 0 else None,
                  interior=n < 8, pos=[100.0 * n, 50.0, 10.0]) for n in range(16)]),
         qsr=[dict(role=f"q{n:02d}", quest=0xF000 + n, flagged=n < 40) for n in range(56)],
-        grd=dict(grid_n=2, row=[0, 2], approach=dict(ref=0xF500, square=[3, 2]), approach_reverse=dict(ref=0xF501, square=[7, 2]),
+        grd=dict(grid_n=2, row=[0, 2],
+                 start=dict(coc="CellGa", coc_cell=0xF600, coc_square=[-6, -4], hops=[
+                     dict(square=[gx, gy], cell=0xF610 + k, x=4096.0 * gx + 2048, y=4096.0 * gy + 2048, z=700.0)
+                     for k, (gx, gy) in enumerate(((-3, -2), (0, 0), (2, 1)))]),
+                 start_reverse=dict(coc="CellGb", coc_cell=0xF601, coc_square=[13, -3], hops=[
+                     dict(square=[gx, gy], cell=0xF620 + k, x=4096.0 * gx + 2048, y=4096.0 * gy + 2048, z=700.0)
+                     for k, (gx, gy) in enumerate(((10, -1), (8, 1)))]),
                  stops=[dict(role=f"s{k:02d}", leg="out" if k < 9 else "back", square=[gx, 2], cell=0xF100 + gx,
                              x=4096.0 * gx + 2048, y=4096.0 * 2 + 2048, z=600.0)
                         for k, gx in enumerate(list(range(3, 12)) + [10, 9, 8, 7])],
@@ -555,16 +561,21 @@ def qsr_lines(reads, stopped=(), controls_running=()):
     return out
 
 
-def grd_lines(reads, n=2, shape="square", keep_behind=True, early=(), off_stop=()):
+def grd_lines(reads, n=2, shape="square", keep_behind=True, early=(), off_stop=(), stuck=False):
     """Each target drawn when its square is within n of the stop's square (square: both axes; disc: the distance
     between square corners), and kept drawn behind once drawn (keep_behind); persistent ones disabled when flagged
     so. early: targets drawn one square before the window reaches them; off_stop: stops where the player is elsewhere."""
     out, drawn = [], set()
     for r in reads:
         q = r.get("question")
-        if q == "g_approach":
+        if q == "g_route":
             gx, gy = r["square"]
-            out.append(f"{r['tag']} ref 20 7 99 0 1 {4096.0 * gx + 100} {4096.0 * gy + 100} 600.0")
+            if not stuck:
+                out.append(f"{r['tag']} ref 20 7 99 0 1 {4096.0 * gx + 100} {4096.0 * gy + 100} 600.0")
+            else:
+                out.append(f"{r['tag']} ref 20 7 99 0 1 -1792.0 -1344.0 0.13")
+        elif q == "g_start":
+            out.append(f"{r['tag']} ask 20 1 {r['expect_cell']}")
         if q == "g_player":
             gx, gy = r["square"]
             if r["stop"] in off_stop:
@@ -675,22 +686,41 @@ class AnalysisTests(unittest.TestCase):
     def test_grd_moves_only_by_the_console_position_and_gates_each_stop(self):
         st, reads = D.steps("GRD", INPUTS, LOG, "linux")
         cmds = [c for s in st for c in s.get("commands", [])]
-        self.assertEqual(sum(c.startswith("coc ") for c in cmds), 0)
-        self.assertEqual([c for c in cmds if c.startswith("player.moveto")], [f"player.moveto {0xF500:08x}"])
-        self.assertEqual([c for s in D.steps("GRU", INPUTS, LOG)[0] for c in s.get("commands", []) if c.startswith("player.moveto")],
-                         [f"player.moveto {0xF501:08x}"])
+        self.assertEqual([c for c in cmds if c.startswith("coc ")], ["coc CellGa"])
+        self.assertFalse([c for c in cmds if c.startswith("player.moveto")])
+        self.assertEqual([c for s in D.steps("GRU", INPUTS, LOG)[0] for c in s.get("commands", []) if c.startswith("coc ")], ["coc CellGb"])
+        asserts = [s["assert_moved"] for s in st if "assert_moved" in s]
+        self.assertEqual(len(asserts), 2)                     # after the load, after the first hop
+        self.assertEqual(asserts[0]["start"], "k0")
+        self.assertEqual(asserts[1]["start"], asserts[0]["tag"])
+        self.assertEqual(sum(1 for s in st if str(s.get("tag", "")).startswith("load-")), 1 + 3 + 13)
+        first = next(k for k, s in enumerate(st) if "assert_moved" in s)
+        self.assertLess(first, 20)                            # within the first minutes of the run
+        long = json.loads(json.dumps(INPUTS)); long["grd"]["start"]["hops"][1]["square"] = [5, 0]
+        long["grd"]["start"]["hops"][1]["x"] = 4096.0 * 5 + 2048
+        with self.assertRaisesRegex(ValueError, "longer than"):
+            D.steps("GRD", long, LOG)
         self.assertTrue(all(D.SETPOS.fullmatch(c) for c in cmds if c.startswith("player.setpos")))
-        self.assertEqual(sum(1 for s in st if s.get("tag", "").startswith("load-")) if False else
-                         sum(1 for s in st if str(s.get("tag", "")).endswith(tuple(f"load-{k}" for k in range(1, 15)))), 14)
         u = D.steps("GRU", INPUTS, LOG)[1]
         self.assertEqual([r["stop"] for r in u if r.get("question") == "g_player"],
                          [r["stop"] for r in reads if r.get("question") == "g_player"][::-1])
         bad = json.loads(json.dumps(INPUTS)); bad["grd"]["targets"][0]["square"] = [99, 99]
         with self.assertRaises(ValueError):
             D.steps("GRD", bad, LOG)
-        far = json.loads(json.dumps(INPUTS)); far["grd"]["approach"]["square"] = [-10, -2]
-        with self.assertRaisesRegex(ValueError, "square of the first stop"):
+        far = json.loads(json.dumps(INPUTS)); del far["grd"]["start"]["hops"][1:]
+        with self.assertRaisesRegex(ValueError, "first stop lies more than"):
             D.steps("GRD", far, LOG)
+
+    def test_the_harness_reads_the_player_moved_from_the_probe_log(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "p.log"
+            f.write_text("[x] osp k0 player -1792.000000 -1344.000000 0.08 0 0 225 1\n")
+            self.assertIsNone(harness.probe_positions(f, "k0", "k5"))
+            f.write_text(f.read_text() + "[x] osp K5 ref 20 7 9 0 1 -1792.000000 -1344.000000 0.13\n")
+            self.assertEqual(harness.probe_positions(f, "k0", "k5"), ((-1792.0, -1344.0), (-1792.0, -1344.0)))
+            f.write_text(f.read_text() + "[x] osp k7 ref 20 7 9 0 1 -40000.0 -8000.0 0.13\n")
+            (a, b) = harness.probe_positions(f, "k5", "k7")
+            self.assertGreater(abs(b[0] - a[0]), D.MOVED_MIN)
 
     def test_aqr(self):
         a = self.run_part("AQR", aqr_lines)["rules"]

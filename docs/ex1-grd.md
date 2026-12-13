@@ -1,8 +1,8 @@
 # EX1 protocol GRD: quests running at the start, and which references the game draws around the player (parts QSR, GRD and GRU)
 
-Design 10, written after design 9's first GRD run (macOS) and before any other GRD or GRU run. Design digest
-`d21aa733ffa74957eadbf93a1a305f019fe8794a01b3fafac1740f0ba0494a99`; private input SHA-256 `fb42cc72ab97affe78a48dba93cd4623b466feec6fb390281bdd05334e1fdc07`. Design 9 (digest `0838bc012de8`, input `fed1799b69d8`) is
-kept below where it still holds; see "Change in design 10". Outcome at best `observed`, labelled by
+Design 11, written after design 10's first GRD run (macOS) and during its first GRU run (Linux), before any run of
+design 11. Design digest `78d3d29626e42d64582631e37640a4c446d7a681420ad808f7224d075d92be5c`; private input SHA-256 `140998ee8066a070d1af1fcfa9f417f933f1ef022476d3bb87211874f75a5e89`. Designs 9 (digest `0838bc012de8`) and 10 (digest
+`d21aa733ffa7`) are kept below where they still hold; see "Change in design 10" and "Change in design 11". Outcome at best `observed`, labelled by
 platform; no registry status changes from these runs. A rule an outcome supports goes to a Windows confirmation with
 its own pre-registration.
 
@@ -15,9 +15,10 @@ its own pre-registration.
 | `world_persistent_refs_drawn_in_square_v1` | a persistent placed reference (not an actor) of the worldspace whose stored position lies in a loaded square is drawn there when active, and an initially disabled one is not |
 
 Routes: `Running` (Quest.IsRunning) and `RefInfo` (ObjectReference.Is3DLoaded and IsDisabled, with the reference's
-cell and position), both read-only probe functions earlier parts used; the console's move of the player to a
-reference (`player.moveto`, MLT's) and the console's position of the player (`player.setpos`), both already on the
-closed list; the safety check accepts a move only to MLT's markers, B2's actors and the two approach references. No change to the probe, the plugin or the command list.
+cell and position), both read-only probe functions earlier parts used; the console's cell load (B1's first cell, as
+B1T loads it) and the console's position of the player (`player.setpos`, B1T's), both already on the closed list.
+No change to the probe, the plugin or the command list. The harness gains one check (design 11): a plan step that
+reads two of the probe's position lines and stops the run when the player moved less than 2,048 units between them.
 
 ## Quests, chosen before the run (QSR)
 
@@ -44,16 +45,20 @@ closed list; the safety check accepts a move only to MLT's markers, B2's actors 
   disabled one, so that half of the persistent rule stays open.
 - Stops: the 9 squares of the row out (west to east), then 4 back (from the 11th to the 8th). GRU takes the 13 stops
   in the reverse order.
-- Approach references (design 10): for each order, the lowest-ID persistent placed static of the main worldspace
-  whose stored position lies in that order's first stop square, with no script, no enable parent and not initially
-  disabled (one in each square; neither is a target).
+- The way to the row (design 11): for each order, B1's first cell (main worldspace, no placed actor in its 3 x 3 block),
+  then hops of at most 3 squares, each at the flattest 3 x 3 vertex point of its square above the water, on the path
+  that costs least when each hop costs 4 plus the placed actors in the 3 x 3 block around it, ending within 3 squares
+  of the order's first stop: 10 hops for each order (at most 11 placed actors around one hop).
 - The game's settings on both exploration benches: `uGridsToLoad=5` (a window of 5 x 5 squares: N = 2 predicted).
 
 ## Procedure
 
-The player's health is raised to 5,000 (DM1's). GRD: the console moves the player to the approach reference of the
-order (from the save's place), the platform's wait and the gate (design 8), the player's reference and health read.
-At each stop (one square from the last, or the approach's own square): the console restores
+The player's health is raised to 5,000 (DM1's). GRD: the console loads B1's first cell, the platform's wait and the
+gate (design 8), the player's reference and parent cell read; the harness stops the run when the player's read lies
+within 2,048 units of its read at the start. At each hop: the console restores the player's health, sets z, x, y,
+then z again (128 above the point's highest vertex or the water), the platform's wait and the gate, the player's
+reference and health read; after the first hop the harness stops the run when the player's read lies within 2,048
+units of its read after the load. At each stop (one square from the last, or at most 3 from the last hop): the console restores
 the player's health, sets z, x, y, then z again (128 above the highest of the point's 3 x 3 vertices), the
 platform's wait (macOS and Linux 60 seconds, Windows 120) and the gate; then the player's reference, every target's
 reference (all 26 at every stop) and the player's health. QSR: one `Running` per quest.
@@ -66,7 +71,8 @@ reference (all 26 at every stop) and the player's health. QSR: one `Running` per
   read answers with Is3DLoaded 1; not drawn when its reference is not found (its cell not in memory) or answers 0.
   For each candidate N (1 to 4) and two window shapes (square: both axes within N; disc: within N of the stop's square
   by the distance between squares), a target is judged at a stop when its square is inside the window (it must be
-  drawn) or has never been inside the window of any judged stop so far, nor of the approach (it must not be). Targets the window left
+  drawn) or has never been inside the window of any judged stop so far, nor of a square the player stood on before
+  the stops (the load and the hops, as read; it must not be). Targets the window left
   behind are reported (still drawn or not), never judged: the rule says when a reference loads, not when it unloads.
   - **supports** when a square window explains every judged read, with at least 8 judged stops, 60 judged reads,
     4 reads at the window's edge inside (distance N) and 4 just outside it (distance N + 1, never yet inside);
@@ -89,6 +95,29 @@ moves took on macOS without loss, so every later position change is one square o
 counts as already passed over. The rows, stops, targets, reads and decision rules are otherwise unchanged; QSR is
 unchanged (its macOS runs of design 9 stand for design 9).
 
+## Change in design 11 (after design 10's first runs)
+
+Design 10's GRD run on macOS answered all 368 calls and passed all 14 gates, and judged nothing: every read of the
+player, after the move to the approach reference and at each of the 13 stops, gave the save's own place and cell
+(the same x and y to the sixth decimal; z within 0.001), and every target's read was the same at every stop. The
+first GRU run on Linux showed the same in its probe log. Settled from that run's data:
+
+- The reads are not stale: they are live probe calls written at different times after each gate (not the plugin's
+  snapshots, which hold no position), and the start read differs from the later ones (z 0.084 against 0.132).
+- Not the console's selection: every move names `player.` explicitly.
+- Not the syntax: the batches are character for character those of MLT (`player.moveto` with a load-order ID) and
+  B1T (`player.setpos` z, x, y, z), which moved the player on both benches.
+- What differs from every run that moved: the first move of design 10 was a move to a persistent static with the
+  far-LOD flag, from the save's interior cell; MLT moved only to persistent markers, B1T and design 9 loaded an
+  exterior cell first. After that move no later position change took effect either, so the run's data show a player
+  held in place from the first move on; the runs do not show why (no console output is recorded), and design 11
+  does not rely on an answer: it takes only routes that moved the player before (B1T's cell load, then B1T's
+  position changes, at most 3 squares at a time).
+
+Design 11 also stops a run in its first minutes when the player does not move (two checks: after the cell load and
+after the first hop), instead of a full run that judges nothing. Rows, stops, targets, reads and decision rules are
+otherwise unchanged; QSR is unchanged.
+
 ## What each outcome means
 
 - The same outcome in GRD and GRU (and on both benches) goes to a Windows confirmation for that rule, with the
@@ -97,5 +126,5 @@ unchanged (its macOS runs of design 9 stand for design 9).
   long a load takes, when references unload (reported only), references with a script or an enable parent, interior
   cells, and other worldspaces.
 
-Expected time: QSR one launch of about 12 minutes (4.8 minutes of waits); GRD or GRU one launch of about 45 minutes
-(32 minutes of waits, 87 console batches, the rest launch and quit).
+Expected time: QSR one launch of about 12 minutes (4.8 minutes of waits); GRD or GRU one launch of about 60 minutes
+(43 minutes of waits, the rest console batches, launch and quit).

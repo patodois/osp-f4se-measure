@@ -1433,6 +1433,7 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         experiment["snapshot_count"]=1+sum("tag" in step for step in steps)
     if any("hold" in s for s in steps) and name not in ("m1","it1","cf3"):raise ValueError("key holds are M1, IT1 and CF3 only")
     if any("scene" in s for s in steps) and name not in ("m1","jump","it1","cf3"):raise ValueError("scene dumps are M1, JUMP, IT1 and CF3 only")
+    if any("assert_moved" in s for s in steps) and name!="ex1":raise ValueError("the moved check is EX1's only")
     batch="osp_"+token
     if any(c in save.stem for c in '\r\n";'):
         raise ValueError("unsafe save filename for console load")
@@ -1595,6 +1596,23 @@ def recover_run(run,game_running):
     if state.is_file():
         out["script_logs"]=clean_script_logs_when_free(json.loads(state.read_text()),lambda:not game_running())
     return out
+
+
+def probe_positions(path,start,tag):
+    """(x, y) of the probe's lines for start and tag (a `player` line: x y z ...; a `ref` line: form base cell disabled
+    loaded x y z), or None until both are written."""
+    try:text=Path(path).read_bytes().decode("latin-1")
+    except OSError:return None
+    pos={}
+    for line in text.splitlines():
+        w=line.split("] ",1)[-1].split()
+        if len(w)<3 or w[0]!="osp" or w[1].lower() not in (start.lower(),tag.lower()):continue
+        try:
+            if w[2]=="player" and len(w)>=5:pos[w[1].lower()]=(float(w[3]),float(w[4]))
+            elif w[2]=="ref" and len(w)>=11:pos[w[1].lower()]=(float(w[8]),float(w[9]))
+        except ValueError:pass
+    a,b=start.lower(),tag.lower()
+    return (pos[a],pos[b]) if a in pos and b in pos else None
 
 
 def collect_probe(plan,run,log):
@@ -1963,6 +1981,19 @@ def execute(plan,args):
                             console.close(pause=not quick);began=time.monotonic_ns();time.sleep(step["wait_ms"]/1000)
                             log("wait",step=i,requested_ms=step["wait_ms"],actual_ms=(time.monotonic_ns()-began)/1e6,
                                 **({"quick_close":True} if quick else {}))
+                            continue
+                        if "assert_moved" in step:
+                            # EX1 design 11: the run stops in its first minutes when the player's position read after
+                            # the first move (a probe line) lies within min_units of the start read (design 10's GRD
+                            # judged nothing for 41 minutes: no console move took effect).
+                            a=step["assert_moved"];_,logs=probe_places(part)
+                            where=logs/"User"/(part["experiment"]["probe"]["log"]+".0.log")
+                            got=bounded_poll(lambda:probe_positions(where,a["start"],a["tag"]),a["timeout_ms"]/1000,
+                                             "assert_moved: no probe line for "+a["start"]+" and "+a["tag"])
+                            moved=math.hypot(got[1][0]-got[0][0],got[1][1]-got[0][1])
+                            log("assert_moved",step=i,start=a["start"],tag=a["tag"],moved_units=round(moved,1),min_units=a["min_units"])
+                            if moved<a["min_units"]:
+                                raise RuntimeError("the player did not move: %.1f units between probe reads %s and %s (at least %s needed); stopped before step %d, nothing more sent"%(moved,a["start"],a["tag"],a["min_units"],i+1))
                             continue
                         if "hold" in step:
                             # The world runs only while the console is closed; the keys

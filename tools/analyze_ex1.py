@@ -799,13 +799,14 @@ def part_grd(found, reads, inputs):
     """GRD and GRU: at each stop the targets' Is3DLoaded against a load window of N squares each way (the grid rule's
     caller's N), for every candidate N and two shapes (square: both axes within N; disc: within N of the stop's square
     centre); a target is judged at a stop when inside the window (it must be drawn) or never yet within the window of
-    any judged stop or of the approach (it must not be); targets the window left behind are reported, not judged."""
+    any judged stop or of a square of the way there (it must not be); targets the window left behind are reported, not judged."""
     s = inputs["grd"]
-    stops, order, approach = {}, [], None
+    stops, order, route = {}, [], []
     for r in reads:
-        if r.get("question") == "g_approach":
+        if r.get("question") == "g_route":
             w = ref_words(line(found, r, "ref"))
-            approach = [math.floor(w["pos"][0] / D.SQUARE), math.floor(w["pos"][1] / D.SQUARE)] if w else r["square"]
+            if w:   # every square the player stood on before the stops counts as passed over (design 11)
+                route.append([math.floor(w["pos"][0] / D.SQUARE), math.floor(w["pos"][1] / D.SQUARE)])
         q = r.get("question")
         if q in ("g_player", "g_target"):
             if r["stop"] not in stops:
@@ -823,7 +824,7 @@ def part_grd(found, reads, inputs):
     fits = {}
     for shape in ("square", "disc"):
         for n in D.GRID_CANDIDATES:
-            seen, judged, wrong, near, far, behind = [approach] if approach else [], 0, 0, 0, 0, 0
+            seen, judged, wrong, near, far, behind = list(route), 0, 0, 0, 0, 0
             for k in judged_stops:
                 st = stops[k]; seen.append(st["square"])
                 for r, v in st["targets"]:
@@ -851,7 +852,7 @@ def part_grd(found, reads, inputs):
         grid = "contradicts"
     n = int(best[6:]) if best else s["grid_n"]
     pj, pw, pin = 0, 0, 0
-    seen = [approach] if approach else []
+    seen = list(route)
     for k in judged_stops:
         st = stops[k]; seen.append(st["square"])
         for r, v in st["targets"]:
@@ -865,7 +866,7 @@ def part_grd(found, reads, inputs):
             elif all(dist(r["at"], q, "square") > n for q in seen):
                 pj += 1; pw += v["loaded"] != 0
     pers = "contradicts" if pw else "supports" if pj >= D.MIN["persistent_reads"] and pin >= D.MIN["persistent_in"] else "open"
-    return {"world_load_exterior_grid_v1": dict(stops=len(order), judged_stops=len(judged_stops), window=best, approach=approach,
+    return {"world_load_exterior_grid_v1": dict(stops=len(order), judged_stops=len(judged_stops), window=best, route=len(route),
                                                 ini_n=s["grid_n"], fits=fits, outcome=grid),
             "world_persistent_refs_drawn_in_square_v1": dict(n=n, judged=pj, inside=pin, wrong=pw, outcome=pers)}
 

@@ -84,8 +84,13 @@ Design 10 changes how GRD and GRU reach their row: a console move of the player 
 first stop's square instead of a cell load 30 squares away and one long position change, after which the game
 exited on macOS (protocol GRD, "Change in design 10"). Every protocol names the new input and digest.
 
+Design 11: design 10's move to a reference left the player at the save's place for the whole run (every read the
+same; protocol GRD, "Change in design 11"). GRD and GRU now load B1's first cell and reach the row in hops of
+at most 3 squares by the console's position, and the harness stops a run in its first minutes when the player's
+read did not move after the load or the first hop (plan step `assert_moved`).
+
 | `QSR` | at the save's place: Running of 64 quests with DNAM bit 0 and 32 without | yes | 1 ([ex1-grd.md](ex1-grd.md)) |
-| `GRD`, `GRU` | a move to a reference in the first stop's square, then the player set at 13 stops along a row of exterior squares (out and back; GRU reversed): which of 26 references are drawn at each | no (moves) | 2 ([ex1-grd.md](ex1-grd.md)) |
+| `GRD`, `GRU` | B1's first cell, hops of at most 3 squares, then the player set at 13 stops along a row of exterior squares (out and back; GRU reversed): which of 26 references are drawn at each | no (moves) | 2 ([ex1-grd.md](ex1-grd.md)) |
 
 ## Where each part runs
 

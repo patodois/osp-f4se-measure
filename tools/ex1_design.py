@@ -36,25 +36,25 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 10
+VERSION = 11
 PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U", "AQR", "XGC", "B2X", "B2L", "AQC", "APR", "B6M", "B4C", "MLT", "MLR",
          "QSR", "GRD", "GRU")
 READ_ONLY_PARTS = ("B2R", "B3R", "AQR", "B2X", "AQC", "APR", "QSR")
 # The four protocols, fixed before any session sheet existed (path, SHA-256).
 PROTOCOLS = {
-    "b1": ("docs/ex1-b1.md", "8b8d37f6a94c0d32f8b74d31612b8dcbcd7628a7c2a50ab57fc4ca744a4cba83"),
-    "b2": ("docs/ex1-b2.md", "47d70a5c61903204c49dff67f52fcab50b1104c025d28ee8a80c3eab33b65a77"),
-    "b3": ("docs/ex1-b3.md", "0ba01bac2e78d6e3b7696232639a737a6b084e09bc557fa8df869fc15d8722b5"),
-    "b6": ("docs/ex1-b6.md", "6ae98d36ccb1a44c7e8cfce9c5c93820865c505375bd57660dc096027c2925cc"),
-    "b4c": ("docs/ex1-b4c.md", "0b1f5099c5a1eb15f7568962dd44e9a26e9fafdd0cd78ab7a5530485bfd7c8ec"),
-    "b6m": ("docs/ex1-b6m.md", "47e8b5d7698935d0ade82caf96023fc2ab4ffe96cd861a1ae4d3a21625ae8d57"),
-    "b2x": ("docs/ex1-b2x.md", "a7ede8dd8e4787c013c54fdae4fc811ff00ffd19a8c3ecb71ea520798074b730"),
-    "mlt": ("docs/ex1-mlt.md", "087de20ccbe11fe22b6a114bae3d44818e7290dcb39acbb2d99667d03c57d9a7"),
-    "b3c": ("docs/ex1-b3c.md", "6c906b171c2bb65c617f212aa5de765e183583f00a3f8e3c3413ff9cbd333c05"),
-    "grd": ("docs/ex1-grd.md", "3f1a1d41ed5cbf8d18a337c3d258ccd37b00779507fe407f71c38da2ab9e6811"),
+    "b1": ("docs/ex1-b1.md", "c6af723f203b8297a6b5cd0db4f15668b00aa70baa2a38cd74b845fc0211636d"),
+    "b2": ("docs/ex1-b2.md", "2393fcb8cb3f07ae60b4de2b2fd7209fb44f334acbaf8497153264d2e59f91c8"),
+    "b3": ("docs/ex1-b3.md", "89be2a49bc0b51be0c344cc22b9ec86c1bed3115d2fa7097488e104c90dac01c"),
+    "b6": ("docs/ex1-b6.md", "5c4b1901be5ed1dd6f934541d687ef03e39fa7ead5f0ff2ba9d1b0ec2e774980"),
+    "b4c": ("docs/ex1-b4c.md", "79bacda78e2ce81910d612ae520650d847e58ac3051ed9c35c0affa19b9f24da"),
+    "b6m": ("docs/ex1-b6m.md", "80901c7efbe05b602fbe4f2b69f95f8b8357a17e7aa0f63d4c9361015f1a818b"),
+    "b2x": ("docs/ex1-b2x.md", "80c45e0115a5716ec4825a786b3ed208d5742130e68a226c4bc77a98c6b3c6ce"),
+    "mlt": ("docs/ex1-mlt.md", "7c9cc9cf8e83f7e77fbc9677e77db1fc2bf6dde0bd8ff5dbd1a59dfad849c631"),
+    "b3c": ("docs/ex1-b3c.md", "180741be9326f67e6c03f296f4752e5b5db8d4b20216172a8fe6b8db35c220df"),
+    "grd": ("docs/ex1-grd.md", "bb3adbb9b3e587e17c711c6314a5301051f161bf6dbcafb03e7ab7a0f39732d1"),
 }
 # The private input build/experiments/ex1.json, fixed with the protocols (each names its SHA-256).
-INPUTS_SHA256 = "fb42cc72ab97affe78a48dba93cd4623b466feec6fb390281bdd05334e1fdc07"
+INPUTS_SHA256 = "140998ee8066a070d1af1fcfa9f417f933f1ef022476d3bb87211874f75a5e89"
 PLAYER_REF = 0x14
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load (design 7 and before; design 8: LOAD_WAITS)
@@ -87,6 +87,8 @@ MIN = dict(land_points=6, land_vertices=12, land_quads=12, borders=6, flags=12, 
            start_quests=30, grid_stops=8, grid_near=4, grid_far=4, grid_reads=60, persistent_reads=20, persistent_in=6)
 GRID_CANDIDATES = (1, 2, 3, 4)   # design 9: the load window's half-width in squares the grid rule's caller names
 SQUARE = 4096.0
+HOP_MAX = 3        # design 11: squares between two console positions of the player on GRD's way to its row
+MOVED_MIN = 2048   # design 11: units the player's read must move after the first load and the first hop, or the run stops
 COND_FUNCTIONS = (47, 56, 58, 59, 72, 14)
 AGILITY, ENDURANCE, HEALTH_AV, ACTION_POINTS = 0x2C7, 0x2C4, 0x2D4, 0x2D5
 AUTO_STATS = 0x10           # the base's ACBS flag the plus-four hypothesis splits on (design 4, from B2R's reads)
@@ -328,11 +330,22 @@ def check_grd(inputs):
     for t in pers:
         if not isinstance(t.get("disabled"), bool):
             raise ValueError(f"ex1.json: {t['role']}: whether it is initially disabled")
-    for key, first in (("approach", stops[:1]), ("approach_reverse", stops[-1:])):
+    for key, first in (("start", stops[:1]), ("start_reverse", stops[-1:])):
         a = s.get(key) or {}
-        _ident(a.get("ref"), key); square(a.get("square"), key)
-        if not first or a["square"] != first[0]["square"]:
-            raise ValueError(f"ex1.json: GRD's {key} lies in the square of the first stop of its order")
+        if not EDID.fullmatch(a.get("coc", "")) or not first:
+            raise ValueError(f"ex1.json: GRD's {key} needs its cell's console name")
+        _ident(a.get("coc_cell"), key); square(a.get("coc_square"), key)
+        prev = a["coc_square"]
+        for h in a.get("hops") or []:
+            square(h.get("square"), key); _ident(h.get("cell"), key)
+            if not all(map(_number, (h.get("x"), h.get("y"), h.get("z")))) or \
+                    [math.floor(h["x"] / SQUARE), math.floor(h["y"] / SQUARE)] != h["square"]:
+                raise ValueError(f"ex1.json: {key}: a hop's console position lies outside its square")
+            if max(abs(h["square"][0] - prev[0]), abs(h["square"][1] - prev[1])) > HOP_MAX:
+                raise ValueError(f"ex1.json: {key}: a hop longer than {HOP_MAX} squares")
+            prev = h["square"]
+        if not a.get("hops") or max(abs(first[0]["square"][0] - prev[0]), abs(first[0]["square"][1] - prev[1])) > HOP_MAX:
+            raise ValueError(f"ex1.json: {key}: the first stop lies more than {HOP_MAX} squares from the last hop")
     if sum(t["leg"] == "out" for t in stops) < MIN["grid_stops"] or len({t["ref"] for t in targets + pers}) != len(targets + pers):
         raise ValueError("ex1.json: GRD needs its stops out and distinct targets")
     return inputs
@@ -527,7 +540,7 @@ def design_digest():
         load_waits=LOAD_WAITS, load_gate=LOAD_GATE,
         cell_health=CELL_HEALTH, lift=LIFT, tolerances=[Z_TOL, Z_SEP, XY_TOL, POS_TOL, GLOBAL_ABS, GLOBAL_REL,
         WEIGHT_ABS, WEIGHT_REL], minimums=MIN, chance_z=CHANCE_Z, land=LAND_CANDIDATES, safe=SAFE_FUNCTIONS,
-        safe_ask=SAFE_ASK, rules=RULES, grid=GRID_CANDIDATES, square=SQUARE), sort_keys=True)
+        safe_ask=SAFE_ASK, rules=RULES, grid=GRID_CANDIDATES, square=SQUARE, hop=HOP_MAX, moved=MOVED_MIN), sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -579,6 +592,12 @@ class _Builder:
 
     def refill(self):
         return f"player.restoreav {self.inputs['health']} 1000000"
+
+    def assert_moved(self, start, tag, min_units):
+        """Design 11: the harness reads the probe's lines for start and tag and stops the run at once when the player's
+        position moved less than min_units between them (no console move took effect)."""
+        self.flush()
+        self.text.append(dict(assert_moved=dict(start=start, tag=tag, min_units=min_units, timeout_ms=60000)))
 
     def read_health(self, **meaning):
         """The player's health (value, base, percentage) through the probe: recorded, never judged."""
@@ -808,19 +827,28 @@ def part_qsr(b):
 
 
 def part_grd(b, reverse=False):
-    """Last of a CHAIN (it moves the player): the player moved by the console to a persistent placed reference in the
-    first stop's square (design 10: a long console position move lost the game on macOS), then set by the console
-    (z, x, y, z) at each stop of a row of squares, out and back, one square at a time, each move followed by the
-    platform's wait and the gate; at each stop the player's reference, then every target's (one placed reference per
-    square of the row, four off it, and persistent placed references of the band). GRU takes the stops in the
-    reverse order, from its own approach reference."""
+    """Last of a CHAIN (it moves the player). Design 11: the console's load of B1's first cell (its 3 x 3 block holds no
+    placed actor), then the player set by the console (z, x, y, z) at most 3 squares at a time along the way the input
+    names, each move followed by the platform's wait and the gate, the player's reference read after each; the run
+    stops at once (harness) when the player's read did not move after the load or after the first hop. Then the
+    stops, one square at a time: the player's reference, then every target's (one placed reference per square of the
+    row, four off it, and persistent placed references of the band). GRU takes the stops in the reverse order, on its
+    own way."""
     i, s = b.inputs, b.inputs["grd"]
-    a = s["approach_reverse" if reverse else "approach"]
+    a = s["start_reverse" if reverse else "start"]
     b.health()
-    b.load(b.refill(), f"player.moveto {load_order_id(i, a['ref']):08x}")
-    b.call("RefInfo", [b.plugin, PLAYER_REF], question="g_approach", square=a["square"])
-    b.read_health(at="approach")
-    b.flush()
+    b.load(f"coc {a['coc']}")
+    last = b.call("RefInfo", [b.plugin, PLAYER_REF], question="g_route", square=a["coc_square"], hop=0)
+    b.call("Ask", ["player", b.plugin, 0, "cell", a["coc_cell"]], question="g_start", expect_cell=load_order_id(i, a["coc_cell"]))
+    b.assert_moved("k0", last, MOVED_MIN)
+    for n, h in enumerate(a["hops"], 1):
+        b.load(b.refill(), f"player.setpos z {_fmt(h['z'])}", f"player.setpos x {_fmt(h['x'])}",
+               f"player.setpos y {_fmt(h['y'])}", f"player.setpos z {_fmt(h['z'])}")
+        tag = b.call("RefInfo", [b.plugin, PLAYER_REF], question="g_route", square=h["square"], hop=n)
+        b.read_health(at=f"hop{n}")
+        if n == 1:
+            b.assert_moved(last, tag, MOVED_MIN)
+        b.flush()
     for t in (list(reversed(s["stops"])) if reverse else s["stops"]):
         b.load(b.refill(), f"player.setpos z {_fmt(t['z'])}", f"player.setpos x {_fmt(t['x'])}",
                f"player.setpos y {_fmt(t['y'])}", f"player.setpos z {_fmt(t['z'])}")
@@ -868,6 +896,7 @@ def safety(step_list, inputs=None):
     and restored (DM1's). Nothing places, moves or kills an actor other than the player, saves, fires or equips."""
     i = inputs or {}
     cocs = {c["coc"].casefold() for c in (i.get("b1t") or {}).get("cells", [])}
+    cocs |= {(i.get("grd") or {})[k]["coc"].casefold() for k in ("start", "start_reverse") if (i.get("grd") or {}).get(k)}
     for key in ("b6s", "b6m"):
         if i.get(key):
             cocs.add(i[key]["coc"].casefold())
@@ -893,10 +922,8 @@ def safety(step_list, inputs=None):
             if mv:
                 refs = {f"{load_order_id(i, a['ref']):08x}" for a in (i.get("b2r") or {}).get("actors", [])}
                 refs |= {f"{load_order_id(i, t['ref']):08x}" for t in (i.get("mlt") or {}).get("stops", [])}
-                refs |= {f"{load_order_id(i, (i.get('grd') or {})[k]['ref']):08x}" for k in ("approach", "approach_reverse")
-                         if (i.get("grd") or {}).get(k)}
                 if mv.group(1) not in refs:
-                    out.append(f"step {n}: a move of the player to a reference that is not one of B2's actors, MLT's markers or GRD's approaches")
+                    out.append(f"step {n}: a move of the player to a reference that is not one of B2's actors or MLT's markers")
                 continue
             if TOGGLE.fullmatch(low):
                 refs = {f"{load_order_id(i, x['parent']):08x}" for x in (i.get("b3r") or {}).get("xesp", [])}
@@ -947,7 +974,16 @@ def steps(part, inputs, log, platform="macos"):
     b.flush(WAIT_AT_END)
     b.text.append("snapshot end")
     b.text.append("qqq")
-    st = parse_sequence("\n".join(b.text) + "\n")
+    st, seg = [], []
+    for t in b.text + [None]:
+        if isinstance(t, str):
+            seg.append(t); continue
+        if seg:
+            st += parse_sequence("\n".join(seg) + "\n"); seg = []
+        if t is not None:
+            st.append(t)
+    if [i for i, x in enumerate(st) if x.get("quit")] != [len(st) - 1] or len({x["tag"] for x in st if "tag" in x}) != sum("tag" in x for x in st):
+        raise ValueError("EX1: one quit at the end and unique snapshot tags")
     refused = safety(st, inputs)
     if refused:
         raise ValueError("EX1 design refused by the safety check: " + "; ".join(refused))
