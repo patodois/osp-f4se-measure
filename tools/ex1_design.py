@@ -36,28 +36,28 @@ import re
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 1
+VERSION = 2
 PARTS = ("B2R", "B3R", "B6S", "B1T", "B1U")
 READ_ONLY_PARTS = ("B2R", "B3R")
 # The four protocols, fixed before any session sheet existed (path, SHA-256).
 PROTOCOLS = {
-    "b1": ("docs/ex1-b1.md", "148ccd2e9ec2c3f82b7319657f09185a42d54e81664c2c5c246ff4a6c097789d"),
-    "b2": ("docs/ex1-b2.md", "b64e268c3a28943042bbf5f3510a0f93f107cc108699e4273ce4f191bf85e7e8"),
-    "b3": ("docs/ex1-b3.md", "e619434cd3591d2b49a44de183c78a08062d193e81a08bf1100e4561adb24e53"),
-    "b6": ("docs/ex1-b6.md", "f8e7253ff6281701137e07f251ac1aadc79ed26b99c773606f8bb0917f346f75"),
+    "b1": ("docs/ex1-b1.md", "95e68acd3a6882c8b304c9e5d2c8530b542e1f23105a79167c089407f35e133b"),
+    "b2": ("docs/ex1-b2.md", "a5c246fde6edfc9ca34c5491267e02ccfda265ee9f736e025086abdde87620b7"),
+    "b3": ("docs/ex1-b3.md", "2e14cd6bf52be9c191a427457eba19c385c397be25617654ac8520f6e48bbe80"),
+    "b6": ("docs/ex1-b6.md", "d4ced38545f112d9330570ece8ae89a1e8b71e98b4c5053c54d099cea0135d56"),
 }
 # The private input build/experiments/ex1.json, fixed with the protocols (each names its SHA-256).
-INPUTS_SHA256 = "d42f8c0b2f5a01e6495ce71aedf67fe3781bb932a675899f3157932835c64691"
+INPUTS_SHA256 = "3d45e077add169db92be30dd393f6217c3631de259d89a8bd203b5c572ad93cc"
 PLAYER_REF = 0x14
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 30000     # CF1's, DM1's and CF4's wait after a cell load
 WAIT_AFTER_CONSOLE = 3000
 WAIT_PER_CALL = 2500        # the slowest probe call seen on the benches, per call of a block
-WAIT_SETTLE = 5000          # after the console's last position: a fall of at most LIFT + the point's spread
+WAIT_SETTLE = 5000          # after the console's last position: a fall of at most LIFT
 WAIT_AT_END = 10000
 BLOCK = 8                   # probe calls in one block (one mark)
 CELL_HEALTH = 5000          # DM1's: the player's health raised before the loads (no god mode)
-LIFT = 64.0                 # the console's height above the highest candidate of the point
+LIFT = 128.0                # the console's height above the higher of the engine's two diagonal heights (design 2)
 # Tolerances and minimums (the protocols).
 Z_TOL = 4.0                 # a settled height agrees with a candidate within this
 Z_SEP = 16.0                # two candidates are told apart at a point when they differ by at least this
@@ -186,7 +186,13 @@ def candidate_values(c):
 
 
 def lift_height(cell, x, y):
-    return max(candidate_values(land_candidates(cell, x, y))) + LIFT
+    """Design 2: LIFT above the higher of the engine's two diagonals. Design 1 set the player above the highest of
+    every candidate (up to about twice the ground height with the 16-unit reading) and the repeated falls ended the
+    character in the first macOS run. An alternative above this height can still be the game's ground: the player
+    then rests on it (counted for the alternative) or does not rest at the engine's height (counted against the
+    rule); it is never counted for the rule (docs/ex1-b1.md)."""
+    c = land_candidates(cell, x, y)
+    return max(c["swne"], c["nwse"]) + LIFT
 
 
 # ---------------------------------------------------------------------------------------------------- inputs
@@ -220,6 +226,7 @@ def check_inputs(inputs, part):
         raise ValueError("ex1.json: the records named are in the first master")
     if not EDID.fullmatch(inputs.get("health", "")):
         raise ValueError("ex1.json: health names the health actor value for the console")
+    _ident(inputs.get("health_av"), "health_av")
     return dict(B2R=check_b2, B3R=check_b3, B6S=check_b6, B1T=check_b1, B1U=check_b1)[part](inputs)
 
 
@@ -367,6 +374,13 @@ class _Builder:
         h = self.inputs["health"]
         self.console(f"player.setav {h} {CELL_HEALTH}", f"player.restoreav {h} 1000000")
 
+    def refill(self):
+        return f"player.restoreav {self.inputs['health']} 1000000"
+
+    def read_health(self, **meaning):
+        """The player's health (value, base, percentage) through the probe: recorded, never judged."""
+        return self.call("Values", ["player", 0, self.plugin, self.inputs["health_av"]], question="health", **meaning)
+
 
 def part_b3(b):
     i, s = b.inputs, b.inputs["b3r"]
@@ -428,12 +442,14 @@ def part_b6(b):
     b.health()
     b.console(f"coc {s['coc']}", wait=WAIT_AFTER_LOAD)
     b.call("Ask", ["player", b.plugin, 0, "cell", s["cell"]], question="cell", expect_cell=load_order_id(i, s["cell"]))
+    b.read_health(at="load")
     b.flush()
     for a in s["actors"]:
         b.call("RefInfo", [b.plugin, a["ref"]], question="s_ref", role=a["role"], expect_ref=load_order_id(i, a["ref"]))
         b.call("Level", [b.plugin, a["ref"]], question="s_level", role=a["role"])
         b.call("Ask", ["ref", b.plugin, a["ref"], "sex", 0], question="s_sex", role=a["role"])
         b.call("Inventory", [b.plugin, a["ref"]], question="s_inventory", role=a["role"])
+        b.read_health(at=a["role"])
         b.flush()
 
 
@@ -450,14 +466,16 @@ def part_b1(b, reverse=False):
         b.console(f"coc {c['coc']}", wait=WAIT_AFTER_LOAD)
         b.call("Ask", ["player", b.plugin, 0, "cell", c["cell"]], question="tour_cell", cell=c["role"],
                expect_cell=load_order_id(i, c["cell"]))
+        b.read_health(at=c["role"])
         b.flush()
         pts = [p for p in s["points"] if p["cell"] == c["role"]]
         for p in (reversed(pts) if reverse else pts):
             z = p["z"] if p["kind"] == "border" else lift_height(by[p["cell"]], p["x"], p["y"])
-            b.console(f"player.setpos z {_fmt(z)}", f"player.setpos x {_fmt(p['x'])}", f"player.setpos y {_fmt(p['y'])}",
-                      f"player.setpos z {_fmt(z)}", wait=WAIT_SETTLE)
+            b.console(b.refill(), f"player.setpos z {_fmt(z)}", f"player.setpos x {_fmt(p['x'])}",
+                      f"player.setpos y {_fmt(p['y'])}", f"player.setpos z {_fmt(z)}", wait=WAIT_SETTLE)
             b.call("Player", [], question="land", role=p["role"], cell=p["cell"], kind=p["kind"], x=float(_fmt(p["x"])),
                    y=float(_fmt(p["y"])), z_set=float(_fmt(z)))
+            b.read_health(at=p["role"])
             if p["kind"] == "border":
                 b.call("Ask", ["player", b.plugin, 0, "cell", p["expect_cell"]], question="border", role=p["role"],
                        expect_cell=load_order_id(i, p["expect_cell"]), inside=p.get("inside"))

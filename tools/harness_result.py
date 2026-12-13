@@ -133,6 +133,8 @@ def _build(run, platform, harness_commit, date, also=None):
         return build_cf2([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "cf3":
         return build_cf3(run, plan, result, analysis, ready, platform, harness_commit, date)
+    if plan["name"] == "ex1":
+        return build_ex1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "cf4":
         return build_cf4([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
@@ -1603,6 +1605,66 @@ FORBIDDEN = (
 )
 
 
+EX1_EVIDENCE = CF2_EVIDENCE[:4] + ("analysis-ex1.json",) + CF2_EVIDENCE[5:]
+
+
+def build_ex1(runs, platform, harness_commit, date):
+    """EX1: first explorations (docs/ex1.md), judged against the protocols docs/ex1-b*.md. An exploration: each
+    outcome is at best `observed` on the platform that ran it and changes no registry status. A part whose run
+    failed is not judged. Roles of the private input only; record identifiers are left out."""
+    parts, evidence, plugin, game, outcomes = {}, {}, None, {}, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "ex1":
+            raise ValueError("an EX1 summary takes EX1 runs only")
+        res = json.loads((run / "result.json").read_text())
+        if res.get("success") is not True or not (run / "analysis-ex1.json").is_file():
+            raise ValueError("a failed EX1 run is not judged (docs/ex1.md)")
+        a = json.loads((run / "analysis-ex1.json").read_text())
+        e = plan["experiment"]
+        if a["part"] in parts:
+            raise ValueError("two runs of the same EX1 part in one summary")
+        if (e.get("protocols_sha256") != a.get("protocols_sha256") or e.get("design_sha256") != a.get("design_sha256")
+                or a.get("status_ceiling") != "observed"):
+            raise ValueError("the analysis and the plan name different protocols or designs")
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in EX1_EVIDENCE if (run / n).is_file()}
+        p = a.get("probe_log") or {}
+        rules = {k: _no_ids(x) for k, x in (a.get("rules") or {}).items()}
+        for k, x in rules.items():
+            outcomes[k] = x.get("outcome")
+        parts[a["part"]] = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                                protocols_sha256=e["protocols_sha256"], inputs_sha256=e["inputs_sha256"],
+                                probe_sha256=e["probe"]["pex_sha256"], sequence_sha256=plan.get("sequence_sha256"),
+                                probe_calls=p.get("calls"), probe_answered=p.get("answered"), rules=rules,
+                                health=a.get("health"), chain=res.get("chain"))
+    return dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="EX1",
+        question="First explorations of pending engine rules that reads alone can settle (docs/ex1.md): enable "
+                 "flags, enable parents, globals and placed positions (B3R); the land under the player (B1); holders "
+                 "never opened and placed actors (B2R); leveled actors across loads (B6S). Protocols fixed before the "
+                 "run; at best observed, and only on the platform named.",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_ex1.py", decision_rules="docs/ex1-b1.md, docs/ex1-b2.md, docs/ex1-b3.md, "
+                     "docs/ex1-b6.md", design="tools/ex1_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts),
+                    read_outs="the probe's user log (papyrus/osp_probe.psc): RefInfo, GlobalValue, Ask, Level, Values, "
+                              "Inventory, Holds and Player, after console loads and positions where a part moves",
+                    start="a level-1 save, a fresh game process per launch (parts may share one launch), never saved"),
+        models=parts, outcomes=outcomes, negative_controls_pass=None,
+        accepted_measurement=bool(outcomes),
+        status="exploration: supports, contradicts or open per protocol; at best observed on this platform; no "
+               "registry status changes from it (a Windows confirmation with its own pre-registration follows)",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers).")
+
+
 def check(data):
     """Refuse a summary that carries anything other than numbers, method and hashes."""
     errors = []
@@ -1642,7 +1704,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4"):
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4", "ex1"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]

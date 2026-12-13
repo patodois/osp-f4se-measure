@@ -67,7 +67,7 @@ def make_inputs():
     for n, p in enumerate(pts):
         p["role"] = f"p{n:03d}"
     return dict(
-        plugins={"Fallout4.esm": 0}, plugin="Fallout4.esm", health="Health",
+        plugins={"Fallout4.esm": 0}, plugin="Fallout4.esm", health="Health", health_av=0x700,
         b3r=dict(
             flag_refs=[dict(role=f"f{n:02d}", ref=0x1000 + n, flag=int(n < 8), pos=[n * 10.0, 5.0, -2.5]) for n in range(16)],
             xesp=[dict(role=f"x{n:02d}", ref=0x2000 + n, parent=0x3000 + n, parent_flag=pf, opposite=op, own_flag=0,
@@ -129,7 +129,26 @@ class DesignTests(unittest.TestCase):
         h = lambda r, k: D.height(c["heights"], r, k)
         self.assertAlmostEqual(q["swne"], (h(7, 5) + h(8, 6)) / 2)
         self.assertAlmostEqual(q["nwse"], (h(8, 5) + h(7, 6)) / 2)
-        self.assertGreater(D.lift_height(c, x, y), max(D.candidate_values(v)))
+        # design 2: the start is LIFT above the engine's higher split, not above every candidate
+        self.assertAlmostEqual(D.lift_height(c, x + 64, y + 64), max(q["swne"], q["nwse"]) + D.LIFT)
+        self.assertLessEqual(D.LIFT, 128.0)
+
+    def test_health_is_restored_before_each_point_and_read_after_it(self):
+        steps, reads = D.steps("B1T", INPUTS, LOG)
+        cmds = [c for s in steps for c in s.get("commands", [])]
+        lands = [r for r in reads if r["question"] == "land"]
+        health = [r for r in reads if r["question"] == "health"]
+        self.assertEqual(len(health), len(lands) + len(INPUTS["b1t"]["cells"]))
+        self.assertEqual(sum(1 for c in cmds if c == "player.restoreav Health 1000000"), len(lands) + 1)
+        for k, c in enumerate(cmds):
+            if c.startswith("player.setpos z") and cmds[k - 1].startswith("player.restoreav"):
+                self.assertTrue(cmds[k + 1].startswith("player.setpos x"))
+        tags = [r["tag"] for r in reads]
+        for r in lands:
+            self.assertEqual(reads[tags.index(r["tag"]) + 1]["question"], "health")
+        b6 = [r for r in D.steps("B6S", INPUTS, LOG)[1] if r["question"] == "health"]
+        self.assertEqual(len(b6), len(INPUTS["b6s"]["actors"]) + 1)
+        self.assertEqual(D.safety(steps, INPUTS), [])
 
     def test_refusals(self):
         bad = json.loads(json.dumps(INPUTS))
@@ -304,6 +323,8 @@ def b1_lines(reads, inputs, diagonal="swne", lost=()):
             out.append(f"{t} player {r['x']} {r['y']} {z} 0 0 0 1")
         elif q == "border":
             out.append(f"{t} ask 20 1 {r['expect_cell']}")
+        elif q == "health":
+            out.append(f"{t} values 4990.5 5000.0 0.9981" if r.get("at") in lost else f"{t} values 5000.0 5000.0 1.0")
     return out
 
 
@@ -361,6 +382,9 @@ class AnalysisTests(unittest.TestCase):
         lost = [p["role"] for p in INPUTS["b1t"]["points"] if p["kind"] == "quad"][:2]
         c = self.run_part("B1T", lambda r: b1_lines(r, INPUTS, lost=lost))["rules"]
         self.assertEqual(c["play_cast_settles_on_ground_v1"]["outcome"], "contradicts")
+        h = self.run_part("B1T", lambda r: b1_lines(r, INPUTS, lost=lost))["health"]
+        self.assertEqual((h["answered"], h["under_full"]), (h["reads"], 2))
+        self.assertAlmostEqual(h["lowest_fraction"], 0.9981)
 
     def test_b6_across(self):
         with tempfile.TemporaryDirectory() as root:

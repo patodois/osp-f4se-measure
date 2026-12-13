@@ -8,7 +8,8 @@ pre-registration, before any verdict changes.
 
 Everything EX1 sends goes through probe routes earlier experiments used (RefInfo, GlobalValue, Level, Values,
 Inventory, Holds, Ask for sex, keyword and cell, Player) and console commands already on the harness's closed list
-(the console's cell load, the player's console position, the player's health raised and restored as DM1 did). No
+(the console's cell load, the player's console position, the player's health raised and restored as DM1 did, and
+restored before each land point). No
 probe function, plugin or command list changed for it.
 
 ## Parts
@@ -33,6 +34,17 @@ cell. Each protocol is fixed before any run; its SHA-256 and the private input's
   positions; the macOS bench runs it twice in two orders, and `B3R` is read twice.
 
 No batch is split between the benches, so their runs never duplicate.
+
+## Design 2 (after the first macOS session)
+
+The first macOS launch (B3R + B1T, design 1) judged B3R and stopped B1T at its eighth point: design 1 set the player
+above every candidate height (drops of about 1,450 units) with the health raised once, and the repeated falls ended
+the character; the game loaded a save and the harness stopped. Design 2 sets the player 128 above the engine's two
+split heights, restores the health before each point and reads it after each point (B1), and reads the health after
+the load and in every actor's block (B6S). Points, candidates, reads and decision rules are otherwise unchanged;
+the protocols say what changed and are pinned again, with the private input (which now also names the health
+actor value for the probe). B3R's design-1 outcome stands as that run's exploration
+([../results/ex1-macos-wine-2026-12-13.json](../results/ex1-macos-wine-2026-12-13.json)).
 
 ## Commands
 

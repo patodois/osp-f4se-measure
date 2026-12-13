@@ -1,0 +1,128 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "EX1",
+  "question": "First explorations of pending engine rules that reads alone can settle (docs/ex1.md): enable flags, enable parents, globals and placed positions (B3R); the land under the player (B1); holders never opened and placed actors (B2R); leveled actors across loads (B6S). Protocols fixed before the run; at best observed, and only on the platform named.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "macOS 26.6.2 (arm64) under Wine (Highball, x64 engine 10.0, DXVK), exploration",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "d905c90",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_ex1.py",
+    "decision_rules": "docs/ex1-b1.md, docs/ex1-b2.md, docs/ex1-b3.md, docs/ex1-b6.md",
+    "design": "tools/ex1_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "B3R"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): RefInfo, GlobalValue, Ask, Level, Values, Inventory, Holds and Player, after console loads and positions where a part moves",
+    "start": "a level-1 save, a fresh game process per launch (parts may share one launch), never saved"
+  },
+  "models": {
+    "B3R": {
+      "design_sha256": "9d6081182855c144cf03b3244a147a61083fdb3f52e0b7a7197a5eb25d1bae00",
+      "design_version": 1,
+      "protocols_sha256": {
+        "b1": "148ccd2e9ec2c3f82b7319657f09185a42d54e81664c2c5c246ff4a6c097789d",
+        "b2": "b64e268c3a28943042bbf5f3510a0f93f107cc108699e4273ce4f191bf85e7e8",
+        "b3": "e619434cd3591d2b49a44de183c78a08062d193e81a08bf1100e4561adb24e53",
+        "b6": "f8e7253ff6281701137e07f251ac1aadc79ed26b99c773606f8bb0917f346f75"
+      },
+      "inputs_sha256": "d42f8c0b2f5a01e6495ce71aedf67fe3781bb932a675899f3157932835c64691",
+      "probe_sha256": "fb93332f0f2833088f44becee3eb8a5822721ac385de61d81e0bbe93ab0fe8bb",
+      "sequence_sha256": "04ec8a67bc37530b2a8454423939408f418251b239c766f6265f138cb98a1aff",
+      "probe_calls": 80,
+      "probe_answered": 80,
+      "rules": {
+        "vm_host_is_disabled_flag_v1": {
+          "judged": 16,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "world_placed_position_v1": {
+          "judged": 54,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "world_position_natives_v1": {
+          "judged": 54,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "vm_host_is_disabled_chain_v1": {
+          "judged": 19,
+          "separating": 12,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "xesp_child_follows_parent_v1": {
+          "judged": 19,
+          "separating": 12,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "xesp_initial_state_chain_v1": {
+          "judged": 19,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "xesp_flag_bit0_opposite_v1": {
+          "judged": 9,
+          "disagree": 0,
+          "outcome": "supports"
+        },
+        "xesp_child_own_flag_ignored_v1": {
+          "judged": 12,
+          "follows_own_flag": 0,
+          "outcome": "supports"
+        },
+        "vm_host_global_fltv_v1": {
+          "judged": 24,
+          "constant_disagree": 0,
+          "other_disagree": 0,
+          "disagreeing_roles": [],
+          "outcome": "supports"
+        }
+      },
+      "health": null,
+      "chain": {
+        "index": 0,
+        "parts": 2,
+        "session": "ex1-b570580e3f7b42f683fd9ea6e75dd370"
+      }
+    }
+  },
+  "outcomes": {
+    "vm_host_is_disabled_flag_v1": "supports",
+    "world_placed_position_v1": "supports",
+    "world_position_natives_v1": "supports",
+    "vm_host_is_disabled_chain_v1": "supports",
+    "xesp_child_follows_parent_v1": "supports",
+    "xesp_initial_state_chain_v1": "supports",
+    "xesp_flag_bit0_opposite_v1": "supports",
+    "xesp_child_own_flag_ignored_v1": "supports",
+    "vm_host_global_fltv_v1": "supports"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "exploration: supports, contradicts or open per protocol; at best observed on this platform; no registry status changes from it (a Windows confirmation with its own pre-registration follows)",
+  "evidence_sha256": {
+    "part_B3R/plan.json": "32ebdbd639a9e13b0fe35c89c29f61cf7050e1a2f1322ed52a914a09c788c8fc",
+    "part_B3R/result.json": "94f04fe41d2a1102b17408f6e872847f38c2804e89f823f83f64fa99db74062e",
+    "part_B3R/ready.json": "b135d256d5e7b02b57535d465e51470a146241748e0bd13a8694ddddb18a3619",
+    "part_B3R/harness.jsonl": "58b5034715750568bdb288166f3bd8ec2c9b86f91315bb709817432bdc590f15",
+    "part_B3R/analysis-ex1.json": "af20af252404c3f2e2733fa19f7cae3c99f3e09904017e8312e1c0f418d0eba2",
+    "part_B3R/probe-log.json": "1a0455164cd794907136591c8a2b8d33c0d679cae3a343d399fec0dd26cf9406",
+    "part_B3R/probe.log": "bf2fb2fe75b2e369588dc4768f108bf59b1a7dc2d4a7c69ee209bc6a2b67e815",
+    "part_B3R/scripts-before.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_B3R/scripts-after.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers)."
+}

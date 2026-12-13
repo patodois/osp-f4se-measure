@@ -1,8 +1,8 @@
 # EX1 protocol B1: the land under the player (parts B1T and B1U)
 
-Written before any run. Design digest `9d6081182855c144cf03b3244a147a61083fdb3f52e0b7a7197a5eb25d1bae00`
+Design 2, written after the first macOS session and before any run of design 2. Design digest `2becf75342270b95f00c8f04a4fb9deb58e1a185ada8874f81f3831b228771c6`
 (`tools/ex1_design.py`, `design_digest()`); private input SHA-256
-`d42f8c0b2f5a01e6495ce71aedf67fe3781bb932a675899f3157932835c64691` (`build/experiments/ex1.json`). Outcome at best
+`3d45e077add169db92be30dd393f6217c3631de259d89a8bd203b5c572ad93cc` (`build/experiments/ex1.json`). Outcome at best
 `observed`, labelled by platform (macOS under Wine); no registry status changes from this run.
 
 ## Rules
@@ -36,11 +36,24 @@ Written before any run. Design digest `9d6081182855c144cf03b3244a147a61083fdb3f5
 
 ## Procedure
 
-The player's health is raised to 5,000 (DM1's). For each cell: the console's load, 30 s, the parent cell read. For
-each point: the console sets z, x, y, then z again (z is 64 above the highest candidate at the point; for a border
-point 64 above the highest of the nine nearest vertices), waits 5 s, and the probe reads the player's position; at
-a border point it also reads whether the parent cell is the cell expected (own cell inside, the neighbour outside).
-B1U runs the same points with the cells and points in the reverse order.
+The player's health is raised to 5,000 (DM1's). For each cell: the console's load, 30 s, the parent cell read and
+the player's health read. For each point: the console restores the player's health to full, sets z, x, y, then z
+again (z is 128 above the higher of the engine's two split heights at the point; for a border point 64 above the
+highest of the nine nearest vertices), waits 5 s, and the probe reads the player's position and health; at a border
+point it also reads whether the parent cell is the cell expected (own cell inside, the neighbour outside). B1U runs
+the same points with the cells and points in the reverse order. The health reads are recorded (count, lowest
+fraction, reads under full health), never judged.
+
+### Change in design 2 (after the first macOS session)
+
+Design 1 set the player 64 above the highest of all candidate heights, which with the 16-unit reading is about
+twice the ground height: drops of about 1,450 units. In the first macOS session the player's health was raised
+once, seven points were read, and the eighth drop ended the character; the game loaded a save and the harness
+stopped the run (nothing judged; its readings are not used here). Design 2 changes only how the player is set at a
+point: 128 above the engine's two split heights, health restored to full before each point, health read after it.
+The points, candidates and decision rules are unchanged. An alternative whose height is above the console's z can
+still be the game's ground: the player then rests on it (counted for the alternative) or does not rest at the
+rule's height (counted against the rule); a point is never counted for a rule because of the lower start.
 
 ## Candidate readings
 

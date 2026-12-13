@@ -1,7 +1,8 @@
 # EX1 protocol B2: holders never opened or loaded, and the player at the start (part B2R)
 
-Written before any run. Design digest `9d6081182855c144cf03b3244a147a61083fdb3f52e0b7a7197a5eb25d1bae00`; private
-input SHA-256 `d42f8c0b2f5a01e6495ce71aedf67fe3781bb932a675899f3157932835c64691`. Outcome at best `observed`,
+Design 2 (after the first macOS session): the pins below changed because B1 and B6 changed; this part's reads and
+rules are unchanged. Design digest `2becf75342270b95f00c8f04a4fb9deb58e1a185ada8874f81f3831b228771c6`; private
+input SHA-256 `3d45e077add169db92be30dd393f6217c3631de259d89a8bd203b5c572ad93cc`. Outcome at best `observed`,
 labelled by platform (Linux under Proton); no registry status changes from this run.
 
 ## Rules

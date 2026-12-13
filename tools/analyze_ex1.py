@@ -219,6 +219,19 @@ def part_b2(found, reads, inputs):
 
 # ---------------------------------------------------------------------------------------------------- B6S
 
+def health(found, reads):
+    """The player's health reads (design 2): recorded, never judged. Counts, the lowest percentage, and how many
+    reads were under full health."""
+    got = []
+    for r in reads:
+        if r.get("question") == "health":
+            v = _nums(line(found, r, "values") or [], 3)
+            if v is not None:
+                got.append(v[2])
+    return dict(reads=sum(1 for r in reads if r.get("question") == "health"), answered=len(got),
+                lowest_fraction=min(got) if got else None, under_full=sum(1 for g in got if g < 1.0))
+
+
 def part_b6(found, reads, inputs):
     """Per actor of this load: answered, level, sex, inventory (the across form judges the rules)."""
     rows = defaultdict(dict)
@@ -240,7 +253,7 @@ def part_b6(found, reads, inputs):
         elif q == "s_inventory":
             inv = inventory(line(found, r, "inventory"))
             rows[r["role"]]["items"] = None if inv is None else [list(i) for i in inv[3]]
-    return dict(cell_loaded=cell, actors=dict(rows))
+    return dict(cell_loaded=cell, actors=dict(rows), health=health(found, reads))
 
 
 def entry_matches(actor, level):
@@ -396,6 +409,8 @@ def analyse(run):
         result["sample"] = part_b6(found, reads, inputs)
     else:
         result["rules"] = dict(B2R=part_b2, B3R=part_b3, B1T=part_b1, B1U=part_b1)[part](found, reads, inputs)
+        if part in ("B1T", "B1U"):
+            result["health"] = health(found, reads)
     write_json(run / "analysis-ex1.json", result)
     return result
 
