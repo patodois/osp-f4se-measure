@@ -1,0 +1,235 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF19",
+  "question": "Confirmation batch 19: trigger boxes turned about z read by where the player is placed, stages the records do not hold set by the console and by a script's call, the location change event on four moves, children whose own flag agrees with their chain, and reference aliases filled from a location's special references, on Windows.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "windows",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "16e3e5d",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf19.py",
+    "decision_rules": "docs/cf19-preregistration.md",
+    "design": "tools/cf19_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): QuestState, Stage, StageDone, Running, StageSet, StartQuest, AliasRef, AliasCollection, RefInfo, Ask and Player",
+    "start": "the level-1 save, one fresh game process, never saved; four moves by the console, the player placed by setpos at the first two places"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "7224821d3b17dd15104fa3532ae0120caa2432a9e0295a43a2274b55d5586c49",
+      "design_version": 1,
+      "preregistration_sha256": "143ffd0e0a002ee8b745d6bc076ae3b4a8c4b917369ba337fd985d456f888d3a",
+      "inputs_sha256": "6f1300f6c60b5c64ad8c8d6effa39938f209b24b79aee016698cd8ba2a6382b0",
+      "probe_sha256": "5ff04f85c1f69a959e58996dcc1c084e79e57f51e8e9b98126f6669cde474f6e",
+      "sequence_sha256": "c5773e7dbf11caa6e21717fcfa0a56e142aa2ac674fec5da6b731655fae2b88e",
+      "probe_calls": 171,
+      "probe_answered": 159,
+      "reported": {
+        "starts": [
+          {
+            "before": 0,
+            "started": 1,
+            "refs": 1
+          },
+          {
+            "before": 0,
+            "started": 1,
+            "refs": 1
+          },
+          {
+            "before": 0,
+            "started": 1,
+            "refs": 1
+          },
+          {
+            "before": 0,
+            "started": 1,
+            "refs": 3
+          }
+        ],
+        "moves": {
+          "m0": {
+            "location_as_planned": true,
+            "in_location": 1
+          },
+          "m1": {
+            "location_as_planned": true,
+            "in_location": 1
+          },
+          "m2": null,
+          "m3": null
+        },
+        "where_unanswered": 3,
+        "queststate_known": {
+          "agrees": true,
+          "new": {
+            "running": 1,
+            "stage": 0,
+            "done": 0
+          },
+          "old": {
+            "running": 1,
+            "stage": 0,
+            "done": 0
+          }
+        },
+        "stageset_answer": {
+          "stopped set 0": 4,
+          "running set 0": 2
+        },
+        "collection": {
+          "state": "collection",
+          "running": 1,
+          "count": 13,
+          "equal": true,
+          "missing": 0,
+          "extra": 0
+        },
+        "box_control": {
+          "done": 1,
+          "gate": true
+        },
+        "separation": [
+          {
+            "start": "off-chain",
+            "fnam_0x80": false,
+            "state": "empty",
+            "running": 1,
+            "holds_predicted": false
+          },
+          {
+            "start": "off-chain",
+            "fnam_0x80": true,
+            "state": "ref",
+            "running": 1,
+            "holds_predicted": true
+          }
+        ],
+        "trusted_queststate": true
+      },
+      "rules_if_judged": {
+        "world_trigger_box_v1": {
+          "cases": 6,
+          "judged": 3,
+          "disagree": 0,
+          "gated_out": 3,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "inconclusive"
+        },
+        "quest_set_stage_absent_state_cf16_v1": {
+          "cases": 12,
+          "judged": 11,
+          "disagree": 2,
+          "disagreeing": {
+            "absent:a2": {
+              "running": 0,
+              "done": 0,
+              "stage_changed": false
+            },
+            "absent:a4": {
+              "running": 0,
+              "done": 0,
+              "stage_changed": false
+            }
+          },
+          "by_kind": {
+            "stopped console": 4,
+            "stopped script": 4,
+            "running console": 1,
+            "running script": 2
+          },
+          "startup_done": [
+            [],
+            [],
+            [],
+            [],
+            [
+              0
+            ],
+            [],
+            [
+              1
+            ],
+            []
+          ],
+          "verdict": "refuted"
+        },
+        "world_location_change_event_v1": {
+          "cases": 6,
+          "judged": 1,
+          "disagree": 0,
+          "gated_out": 5,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "inconclusive"
+        },
+        "xesp_child_flag_agrees_chain_v1": {
+          "cases": 21,
+          "judged": 21,
+          "disagree": 0,
+          "gated_out": 0,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "quest_location_special_refs_added_v1": {
+          "cases": 13,
+          "judged": 13,
+          "disagree": 0,
+          "gated_out": 0,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "quest_alias_location_ref_v2": {
+          "cases": 15,
+          "judged": 13,
+          "disagree": 0,
+          "gated_out": 2,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        }
+      },
+      "failure": "RuntimeError('the game loaded a save during the run (the player died and the game reloaded, or a load): 2FA9940E359BF39036A002FA835D50E9-6.json; stopped before step 107, nothing more sent')",
+      "review_after_run": {
+        "what": "a failed run, not judged: during the wait after the third move the game loaded the test save again (the plugin's load snapshot holds the save's own player state) and the harness stopped before the next step; the 12 reads lost are all of the location rule's last two moves. The player died of radiation: the health bar's radiation share grew from small to nearly all over the four minutes at the add-on place and the two minutes after it, with the health raised to 5000 only, and the game stayed in front throughout",
+        "analysis_recount": "the pinned analysis rerun on a copy of the run gives its file byte for byte",
+        "absent_stage": "the pinned analysis's refutation of quest_set_stage_absent_state_cf16_v1 is 2 of 4 stopped quests set by the console left stopped, both the only quests with a story manager event in their record; 4 of 4 set by the script's call and 2 of 2 without an event set by the console started; console against script is confounded with event against none, so version 2 crosses them",
+        "version_2": "the add-on place moved last, followed by one move out of it, the health raised to 100000 and read with the radiation at every place; the second box's points at heights where the player was read standing; event and no-event quests under both routes"
+      }
+    }
+  },
+  "verdicts": {
+    "world_trigger_box_v1": "not judged (a failed run)",
+    "quest_set_stage_absent_state_cf16_v1": "not judged (a failed run)",
+    "world_location_change_event_v1": "not judged (a failed run)",
+    "xesp_child_flag_agrees_chain_v1": "not judged (a failed run)",
+    "quest_location_special_refs_added_v1": "not judged (a failed run)",
+    "quest_alias_location_ref_v2": "not judged (a failed run)"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": false,
+  "status": "a failed run, not judged: the game loaded a save during the run, so every read after it was lost (159 of 171 probe calls answered)",
+  "evidence_sha256": {
+    "A/plan.json": "798c75c81c38891519ca3ab8e782e9053f59d077c05f782747c832d9d7883b03",
+    "A/result.json": "12b9f658e6468471489d41835b095ad4fd20be22d90e24aea5f86333977b63d4",
+    "A/ready.json": "62dab1c3814bece38e74301b0617f9d922fcd3acb061551b57b5ddd6286e1237",
+    "A/harness.jsonl": "692322c12612a38508ff03eccb8e0482e44ce63cdcc771fa5ff29d1453ce52c6",
+    "A/probe.log": "09b3cee5eb5ff41ad646ac048fc90806ca491652f064e0bf13a47a3b720574cf",
+    "A/analysis-cf19.json": "804234d072097e7bbab3b772a62f9492f1a4c9afd281ae69cb315c35791664f7"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only."
+}
