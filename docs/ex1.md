@@ -31,8 +31,9 @@ cell. Each protocol is fixed before any run; its SHA-256 and the private input's
 
 Design 3 adds `AQR` and `XGC` and one closed-list change: the console verbs `disable` and `enable`, accepted only as
 `FORMID.disable` or `FORMID.enable` with an eight-digit form ID and no argument (`tools/experiment_core.py`); the
-design's safety check further limits them to B3's enable parents. It also aligns B1's analysis with protocol B1: a
-point that agrees with no candidate leaves a rule open (design 1 and 2 code counted it against the rule).
+design's safety check further limits them to B3's enable parents. It also aligns the analysis with protocols B1 and
+B2: where a rule names an alternative (B1's vertex rules, B2's attributes plus four), reads that agree with neither
+the rule nor the alternative leave the rule open (design 1 and 2 code counted them against the rule).
 
 ## Where each part runs
 

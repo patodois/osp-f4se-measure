@@ -439,6 +439,9 @@ class AnalysisTests(unittest.TestCase):
             self.assertEqual(a[rule]["outcome"], "supports", rule)
         b = self.run_part("B2R", lambda r: b2_lines(r, plus=0))["rules"]
         self.assertEqual(b["av_npc_attributes_plus_four_v1"]["outcome"], "contradicts")
+        # protocol B2: attributes off by something other than 4 (none at the listed sum) leave the rule open
+        c = self.run_part("B2R", lambda r: b2_lines(r, plus=3))["rules"]
+        self.assertEqual(c["av_npc_attributes_plus_four_v1"]["outcome"], "open")
 
     def test_b1(self):
         a = self.run_part("B1T", lambda r: b1_lines(r, INPUTS))["rules"]

@@ -23,10 +23,11 @@ from experiment_core import write_json
 import ex1_design as D
 
 
-def _outcome(n, minimum, wrong, alternative=0):
+def _outcome(n, minimum, wrong, alternative=None):
     """contradicts when an alternative explains at least two judged cases and more than the rule does, or (when no
-    alternative is named) when any judged case disagrees; supports when none disagrees and enough were judged."""
-    if alternative:
+    alternative is named) when any judged case disagrees; supports when none disagrees and enough were judged. A
+    rule with a named alternative that explains no case stays open (design 2 code read that as no alternative)."""
+    if alternative is not None:
         return "contradicts" if alternative >= 2 and alternative > n - wrong else "supports" if not wrong and n >= minimum else "open"
     return "contradicts" if wrong else "supports" if n >= minimum else "open"
 
