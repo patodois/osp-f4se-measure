@@ -18,6 +18,8 @@ from pathlib import Path
 import re
 import sys
 
+import batch_registry
+
 FORMAT = 1
 ROLE_ATTRIBUTE = {"health": "endurance", "action_points": "agility", "carry_weight": "strength"}
 # Snapping only rewrites a fitted coefficient as a short decimal when it is
@@ -148,24 +150,14 @@ def _build(run, platform, harness_commit, date, also=None):
         return build_ef1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "pk1":
         return build_pk1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
-    if plan["name"] == "cf1":
-        return build_cf1([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
-    if plan["name"] == "cf2":
-        return build_cf2([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
-    if plan["name"] == "cf3":
-        return build_cf3(run, plan, result, analysis, ready, platform, harness_commit, date)
-    if plan["name"] == "cf4":
-        return build_cf4([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
-    if plan["name"] == "cf5":
-        return build_cf5([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
-    if plan["name"] == "cf6":
-        return build_cf6([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
-    if plan["name"] == "cf7":
-        return build_cf7([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
-    if plan["name"] == "cf8":
-        return build_cf8([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
-    if plan["name"] == "cf9":
-        return build_cf9([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    batch = batch_registry.batches().get(plan["name"])
+    if batch is not None:
+        # A confirmation batch (tools/batches/cfN.py, docs/batches.md): its declaration's builder, given the run and,
+        # for a batch of several parts, each other part's run (--also).
+        if batch.build_result is None:
+            raise ValueError(batch.label + " has no publishable summary yet (its declaration gives no build_result)")
+        runs = [run] + ([Path(a) for a in (also or [])] if batch.also else [])
+        return batch.build_result(runs, platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -2288,6 +2280,10 @@ def check(data):
     return errors
 
 
+# Experiments other than the confirmation batches whose summary builds from several runs (--also), one per part.
+MULTI_PART = ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -2297,7 +2293,11 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5, CF6, CF7, CF8 and CF9: each other part's run (CF3 has one run)")
+    several = [b.label for b in batch_registry.batches().values() if b.also]
+    single = [b.label for b in batch_registry.batches().values() if not b.also]
+    make.add_argument("--also", type=Path, action="append",
+                      help="AV1: the other part's run; " + batch_registry.words([n.upper() for n in MULTI_PART] + several)
+                      + ": each other part's run" + (" (" + batch_registry.words(single) + ": one run)" if single else ""))
     make.add_argument("--accept-human-input", metavar="REASON",
                       help="build although a run is flagged human_input_suspected; the reason goes into the summary")
     verify = sub.add_parser("check")
@@ -2305,7 +2305,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4", "cf5", "cf6", "cf7", "cf8", "cf9"):
+        name = json.loads((args.run / "plan.json").read_text())["name"]
+        batch = batch_registry.batches().get(name)
+        if also and name not in MULTI_PART and not (batch is not None and batch.also):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]
