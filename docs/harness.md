@@ -131,7 +131,18 @@ with `result.json` and, for E1, E2 and M1, the analysis
 - **Keys.** Keys are held physical scancodes (`SendInput`, set 1) on Windows
   and held CGEvents on macOS, sent only while the owned game window is in
   front; a lost focus stops the run. On Windows the keyboard layout is only
-  recorded.
+  recorded, and an Alt tap sent to take the front back is logged
+  (`front_regained`).
+- **A silent probe.** A probe batch ends with the probe's `Mark`, whose line
+  the probe writes at once. Before every batch the harness reads the probe's
+  user log (read only) for the marks of the probe batches sent two or more
+  batches earlier, waiting up to `MARK_GRACE_SECONDS` (30 s); a mark still
+  missing stops the run at once with `probe silent: mark ...` and nothing more
+  is sent. A game menu over the world stops script calls, and a console key
+  the game missed sends a batch's text into the world: both silence the probe.
+  Replayed over the 54 Windows runs kept on the Mac, it never stops a run whose
+  marks all answered, and stops the four runs whose probe went quiet (CF13 part
+  E's first run would have stopped 16 minutes earlier).
 
 ## Private inputs
 
