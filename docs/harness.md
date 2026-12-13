@@ -175,8 +175,10 @@ the main menu with F4SE and this plugin loaded. On the same day the burst
 validation and E1 ran clean under Proton (44 of 44 points, three launches, no
 retry) and gave the Windows numbers exactly
 ([e1-linux-proton-2026-12-12.json](../results/e1-linux-proton-2026-12-12.json)).
-E1 with its burst validation is the only experiment run live under Proton so
-far; the others share the code and have not been run there.
+E2, AV1 parts A and B, C1 part C, AM1 part B and PK1 part A followed on
+2026-12-12 and 13; what they did and did not establish is in
+[results/README.md](../results/README.md). The other experiments and parts
+share the code and have not been run there yet.
 
 | Windows | Linux |
 | --- | --- |

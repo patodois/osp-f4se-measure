@@ -8,7 +8,7 @@
     "f4se_version": "0.6.23"
   },
   "platform": "Ubuntu 24.04.5 LTS (Linux 6.8), Proton 7.0-6f (Wine 7.0, DXVK 1.10.3), X11",
-  "date_utc": "2026-12-12",
+  "date_utc": "2026-12-13",
   "harness": {
     "repository": "osp-f4se-measure",
     "commit": "ba85fd8",
@@ -2676,18 +2676,18 @@
             "mixed": []
           },
           "damage": {
-            "steps": 7,
+            "steps": 8,
             "checks": {
               "value_down_by_amount": {
-                "true": 7,
+                "true": 8,
                 "false": 0
               },
               "base_kept": {
-                "true": 7,
+                "true": 8,
                 "false": 0
               },
               "maximum_kept": {
-                "true": 7,
+                "true": 8,
                 "false": 0
               }
             },
@@ -2700,18 +2700,18 @@
             "mixed": []
           },
           "restore": {
-            "steps": 7,
+            "steps": 8,
             "checks": {
               "value_up_to_no_damage": {
-                "true": 7,
+                "true": 8,
                 "false": 0
               },
               "base_kept": {
-                "true": 7,
+                "true": 8,
                 "false": 0
               },
               "maximum_kept": {
-                "true": 7,
+                "true": 8,
                 "false": 0
               }
             },
@@ -2910,21 +2910,6 @@
             "av": "strength",
             "op": "restore",
             "amount": 100,
-            "before": null,
-            "after": null,
-            "delta": null,
-            "snapshot": {
-              "base": 60.0,
-              "current": 61.0,
-              "maximum": 67.0
-            },
-            "reason": "no line of this read in the probe's log"
-          },
-          {
-            "actor": "player",
-            "av": "strength",
-            "op": "mod",
-            "amount": -3,
             "before": {
               "value": 61.0,
               "base": 60.0,
@@ -2932,20 +2917,50 @@
               "damage": -5.999982426234112
             },
             "after": {
-              "value": 58.0,
+              "value": 67.0,
+              "base": 60.0,
+              "maximum": 67.0,
+              "damage": 0.0
+            },
+            "delta": {
+              "value": 6.0,
+              "base": 0.0,
+              "maximum": 1.7573765887846093e-05,
+              "damage": 5.999982426234112
+            },
+            "snapshot": {
+              "base": 60.0,
+              "current": 67.0,
+              "maximum": 67.0
+            },
+            "reason": null
+          },
+          {
+            "actor": "player",
+            "av": "strength",
+            "op": "mod",
+            "amount": -3,
+            "before": {
+              "value": 67.0,
+              "base": 60.0,
+              "maximum": 67.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 64.0,
               "base": 60.0,
               "maximum": 64.0,
-              "damage": -6.0
+              "damage": 0.0
             },
             "delta": {
               "value": -3.0,
               "base": 0.0,
-              "maximum": -2.999982426234112,
-              "damage": -1.7573765887846093e-05
+              "maximum": -3.0,
+              "damage": 0.0
             },
             "snapshot": {
               "base": 60.0,
-              "current": 58.0,
+              "current": 64.0,
               "maximum": 64.0
             },
             "reason": null
@@ -2955,15 +2970,30 @@
             "av": "strength",
             "op": "damage",
             "amount": 5,
-            "before": null,
-            "after": null,
-            "delta": null,
+            "before": {
+              "value": 64.0,
+              "base": 60.0,
+              "maximum": 64.0,
+              "damage": 0.0
+            },
+            "after": {
+              "value": 59.0,
+              "base": 60.0,
+              "maximum": 64.0,
+              "damage": -5.0
+            },
+            "delta": {
+              "value": -5.0,
+              "base": 0.0,
+              "maximum": 0.0,
+              "damage": -5.0
+            },
             "snapshot": {
               "base": 60.0,
-              "current": 58.0,
+              "current": 59.0,
               "maximum": 64.0
             },
-            "reason": "no line of this read in the probe's log"
+            "reason": null
           },
           {
             "actor": "player",
@@ -3627,7 +3657,7 @@
       "design_sha256": "7ca081a3c74f569246ffd56c7f7d44bf3fab373747b62e408a7f5a0629e71253",
       "probe_sha256": "4a5e4b748603bde1c91723e8406268293fc099c151707b5a564ec8cfc2ca4ee6",
       "probe_calls": 317,
-      "probe_answered": 315
+      "probe_answered": 317
     },
     "B": {
       "xp_curve": {
@@ -6747,49 +6777,49 @@
   "accepted_measurement": false,
   "status": "see verdicts: base_values_listed corrected, base_values_not_listed corrected, derived_values_to_level_50 confirmed, relative_levels corrected, xp_curve_part_a confirmed, xp_curve_part_b confirmed, xp_given_console confirmed, xp_rewards confirmed",
   "evidence_sha256": {
-    "part_A/plan.json": "92e0279c5bfd7721955d7ac67062da2eb8165d1ad8241d811c7d82c42b7a881d",
-    "part_A/result.json": "23de55d3c54a5debb3fb8ca1e6b24450c5039ca117a1adfa9e0cdf76e0e7694d",
-    "part_A/ready.json": "30795881afe1872f13f8789dad80f8c5207f72e54571035ee26bb5b82603ec1f",
-    "part_A/harness.jsonl": "380bba50d1f5b71bed020fe52268c8ff08d8abfd74e4c507782f72cfeb111815",
-    "part_A/analysis-av1.json": "1d74a856db134baa44190636b7b0a7012e90f4e4ff8098de5eb384e9cfb3bfc7",
-    "part_A/probe-log.json": "d6d9b24ca633de0c83acba715784f3bed108019c8dc47675028115e147d6bc42",
+    "part_A/plan.json": "d5648a2927858eb8ba4180c683e96232602f86b87a8ed2bd6407439d9d9febe8",
+    "part_A/result.json": "f15ec5e593b36a75f0ffa2113227f9970a667a920ba5f7b6672583b7a2ba62ef",
+    "part_A/ready.json": "9602217df8a290939de11ad848324029b14f87dbaec9b8a53fedf4e3ad96ae84",
+    "part_A/harness.jsonl": "7ff0a6ec410ef2ce63cca9f4214faeb52daa214b1151794e860a6ef70d3fa1f5",
+    "part_A/analysis-av1.json": "29a1a0c069966571efe577c214602058e5ae2953c2d6aa14906d8117b22f1f9b",
+    "part_A/probe-log.json": "343ca3cf3fc868b7fa548653919fda333a1ffee7db97ecc5e3a1178fa9e7b8f5",
     "part_A/scripts-before.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
     "part_A/scripts-after.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
-    "part_A/ch0.json": "9f9acb9c776b8ea88e6738660304e73798a5932634ce3c0e19bf4a2f8f5cf951",
-    "part_A/ch1.json": "1002574c874b2a90ac4fb6d8b065f5d181c5e4ffcb501e56b74f74778f8cc001",
-    "part_A/ch10.json": "2c1dec7b83e90a28c6478d4fafffb7fbeeda3bd351efd3dfd7f7b6e4002a5e5d",
-    "part_A/ch11.json": "c6311c2807c3e33aa6d0d3c2188086c517e91ff55b9f59f71e61a118492aa135",
-    "part_A/ch12.json": "cca7a8de3b76c36ed7d471d0b13b86be4ae06466ce0bb74927370b7b7b20f623",
-    "part_A/ch13.json": "83d4eb13337151401ab0a56d260b060d95a62ecf36abb09a602b194e22c41138",
-    "part_A/ch14.json": "eb7cd62f624f855883cb57e716e856adc62d9e8f5e13747e40f16026ae2f78c3",
-    "part_A/ch15.json": "84afdc2a101dec0fa5f35f2dd215ebe2fbec165b5f8f278b00f1f4af1a2cdc4d",
-    "part_A/ch2.json": "004bf3d50677420e5b7a2002e0cbffcb03b993cf5a0d84cf226ba4c9d1a5549f",
-    "part_A/ch3.json": "9f8db1eff50b6c577b4de9251e7894a55eb130e02b12666d1b04068f0dfc5f3d",
-    "part_A/ch4.json": "36be0ae5ea7b04d4774deedefd0cc6cf018739e12376ab9afd3f41dc3d928ba6",
-    "part_A/ch5.json": "78aa02506f8a90ea2336f035f0defb6cfb1a0f7b6675d71579aac45e31959ef1",
-    "part_A/ch6.json": "6bb77894cc3298dc917c7e11e03084f049b92db334b93768bd44a85cb177cf8e",
-    "part_A/ch7.json": "9d06e4304616fe4ea61a8d81192e38a35c32e3e9a24aa93a52678a40cd4bda8e",
-    "part_A/ch8.json": "89e658c0f51a5ce9968bba1686e8d83ebbcf0776fb94998edfc67c4e90949b2f",
-    "part_A/ch9.json": "15bdf573afab3dec40bab56f2fe5d9ad1f5ea2ae313e787e2c643130998cb140",
-    "part_A/rw0.json": "131c30cd791a752cab7faa492316f0c92c5927e384ea6cb41664af9e2c3bf4d5",
-    "part_A/rw1.json": "d24c6e10a6f1bd553dbca642541aadaaaf84c0f739b9f6bf9258903c6306fc39",
-    "part_A/rw2.json": "c3d08e687d7f4a8e798b800a4adc6b65532d45f5a89658c49f79e7a126c46c89",
-    "part_A/rw3.json": "b895bc5f0a898f830cfc4b835251271648abeb92004432cb3f46b0f8c80d3de9",
-    "part_A/rw4.json": "151bfb9b7c1ddd65125e27a804b6e704c3c77e4a9995a879abda38db5731aebf",
-    "part_A/rw5.json": "00bbed86ce465e5fe63ef10155a11681829037a441c79aeb940e2d836e006ebb",
-    "part_A/rw6.json": "4b68315a68c3d830a1cbd0c1a613b61c069916f2f118f4589b264aeec03591ab",
-    "part_A/rw7.json": "08a271fc95363e193db7983b2246c382c500095c4cd6fc31fa8814fb6a4ac9a3",
-    "part_A/start.json": "4f82de68be8056127450517a4042cc908fce02a4ecbb2b51ce28dd93760b9d92",
-    "part_A/xp0.json": "3980389c80035a4d7ff781d430aa760906c15badde1f7413730a1e3f3fa1f73f",
-    "part_A/xp1.json": "9737d7c016973feba2a8b6e07a7833bdda8787bc4261a7b7814233092cfc7863",
-    "part_A/xp2.json": "ae07452a2a7dd12803b3b2d3329411c515fa0b8cdaa2316d80badafc0983f623",
-    "part_A/xp3.json": "768bf47ac0d3bd3cc20de9aee713549bfe412c9a6e7317f624616a579e35253f",
-    "part_A/xp4.json": "a8ab6a147a131729deedf12e3dd707f61a97249cc7e891d08ef06e83d045a4a2",
-    "part_A/xp5.json": "7e33d7084a54c8d1724855306e788d935f74984aeef16de0bcbb751f6fc39421",
-    "part_A/xp6.json": "b1af5705cab5824fcca4650d7af7ac9615f67a44b249d27b8a7b1b05d054e275",
-    "part_A/xp7.json": "17df02f3f0b3b418411f0256ab8f7a9d002f219a5b8fdcee5b50337d97ae8d6c",
-    "part_A/xp8.json": "daf461b0ba74e2cff00c972a85b17c6a5d432b30952aed6ced5bc2c499e4f84c",
-    "part_A/xp9.json": "61acd831366ec323ceb353fdf978ba2392cb981d5b5e623adeb9810c0efc1565",
+    "part_A/ch0.json": "9c3ec0ee02ecda70d475c3859817a50894c0be40b895107c35b5d10456e30d6c",
+    "part_A/ch1.json": "8fab8d9e1be3004ede12dddc47b8fa193e449a7495b02a467477c56f7be09aeb",
+    "part_A/ch10.json": "993c7d1061657bb8c5b9148d945f251fb18216f20bf424965b832672962c8761",
+    "part_A/ch11.json": "0f14be8e3c235565cffead78798c5ec8175ba01922460f05e2417bac1f1c906d",
+    "part_A/ch12.json": "3840549476f42da24eb620c1c2e36e7f90ae6e5b2733db37c10ddb4bf5a0f24f",
+    "part_A/ch13.json": "d94756370790240ddb818a3ae9535c5e5ac4b1347aad0cfb91dc6b09ff349ac6",
+    "part_A/ch14.json": "c72774a81402aae02dee4c2909a29cab9646aab34037af83b15202586d6471ba",
+    "part_A/ch15.json": "201568d42b105d458bcea706a4f9054fc3972f6fac2af3ae0be04beb00e1f7ba",
+    "part_A/ch2.json": "43159c3afbe958cce3f0cba4c50834401fb22336221f7efd26234290e75d25f5",
+    "part_A/ch3.json": "4677f8bb2cf1e4d1cc17d312aae1b6ca2f87b6f1786c0734f2160abcafa3def7",
+    "part_A/ch4.json": "f5e3bf86dd782de7482d83a4d7441ba13cdfbd1beed0926dedc60ba865d1d386",
+    "part_A/ch5.json": "eac75b221e46c2ca94df0e03c5b3b822896b02abea12618bb6d1be5c64244de5",
+    "part_A/ch6.json": "ccd4eb63f5c3af59821b8b8a1492ba99cc7f144985309dec1e5a103721841ee8",
+    "part_A/ch7.json": "e9b16fff54e27fb4881faf24a4a0e28677bf8220a66742664d7adfa980a207f5",
+    "part_A/ch8.json": "72e85c2dcd3cfa6d9c9f513946892e9fadb2dccdc16bd83bf3fc9b1ce7e78e7f",
+    "part_A/ch9.json": "9170b8d2f44f3ffd4f74b1ad4a9c90d4a168735b8b1205df9645a47566ba1dc0",
+    "part_A/rw0.json": "bfa8df1a5769eedad6811686e9f939de5f6710f2bff45319be25a9bd11df538c",
+    "part_A/rw1.json": "6ef0044807411130ce70f07377c76fb80945296d1b54f3877bf1a46045c733e1",
+    "part_A/rw2.json": "a6ebf2e20e19123d1881cd9919142360a8d59f511c8de4b17b55891dee1426a4",
+    "part_A/rw3.json": "224bf3e74ed4945465ccb36997fc0fd5ba5a97a20c013d87644a05c75be0d525",
+    "part_A/rw4.json": "23fd07d0022d2888a015e19e537d320dcbad7948eb061e391d3b27898b578f73",
+    "part_A/rw5.json": "c0e333ba452ebecea014d716d1d762518693128b4cc01075c0cd7a20aeeef6ad",
+    "part_A/rw6.json": "2a41681f1c9e9133d31fdb92a08a65d4a834f8b62cd790f3f66d93c13d92624e",
+    "part_A/rw7.json": "e26187cd708b26e43e3aefb21de10c99723769e02365f798af3cb2eb6f65ac8f",
+    "part_A/start.json": "d99c972a1e01522982fc5fa274788f65f0c13ea59c2252bbebeafa599eb98a12",
+    "part_A/xp0.json": "23753c0b91cd8a176c877ca8d89382e47cc677e457facba2e66cf6b67f4a636c",
+    "part_A/xp1.json": "9556e019d19eccedb33d7e0c913677867c281cbf208f17bb4353b0ec46621ca2",
+    "part_A/xp2.json": "cf336dad4044611ded18890306a1ea508651827669ae947d94bfed14454e6770",
+    "part_A/xp3.json": "8b2a858773a2ebb272ec65f00d05e547d56bde10b9aa9d96cd6dfcafefb22330",
+    "part_A/xp4.json": "5bb5f8da0d8768c2938d1169d23cea94f8b0b74f94662646db5fd972560b3382",
+    "part_A/xp5.json": "9a6c7bb517c4133f95b6698e306b21fe709ccde80be2088d46f037bd55258771",
+    "part_A/xp6.json": "baaf658554bfc420899783fdbd1d0be2ad9f55c7528981fe41a39f57bbcf7ee2",
+    "part_A/xp7.json": "cdf3934d605c18b089839d88ebdbd2b67b63fa703e7ea384cb8958874fee5c29",
+    "part_A/xp8.json": "e3e62a8fa1d64ebd4ca64d0be1047077269befb37d8092458cf372854fb81bd0",
+    "part_A/xp9.json": "f59d81cec3f39d455cf645b32310efa993d70e8d011dc3e637f13cdb28ff29c5",
     "part_B/plan.json": "8c57cfec16196d5304101346bedcfb13e36c802abecfdf5dff0b3a938889ad77",
     "part_B/result.json": "0ce68ce0c17d70f886cf93120e7f2de4ce17c17454e4d85679c01f120a1a1d53",
     "part_B/ready.json": "9830b4c1f8e4a38935002d3581d61bfaf609f33ff0b8c4a0da644da51223ae81",

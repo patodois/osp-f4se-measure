@@ -1,0 +1,1154 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "AM1",
+  "question": "The ammunition that comes with a weapon given to a container, to the player and to an actor, drawn from a list, and in actors' and containers' start inventories, against draws of the weapon's ammunition list (LNAM); and use-all lists with a maximum count (LVLM) whose entries carry chances of nothing, and a list global (LVLG) that is not constant, set by the probe, and a constant one set by the console.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Ubuntu 24.04.5 LTS (Linux 6.8), Proton 7.0-6f (Wine 7.0, DXVK 1.10.3), X11",
+  "date_utc": "2026-12-12",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "ba85fd8",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_am1.py",
+    "decision_rules": "docs/am1.md",
+    "design": "tools/am1_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "B"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): Draws, Spawns, GiveRead, PlacedMany, GlobalValue, SetGlobal",
+    "ammunition": "exact models (k draws of LNAM, one draw doubled, the weapon's own kind) tested with chi-square on bins in count order, P_MIN 0.001",
+    "lists": "IT1's evaluator under three LVLG and six LVLM variants, IT1's goodness test; the global's value read back before each set of draws",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "B": {
+      "design_sha256": "26d28c114ed68ca7d8362841d665d52a3bf54a2e2d8ef2da6d67fb24bc596aaa",
+      "design_version": 1,
+      "probe_sha256": "2ca8a70e7a5070c187037c55bbe03619492221acff59effbc194d85e72548f23",
+      "inputs_sha256": "19a516b8ef67465a87b6881f1dc274517c641df4279f316649716f1e411b17da",
+      "probe_calls": 25,
+      "probe_answered": 25,
+      "player": [
+        {
+          "phase": "start",
+          "level": 1
+        },
+        {
+          "phase": "end",
+          "level": 1
+        }
+      ],
+      "globals": {
+        "global_probe": [
+          {
+            "phase": "start",
+            "value": 100.0
+          },
+          {
+            "phase": "set 0",
+            "value": 0.0
+          },
+          {
+            "phase": "after 0",
+            "value": 0.0
+          },
+          {
+            "phase": "set 50",
+            "value": 50.0
+          },
+          {
+            "phase": "after 50",
+            "value": 50.0
+          }
+        ],
+        "global_console": [
+          {
+            "phase": "start",
+            "value": 95.0
+          },
+          {
+            "phase": "set 0",
+            "value": 0.0
+          },
+          {
+            "phase": "after 0",
+            "value": 0.0
+          },
+          {
+            "phase": "set 50",
+            "value": 50.0
+          },
+          {
+            "phase": "after 50",
+            "value": 50.0
+          }
+        ]
+      },
+      "changes": [
+        {
+          "case": "global_probe",
+          "value": 0
+        },
+        {
+          "case": "global_probe",
+          "value": 50
+        }
+      ],
+      "ammo": [],
+      "ammo_claims": null,
+      "lists": [
+        {
+          "case": "lvlm_1",
+          "question": "lvlm",
+          "list": "l019",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "3": 182,
+            "4": 18
+          },
+          "has_lvlm": true,
+          "consistent": [],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.70648
+            }
+          }
+        },
+        {
+          "case": "lvlm_2",
+          "question": "lvlm",
+          "list": "l022",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "2": 191,
+            "3": 9
+          },
+          "has_lvlm": true,
+          "consistent": [],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.390853
+            }
+          }
+        },
+        {
+          "case": "lvlm_3",
+          "question": "lvlm",
+          "list": "l023",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "1": 200
+          },
+          "has_lvlm": true,
+          "consistent": [
+            "lvlg=replaces, lvlm=first_gave",
+            "lvlg=replaces, lvlm=first_passed"
+          ],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": true,
+              "p": 0.777098
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": true,
+              "p": 0.121412
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.777098
+            }
+          }
+        },
+        {
+          "case": "lvlm_4",
+          "question": "lvlm",
+          "list": "l024",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "2": 200
+          },
+          "has_lvlm": true,
+          "consistent": [
+            "lvlg=replaces, lvlm=first_gave"
+          ],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": true,
+              "p": 0.45544
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.45544
+            }
+          }
+        },
+        {
+          "case": "global_probe",
+          "question": "global_draws",
+          "list": "l020",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 200,
+          "items_per_draw": {
+            "0": 200
+          },
+          "asked": null,
+          "read_back": 100.0,
+          "record_value": 100.0,
+          "changed": false,
+          "has_lvlm": false,
+          "consistent": [
+            "lvlg=replaces, lvlm=ignored",
+            "lvlg=replaces, lvlm=first",
+            "lvlg=replaces, lvlm=pick_first",
+            "lvlg=replaces, lvlm=cap_after",
+            "lvlg=replaces, lvlm=first_gave",
+            "lvlg=replaces, lvlm=first_passed",
+            "lvlg=record, lvlm=ignored",
+            "lvlg=record, lvlm=first",
+            "lvlg=record, lvlm=pick_first",
+            "lvlg=record, lvlm=cap_after",
+            "lvlg=record, lvlm=first_gave",
+            "lvlg=record, lvlm=first_passed",
+            "lvlg=ignored, lvlm=ignored",
+            "lvlg=ignored, lvlm=first",
+            "lvlg=ignored, lvlm=pick_first",
+            "lvlg=ignored, lvlm=cap_after",
+            "lvlg=ignored, lvlm=first_gave",
+            "lvlg=ignored, lvlm=first_passed"
+          ],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=ignored": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=pick_first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=cap_after": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=first_gave": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=first_passed": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=ignored, lvlm=ignored": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=ignored, lvlm=first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=ignored, lvlm=pick_first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=ignored, lvlm=cap_after": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=ignored, lvlm=first_gave": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=ignored, lvlm=first_passed": {
+              "consistent": true,
+              "p": 1.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=first_forms": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=ignored, lvlm=first_forms": {
+              "consistent": true,
+              "p": 1.0
+            }
+          }
+        },
+        {
+          "case": "global_probe",
+          "question": "global_draws",
+          "list": "l020",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "1": 200
+          },
+          "asked": 0,
+          "read_back": 0.0,
+          "record_value": 100.0,
+          "changed": true,
+          "has_lvlm": false,
+          "consistent": [
+            "lvlg=replaces, lvlm=ignored",
+            "lvlg=replaces, lvlm=first",
+            "lvlg=replaces, lvlm=pick_first",
+            "lvlg=replaces, lvlm=cap_after",
+            "lvlg=replaces, lvlm=first_gave",
+            "lvlg=replaces, lvlm=first_passed"
+          ],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "global_probe",
+          "question": "global_draws",
+          "list": "l019",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "3": 188,
+            "4": 11,
+            "5": 1
+          },
+          "asked": 0,
+          "read_back": 0.0,
+          "record_value": 100.0,
+          "changed": true,
+          "has_lvlm": true,
+          "consistent": [],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.190197
+            },
+            "lvlg=record, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "global_probe",
+          "question": "global_draws",
+          "list": "l020",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 103,
+          "items_per_draw": {
+            "0": 103,
+            "1": 97
+          },
+          "asked": 50,
+          "read_back": 50.0,
+          "record_value": 100.0,
+          "changed": true,
+          "has_lvlm": false,
+          "consistent": [
+            "lvlg=replaces, lvlm=ignored",
+            "lvlg=replaces, lvlm=first",
+            "lvlg=replaces, lvlm=pick_first",
+            "lvlg=replaces, lvlm=cap_after",
+            "lvlg=replaces, lvlm=first_gave",
+            "lvlg=replaces, lvlm=first_passed"
+          ],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": true,
+              "p": 0.671373
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": true,
+              "p": 0.671373
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": true,
+              "p": 0.671373
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": true,
+              "p": 0.671373
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": true,
+              "p": 0.671373
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": true,
+              "p": 0.671373
+            },
+            "lvlg=record, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.671373
+            },
+            "lvlg=record, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "global_probe",
+          "question": "global_draws",
+          "list": "l019",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "3": 193,
+            "4": 6,
+            "5": 1
+          },
+          "asked": 50,
+          "read_back": 50.0,
+          "record_value": 100.0,
+          "changed": true,
+          "has_lvlm": true,
+          "consistent": [],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.958051
+            },
+            "lvlg=record, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "global_console",
+          "question": "global_draws",
+          "list": "l027",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 0,
+          "items_per_draw": {
+            "1": 200
+          },
+          "asked": 0,
+          "read_back": 0.0,
+          "record_value": 95.0,
+          "changed": true,
+          "has_lvlm": true,
+          "consistent": [
+            "lvlg=replaces, lvlm=cap_after",
+            "lvlg=replaces, lvlm=first_gave",
+            "lvlg=record, lvlm=pick_first"
+          ],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": true,
+              "p": 0.249624
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": true,
+              "p": 0.830331
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=pick_first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.830331
+            },
+            "lvlg=record, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        },
+        {
+          "case": "global_console",
+          "question": "global_draws",
+          "list": "l027",
+          "planned": 200,
+          "valid": 200,
+          "invalid": 0,
+          "unknown_forms": 0,
+          "level": 1,
+          "empty": 106,
+          "items_per_draw": {
+            "0": 106,
+            "1": 94
+          },
+          "asked": 50,
+          "read_back": 50.0,
+          "record_value": 95.0,
+          "changed": true,
+          "has_lvlm": true,
+          "consistent": [
+            "lvlg=replaces, lvlm=cap_after",
+            "lvlg=replaces, lvlm=first_gave",
+            "lvlg=record, lvlm=pick_first"
+          ],
+          "variants": {
+            "lvlg=replaces, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=replaces, lvlm=cap_after": {
+              "consistent": true,
+              "p": 0.087012
+            },
+            "lvlg=replaces, lvlm=first_gave": {
+              "consistent": true,
+              "p": 0.288789
+            },
+            "lvlg=replaces, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=pick_first": {
+              "consistent": true,
+              "p": 1.0
+            },
+            "lvlg=record, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=record, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=ignored": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=pick_first": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=cap_after": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_gave": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_passed": {
+              "consistent": false,
+              "p": 0.0
+            }
+          },
+          "after_the_run": {
+            "lvlg=replaces, lvlm=first_forms": {
+              "consistent": true,
+              "p": 0.288789
+            },
+            "lvlg=record, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            },
+            "lvlg=ignored, lvlm=first_forms": {
+              "consistent": false,
+              "p": 0.0
+            }
+          }
+        }
+      ],
+      "list_claims": {
+        "lvlm first_gave": {
+          "verdict": "unexplained",
+          "consistent_everywhere": [],
+          "cases": 8
+        },
+        "after the run: lvlm first_forms (reported, not judged)": {
+          "consistent_everywhere": true,
+          "cases": 8
+        },
+        "lvlg runtime value replaces LVLD": {
+          "verdict": "unexplained",
+          "consistent_everywhere": [],
+          "cases": 6
+        },
+        "after the run: lvlg with lvlm first_forms (reported, not judged)": {
+          "consistent_everywhere": [
+            "replaces"
+          ],
+          "cases": 6
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "lvlm first_gave": "unexplained",
+    "lvlg runtime value replaces LVLD": "unexplained"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": false,
+  "status": "see verdicts",
+  "evidence_sha256": {
+    "part_B/plan.json": "452d74b3a0599a25438ad996c3dbd77647d3335181db68889931b2045d7b7347",
+    "part_B/result.json": "231df3518a67f2abdd2e193d9204d05103608870d0bdd7e3061d8ae9cd6f75d2",
+    "part_B/ready.json": "d54335a3e6191a7fc3813bab940af5faab6ea63ae0af25b8633779b519efdf55",
+    "part_B/harness.jsonl": "e686d9e9a64ba55eb92540d2620586ff5535e65d5b798dd15d1c8c9bacd2126d",
+    "part_B/analysis-am1.json": "4c3cb3e704b994eec8b266bf07dfc4f63eacdae6686589ebc87da107ce889729",
+    "part_B/probe-log.json": "4ba82d99c5baaf42c2bb537c5de32368023ebe083640bf1138d98c0d11760f2f",
+    "part_B/probe.log": "4911fe1ffa7df3d42f7899d957d88c08c10e7f74e60933ef8acd01235a021c66",
+    "part_B/scripts-before.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_B/scripts-after.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "part_B/start.json": "499b400426f62ee583c881f693ca22a5a4153cfbbe642e98e9bbb1b8ca985030"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Part B only, run on Linux under Proton as a platform check; part A and the pilot ran on Windows only, so the ammunition rules are not judged here."
+}
