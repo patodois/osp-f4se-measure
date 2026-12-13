@@ -53,4 +53,9 @@ batch included).
   G5 and G8 carry one verdict per function or reading, not one for the group (the harness's summary line of design
   version 2 printed `None` for them; the analysis now prints each). G1 fits no candidate, as in tp-1: TP2's G13
   tests the reading its data suggests.
-- **tp-3** (TP2, part 2 only): after tp-2, on the same plugin bytes.
+- **tp-3** (TP2, part 2 only): after tp-2, on the same plugin bytes. Clean run, room check passed, 88 of 88 calls
+  ([TP2](../results/tp2-test-profile-2026-12-13.json)). G13 observed `every_before` (10 of 10 rounds), which accounts
+  for G1's pattern in tp-1 and tp-2. G11's objectives are inconclusive: the first three actions read as set, but the
+  last (objective 10 hidden after it was completed) read it neither shown nor completed, where `as_set` predicted
+  completed kept; the probe's calls all linked and acted, so the stubs' signatures are not the cause. A candidate
+  "hiding clears completed" needs its own pre-registered rounds.

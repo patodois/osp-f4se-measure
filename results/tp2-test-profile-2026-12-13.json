@@ -1,0 +1,191 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "TP2",
+  "profile": "test",
+  "test_plugins": [
+    {
+      "sha256": "fa845c4a2b4b49a0fc6a82f13722f40757a9926277ca6da3559ea8bd72f0735e",
+      "case_sha256": "682bc97a3419d541416971d64e8ce107eca7592604cd9b9a812634c8ec1f7b7a",
+      "writer_commit": "3a832b6"
+    }
+  ],
+  "question": "The test profile's room check on our quest lab test plugin, then a first observation of a reference's own script entry, the alias quest's forced references, properties and alias event, objectives, condition functions 56, 72 and 47 with their run-on subjects, and tp-1's log entry reading at new stages.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine), test profile",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "f43a508",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_tp.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "design_version": 1,
+    "design_sha256": "390323a2b66d9a0a7fbc35a2e6a3212779009a5f4278f4bd448b464ebbf8268e",
+    "protocol_sha256": "70a4217d97a63ab56622dcfc47a662d7fe7daac29e77b52784ad9b383a7b4477",
+    "reads": 88,
+    "outcome_ceiling": "observed (test profile; each rule still needs a point in the game as installed)"
+  },
+  "models": {
+    "room_check": {
+      "passed": true,
+      "complete": true,
+      "mismatches": 0,
+      "plugin_index": 7,
+      "plugin_last": true,
+      "forms": 23,
+      "stand_z": [
+        -69.717827,
+        -95.076378
+      ]
+    },
+    "G9": {
+      "verdict": "observed",
+      "reading": "reference_replaces",
+      "rounds": null,
+      "valid": null
+    },
+    "G10": {
+      "verdict": null,
+      "reading": null,
+      "rounds": null,
+      "valid": null,
+      "forced": {
+        "rule": "quest_alias_forced_reference_v1",
+        "agree": {
+          "forced_while_running": true,
+          "forced_always": false,
+          "never": false
+        },
+        "verdict": "observed",
+        "reading": "forced_while_running"
+      },
+      "alias_value": {
+        "rule": "vmad_alias_value_v1",
+        "verdict": "observed",
+        "reading": "alias_values"
+      },
+      "alias_event": {
+        "verdict": "observed",
+        "reading": "while_filled",
+        "alias_lines": {
+          "running": true,
+          "stopped": false
+        }
+      }
+    },
+    "G11": {
+      "verdict": null,
+      "reading": null,
+      "rounds": null,
+      "valid": null,
+      "objectives": {
+        "rule": "quest_objectives_v1",
+        "verdict": "inconclusive"
+      },
+      "stop": {
+        "rule": "quest_stop_v1",
+        "verdict": "observed",
+        "reading": "kept"
+      }
+    },
+    "G12": {
+      "verdict": null,
+      "reading": null,
+      "rounds": null,
+      "valid": null,
+      "functions": {
+        "fn56": {
+          "rule": "cond_fn_56_quest_running_v1",
+          "rounds": [
+            {
+              "stage": 10,
+              "holds": true,
+              "valid": true,
+              "first": true
+            },
+            {
+              "stage": 10,
+              "holds": false,
+              "valid": true,
+              "first": false
+            }
+          ],
+          "verdict": "observed",
+          "reading": "as_written"
+        },
+        "fn72": {
+          "rule": "cond_fn_72_reference_base_v1",
+          "rounds": [
+            {
+              "stage": 10,
+              "holds": true,
+              "valid": true,
+              "first": true
+            },
+            {
+              "stage": 20,
+              "holds": false,
+              "valid": true,
+              "first": false
+            },
+            {
+              "stage": 40,
+              "holds": true,
+              "valid": true,
+              "first": true
+            }
+          ],
+          "verdict": "observed",
+          "reading": "as_written"
+        },
+        "fn47": {
+          "rule": "cond_fn_47_item_count_v1",
+          "rounds": [
+            {
+              "stage": 60,
+              "holds": false,
+              "valid": true,
+              "first": false
+            },
+            {
+              "stage": 60,
+              "holds": true,
+              "valid": true,
+              "first": true
+            },
+            {
+              "stage": 60,
+              "holds": true,
+              "valid": true,
+              "first": true
+            }
+          ],
+          "verdict": "observed",
+          "reading": "as_written"
+        }
+      }
+    },
+    "G13": {
+      "verdict": "observed",
+      "reading": "every_before",
+      "rounds": 10,
+      "valid": 10
+    }
+  },
+  "accepted_measurement": true,
+  "evidence_sha256": {
+    "plan.json": "05f97a5be8c7dd0d2243ab0f79b2d25fc9d26b7788429218a303ff7aad18f6fe",
+    "result.json": "6e8b5e134b34a00b25ec61019d52d057707e7ac522e7e9f2b5e60e448ffaba11",
+    "ready.json": "01a2fe7d5d10dd7f20d3a00ac0bca535ced103ac688f6bf9f429cff52389c151",
+    "analysis-tp.json": "2291a360a66f73ebe19500de318789fc210eb21db9d96df50b9cfd36e9110527",
+    "probe.log": "25ea64500bf22661691897c0037c9b30c7ca95576afe1062d257d95464cffa0f",
+    "papyrus.log": "d7850cc36d6949da36718eae6a4a33165acaadb684f814a7456322e4f992d9d4"
+  },
+  "notes": "Test profile: our own test plugin was loaded. Evidence files stay private with the person who measured."
+}
