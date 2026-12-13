@@ -1,0 +1,112 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "E2",
+  "question": "How much health the player loses in short combat windows against one NPC attacker with a fixed weapon (file base damage 8), at player damage resistance 0, 10, 50 and 100.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "macOS 26.6.2 (Apple M5), Highball 0.10.26, Wine 10.0 (Sikarugir) r28 under Rosetta 2, DXVK",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "9200e58",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_e2.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "planned_windows": 80,
+    "accepted_windows": 58,
+    "rejected_windows": 22,
+    "rejection_reasons": [
+      "simulation progress unverified; zero health loss"
+    ],
+    "exposure": "toggle-return timestamps; includes delivery latency, not hit timing",
+    "note": "health and the six body conditions restored before every window; no god mode; no hit events, so hits per window are not observed"
+  },
+  "models": {
+    "damage_after_resistance": {
+      "identified": true,
+      "formula": "loss = D * clamp((f * D / R) ^ e, min, max), with D the loss at R = 0",
+      "settings": {
+        "physical_damage_factor_f": 0.15000000596046448,
+        "armour_reduction_exponent_e": 0.36500000953674316,
+        "min_reduction": 0.05000000074505806,
+        "max_reduction": 0.9900000095367432
+      },
+      "calibrated_D": 6.599998474121094,
+      "per_resistance": [
+        {
+          "resistance": 0.0,
+          "windows_with_loss": 14,
+          "loss_clusters": {
+            "6.6": 7,
+            "9.9": 6,
+            "13.2": 1
+          },
+          "smallest_repeated_loss": 6.599998474121094,
+          "smallest_repeated_loss_windows": 7
+        },
+        {
+          "resistance": 10.0,
+          "windows_with_loss": 14,
+          "loss_clusters": {
+            "2.84": 7,
+            "4.94": 4,
+            "5.68": 3
+          },
+          "smallest_repeated_loss": 2.8376007080078125,
+          "smallest_repeated_loss_windows": 7,
+          "predicted_from_zero_resistance": 2.837596509456191,
+          "residual": 4.198551621481528e-06
+        },
+        {
+          "resistance": 50.0,
+          "windows_with_loss": 14,
+          "loss_clusters": {
+            "1.58": 9,
+            "2.74": 4,
+            "3.15": 1
+          },
+          "smallest_repeated_loss": 1.5769805908203125,
+          "smallest_repeated_loss_windows": 9,
+          "predicted_from_zero_resistance": 1.5769814435566873,
+          "residual": -8.527363748456196e-07
+        },
+        {
+          "resistance": 100.0,
+          "windows_with_loss": 16,
+          "loss_clusters": {
+            "1.22": 11,
+            "2.13": 4,
+            "2.45": 1
+          },
+          "smallest_repeated_loss": 1.2244796752929688,
+          "smallest_repeated_loss_windows": 11,
+          "predicted_from_zero_resistance": 1.2244769992817348,
+          "residual": 2.6760112339374587e-06
+        }
+      ],
+      "power_fit": {
+        "scale": 0.3847983856396602,
+        "resistance_exponent": -0.3649999781008055,
+        "observations": 3,
+        "max_abs_residual": 1.5917760007866377e-06
+      },
+      "conditional_on": "the smallest repeated loss at each resistance being one ordinary hit"
+    }
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": false,
+  "status": "conditional: consistent with the formula under the one-hit assumption; hits not observed",
+  "evidence_sha256": {
+    "plan.json": "bc2a72b7aadac392fcf76f51104e51ec7f4c6b7fd3ca9599c81056f24f595ccd",
+    "result.json": "fb0167da87fe9aa08aee174f732245d7e82f37046418a9fc9f3ea5143f56859e",
+    "provenance.json": "0e91369e3a60847b4aaf2a7d3cedb1dabf619874f14dc5cfd99e62a1dd09f817",
+    "ready.json": "de521684bf586f47f1f0b5c9ccac9446db6e33a8d3759bcd361a32f462204e43",
+    "analysis-e2.json": "e8d53dfb5beeb8d3ed0051050328bb5838b82dd8abf7f8c9487ac7aebdba7059"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold game record data). macOS under Wine (Highball), a platform check: at resistance 0, 14 of 20 windows showed a loss and the smallest repeated loss equals the Windows run's to the last bit (Proton showed none); at 10, 50 and 100 every loss value equals one of the Windows run's to the last bit, with fewer windows showing any loss (44 of 60 against 54)."
+}

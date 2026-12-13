@@ -22,8 +22,8 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `AM1` | The ammunition that comes with a weapon (given to a container, to the player and to a placed actor, drawn from a list, and in placed actors' and containers' start inventories), and use-all lists with a maximum count whose entries may give nothing, and a list global that is not constant, in a pilot and two parts ([am1.md](am1.md)). | `build/experiments/am1.json`, `--probe` | Windows |
 | `EF1` | Effects of the game's own items and spells on the player, applied by the probe (consumed, cast, added, removed, dispelled; perks added and removed) and read by the probe and the console's condition functions: rates, instants, layers, signs, durations at two timescales, stacking, conditions at the start, AddSpell, rads against health, start spells and addiction, in a pilot and two parts (design 2 after the pilot) ([ef1.md](ef1.md)). | `build/experiments/ef1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
 | `PK1` | The game's own perks, given and taken by the probe and by the console (on the player and on a placed actor) and read by the probe and the console's condition functions: requirements, abilities (archetypes 0 and 34, held and removed), function 277, the XP reward, a consumed item's magnitude and duration, functions 1, 2, 3, 13 and 14, the order of entries, tabs run on 0, rank, damage taken and dealt and their sites, in a pilot and three parts ([pk1.md](pk1.md)). | `build/experiments/pk1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
-| `CF1` | Confirmation batch 1: functions 359, 73 and 560 with HasKeyword on the base, relative levels, and the player's energy shots, at points no earlier run read, against predictions fixed before the run ([cf1.md](cf1.md), [cf1-preregistration.md](cf1-preregistration.md)). | `build/experiments/cf1.json` (its SHA-256 pinned), `--probe` (part B: with `osp_hits.pex` beside it) | Windows |
-| `CF2` | Confirmation batch 2: containers never opened (fixed entries only, and persistent ones with leveled lists), weapons given directly 1 and 3 units, and use-all lists with a maximum count, at points no earlier run read, against predictions fixed before the run ([cf2.md](cf2.md), [cf2-preregistration.md](cf2-preregistration.md)). | `build/experiments/cf2.json` (its SHA-256 pinned), `--probe` | Windows |
+| `CF1` | Confirmation batch 1: functions 359, 73 and 560 with HasKeyword on the base, relative levels, and the player's energy shots, at points no earlier run read, against predictions fixed before the run ([cf1.md](cf1.md), [cf1-preregistration.md](cf1-preregistration.md)). | `build/experiments/cf1.json` (its SHA-256 pinned), `--probe` (part B: with `osp_hits.pex` beside it) | Windows; part A also macOS/Wine |
+| `CF2` | Confirmation batch 2: containers never opened (fixed entries only, and persistent ones with leveled lists), weapons given directly 1 and 3 units, and use-all lists with a maximum count, at points no earlier run read, against predictions fixed before the run ([cf2.md](cf2.md), [cf2-preregistration.md](cf2-preregistration.md)). | `build/experiments/cf2.json` (its SHA-256 pinned), `--probe` | Windows; part A also macOS/Wine |
 | `CF3` | Confirmation batch 3: the walk and run ground speeds in four key directions and the camera at rest, predicted from M1 at new points; the drop from rest, the jump, the start of a hold, a diagonal and sneaking measured with their analysis fixed first ([cf3.md](cf3.md), [cf3-preregistration.md](cf3-preregistration.md)). The drops close the console without the usual pause after its key (`quick_close`). | none (the pre-registration's SHA-256 pinned) | Windows |
 | `CF4` | Confirmation batch 4: the dead-at-start flag and the addiction odds predicted at new points; the current location after a cell load and the sums of containers never opened with leveled lists measured for the first time with their criteria fixed beforehand ([cf4.md](cf4.md), [cf4-preregistration.md](cf4-preregistration.md)) |
 
@@ -332,8 +332,16 @@ neither `WINDOWS` nor `LINUX` holds: the game under Wine in a Highball bottle
 named `Games`, started as `wine f4se_loader.exe` with the environment of
 Highball's latest launch log. E1 and E2 ran there in November 2026 with an
 earlier plugin build (unpublished, [results/README.md](../results/README.md));
-on 2026-12-12 it was brought to the Windows and Linux rules below, and no run
-has used this version yet. A result from it is a platform check, published as
+on 2026-12-12 it was brought to the Windows and Linux rules below. On
+2026-12-13 this version ran SMOKE, E2, CF1 part A and CF2 part A on a MacBook
+(Apple M5, macOS 26.6, Highball's Wine 10.0 engine, DXVK) in one session of
+63 minutes: four launches, no retry, every save and file check unchanged.
+E2 at R = 0 came out as on Windows (14 of 20 windows with a loss, 6.6 per hit;
+Proton showed none), every E2 loss value and every CF1 part A value equals the
+Windows run's to the last bit, and CF2 part A differs only where Windows and
+Linux also differ from run to run ([results/README.md](../results/README.md)).
+Timing was not compared, and the other experiments have not run here. A result
+from it is a platform check, published as
 `results/EXPERIMENT-macos-wine-DATE.json` with a platform naming macOS and
 Wine (`harness_result.py` refuses anything else); it never changes a verdict
 from the Windows bench.
