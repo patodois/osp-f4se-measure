@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """EX1 (docs/ex1.md): the design's steps and safety, the harness's plan and pins, CHAIN with a read-only part in
 front, and the analysis of synthetic probe logs (no game data: every record and height here is made up)."""
+import contextlib
 import hashlib
+import io
 import json
 from pathlib import Path
 import random
@@ -279,6 +281,17 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(launch_share.check_chain([reads, moves])["parts"], ["EX1 part B2R", "EX1 part B6S"])
         with self.assertRaisesRegex(ValueError, "not a read"):
             launch_share.check_chain([moves, reads])
+
+    def test_the_command_line_takes_every_part(self):
+        for part in D.PARTS:  # stops later for the missing probe, never at the part's name
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit):
+                harness.main(["EX1", "--ex1-part", part, "--dry-run"])
+            self.assertNotIn("invalid choice", err.getvalue(), part)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), self.assertRaises(SystemExit):
+            harness.main(["EX1", "--ex1-part", "B9Z", "--dry-run"])
+        self.assertIn("invalid choice", err.getvalue())
 
     def test_cli_refusals(self):
         with self.assertRaises(SystemExit):
