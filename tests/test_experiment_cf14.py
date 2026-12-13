@@ -512,3 +512,14 @@ class AnalysisTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReviewTests(unittest.TestCase):
+    def test_version_twos_review_names_every_rule_and_judges_one(self):
+        import importlib
+        b = importlib.import_module("batches.cf14")
+        self.assertEqual(set(b.V2_REVIEW), set(D.RULES.values()))
+        self.assertEqual([r for r, (v, _) in b.V2_REVIEW.items() if v != "inconclusive"],
+                         [D.RULES["left_out"]])
+        self.assertEqual(b.V2_REVIEW[D.RULES["left_out"]][0], "refuted")
+

@@ -1,0 +1,392 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF14",
+  "question": "Confirmation batch 14: the damage model's pending rules (the formula outside DM1, the reduction's bounds at another damage, health taken as damage, the hit event of a computed hit, death by a hit, armour on an actor other than the player), the perk sites outside PK1, the dead state and the two timeline switches for dead actors, read on Windows at new points.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "windows",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "1fd56ff",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf14.py",
+    "decision_rules": "docs/cf14-preregistration.md",
+    "design": "tools/cf14_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc) and the hit counter's events (papyrus/osp_hits.psc): Watch, FireAt, Status, KillSlot, Setv, Gear, Fight, Ask",
+    "start": "a level-1 save, one fresh game process, never saved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "a6f4652512e855d8faca4472010be0c4407d685130978c5730421849dfd7291a",
+      "design_version": 2,
+      "preregistration_sha256": "be96cd037dcb2e2b654e5ad7437ca6d5b6048e2ed6920069581ef0ae82cdc344",
+      "inputs_sha256": "9d3e8e1b20a76e678ad2926205fba8a63535f8d26cd67647d7834deaf1f5c13c",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "e3ea37b44e86125be3ac868a132b469ce651af8a72d326f20c2c250013dcf13b",
+      "probe_calls": 173,
+      "probe_answered": 173,
+      "events": {
+        "hit": 303,
+        "guard": 3,
+        "dying": 4,
+        "death": 4
+      },
+      "rules": {
+        "damage_physical_outside_dm1_v1": {
+          "verdict": "inconclusive",
+          "judged": 0,
+          "cases": [
+            {
+              "case": "player_r10",
+              "d0": 11.0,
+              "observed": null,
+              "single": 0,
+              "predictions": {
+                "formula": 5.69868,
+                "none": 11.0,
+                "reduction": 5.69868
+              }
+            },
+            {
+              "case": "player_r200",
+              "d0": 11.0,
+              "observed": null,
+              "single": 5,
+              "predictions": {
+                "formula": 1.90941,
+                "none": 11.0,
+                "reduction": 1.90941
+              }
+            },
+            {
+              "case": "actor_r10",
+              "d0": null,
+              "observed": null,
+              "single": 0
+            },
+            {
+              "case": "actor_r200",
+              "d0": null,
+              "observed": null,
+              "single": 0
+            }
+          ]
+        },
+        "damage_reduction_bounds_v1": {
+          "verdict": "inconclusive",
+          "judged": 1,
+          "cases": [
+            {
+              "case": "player_r1",
+              "d0": 11.0,
+              "observed": 10.89,
+              "single": 40,
+              "predictions": {
+                "bounded": 10.89,
+                "none": 13.20609,
+                "reduction": 10.45
+              },
+              "bound_binds": true,
+              "judged": true,
+              "fits": [
+                "bounded"
+              ]
+            },
+            {
+              "case": "player_r10000",
+              "d0": 11.0,
+              "observed": null,
+              "single": 1,
+              "predictions": {
+                "bounded": 0.55,
+                "none": 0.4579,
+                "reduction": 0.4579
+              },
+              "bound_binds": true
+            }
+          ]
+        },
+        "damage_hit_health_damage_v1": {
+          "verdict": "inconclusive",
+          "judged": 0,
+          "back_to_maximum": 0,
+          "coincident": 9,
+          "bases": [
+            {
+              "case": "player_r0",
+              "base": 200.0,
+              "set": 200,
+              "maximum": 200.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "player_r1",
+              "base": 200.0,
+              "set": 200,
+              "maximum": 200.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "player_r10",
+              "base": 200.0,
+              "set": 200,
+              "maximum": 200.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "player_r200",
+              "base": 200.0,
+              "set": 200,
+              "maximum": 200.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "player_r10000",
+              "base": 200.0,
+              "set": 200,
+              "maximum": 200.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_r0",
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_r10",
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_r200",
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            },
+            {
+              "case": "actor_taken_r0",
+              "base": 100.0,
+              "set": 100,
+              "maximum": 100.0,
+              "base_kept": true,
+              "maximum_is_base": true
+            }
+          ]
+        },
+        "damage_model_events_v1": {
+          "verdict": "inconclusive",
+          "losses": 0,
+          "shot_losses": 0,
+          "drops": 0,
+          "matched": 0,
+          "share": null,
+          "counter_armed": true,
+          "control_drops": 99,
+          "control_share": 1.0,
+          "arguments_of_matched_shot_events": {}
+        },
+        "damage_death_by_hit_v1": {
+          "verdict": "refuted",
+          "judged": 1,
+          "cases": [
+            {
+              "case": "death hit 4",
+              "slot": 4,
+              "route": "hit",
+              "hits": 0,
+              "hit_to_zero": false,
+              "dead": 0,
+              "health": 190.0,
+              "events": [],
+              "killers": [],
+              "dying_after_hit": false
+            },
+            {
+              "case": "death hit 5",
+              "slot": 5,
+              "route": "hit",
+              "hits": 0,
+              "hit_to_zero": false,
+              "dead": 0,
+              "health": 190.0,
+              "events": [],
+              "killers": [],
+              "dying_after_hit": false
+            },
+            {
+              "case": "death shot 1",
+              "slot": 1,
+              "route": "shot",
+              "hits": 175,
+              "hit_to_zero": true,
+              "dead": 0,
+              "health": 190.0,
+              "events": [
+                "dying",
+                "death"
+              ],
+              "killers": [
+                4,
+                4
+              ],
+              "dying_after_hit": true
+            },
+            {
+              "case": "death shot 2",
+              "slot": 2,
+              "route": "shot",
+              "hits": 0,
+              "hit_to_zero": false,
+              "dead": 0,
+              "health": 190.0,
+              "events": [],
+              "killers": [],
+              "dying_after_hit": false
+            }
+          ]
+        },
+        "damage_resistance_armour_sum_v1": {
+          "verdict": "inconclusive",
+          "judged": 0,
+          "cases": {
+            "gun": {
+              "armoured": null,
+              "av_only": null,
+              "av_plus_armour": null
+            },
+            "energy": {
+              "armoured": null,
+              "av_only": null,
+              "av_plus_armour": null
+            }
+          }
+        },
+        "perk_damage_sites_outside_pk1_v1": {
+          "verdict": "inconclusive",
+          "judged": 0,
+          "cases": []
+        },
+        "fight_dead_state_v1": {
+          "verdict": "refuted",
+          "judged": 4,
+          "alive_at_sweep": 1
+        },
+        "timeline_dead_actor_left_out_v1": {
+          "verdict": "refuted",
+          "judged": 4,
+          "present": 4,
+          "absent": 0
+        },
+        "timeline_dead_actor_lying_placeholder_v1": {
+          "verdict": "refuted",
+          "judged": 3,
+          "cases": [
+            {
+              "case": "kill attacker",
+              "slot": 6,
+              "judged": true,
+              "present": true,
+              "dxy": 77.64,
+              "dz": 13.01,
+              "in_place": false
+            },
+            {
+              "case": "kill none",
+              "slot": 3,
+              "judged": true,
+              "present": true,
+              "dxy": 13.85,
+              "dz": 32.83,
+              "in_place": false
+            },
+            {
+              "case": "kill player",
+              "slot": 7,
+              "judged": true,
+              "present": true,
+              "dxy": 30.32,
+              "dz": 12.87,
+              "in_place": true
+            }
+          ]
+        }
+      },
+      "player_died": false
+    }
+  },
+  "verdicts": {
+    "damage_physical_outside_dm1_v1": "inconclusive",
+    "damage_reduction_bounds_v1": "inconclusive",
+    "damage_hit_health_damage_v1": "inconclusive",
+    "damage_model_events_v1": "inconclusive",
+    "damage_death_by_hit_v1": "inconclusive",
+    "damage_resistance_armour_sum_v1": "inconclusive",
+    "perk_damage_sites_outside_pk1_v1": "inconclusive",
+    "fight_dead_state_v1": "inconclusive",
+    "timeline_dead_actor_left_out_v1": "refuted",
+    "timeline_dead_actor_lying_placeholder_v1": "inconclusive"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "a run the design failed: one rule judged (timeline_dead_actor_left_out_v1 refuted); the rest inconclusive, with what was missing",
+  "evidence_sha256": {
+    "plan.json": "07cd73b1b1df85018ddb61bb5fdcc0c86ff3072018562bc60f1cf6ec227c7065",
+    "result.json": "d82c2cd22829ec87bcfd29c9b58d09e39d3e0c1405fc2e2821a0c34f18d33330",
+    "ready.json": "5874f5b7e50d7fd47a032b846f5d4093eadb46d283a3bcb0b70015d35eb94373",
+    "harness.jsonl": "fdd31a087db6d89dc347f3ad992d34fd995e8257fdf98ae89ff2e2c2df438ba4",
+    "probe.log": "9c97a7fb58ddfecf55c3a398dbc70fd7d9df24ce355f567ef496e0701aa940d6",
+    "analysis-cf14.json": "7bf98add65e3e04dae2c728f68aafa9f1f12348159c143728eb2a2c72b0e5cd2"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only, actors by slot.",
+  "review_after_run": {
+    "what": "a run the design failed, with one rule judged: the attacker never hit a victim, the player's shots all missed, spawned victims kept their level's health instead of the 5 set, and the analysis pinned for the run read one slot's deaths across two holders; the verdicts above are this review's, the pinned analysis's are kept in models.A.rules",
+    "pinned_verdicts": {
+      "damage_physical_outside_dm1_v1": "inconclusive",
+      "damage_reduction_bounds_v1": "inconclusive",
+      "damage_hit_health_damage_v1": "inconclusive",
+      "damage_model_events_v1": "inconclusive",
+      "damage_death_by_hit_v1": "refuted",
+      "damage_resistance_armour_sum_v1": "inconclusive",
+      "perk_damage_sites_outside_pk1_v1": "inconclusive",
+      "fight_dead_state_v1": "refuted",
+      "timeline_dead_actor_left_out_v1": "refuted",
+      "timeline_dead_actor_lying_placeholder_v1": "refuted"
+    },
+    "reasons": {
+      "damage_physical_outside_dm1_v1": "nothing judged: on the player at 10, no hit (the attacker stopped hitting about 110 s after the run's third guard, over the whole watch); at 200, 5 plain single hits of the 10 needed; on actors, no hit at all: the attacker never hit a victim, while the version 2 victims (unarmed, of no faction) hit it 179 times and one killed it",
+      "damage_reduction_bounds_v1": "1 of 2 judged: at 1, 10.89 from 40 hits, the bounded multiplier (11 x 0.99); at 10000, 1 hit (the attacker 376 units away)",
+      "damage_hit_health_damage_v1": "every base and maximum as set (9 of 9); no restore judged: the watch restores right after the hit that takes the health under half, so every restore (9) has a hit within 0.25 s and the criterion cannot be met in this design",
+      "damage_model_events_v1": "no loss on an actor other than the player (no shot hit, no hit of the attacker on a victim); the counter's control held, 99 of 99 drops on the player matched",
+      "damage_death_by_hit_v1": "the pinned analysis said refuted on one case: the victim spawned into slot 1 after the attacker died there, read with the attacker's hits and death; read by the slot's holder, no case is judged (no hit reached any death victim). Not registered",
+      "damage_resistance_armour_sum_v1": "no point judged: none of the player's 76 shots hit (the player was not faced again after the melee blocks, as PK1's design does before its shots)",
+      "perk_damage_sites_outside_pk1_v1": "no case judged: the shots hit nothing and the fight's perk victim took no hit",
+      "fight_dead_state_v1": "the pinned analysis said refuted on slot 1, whose death was the attacker's and whose actor at the read was a later, living victim; read by the slot's holder, the three actors killed by Kill read dead (3 of 3), reported only since the analysis changed after the run. Not registered",
+      "timeline_dead_actor_left_out_v1": "3 of the 3 bodies of the actors killed by Kill read enabled and 3D loaded 30 s after their death (2 needed); the fourth slot the pinned analysis counted is left out, its death being an earlier holder's",
+      "timeline_dead_actor_lying_placeholder_v1": "the pinned analysis said refuted: 1 of 3 bodies in place (one 77.6 units across, 64 of them within 1 s of the Kill; one 32.83 up against 32). Held for a run with the kills spaced apart and no living actor near: every victim was spawned at one point and two living ones stood 33 to 73 units from the farthest body. Not registered"
+    },
+    "analysis_now": "tools/analyze_cf14.py reads deaths by the slot's holder (holders()); rerun on this run it gives the same verdicts as the pinned one except damage_death_by_hit_v1 inconclusive (0 judged) and fight_dead_state_v1 confirmed (3 of 3), both reported here, not taken"
+  }
+}
