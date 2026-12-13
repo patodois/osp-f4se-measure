@@ -1,0 +1,923 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF8",
+  "question": "Confirmation batch 8: the land readings of EX1's tour (stored heights, the quads' split, the place at an exterior border) at new points in two launches on Windows, and CF7's two observed container readings (a template drawn per placed copy, a fixed-only base's sums) at new bases.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "1f099d5",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf8.py",
+    "decision_rules": "docs/cf8-preregistration.md",
+    "design": "tools/cf8_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "AT",
+      "AU",
+      "B"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): parts AT and AU, the player's position, health and Ask place after console positions; part B, InventoryPlaced on copies of each base",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "AT": {
+      "design_sha256": "2892e89a41116924c883ebe867c7916b40d8fb26476c7def32f673f4a6e4889b",
+      "design_version": 2,
+      "preregistration_sha256": "6ca86851f94b14b4cf9ec316b803b4c3ca687aedee85e7e3f1bc945afd7fcbd1",
+      "inputs_sha256": "cc7cac3c0469bf0613fcffce8b91267750b45cdc6858cd3f2ae5f168f0393d43",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "fda9902a94a602d988f187e044f7636a04a45375684b355324b8c5caa6bf990f",
+      "probe_calls": 142,
+      "probe_answered": 142,
+      "rules": {
+        "land_vhgt_units_8_v1": {
+          "verdict": "inconclusive",
+          "judged": 39,
+          "needed": 24,
+          "agree": 38,
+          "alternative": 0,
+          "neither": [
+            "t2v20"
+          ]
+        },
+        "land_vhgt_row_accumulation_v1": {
+          "verdict": "confirmed",
+          "judged": 38,
+          "needed": 24,
+          "agree": 38,
+          "alternative": 0,
+          "neither": []
+        },
+        "land_grid_origin_southwest_v1": {
+          "verdict": "inconclusive",
+          "judged": 38,
+          "needed": 24,
+          "agree": 37,
+          "alternative": 0,
+          "neither": [
+            "t2v20"
+          ]
+        },
+        "land_grid_spacing_128_v1": {
+          "verdict": "inconclusive",
+          "judged": 12,
+          "needed": 8,
+          "agree": 11,
+          "alternative": 0,
+          "neither": [
+            "t2v20"
+          ]
+        },
+        "land_quad_diagonal_sw_ne_v1": {
+          "verdict": "inconclusive",
+          "judged": 14,
+          "needed": 12,
+          "agree": 13,
+          "alternative": 0,
+          "neither": [
+            "t1q28"
+          ]
+        },
+        "land_quad_diagonal_nw_se_v1": {
+          "verdict": "refuted",
+          "judged": 14,
+          "needed": 12,
+          "agree": 0,
+          "alternative": 13,
+          "neither": [
+            "t1q28"
+          ]
+        },
+        "world_cell_natives_v1": {
+          "verdict": "confirmed",
+          "judged": 8,
+          "needed": 6,
+          "inside": 4,
+          "disagree": []
+        }
+      },
+      "reported": {
+        "off_every_candidate": [
+          {
+            "role": "t1q28",
+            "above_engine": 109.5
+          },
+          {
+            "role": "t2v20",
+            "above_engine": 29.9
+          }
+        ],
+        "largest_engine_offset": 0.65,
+        "unplaced": [
+          "t2q31"
+        ],
+        "tour_cells": {
+          "read": 4,
+          "agree": 4
+        },
+        "health": {
+          "reads": 66,
+          "answered": 66,
+          "lowest_fraction": 0.795137,
+          "under_full": 43
+        }
+      }
+    },
+    "AU": {
+      "design_sha256": "2892e89a41116924c883ebe867c7916b40d8fb26476c7def32f673f4a6e4889b",
+      "design_version": 2,
+      "preregistration_sha256": "6ca86851f94b14b4cf9ec316b803b4c3ca687aedee85e7e3f1bc945afd7fcbd1",
+      "inputs_sha256": "cc7cac3c0469bf0613fcffce8b91267750b45cdc6858cd3f2ae5f168f0393d43",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "5279726551f0738cedb4d513a760f4b979d7dd1b1f18b2a1e13aaacdd060abfb",
+      "probe_calls": 142,
+      "probe_answered": 142,
+      "rules": {
+        "land_vhgt_units_8_v1": {
+          "verdict": "inconclusive",
+          "judged": 37,
+          "needed": 24,
+          "agree": 36,
+          "alternative": 0,
+          "neither": [
+            "t2v20"
+          ]
+        },
+        "land_vhgt_row_accumulation_v1": {
+          "verdict": "confirmed",
+          "judged": 36,
+          "needed": 24,
+          "agree": 36,
+          "alternative": 0,
+          "neither": []
+        },
+        "land_grid_origin_southwest_v1": {
+          "verdict": "inconclusive",
+          "judged": 36,
+          "needed": 24,
+          "agree": 35,
+          "alternative": 0,
+          "neither": [
+            "t2v20"
+          ]
+        },
+        "land_grid_spacing_128_v1": {
+          "verdict": "inconclusive",
+          "judged": 11,
+          "needed": 8,
+          "agree": 10,
+          "alternative": 0,
+          "neither": [
+            "t2v20"
+          ]
+        },
+        "land_quad_diagonal_sw_ne_v1": {
+          "verdict": "inconclusive",
+          "judged": 14,
+          "needed": 12,
+          "agree": 13,
+          "alternative": 0,
+          "neither": [
+            "t1q28"
+          ]
+        },
+        "land_quad_diagonal_nw_se_v1": {
+          "verdict": "refuted",
+          "judged": 14,
+          "needed": 12,
+          "agree": 0,
+          "alternative": 13,
+          "neither": [
+            "t1q28"
+          ]
+        },
+        "world_cell_natives_v1": {
+          "verdict": "confirmed",
+          "judged": 7,
+          "needed": 6,
+          "inside": 3,
+          "disagree": []
+        }
+      },
+      "reported": {
+        "off_every_candidate": [
+          {
+            "role": "t2v20",
+            "above_engine": 29.9
+          },
+          {
+            "role": "t1q28",
+            "above_engine": 109.5
+          }
+        ],
+        "largest_engine_offset": 0.63,
+        "unplaced": [
+          "t4v12",
+          "t2b49",
+          "t2q31",
+          "t2v16"
+        ],
+        "tour_cells": {
+          "read": 4,
+          "agree": 4
+        },
+        "health": {
+          "reads": 66,
+          "answered": 66,
+          "lowest_fraction": 0.795376,
+          "under_full": 35
+        }
+      }
+    },
+    "B": {
+      "design_sha256": "2892e89a41116924c883ebe867c7916b40d8fb26476c7def32f673f4a6e4889b",
+      "design_version": 2,
+      "preregistration_sha256": "6ca86851f94b14b4cf9ec316b803b4c3ca687aedee85e7e3f1bc945afd7fcbd1",
+      "inputs_sha256": "cc7cac3c0469bf0613fcffce8b91267750b45cdc6858cd3f2ae5f168f0393d43",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "a64bb54aa84cb12a25354595858385109fa7fb080bbf86e5a58313352790182f",
+      "probe_calls": 38,
+      "probe_answered": 38,
+      "reads": [
+        {
+          "copy": 0,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 8.25,
+          "value": 54,
+          "w_fixed": 8.25,
+          "v_fixed": 54,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": 4,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n1"
+        },
+        {
+          "copy": 1,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 8.25,
+          "value": 54,
+          "w_fixed": 8.25,
+          "v_fixed": 54,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": 4,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n1"
+        },
+        {
+          "copy": 2,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 8.25,
+          "value": 54,
+          "w_fixed": 8.25,
+          "v_fixed": 54,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": 4,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n1"
+        },
+        {
+          "copy": 3,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 8.25,
+          "value": 54,
+          "w_fixed": 8.25,
+          "v_fixed": 54,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": 4,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n1"
+        },
+        {
+          "copy": 4,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 8.25,
+          "value": 54,
+          "w_fixed": 8.25,
+          "v_fixed": 54,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": 4,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n1"
+        },
+        {
+          "copy": 5,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 8.25,
+          "value": 54,
+          "w_fixed": 8.25,
+          "v_fixed": 54,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": 4,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n1"
+        },
+        {
+          "copy": 6,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 8.25,
+          "value": 54,
+          "w_fixed": 8.25,
+          "v_fixed": 54,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": 4,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n1"
+        },
+        {
+          "copy": 7,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 8.25,
+          "value": 54,
+          "w_fixed": 8.25,
+          "v_fixed": 54,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": 4,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n1"
+        },
+        {
+          "copy": 0,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3.5,
+          "value": 222,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 5,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n2"
+        },
+        {
+          "copy": 1,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3.5,
+          "value": 222,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 5,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n2"
+        },
+        {
+          "copy": 2,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3.5,
+          "value": 222,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 5,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n2"
+        },
+        {
+          "copy": 3,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3.5,
+          "value": 222,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 5,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n2"
+        },
+        {
+          "copy": 4,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3.5,
+          "value": 222,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 5,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n2"
+        },
+        {
+          "copy": 5,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3.5,
+          "value": 222,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 5,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n2"
+        },
+        {
+          "copy": 6,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3.5,
+          "value": 222,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 5,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n2"
+        },
+        {
+          "copy": 7,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 3.5,
+          "value": 222,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 5,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n2"
+        },
+        {
+          "copy": 0,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 2.1,
+          "value": 27,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 3,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n3"
+        },
+        {
+          "copy": 1,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 2.1,
+          "value": 27,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 3,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n3"
+        },
+        {
+          "copy": 2,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 2.1,
+          "value": 27,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 3,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n3"
+        },
+        {
+          "copy": 3,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 2.1,
+          "value": 27,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 3,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n3"
+        },
+        {
+          "copy": 4,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 2.1,
+          "value": 27,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 3,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n3"
+        },
+        {
+          "copy": 5,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 2.1,
+          "value": 27,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 3,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n3"
+        },
+        {
+          "copy": 6,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 2.1,
+          "value": 27,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 3,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n3"
+        },
+        {
+          "copy": 7,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 2.1,
+          "value": 27,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 3,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "n3"
+        },
+        {
+          "copy": 0,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 11.0,
+          "value": 11,
+          "w_fixed": 11.0,
+          "v_fixed": 11,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": null,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "c1"
+        },
+        {
+          "copy": 1,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 11.0,
+          "value": 11,
+          "w_fixed": 11.0,
+          "v_fixed": 11,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": null,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "c1"
+        },
+        {
+          "copy": 2,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 11.0,
+          "value": 11,
+          "w_fixed": 11.0,
+          "v_fixed": 11,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": null,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "c1"
+        },
+        {
+          "copy": 0,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 9.0,
+          "value": 9,
+          "w_fixed": 9.0,
+          "v_fixed": 9,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": null,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "c2"
+        },
+        {
+          "copy": 1,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 9.0,
+          "value": 9,
+          "w_fixed": 9.0,
+          "v_fixed": 9,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": null,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "c2"
+        },
+        {
+          "copy": 2,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 9.0,
+          "value": 9,
+          "w_fixed": 9.0,
+          "v_fixed": 9,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": null,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "c2"
+        },
+        {
+          "copy": 0,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 5.5,
+          "value": 16,
+          "w_fixed": 5.5,
+          "v_fixed": 16,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": null,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "c3"
+        },
+        {
+          "copy": 1,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 5.5,
+          "value": 16,
+          "w_fixed": 5.5,
+          "v_fixed": 16,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": null,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "c3"
+        },
+        {
+          "copy": 2,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 5.5,
+          "value": 16,
+          "w_fixed": 5.5,
+          "v_fixed": 16,
+          "excess_weight": 0.0,
+          "excess_value": 0,
+          "listed": null,
+          "ammo_counts": null,
+          "ammo_in_range": null,
+          "role": "c3"
+        },
+        {
+          "copy": 0,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 29.700001,
+          "value": 348,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 6,
+          "ammo_counts": [
+            6
+          ],
+          "ammo_in_range": true,
+          "role": "a1"
+        },
+        {
+          "copy": 1,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 29.700001,
+          "value": 339,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 6,
+          "ammo_counts": [
+            3
+          ],
+          "ammo_in_range": false,
+          "role": "a1"
+        },
+        {
+          "copy": 2,
+          "answered": true,
+          "found_own": true,
+          "valid": true,
+          "weight": 29.700001,
+          "value": 348,
+          "w_fixed": null,
+          "v_fixed": null,
+          "excess_weight": null,
+          "excess_value": null,
+          "listed": 6,
+          "ammo_counts": [
+            6
+          ],
+          "ammo_in_range": true,
+          "role": "a1"
+        }
+      ],
+      "rules": {
+        "inventory_container_template_drawn_per_reference_cf6_v1": {
+          "predicted": "per_reference",
+          "verdict": "refuted",
+          "judged": 3,
+          "needed": 3,
+          "cases": {
+            "n1": {
+              "valid": 8,
+              "distinct": 1,
+              "judged": true,
+              "reading": "per_base"
+            },
+            "n2": {
+              "valid": 8,
+              "distinct": 1,
+              "judged": true,
+              "reading": "per_base"
+            },
+            "n3": {
+              "valid": 8,
+              "distinct": 1,
+              "judged": true,
+              "reading": "per_base"
+            }
+          }
+        },
+        "inventory_container_fixed_only_copies_cf6_v1": {
+          "verdict": "confirmed",
+          "judged": 9,
+          "needed": 8,
+          "disagree": []
+        }
+      },
+      "reported": {
+        "inventory_weapon_ammo_direct_one_draw_am1_v1": {
+          "copies": 3,
+          "listed": 3,
+          "record_forms_at_record_counts": 3,
+          "ammo_in_range": 2,
+          "ammo_counts": [
+            [
+              6
+            ],
+            [
+              3
+            ],
+            [
+              6
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "inventory_container_template_drawn_per_reference_cf6_v1": "refuted",
+    "inventory_container_fixed_only_copies_cf6_v1": "confirmed",
+    "land_vhgt_units_8_v1": "inconclusive",
+    "land_vhgt_row_accumulation_v1": "confirmed",
+    "land_grid_origin_southwest_v1": "inconclusive",
+    "land_grid_spacing_128_v1": "inconclusive",
+    "land_quad_diagonal_sw_ne_v1": "inconclusive",
+    "land_quad_diagonal_nw_se_v1": "refuted",
+    "world_cell_natives_v1": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; the land rules across the two launches; a part whose run failed is absent",
+  "evidence_sha256": {
+    "part_AT/plan.json": "20bb8e4ba2904e987ec24e68a0081adee193fa9dd2a7058ac2a5617b1412787f",
+    "part_AT/result.json": "3fc46d3dc793bc7c0a0bd9e239a1fd676ae827b5abd4ca24187e2e3ece1fc8c8",
+    "part_AT/ready.json": "8943a6970639457b0b2a31a6307a9076fcf88789529c71bbf4cfe1ee98dd8222",
+    "part_AT/harness.jsonl": "c7468c113fa6676f3eb5d9e63dcd062e4ca5cb39a7cf2a03b3bcdf3428bf4edb",
+    "part_AT/probe.log": "fcc71329aaec77778fe23d827d3aa7e58bb418b399f3ab5ef0be3599fb257de5",
+    "part_AT/analysis-cf8.json": "c237b031d41f6f43082b2bb5a48453a04deada4463ec9e0de31c75c5b95cb3b0",
+    "part_AU/plan.json": "10c0631032a17db0ce3eb8a6c69e8abe52cc0817dedcaa76c03c4bb7a84f8254",
+    "part_AU/result.json": "530d824ee79ecf28cc5bd127a73772f94eba305955f961fc434b0a9ab23341c1",
+    "part_AU/ready.json": "40e14acbc27ba86bb6022c5ac8c717423140af8dca7ba4e2a7f6a5ce1280938b",
+    "part_AU/harness.jsonl": "fa6a57dae172529631e4e6cdfbd7b1e22049457f308d6091c1854a537e4d79ff",
+    "part_AU/probe.log": "ac8ca71c569cde330c7712ea3a65199e3441016594b0f285966c875a63692567",
+    "part_AU/analysis-cf8.json": "997da7b44f5bd2790e62cab71bf9dfdda2a96342e504ff6e4f62f8c44fea6651",
+    "part_B/plan.json": "1cb3bcf6e40d6e093dbba11129657b7b8cf0eacb4edfe37dc7d733c50acb17d9",
+    "part_B/result.json": "2ca6a8840bbdc3961aa6156163376315d016102584755d42a8a173b1af2dc61b",
+    "part_B/ready.json": "63c56be4cbef78ce4ac3d6faae66f772bec5c184beddc725f5a08a26c8ecee61",
+    "part_B/harness.jsonl": "5c39b771d2e22107c02d644c3b7c45cdfa558a2e76b3a5af57e9a0bf4cd75a65",
+    "part_B/probe.log": "ce6bbb19c68c93c27b8aaae3a9fd391538b8676fdb5c653f5ecbbe5f512ff3e1",
+    "part_B/analysis-cf8.json": "84be3de0d01a94ba28a8934de51f32321f487faa77f51ff5e006f639097c451f"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). The three runs were made on the iMac by the Sol (the Codex agent there) through the session kit; a recount on the Mac from copies of the logs (byte-identical to the bench's) gave the bench's analysis files. Records and points appear by role only. The text below was added after the run: reported, not judged. After the run (reported, not judged). Land: in both launches one vertex point and one quad centre rested off every candidate, the vertex 29.9 and the quad centre 109.5 units above the engine's height, the same in both launches within 0.01; our walker had found only the land there (one of them in a column with more surfaces than the land, above the clearance band). Every other placed point rested within 0.14 (vertices) and 0.65 (quad centres) of the engine's height. Each of the five rules left inconclusive has more judged points than needed and no point at an alternative: the one point off every candidate is all that keeps it open, under the protocol fixed before the run. Part B: each templated entry of n1, n2 and n3 (four armor items) has an object template of two combinations, the default with no modification and one with a keyword and one modification whose property entries include the value; every one of the 24 copies read its record's sums (32 templated entries), so no copy carried the modification. CF6's copies that differed held templated items with two or more combinations without a keyword; CF7's held weapons with templates of 3 to 19 combinations. Which combination a copy drew is not read here; that a combination with a keyword is not drawn for a copy placed from the console is an observation, not a measured rule. a1 (reported only): ammunition 6, 3 and 6 against one draw per weapon entry (4 to 12)."
+}

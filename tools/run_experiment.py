@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Experiment harness for Fallout 4 1.10.163 with F4SE 0.6.23 and this plugin.
 
-Runs SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF3, CF4, CF5, CF6 and CF7 (docs/harness.md) on native Windows,
+Runs SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF3, CF4, CF5, CF6, CF7, CF8 and CF9 (docs/harness.md) on native Windows,
 and all but M1, CF3, CF5 part B and IT1 part B (key holds) on macOS under Wine (Highball) and on Linux under Proton (X11). --dry-run
 performs no writes, launch, UI or signals. A person starts it; it never saves the game."""
 import argparse
@@ -525,8 +525,22 @@ class Console:
 
     def _press(self, presses, keys, toggle, hold, pause):
         for index,(code, shift) in enumerate(presses):
-            if front_pid() != self.game.pid:
-                raise RuntimeError("game window is not in front; no further keys sent")
+            front = front_pid()
+            if front != self.game.pid:
+                # Which window took the front, and whether the game had ended
+                # (its window gone): the failure says which it was.
+                # Never a second failure: what cannot be read is recorded as None.
+                try:
+                    alive = bool(self.game.alive())
+                except Exception:
+                    alive = None
+                try:
+                    image = process_comm(front) or None if front else None
+                except Exception:
+                    image = None
+                self.log("front_lost", front_pid=front, front_image=image, game_alive=alive, keys_sent=index)
+                raise RuntimeError("game window is not in front; no further keys sent" +
+                                   (" (the owned game had ended)" if alive is False else ""))
             if toggle and index==len(keys):
                 self.toggled_ns=time.monotonic_ns()
             press_key(code, shift, hold if hold is not None and index < len(keys) else
@@ -1705,6 +1719,60 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
                         preregistration_sha256=cf7_design.PREREGISTRATION_SHA256,
                         inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
                         snapshot_count=1+sum("tag" in step for step in steps))
+    elif name=="cf8":
+        # Confirmation batch 8 (docs/cf8.md): EX1's land readings at new
+        # points (part A, cell loads and console positions) and CF7's two
+        # observed container readings at new bases (part B, placed copies),
+        # predicted before this run in docs/cf8-preregistration.md, whose
+        # SHA-256 and the private input's (build/experiments/cf8.json) are
+        # pinned in cf8_design.py and checked here, before anything is launched.
+        import cf8_design
+        prereg=(ROOT/cf8_design.PREREGISTRATION).read_bytes()
+        if hashlib.sha256(prereg).hexdigest()!=cf8_design.PREREGISTRATION_SHA256:
+            raise ValueError("CF8: "+cf8_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
+        inputs_file=args.prepared/"cf8.json"
+        raw=inputs_file.read_bytes();inputs=json.loads(raw)
+        if hashlib.sha256(raw).hexdigest()!=cf8_design.INPUTS_SHA256:
+            raise ValueError("CF8: cf8.json is not the input fixed in the pre-registration (SHA-256 differs)")
+        part=getattr(args,"cf8_part","AT")
+        part=part if part in cf8_design.PARTS else "AT"
+        probe_log="osp_"+token
+        steps,reads=cf8_design.steps(part,inputs,probe_log)
+        sequence=json.dumps(dict(steps=steps),sort_keys=True)
+        pex=getattr(args,"probe",None)
+        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF8 needs --probe FILE (the compiled osp_probe.pex)")
+        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
+        experiment=dict(name=name,part=part,design_version=cf8_design.VERSION,design_sha256=cf8_design.design_digest(),
+                        preregistration_sha256=cf8_design.PREREGISTRATION_SHA256,
+                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
+                        snapshot_count=1+sum("tag" in step for step in steps))
+    elif name=="cf9":
+        # Confirmation batch 9 (docs/cf9.md): children whose own flag differs
+        # from their enable chain (part O, cell loads and console toggles) and
+        # three rules EX1's design 3 supported (part X: aliases, globals set
+        # and read back, console toggles), predicted before this run in docs/cf9-preregistration.md, whose
+        # SHA-256 and the private input's (build/experiments/cf9.json) are
+        # pinned in cf9_design.py and checked here, before anything is launched.
+        import cf9_design
+        prereg=(ROOT/cf9_design.PREREGISTRATION).read_bytes()
+        if hashlib.sha256(prereg).hexdigest()!=cf9_design.PREREGISTRATION_SHA256:
+            raise ValueError("CF9: "+cf9_design.PREREGISTRATION+" is not the file fixed before the run (SHA-256 differs)")
+        inputs_file=args.prepared/"cf9.json"
+        raw=inputs_file.read_bytes();inputs=json.loads(raw)
+        if hashlib.sha256(raw).hexdigest()!=cf9_design.INPUTS_SHA256:
+            raise ValueError("CF9: cf9.json is not the input fixed in the pre-registration (SHA-256 differs)")
+        part=getattr(args,"cf9_part","O")
+        part=part if part in cf9_design.PARTS else "O"
+        probe_log="osp_"+token
+        steps,reads=cf9_design.steps(part,inputs,probe_log)
+        sequence=json.dumps(dict(steps=steps),sort_keys=True)
+        pex=getattr(args,"probe",None)
+        if not isinstance(pex,Path) or not pex.is_file():raise ValueError("CF9 needs --probe FILE (the compiled osp_probe.pex)")
+        probe=dict(log=probe_log,pex=str(pex),pex_sha256=hashlib.sha256(pex.read_bytes()).hexdigest())
+        experiment=dict(name=name,part=part,design_version=cf9_design.VERSION,design_sha256=cf9_design.design_digest(),
+                        preregistration_sha256=cf9_design.PREREGISTRATION_SHA256,
+                        inputs_sha256=hashlib.sha256(raw).hexdigest(),inputs=inputs,reads=reads,probe=probe,
+                        snapshot_count=1+sum("tag" in step for step in steps))
     else:
         experiment=json.loads((args.prepared/(name+".json")).read_text())
         sequence=(args.prepared/experiment["sequence"]).read_text()
@@ -1796,7 +1864,7 @@ def probe_places(plan):
 
 PROBE_SCRIPT="osp_probe"
 # Experiments that read through the probe (installed and removed by the run).
-PROBE_EXPERIMENTS=("jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4","cf5","cf6","cf7","tp")
+PROBE_EXPERIMENTS=("jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4","cf5","cf6","cf7","cf8","cf9","tp")
 # DM1's hit counter (docs/dm1.md), our second script, installed beside the probe.
 HITS_SCRIPT="osp_hits"
 # The test profile's log helper (papyrus/test/osp_tplog.psc), installed with our test plugin's scripts.
@@ -1835,11 +1903,12 @@ def script_log_state(logs):
     return dict(logs=str(logs),existed=[str(p) for p in (logs.parent,logs,logs/"User") if p.is_dir()])
 
 
-def clean_script_logs(state):
+def clean_script_logs(state,removed=None):
     """Remove the files the game wrote under the script log folder during the
     run (each by its exact path, never recursively) and the folders it made,
-    so the folder is as the run found it. Returns what was removed."""
-    logs=Path(state["logs"]);removed=dict(files=0,folders=0)
+    so the folder is as the run found it. Returns what was removed (added to
+    `removed` when given, so an interrupted pass keeps its count)."""
+    logs=Path(state["logs"]);removed=dict(files=0,folders=0) if removed is None else removed
     if not logs.is_dir():return removed
     for path in sorted(logs.rglob("*"),key=lambda p:len(p.parts),reverse=True):
         if path.is_symlink():raise RuntimeError("a link in the script log folder; left as is")
@@ -1848,6 +1917,39 @@ def clean_script_logs(state):
         if path.is_dir() and str(path) not in state["existed"] and not any(path.iterdir()):
             path.rmdir();removed["folders"]+=1
     return removed
+
+
+def clean_script_logs_when_free(state,gone,timeout=60.0,pause=1.0):
+    """clean_script_logs once the game is gone. A file still held is tried again
+    until `timeout`: Windows reports a process ended while it still closes its
+    files (observed 2026-12-13: the game ended by itself, the cleanup 43 ms
+    later met PermissionError and left the script log folder). Bounded; the last
+    error is raised. Returns what was removed and how many passes it took."""
+    removed=dict(files=0,folders=0);end=time.monotonic()+timeout;passes=0
+    while True:
+        passes+=1
+        try:
+            if not gone():raise PermissionError("the game still runs")
+            clean_script_logs(state,removed);removed["passes"]=passes
+            return removed
+        except PermissionError:
+            if time.monotonic()>=end:raise
+            time.sleep(pause)
+
+
+def recover_run(run,game_running):
+    """--recover RUN: the files from the run's journal, then its script log
+    folder. A journal already restored (the run put its files back but its
+    script log cleanup failed) still gets the script log folder put back; with
+    no script log record it is refused as before."""
+    if game_running():raise RuntimeError("recovery requires game closed; no process terminated")
+    originals=run/"originals";state=originals/"script-logs.json"
+    restored=json.loads((originals/"journal.json").read_text()).get("restored") is True
+    if not restored or not state.is_file():FileTransaction.recover(originals)
+    out=dict(journal="already restored" if restored else "restored")
+    if state.is_file():
+        out["script_logs"]=clean_script_logs_when_free(json.loads(state.read_text()),lambda:not game_running())
+    return out
 
 
 def collect_probe(plan,run,log):
@@ -1906,7 +2008,7 @@ def execute(plan,args):
         events.flush()
     log('preflight',**preflight)
     write_json(run/"plan.json",plan)
-    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf3","cf4","cf5","cf6","cf7","tp") else json.loads(Path(plan["provenance_file"]).read_text())
+    provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf3","cf4","cf5","cf6","cf7","cf8","cf9","tp") else json.loads(Path(plan["provenance_file"]).read_text())
     write_json(run/"provenance.json",provenance)
     transaction=FileTransaction(journal)
     saves=Path(plan.get("saves_directory") or Path(plan["documents"])/"Saves")
@@ -2353,7 +2455,7 @@ def execute(plan,args):
                         if required-catalog:raise RuntimeError("required commands absent from SDK table: "+repr(sorted(required-catalog)))
                         if proof and ready_projection(value)!=proof["ready_settings"]:
                             raise RuntimeError("ready settings differ from burst validation; revalidate")
-                        if plan["name"] in ("av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4","cf5","cf6","cf7") and value.get("player",{}).get("level")!=1:
+                        if plan["name"] in ("av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf4","cf5","cf6","cf7","cf8","cf9") and value.get("player",{}).get("level")!=1:
                             raise RuntimeError(plan["name"].upper()+" starts from a level-one save (setlevel cannot lower the level); no change sent")
                         if plan["name"]=="e1":
                             level=value.get("player",{}).get("level")
@@ -2391,7 +2493,8 @@ def execute(plan,args):
             if probe and (journal/"script-logs.json").is_file():
                 try:
                     collect_probe(plan,run,log)
-                    removed=clean_script_logs(json.loads((journal/"script-logs.json").read_text()))
+                    removed=clean_script_logs_when_free(json.loads((journal/"script-logs.json").read_text()),
+                                                        lambda:not game.alive())
                     log("script_logs_removed",**removed)
                     if folder_listing(probe_places(plan)[1]):cleanup_errors.append("script log folder not back as found")
                 except BaseException as error:cleanup_errors.append("script logs: "+repr(error))
@@ -2463,7 +2566,7 @@ def execute(plan,args):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AV1","C1","CF1","CF2","CF3","CF4","CF5","CF6","CF7","DM1","E1","E2","EF1","IT1","JUMP","M1","PK1","SMOKE","TP"))
+    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AV1","C1","CF1","CF2","CF3","CF4","CF5","CF6","CF7","CF8","CF9","DM1","E1","E2","EF1","IT1","JUMP","M1","PK1","SMOKE","TP"))
     parser.add_argument("--dry-run",action="store_true")
     parser.add_argument("--preflight",action="store_true")
     parser.add_argument("--validate-burst",action="store_true")
@@ -2513,6 +2616,8 @@ def main(argv=None):
     parser.add_argument("--cf1-part",choices=("A","B"),default="A",help="CF1: part A (functions 359, 73 and 560, relative levels) or B (the player's energy shots); docs/cf1.md")
     parser.add_argument("--cf5-part",choices=("A","B"),default="A",help="CF5: part A (the cell tour: current location, containers) or B (the diagonal and sneaking); docs/cf5.md")
     parser.add_argument("--cf6-part",choices=("A","B"),default="A",help="CF6: part A (the player's shots: the perk rank rule, one removal) or B (never-opened containers: reads and placed copies); docs/cf6.md")
+    parser.add_argument("--cf8-part",choices=("AT","AU","B"),default="AT",help="CF8: part AT or AU (cell loads and console positions: land heights and cell borders, the tour in the input order or reversed) or B (placed copies of new container bases); docs/cf8.md")
+    parser.add_argument("--cf9-part",choices=("O","X"),default="O",help="CF9: part O (cell loads and console toggles: children whose own flag differs from their enable chain) or X (aliases, globals set and read back, console toggles of enable parents); docs/cf9.md")
     parser.add_argument("--cf7-part",choices=("A","B"),default="A",help="CF7: part A (reads only: initial flags, enable parents, globals, placed positions) or B (placed copies of new container bases); docs/cf7.md")
     parser.add_argument("--cf4-part",choices=("A","B"),default="A",help="CF4: part A (the cell tour: dead-at-start flag, current location, containers) or B (addiction odds); docs/cf4.md")
     parser.add_argument("--cf2-part",choices=("A","B"),default="A",help="CF2: part A (containers never opened) or B (weapons given directly, use-all lists with a maximum count); docs/cf2.md")
@@ -2549,8 +2654,10 @@ def main(argv=None):
         if args.recover:
             if args.dry_run:print("Would restore exact files from",args.recover/"originals/journal.json")
             else:
-                if any(is_game(pid,c) for pid,c in process_list().items()):raise RuntimeError("recovery requires game closed; no process terminated")
-                FileTransaction.recover(args.recover/"originals")
+                # Files the game wrote in its script log folder during the run
+                # (the folder held none before it) go even when the journal is
+                # already restored.
+                print(json.dumps(recover_run(args.recover,lambda:any(is_game(pid,c) for pid,c in process_list().items()))))
                 plan_file=args.recover/"plan.json"
                 test=json.loads(plan_file.read_text()).get("test_profile") if plan_file.is_file() else None
                 if test:
@@ -2560,10 +2667,6 @@ def main(argv=None):
                     left=test_profile.measurement_guard(plan["game_directory"],Path(test["plugins_txt"]),ROOT,args.recover.parent)
                     print(json.dumps(dict(test_profile_recovered=not left,problems=left)))
                     if left:raise RuntimeError("the test profile's files are not all back: "+"; ".join(left))
-                if (args.recover/"originals"/"script-logs.json").is_file():
-                    # Files the game wrote in its script log folder during the
-                    # killed run (the folder held none before it).
-                    print(json.dumps(clean_script_logs(json.loads((args.recover/"originals"/"script-logs.json").read_text()))))
                 lock=args.prepared/".run.lock"
                 if lock.exists() and process_identity(int(lock.read_text())) is None:lock.unlink()
             return 0
@@ -2584,12 +2687,12 @@ def main(argv=None):
         elif (args.situation is not None or args.load_order is not None or args.jump_from_menu
               or args.trace_changes or args.extra_changes is not None or args.position_order!="xyza" or args.readout!="probe"):
             raise ValueError("--situation, --load-order, --jump-from-menu, --readout, --trace-changes, --position-order and --extra-changes are JUMP-only")
-        if args.experiment in ("AV1","IT1","C1","AL1","DM1","AM1","EF1","PK1","CF1","CF2","CF4","CF6","CF7") or (
+        if args.experiment in ("AV1","IT1","C1","AL1","DM1","AM1","EF1","PK1","CF1","CF2","CF4","CF6","CF7","CF8","CF9") or (
                 args.experiment=="CF5" and args.cf5_part=="A"):
             if args.probe is None or not args.probe.resolve().is_relative_to((ROOT/"build").resolve()):
                 raise ValueError(args.experiment+" needs --probe FILE under build/ (the compiled osp_probe.pex)")
         elif args.experiment not in ("JUMP","TP") and args.probe is not None:
-            raise ValueError("--probe is for JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5's part A, CF6, CF7 and TP")
+            raise ValueError("--probe is for JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5's part A, CF6, CF7, CF8, CF9 and TP")
         if args.experiment!="IT1" and args.it1_part!="P":
             raise ValueError("--it1-part is IT1-only")
         if args.experiment!="C1" and args.c1_part!="P":
@@ -2630,6 +2733,10 @@ def main(argv=None):
                 raise ValueError("the test profile off Windows needs --plugins-txt")
         if args.experiment!="CF7" and args.cf7_part!="A":
             raise ValueError("--cf7-part is CF7-only")
+        if args.experiment!="CF8" and args.cf8_part!="AT":
+            raise ValueError("--cf8-part is CF8-only")
+        if args.experiment!="CF9" and args.cf9_part!="O":
+            raise ValueError("--cf9-part is CF9-only")
         if args.experiment!="AV1" and args.av1_part!="A":
             raise ValueError("--av1-part is AV1-only")
         if args.jump_from_menu and args.load_by_startup_command:
@@ -2696,8 +2803,8 @@ def main(argv=None):
                 except ExperimentFailed as failed:
                     # PK1 (design 2): a failed run's probe log is still analysed and reported (never judged), so a
                     # death or reload is named with the last read answered; the run stays failed (exit 2).
-                    # CF1, CF2, CF4, CF5's part A, CF6, CF7 and TP likewise: their verdicts stand only for a run that ended well.
-                    if plan["name"] in ("pk1","cf1","cf2","cf4","cf5","cf6","cf7","tp") and (failed.run/"probe.log").is_file():
+                    # CF1, CF2, CF4, CF5's part A, CF6, CF7, CF8, CF9 and TP likewise: their verdicts stand only for a run that ended well.
+                    if plan["name"] in ("pk1","cf1","cf2","cf4","cf5","cf6","cf7","cf8","cf9","tp") and (failed.run/"probe.log").is_file():
                         subprocess.run([sys.executable,str(ROOT/"tools"/("analyze_"+plan["name"]+".py")),str(failed.run)],check=False)
                     # CF3: a run that stops after the judged blocks keeps their dumps (docs/cf3-preregistration.md).
                     if plan["name"]=="cf3" and (failed.run/"plan.json").is_file():

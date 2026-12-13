@@ -30,6 +30,8 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `CF6` | Confirmation batch 6: the perk rank rule PK1 left unjudged, decided on the hits of five shots a point (confirmed), and one removal (confirmed: the whole perk goes) (part A); a first measurement of what a never-opened container's record fixes against what is drawn for it, by reads where it stands (kept within a run: confirmed) and placed copies of its base (inconclusive: the copies' negative form IDs were not parsed; repaired after the run) (part B) ([cf6.md](cf6.md), [cf6-preregistration.md](cf6-preregistration.md)) |
 | `CF7` | Confirmation batch 7: nine rules EX1 supported on macOS (initial enable flags, enable-parent chains, globals, placed positions) read at new points by RefInfo and GlobalValue (all nine confirmed) (part A, reads only); three of CF6's container readings judged for the first time on placed copies of new bases (the draw per reference and the fixed-only sums confirmed; the listing refuted: copies of weapon holders also list their weapons' ammunition) (part B) ([cf7.md](cf7.md), [cf7-preregistration.md](cf7-preregistration.md)) |
 | `TP` | The test profile on our quest lab test plugin: the smoke cell (part 0: the cell check, the activator with no model) and a first measurement of stage log entries, operator codes, OR groups, a global comparison, two condition functions, the repeat flag, the startup stage and fragment order (part 1), then a reference's own script entry, the alias quest, objectives and condition functions 56, 72 and 47 (part 2); on our walk gym, placements and rest heights (part W); on our talk stage, a smoke of its actor, hello, scenes and greeting (part T); on our cell check plugin, why the player does not rest (part C); at best `observed` ([test-profile.md](test-profile.md), [tp.md](tp.md), [tp1-protocol.md](tp1-protocol.md), [tp2-protocol.md](tp2-protocol.md), [tp4-protocol.md](tp4-protocol.md), [tp5-protocol.md](tp5-protocol.md), [tp7-protocol.md](tp7-protocol.md), [tp8-protocol.md](tp8-protocol.md), [tp9-protocol.md](tp9-protocol.md), [tp10-protocol.md](tp10-protocol.md)) |
+| `CF8` | Confirmation batch 8: the land readings EX1 supported (the engine's height decode against every alternative family, the quads' south-west to north-east split, GetParentCell at cell borders), at new points in two launches, the tour in each order (parts AT and AU, cell loads and console positions); CF7's two observed container readings at new bases (part B, placed copies) ([cf8.md](cf8.md), [cf8-preregistration.md](cf8-preregistration.md)) |
+| `CF9` | Confirmation batch 9: children whose own initially-disabled flag says disabled while their enable chain says enabled (part O, cell loads and console toggles); reference aliases filled from one location-ref row, globals set and read back, and console toggles of enable parents reaching their children, three rules EX1 supported on macOS, at new points (part X) ([cf9.md](cf9.md), [cf9-preregistration.md](cf9-preregistration.md)) |
 
 ## What a run needs
 
@@ -88,6 +90,8 @@ python3 tools/run_experiment.py CF6 --cf6-part A --probe build/probe/osp_probe.p
 python3 tools/run_experiment.py CF7 --cf7-part A --probe build/probe/osp_probe.pex  # then B
 python3 tools/run_experiment.py --test-profile-baseline  # once, with no test file present: the plugin list's SHA-256
 python3 tools/run_experiment.py TP --profile test --tp-part 0 --probe build/probe/osp_probe.pex --test-plugin build/tp/PLUGIN --test-plugin-sha256 SHA --test-plugin-index N  # then --tp-part 1, and 2 (TP2); the walk gym: --tp-part W; the talk stage: --tp-part T; the cell check plugin: --tp-part C
+python3 tools/run_experiment.py CF8 --cf8-part AT --probe build/probe/osp_probe.pex  # AU in a second launch; B
+python3 tools/run_experiment.py CF9 --cf9-part O --probe build/probe/osp_probe.pex  # then X
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
@@ -588,8 +592,12 @@ The harness, for that run only and journaled like the other files:
   rotate it); after the run copies the probe's log (`probe.log`) and the main
   script log (`papyrus.log`) into the run (raw, never published), removes each
   file the game wrote there by its exact path and the folders it made, and
-  fails the run when `Logs\Script` is not back as found. `--recover` does the
-  same for a killed run.
+  fails the run when `Logs\Script` is not back as found. A file the ending
+  game still holds is tried again for up to 60 seconds once the game is gone
+  (Windows reports a process ended while it still closes its files: a run whose
+  game ended by itself left the folder so, 2026-12-13). `--recover` does the
+  same for a killed run, and for a run whose files were restored but whose
+  script log folder was not.
 
 The sequence (`tools/situation.py`): the cell load and its wait; `Open` (the
 run's log, `osp_<token>`) and a wait; every read once (tags `b0`, `b1`, ...)
