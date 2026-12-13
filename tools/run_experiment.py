@@ -15,10 +15,12 @@ from pathlib import Path
 import re
 import signal
 import subprocess
+import shlex
 import sys
 import time
 import uuid
 
+import launch_share
 from experiment_core import (FileTransaction, atomic_bytes, latest_save, load_launch_profile,
                              muted_no_autosave, parse_sequence, patch_ini, save_inventory, write_json)
 from experiment_core import save_metadata, validate_command, NOT_IN_TABLE
@@ -1304,11 +1306,24 @@ def execute(plan,args):
     run=Path(plan["run_directory"]);run.mkdir(parents=True,exist_ok=False)
     journal=run/"originals";journal.mkdir()
     events=(run/"harness.jsonl").open("x",encoding="utf-8")
+    # One launch, several parts (CHAIN, tools/launch_share.py): the first part's folder holds the launch; every
+    # part has its own folder, plan, events, snapshots, probe log and result. A single run is a chain of one.
+    parts=plan.get("chain") or [plan]
+    part_runs=[run]+[Path(p["run_directory"]) for p in parts[1:]]
+    for folder in part_runs[1:]:folder.mkdir(parents=True,exist_ok=False)
+    part_events=[events]+[(folder/"harness.jsonl").open("x",encoding="utf-8") for folder in part_runs[1:]]
+    part_captures=[[] for _ in parts];part_failures=[None for _ in parts]
+    active=dict(k=0)
     def log(event,**values):
-        events.write(json.dumps(dict(event=event,monotonic_ns=time.monotonic_ns(),time_ns=time.time_ns(),**values))+"\n")
-        events.flush()
+        stream=part_events[active["k"]]
+        stream.write(json.dumps(dict(event=event,monotonic_ns=time.monotonic_ns(),time_ns=time.time_ns(),**values))+"\n")
+        stream.flush()
     log('preflight',**preflight)
-    write_json(run/"plan.json",plan)
+    write_json(run/"plan.json",{k:v for k,v in plan.items() if k!="chain"} if len(parts)>1 else plan)
+    for k in range(1,len(parts)):
+        write_json(part_runs[k]/"plan.json",parts[k])
+        active["k"]=k;log("chain_part",index=k,session=run.name,parts=len(parts));active["k"]=0
+    if len(parts)>1:write_json(run/"chain.json",dict(parts=[p["run_directory"] for p in parts],summary=plan.get("chain_summary")))
     provenance={} if plan["name"] in ("smoke","m1","jump","av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2","cf3") else json.loads(Path(plan["provenance_file"]).read_text())
     write_json(run/"provenance.json",provenance)
     transaction=FileTransaction(journal)
@@ -1347,9 +1362,9 @@ def execute(plan,args):
         expected_mode="full" if tag=="ready" else "light"
         if value.get("schema_version")!=4 or value.get("capture_mode")!=expected_mode:
             raise RuntimeError("unexpected capture schema/mode")
-        destination=run/(tag+".json")
+        destination=part_runs[active["k"]]/(tag+".json")
         atomic_bytes(destination,capture.raw)
-        captures.append(dict(tag=tag,path=destination.name,source=str(capture.path),sequence=value["sequence"]))
+        part_captures[active["k"]].append(dict(tag=tag,path=destination.name,source=str(capture.path),sequence=value["sequence"]))
         log("snapshot",tag=tag,sequence=value["sequence"],path=str(capture.path))
         if tag in plan["experiment"].get("screen_capture_tags",[]):
             screen_capture(run/(tag+".png"),game.pid)
@@ -1373,9 +1388,9 @@ def execute(plan,args):
         value=capture.value
         if value.get("session_id")!=index.session or value.get("node_dump_schema")!=(2 if kind=="scene" else 1):
             raise RuntimeError("unexpected node dump identity or schema")
-        destination=run/(name+"."+kind+".json")
+        destination=part_runs[active["k"]]/(name+"."+kind+".json")
         atomic_bytes(destination,capture.raw)
-        captures.append(dict(tag=name,path=destination.name,source=str(capture.path),scene_counter=value.get("dump_counter")))
+        part_captures[active["k"]].append(dict(tag=name,path=destination.name,source=str(capture.path),scene_counter=value.get("dump_counter")))
         log("scene",tag=name,counter=value.get("dump_counter"),complete=value.get("complete"),path=str(capture.path))
         if save_metadata(saves)!=before_metadata:raise RuntimeError("save inventory changed; aborting without touching saves")
         return value
@@ -1428,7 +1443,7 @@ def execute(plan,args):
                 raise ValueError("temporary settings list is E2-only and must be under build/")
             transaction.stage(game_dir/"Data/F4SE/Plugins/osp_measure_settings.txt",settings_list.read_bytes())
             log("temporary_settings_list",source=str(settings_list),sha256=hashlib.sha256(settings_list.read_bytes()).hexdigest())
-        probe=plan["experiment"].get("probe") if plan["name"] in PROBE_EXPERIMENTS else None
+        probe=plan.get("chain_probe") if len(parts)>1 else plan["experiment"].get("probe") if plan["name"] in PROBE_EXPERIMENTS else None
         if probe:
             # The probe: our compiled script, loose in the game's script folder
             # for this run only (journaled as absent, so the restoration removes
@@ -1463,11 +1478,12 @@ def execute(plan,args):
         if burst:
             commands=burst_commands(plan["experiment"]["design"],provenance["actor_values"])
             steps=[steps[0],dict(commands=commands,burst=True)]
+        part_steps=[steps]+[[{"commands":["ospsnap"],"tag":"ready"}]+p["steps"] for p in parts[1:]]
         def batch_lines(s):
             # An unquoted console output file command is typed, not batched.
             return [c for c in s["commands"] if not (plan["name"]=="jump" and UNQUOTED_SCOF.fullmatch(c))]
-        batches=[(game_dir/(plan["batch"]+"_s"+str(i)+".txt"),("\r\n".join(batch_lines(s))+"\r\n").encode("ascii"))
-                 for i,s in enumerate(steps) if "commands" in s and batch_lines(s)]
+        batches=[(game_dir/(p["batch"]+"_s"+str(i)+".txt"),("\r\n".join(batch_lines(s))+"\r\n").encode("ascii"))
+                 for p,ps in zip(parts,part_steps) for i,s in enumerate(ps) if "commands" in s and batch_lines(s)]
         transaction.stage_many(batches)
         if plan["name"]=="jump" and plan["experiment"].get("readout")=="console":
             # Where the game may write the console output file: journaled as
@@ -1546,118 +1562,132 @@ def execute(plan,args):
             # An unquoted console output file command is typed, not batched (a
             # first try: through a batch file the game wrote no file, observed
             # live 2026-12-05; typed, neither). A quoted one goes in the batch.
-            typed={}
-            if plan["name"]=="jump":
-                for k,s in enumerate(steps):
-                    if s.get("commands") and UNQUOTED_SCOF.fullmatch(s["commands"][0]):
-                        typed[k]=s["commands"][0]
-            for i,step in enumerate(steps):
-                if devices:devices.check()
-                if time.monotonic()>deadline:raise TimeoutError("overall experiment time limit exceeded")
-                if not game.alive():raise RuntimeError("owned game exited before experiment completed")
-                if step.get("quit"):break
-                if "screenshot" in step:
-                    console.close()
-                    screen_capture(run/(step["screenshot"]+".png"),game.pid)
-                    log("screenshot",name=step["screenshot"]);continue
-                if (plan["name"] in PROBE_EXPERIMENTS and plan["name"]!="jump" or plan["name"]=="cf3") and not step.get("wait_ms"):
-                    # A save loaded again mid-run (the player died and the game reloaded it, as in PK1's first pilot):
-                    # the probe's script instance and log are gone, so every later read is lost. Stop at once and say so.
-                    extra=index.unexpected()
-                    if extra:raise RuntimeError("the game loaded a save during the run (the player died and the game reloaded, or a load): "+extra.name+"; stopped before step "+str(i)+", nothing more sent")
-                if "wait_ms" in step:
-                    quick=step.get("quick_close") is True and plan["name"]=="cf3"
-                    console.close(pause=not quick);began=time.monotonic_ns();time.sleep(step["wait_ms"]/1000)
-                    log("wait",step=i,requested_ms=step["wait_ms"],actual_ms=(time.monotonic_ns()-began)/1e6,
-                        **({"quick_close":True} if quick else {}))
-                    continue
-                if "hold" in step:
-                    # The world runs only while the console is closed; the keys
-                    # are held between two measured pauses (docs/harness.md, M1).
-                    console.close();time.sleep(step["before_ms"]/1000)
-                    held=console.hold(step["hold"],step["seconds"])
-                    time.sleep(step["after_ms"]/1000)
-                    log("hold",step=i,name=step["name"],keys=step["hold"],requested_s=step["seconds"],**held)
-                    continue
-                if "scene" in step:
-                    # schema 1 (nodes=) or 2 (nodes2=) dump of one reference, typed
-                    # as ospnodes after its request is in control.tag (docs/node-dump.md).
-                    name=step["scene"];tag=plan["token"]+":"+name;kind=step["kind"]
-                    transaction.rewrite(control,(tag+"\n"+("nodes2=" if kind=="scene" else "nodes=")+step["form_id"]+"\n").encode("ascii"))
-                    console.execute("bat "+plan["batch"]+"_s"+str(i))
-                    log("batch",step=i,commands=step["commands"],tag=tag)
-                    capture=bounded_poll(lambda:index.find_dump(kind,tag),args.snapshot_timeout,"node dump not confirmed: "+tag)
-                    record_scene(capture,name,kind)
-                    continue
-                if i in typed:
-                    console.execute(typed[i])
-                    if len(step["commands"])==1:continue
-                name="burst" if step.get("burst") else step.get("tag")
-                tag=plan["token"]+":"+name if name else None
-                if tag:transaction.rewrite(control,(tag+"\nmode="+("full" if name=="ready" else "light")+"\n").encode("ascii"))
-                if name=="ready" and isinstance(getattr(args,"console_keycode_scan",None),list):
-                    # The console key depends on keyboard and input source. In game,
-                    # after the load, try each candidate until ready is captured; a
-                    # wrong key only moves the character in a session never saved.
-                    found=None
-                    for candidate in args.console_keycode_scan:
-                        console.keycode=candidate;console.opened=False
-                        console.execute("bat "+plan["batch"]+"_s"+str(i))
-                        try:
-                            found=bounded_poll(lambda:index.find(tag=tag),4,"candidate")
-                        except TimeoutError:
-                            log("console_key_rejected",keycode=candidate);continue
-                        log("console_key_found",keycode=candidate);break
-                    if found is None:raise TimeoutError("No ready capture with any candidate console key; no further commands sent")
-                    index.pending[found.path.name]=found;index.seen.add(found.path.name)
-                    index.next_sequence-=1
-                else:
-                    console.execute("bat "+plan["batch"]+"_s"+str(i))
-                log("batch",step=i,commands=step["commands"],tag=tag)
-                if any(c.split()[0].casefold()=="coc" for c in step["commands"]):
-                    # A cell transition closes the console itself. Toggling it
-                    # again before the settling wait instead opened it during
-                    # loading and inverted subsequent delivery (observed live on macOS).
-                    console.opened=False
-                    log("console_transition",step=i,state="closed_by_cell_load")
-                names=[p["id"] for p in plan["experiment"]["design"]["points"]] if step.get("burst") else ([name] if name else [])
-                for point_name in names:
-                    message="snapshot not confirmed: "+str(tag)
-                    if point_name=="ready":
-                        message="No ready capture: console may not have opened. Check --console-keycode (ABNT2), Accessibility/Automation permission and osp_measure.log; no further commands sent"
-                    retries=0 if (point_name=="ready" or step.get("burst")) else 2
-                    while True:
-                        try:
-                            capture=bounded_poll(lambda:index.find(tag=tag),8 if retries else args.snapshot_timeout,message)
-                            break
-                        except TimeoutError:
-                            if not retries:raise
-                            # A missed console key leaves the harness and the game out
-                            # of step; toggle once more and repeat the capture command.
-                            retries-=1;console.opened=False
-                            log("capture_retry",step=i,remaining=retries)
-                            console.execute("bat "+plan["batch"]+"_s"+str(i))
-                    value=record(capture,point_name)
-                    if point_name=="ready":
-                        if loaded is None:schema_check(value)
-                        catalog={c.casefold() for c in value.get("console_commands",[])}
-                        required={c.split()[0].casefold().rsplit(".",1)[-1] for s in steps for c in s.get("commands",[])}|{"qqq"}
-                        # ospnodes is the documented alias of ospsnap's slot, which the
-                        # catalogue lists under ospsnap only (docs/node-dump.md).
-                        if "ospnodes" in required:required=(required-{"ospnodes"})|{"ospsnap"}
-                        required-=NOT_IN_TABLE
-                        if plan["name"] in ("jump","al1"):check_load_order(value,plan["experiment"]["load_order"])
-                        if required-catalog:raise RuntimeError("required commands absent from SDK table: "+repr(sorted(required-catalog)))
-                        if proof and ready_projection(value)!=proof["ready_settings"]:
-                            raise RuntimeError("ready settings differ from burst validation; revalidate")
-                        if plan["name"] in ("av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2") and value.get("player",{}).get("level")!=1:
-                            raise RuntimeError(plan["name"].upper()+" starts from a level-one save (setlevel cannot lower the level); no change sent")
-                        if plan["name"]=="e1":
-                            level=value.get("player",{}).get("level")
-                            if type(level) is not int or level>plan["experiment"]["design"]["points"][0]["level"]:
-                                raise RuntimeError("E1 requires a level-one save; setlevel cannot lower level. Make that existing save the most recent before validation/E1")
-                            if proof and initial_projection(value,provenance["actor_values"])!=proof["ready_player"]:
-                                raise RuntimeError("initial player observations differ from burst validation; revalidate")
+            first_ready=[None]
+            for pk,(part,steps) in enumerate(zip(parts,part_steps)):
+                active["k"]=pk
+                try:
+                    typed={}
+                    if part["name"]=="jump":
+                        for k,s in enumerate(steps):
+                            if s.get("commands") and UNQUOTED_SCOF.fullmatch(s["commands"][0]):
+                                typed[k]=s["commands"][0]
+                    for i,step in enumerate(steps):
+                        if devices:devices.check()
+                        if time.monotonic()>deadline:raise TimeoutError("overall experiment time limit exceeded")
+                        if not game.alive():raise RuntimeError("owned game exited before experiment completed")
+                        if step.get("quit"):break
+                        if "screenshot" in step:
+                            console.close()
+                            screen_capture(run/(step["screenshot"]+".png"),game.pid)
+                            log("screenshot",name=step["screenshot"]);continue
+                        if (part["name"] in PROBE_EXPERIMENTS and part["name"]!="jump" or part["name"]=="cf3") and not step.get("wait_ms"):
+                            # A save loaded again mid-run (the player died and the game reloaded it, as in PK1's first pilot):
+                            # the probe's script instance and log are gone, so every later read is lost. Stop at once and say so.
+                            extra=index.unexpected()
+                            if extra:raise RuntimeError("the game loaded a save during the run (the player died and the game reloaded, or a load): "+extra.name+"; stopped before step "+str(i)+", nothing more sent")
+                        if "wait_ms" in step:
+                            quick=step.get("quick_close") is True and part["name"]=="cf3"
+                            console.close(pause=not quick);began=time.monotonic_ns();time.sleep(step["wait_ms"]/1000)
+                            log("wait",step=i,requested_ms=step["wait_ms"],actual_ms=(time.monotonic_ns()-began)/1e6,
+                                **({"quick_close":True} if quick else {}))
+                            continue
+                        if "hold" in step:
+                            # The world runs only while the console is closed; the keys
+                            # are held between two measured pauses (docs/harness.md, M1).
+                            console.close();time.sleep(step["before_ms"]/1000)
+                            held=console.hold(step["hold"],step["seconds"])
+                            time.sleep(step["after_ms"]/1000)
+                            log("hold",step=i,name=step["name"],keys=step["hold"],requested_s=step["seconds"],**held)
+                            continue
+                        if "scene" in step:
+                            # schema 1 (nodes=) or 2 (nodes2=) dump of one reference, typed
+                            # as ospnodes after its request is in control.tag (docs/node-dump.md).
+                            name=step["scene"];tag=part["token"]+":"+name;kind=step["kind"]
+                            transaction.rewrite(control,(tag+"\n"+("nodes2=" if kind=="scene" else "nodes=")+step["form_id"]+"\n").encode("ascii"))
+                            console.execute("bat "+part["batch"]+"_s"+str(i))
+                            log("batch",step=i,commands=step["commands"],tag=tag)
+                            capture=bounded_poll(lambda:index.find_dump(kind,tag),args.snapshot_timeout,"node dump not confirmed: "+tag)
+                            record_scene(capture,name,kind)
+                            continue
+                        if i in typed:
+                            console.execute(typed[i])
+                            if len(step["commands"])==1:continue
+                        name="burst" if step.get("burst") else step.get("tag")
+                        tag=part["token"]+":"+name if name else None
+                        if tag:transaction.rewrite(control,(tag+"\nmode="+("full" if name=="ready" else "light")+"\n").encode("ascii"))
+                        if name=="ready" and isinstance(getattr(args,"console_keycode_scan",None),list):
+                            # The console key depends on keyboard and input source. In game,
+                            # after the load, try each candidate until ready is captured; a
+                            # wrong key only moves the character in a session never saved.
+                            found=None
+                            for candidate in args.console_keycode_scan:
+                                console.keycode=candidate;console.opened=False
+                                console.execute("bat "+part["batch"]+"_s"+str(i))
+                                try:
+                                    found=bounded_poll(lambda:index.find(tag=tag),4,"candidate")
+                                except TimeoutError:
+                                    log("console_key_rejected",keycode=candidate);continue
+                                log("console_key_found",keycode=candidate);break
+                            if found is None:raise TimeoutError("No ready capture with any candidate console key; no further commands sent")
+                            index.pending[found.path.name]=found;index.seen.add(found.path.name)
+                            index.next_sequence-=1
+                        else:
+                            console.execute("bat "+part["batch"]+"_s"+str(i))
+                        log("batch",step=i,commands=step["commands"],tag=tag)
+                        if any(c.split()[0].casefold()=="coc" for c in step["commands"]):
+                            # A cell transition closes the console itself. Toggling it
+                            # again before the settling wait instead opened it during
+                            # loading and inverted subsequent delivery (observed live on macOS).
+                            console.opened=False
+                            log("console_transition",step=i,state="closed_by_cell_load")
+                        names=[p["id"] for p in part["experiment"]["design"]["points"]] if step.get("burst") else ([name] if name else [])
+                        for point_name in names:
+                            message="snapshot not confirmed: "+str(tag)
+                            if point_name=="ready":
+                                message="No ready capture: console may not have opened. Check --console-keycode (ABNT2), Accessibility/Automation permission and osp_measure.log; no further commands sent"
+                            retries=0 if (point_name=="ready" or step.get("burst")) else 2
+                            while True:
+                                try:
+                                    capture=bounded_poll(lambda:index.find(tag=tag),8 if retries else args.snapshot_timeout,message)
+                                    break
+                                except TimeoutError:
+                                    if not retries:raise
+                                    # A missed console key leaves the harness and the game out
+                                    # of step; toggle once more and repeat the capture command.
+                                    retries-=1;console.opened=False
+                                    log("capture_retry",step=i,remaining=retries)
+                                    console.execute("bat "+part["batch"]+"_s"+str(i))
+                            value=record(capture,point_name)
+                            if point_name=="ready":
+                                if len(parts)>1:
+                                    # Between parts: the player's level, actor values and weapon as the first part found them.
+                                    projection=launch_share.state_projection(value)
+                                    if pk==0:first_ready[0]=projection
+                                    else:
+                                        changed=launch_share.drift(first_ready[0],projection)
+                                        if changed:raise RuntimeError("the state changed between parts ("+"; ".join(changed[:3])+"); this part and the rest not run")
+                                if loaded is None:schema_check(value)
+                                catalog={c.casefold() for c in value.get("console_commands",[])}
+                                required={c.split()[0].casefold().rsplit(".",1)[-1] for s in steps for c in s.get("commands",[])}|{"qqq"}
+                                # ospnodes is the documented alias of ospsnap's slot, which the
+                                # catalogue lists under ospsnap only (docs/node-dump.md).
+                                if "ospnodes" in required:required=(required-{"ospnodes"})|{"ospsnap"}
+                                required-=NOT_IN_TABLE
+                                if part["name"] in ("jump","al1"):check_load_order(value,part["experiment"]["load_order"])
+                                if required-catalog:raise RuntimeError("required commands absent from SDK table: "+repr(sorted(required-catalog)))
+                                if proof and ready_projection(value)!=proof["ready_settings"]:
+                                    raise RuntimeError("ready settings differ from burst validation; revalidate")
+                                if part["name"] in ("av1","it1","c1","al1","dm1","am1","ef1","pk1","cf1","cf2") and value.get("player",{}).get("level")!=1:
+                                    raise RuntimeError(part["name"].upper()+" starts from a level-one save (setlevel cannot lower the level); no change sent")
+                                if part["name"]=="e1":
+                                    level=value.get("player",{}).get("level")
+                                    if type(level) is not int or level>part["experiment"]["design"]["points"][0]["level"]:
+                                        raise RuntimeError("E1 requires a level-one save; setlevel cannot lower level. Make that existing save the most recent before validation/E1")
+                                    if proof and initial_projection(value,provenance["actor_values"])!=proof["ready_player"]:
+                                        raise RuntimeError("initial player observations differ from burst validation; revalidate")
+                except BaseException as error:
+                    part_failures[pk]=repr(error);raise
+            active["k"]=len(parts)-1
             console.execute("qqq")
             # Wine takes the game's processes down after the window closes: 30 s on Linux.
             bounded_poll(lambda:not game.alive(),30 if LINUX else 10,"qqq did not exit the owned game")
@@ -1667,6 +1697,7 @@ def execute(plan,args):
         if LINUX and game.alive():linux_capture(run/"captures","failure",game.pid,log)
     finally:
         for sig in HANDLED_SIGNALS:signal.signal(sig,signal.SIG_IGN)
+        active["k"]=0
         try:
             if devices:devices.check(force=True)
             try:game.stop()
@@ -1677,12 +1708,16 @@ def execute(plan,args):
                 end=time.monotonic()+30
                 while launched[0].poll() is None and time.monotonic()<end:time.sleep(0.5)
                 code=launched[0].poll();log("launcher_exit",pid=launched[0].pid,returncode=code if isinstance(code,int) else None)
-            probe=plan["experiment"].get("probe") if plan["name"] in PROBE_EXPERIMENTS else None
+            probe=plan.get("chain_probe") if len(parts)>1 else plan["experiment"].get("probe") if plan["name"] in PROBE_EXPERIMENTS else None
             if plan["name"]=="jump" and not probe:
                 try:collect_console(plan,run,log)
                 except BaseException as error:cleanup_errors.append("console output file: "+repr(error))
             if probe and (journal/"script-logs.json").is_file():
                 try:
+                    for k in range(1,len(parts)):
+                        # Each part's own user log (its own log name) into its own folder; the script log beside it.
+                        if parts[k]["experiment"].get("probe"):
+                            active["k"]=k;collect_probe(parts[k],part_runs[k],log);active["k"]=0
                     collect_probe(plan,run,log)
                     removed=clean_script_logs(json.loads((journal/"script-logs.json").read_text()))
                     log("script_logs_removed",**removed)
@@ -1711,12 +1746,21 @@ def execute(plan,args):
             after_saves=save_inventory(saves)
             if after_saves!=before_saves:cleanup_errors.append("save inventory differs; no saves restored/removed")
             write_json(run/"saves-after.json",after_saves)
-            write_json(run/"result.json",dict(success=failure is None and not cleanup_errors,failure=failure,
-                       cleanup_errors=cleanup_errors,captures=captures,execution_mode=plan["execution_mode"],
-                       console_text_actions=console.text_actions,burst_validated=bool(proof),
-                       measurement_accepted=bool(failure is None and not cleanup_errors and not plan["validation"]),
-                       **(devices.result() if devices else {})))
-            events.close()
+            # Each part's result: a failure inside a part fails it and leaves the parts after it not run; a failure
+            # outside every part (launch, load, quit, an unasked snapshot at the end) and any cleanup error fail all.
+            failing=next((k for k,f in enumerate(part_failures) if f is not None),None)
+            for k,(p,folder) in enumerate(zip(parts,part_runs)):
+                if failing is None:own=failure
+                elif k<failing:own=None
+                elif k==failing:own=part_failures[k]
+                else:own="not run: "+launch_share.label(parts[failing])+" failed before it"
+                chain=dict(chain=dict(index=k,parts=len(parts),session=run.name)) if len(parts)>1 else {}
+                write_json(folder/"result.json",dict(success=own is None and not cleanup_errors,failure=own,
+                           cleanup_errors=cleanup_errors,captures=part_captures[k],execution_mode=p["execution_mode"],
+                           console_text_actions=console.text_actions,burst_validated=bool(proof),
+                           measurement_accepted=bool(own is None and not cleanup_errors and not p["validation"]),
+                           **chain,**(devices.result() if devices else {})))
+            for stream in part_events:stream.close()
         finally:
             for sig,handler in incoming_handlers.items():signal.signal(sig,handler)
 
@@ -1724,9 +1768,104 @@ def execute(plan,args):
     return run
 
 
+def configure(args,parser):
+    """Checks one experiment's options, sets its timeouts and prepares its plan (reads only)."""
+    if getattr(args,"part",None):raise ValueError("--part is for CHAIN only")
+    if args.validate_burst:
+        if args.experiment not in (None,"E1"):raise ValueError("--validate-burst is only for E1")
+        args.experiment="E1"
+    if not args.experiment:parser.error("choose SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF3 or --preflight")
+    if args.experiment=="JUMP":
+        if args.situation is None or not args.situation.resolve().is_relative_to((ROOT/"build").resolve()):
+            raise ValueError("JUMP needs --situation FILE under build/ (a situation file names records)")
+        if args.load_order is not None and not args.load_order.resolve().is_relative_to((ROOT/"build").resolve()):
+            raise ValueError("--load-order FILE stays under build/")
+        for given in (args.probe,args.extra_changes):
+            if given is not None and not given.resolve().is_relative_to((ROOT/"build").resolve()):
+                raise ValueError("--probe and --extra-changes files stay under build/")
+        if args.readout=="console" and (args.probe is not None or args.trace_changes):
+            raise ValueError("--probe and --trace-changes go with the probe's read-out")
+    elif (args.situation is not None or args.load_order is not None or args.jump_from_menu
+          or args.trace_changes or args.extra_changes is not None or args.position_order!="xyza" or args.readout!="probe"):
+        raise ValueError("--situation, --load-order, --jump-from-menu, --readout, --trace-changes, --position-order and --extra-changes are JUMP-only")
+    if args.experiment in ("AV1","IT1","C1","AL1","DM1","AM1","EF1","PK1","CF1","CF2"):
+        if args.probe is None or not args.probe.resolve().is_relative_to((ROOT/"build").resolve()):
+            raise ValueError(args.experiment+" needs --probe FILE under build/ (the compiled osp_probe.pex)")
+    elif args.experiment!="JUMP" and args.probe is not None:
+        raise ValueError("--probe is for JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1 and CF2")
+    if args.experiment!="IT1" and args.it1_part!="P":
+        raise ValueError("--it1-part is IT1-only")
+    if args.experiment!="C1" and args.c1_part!="P":
+        raise ValueError("--c1-part is C1-only")
+    if args.experiment!="AL1" and args.al1_part!="P":
+        raise ValueError("--al1-part is AL1-only")
+    if args.experiment!="DM1" and args.dm1_part!="P":
+        raise ValueError("--dm1-part is DM1-only")
+    if args.experiment!="AM1" and args.am1_part!="P":
+        raise ValueError("--am1-part is AM1-only")
+    if args.experiment!="EF1" and args.ef1_part!="P":
+        raise ValueError("--ef1-part is EF1-only")
+    if args.experiment!="PK1" and args.pk1_part!="P":
+        raise ValueError("--pk1-part is PK1-only")
+    if args.experiment!="CF1" and args.cf1_part!="A":
+        raise ValueError("--cf1-part is CF1-only")
+    if args.experiment!="CF2" and args.cf2_part!="A":
+        raise ValueError("--cf2-part is CF2-only")
+    if args.experiment!="AV1" and args.av1_part!="A":
+        raise ValueError("--av1-part is AV1-only")
+    if args.jump_from_menu and args.load_by_startup_command:
+        raise ValueError("--jump-from-menu already loads by the startup command")
+    if args.difficulty is not None and args.experiment!="E2":raise ValueError("temporary difficulty is E2-only")
+    if args.settings_list is not None and args.experiment!="E2":raise ValueError("temporary settings list is E2-only")
+    if WINDOWS and args.input_source:raise ValueError("--input-source is macOS-only; Windows sends physical scancodes")
+    if LINUX and args.input_source:raise ValueError("--input-source is macOS-only; Linux sends physical X key codes")
+    if not LINUX and (args.steam_root is not None or args.proton is not None or args.proton_logs is not None):
+        raise ValueError("--steam-root, --proton and --proton-logs are Linux-only")
+    smoke=args.experiment=="SMOKE"
+    # Defaults for the slower native Windows machine (2 cores, integrated GPU), also on Linux (Proton, 1 GB GPU).
+    start,snapshot,work=((120,20,300) if smoke else (300,60,14400)) if WINDOWS or LINUX else ((40,10,60) if smoke else (180,30,14400))
+    args.start_timeout=args.start_timeout if args.start_timeout is not None else start
+    args.snapshot_timeout=args.snapshot_timeout if args.snapshot_timeout is not None else snapshot
+    args.run_timeout=args.run_timeout if args.run_timeout is not None else work
+    if any(not math.isfinite(v) or not 0<v<=86400 for v in (args.start_timeout,args.snapshot_timeout,args.run_timeout)):
+        raise ValueError("timeouts must be finite positive values up to one day")
+    if not 0<=args.console_keycode<=127:raise ValueError("invalid console key code")
+    if not math.isfinite(args.settle_seconds) or not 0<=args.settle_seconds<=60:
+        raise ValueError("settle seconds must be finite and between zero and 60")
+    if args.console_keycode_scan is not None and (not args.console_keycode_scan or
+            any(not 0<=code<=127 for code in args.console_keycode_scan)):
+        raise ValueError("invalid console key scan")
+    if not args.dry_run:require_accessibility()
+    return prepare_plan(args,validation=args.validate_burst,mode="step" if args.validate_burst else None)
+
+
+def configure_chain(args,parser,argv):
+    """CHAIN: each --part is one experiment with its own options, plus every option given outside --part; the
+    parts are checked to share one launch (tools/launch_share.py) before anything is written or launched."""
+    raw=list(sys.argv[1:] if argv is None else argv)
+    rest,skip=[],False
+    for word in raw:
+        if skip:skip=False;continue
+        if word.upper()=="CHAIN":continue
+        if word=="--part":skip=True;continue
+        if word.startswith("--part="):continue
+        rest.append(word)
+    plans=[]
+    for spec in args.part or []:
+        sub=parser.parse_args(shlex.split(spec)+rest)
+        if sub.experiment in (None,"CHAIN") or sub.part:raise ValueError("--part takes one experiment and its own options")
+        plans.append((sub,configure(sub,parser)))
+    if not plans:raise ValueError("CHAIN needs --part EXPERIMENT_AND_OPTIONS, two to "+str(launch_share.MAX_PARTS)+" times")
+    summary=launch_share.check_chain([p for _,p in plans])
+    plan=dict(plans[0][1]);plan.update(chain=[p for _,p in plans],chain_probe=launch_share.session_probe([p for _,p in plans]),
+                                       chain_summary=summary)
+    return plans[0][0],plan
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AV1","C1","CF1","CF2","CF3","DM1","E1","E2","EF1","IT1","JUMP","M1","PK1","SMOKE"))
+    parser.add_argument("experiment",nargs="?",type=str.upper,choices=("AL1","AM1","AV1","C1","CF1","CF2","CF3","CHAIN","DM1","E1","E2","EF1","IT1","JUMP","M1","PK1","SMOKE"))
+    parser.add_argument("--part",action="append",help="CHAIN: one experiment and its options, quoted, e.g. --part \"CF2 --cf2-part A --probe build/probe/osp_probe.pex\"; two to six times, in order (docs/harness.md)")
     parser.add_argument("--dry-run",action="store_true")
     parser.add_argument("--preflight",action="store_true")
     parser.add_argument("--validate-burst",action="store_true")
@@ -1790,72 +1929,13 @@ def main(argv=None):
                 lock=args.prepared/".run.lock"
                 if lock.exists() and process_identity(int(lock.read_text())) is None:lock.unlink()
             return 0
-        if args.validate_burst:
-            if args.experiment not in (None,"E1"):raise ValueError("--validate-burst is only for E1")
-            args.experiment="E1"
-        if not args.experiment:parser.error("choose SMOKE, E1, E2, M1, JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF3 or --preflight")
-        if args.experiment=="JUMP":
-            if args.situation is None or not args.situation.resolve().is_relative_to((ROOT/"build").resolve()):
-                raise ValueError("JUMP needs --situation FILE under build/ (a situation file names records)")
-            if args.load_order is not None and not args.load_order.resolve().is_relative_to((ROOT/"build").resolve()):
-                raise ValueError("--load-order FILE stays under build/")
-            for given in (args.probe,args.extra_changes):
-                if given is not None and not given.resolve().is_relative_to((ROOT/"build").resolve()):
-                    raise ValueError("--probe and --extra-changes files stay under build/")
-            if args.readout=="console" and (args.probe is not None or args.trace_changes):
-                raise ValueError("--probe and --trace-changes go with the probe's read-out")
-        elif (args.situation is not None or args.load_order is not None or args.jump_from_menu
-              or args.trace_changes or args.extra_changes is not None or args.position_order!="xyza" or args.readout!="probe"):
-            raise ValueError("--situation, --load-order, --jump-from-menu, --readout, --trace-changes, --position-order and --extra-changes are JUMP-only")
-        if args.experiment in ("AV1","IT1","C1","AL1","DM1","AM1","EF1","PK1","CF1","CF2"):
-            if args.probe is None or not args.probe.resolve().is_relative_to((ROOT/"build").resolve()):
-                raise ValueError(args.experiment+" needs --probe FILE under build/ (the compiled osp_probe.pex)")
-        elif args.experiment!="JUMP" and args.probe is not None:
-            raise ValueError("--probe is for JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1 and CF2")
-        if args.experiment!="IT1" and args.it1_part!="P":
-            raise ValueError("--it1-part is IT1-only")
-        if args.experiment!="C1" and args.c1_part!="P":
-            raise ValueError("--c1-part is C1-only")
-        if args.experiment!="AL1" and args.al1_part!="P":
-            raise ValueError("--al1-part is AL1-only")
-        if args.experiment!="DM1" and args.dm1_part!="P":
-            raise ValueError("--dm1-part is DM1-only")
-        if args.experiment!="AM1" and args.am1_part!="P":
-            raise ValueError("--am1-part is AM1-only")
-        if args.experiment!="EF1" and args.ef1_part!="P":
-            raise ValueError("--ef1-part is EF1-only")
-        if args.experiment!="PK1" and args.pk1_part!="P":
-            raise ValueError("--pk1-part is PK1-only")
-        if args.experiment!="CF1" and args.cf1_part!="A":
-            raise ValueError("--cf1-part is CF1-only")
-        if args.experiment!="CF2" and args.cf2_part!="A":
-            raise ValueError("--cf2-part is CF2-only")
-        if args.experiment!="AV1" and args.av1_part!="A":
-            raise ValueError("--av1-part is AV1-only")
-        if args.jump_from_menu and args.load_by_startup_command:
-            raise ValueError("--jump-from-menu already loads by the startup command")
-        if args.difficulty is not None and args.experiment!="E2":raise ValueError("temporary difficulty is E2-only")
-        if args.settings_list is not None and args.experiment!="E2":raise ValueError("temporary settings list is E2-only")
-        if WINDOWS and args.input_source:raise ValueError("--input-source is macOS-only; Windows sends physical scancodes")
-        if LINUX and args.input_source:raise ValueError("--input-source is macOS-only; Linux sends physical X key codes")
-        if not LINUX and (args.steam_root is not None or args.proton is not None or args.proton_logs is not None):
-            raise ValueError("--steam-root, --proton and --proton-logs are Linux-only")
-        smoke=args.experiment=="SMOKE"
-        # Defaults for the slower native Windows machine (2 cores, integrated GPU), also on Linux (Proton, 1 GB GPU).
-        start,snapshot,work=((120,20,300) if smoke else (300,60,14400)) if WINDOWS or LINUX else ((40,10,60) if smoke else (180,30,14400))
-        args.start_timeout=args.start_timeout if args.start_timeout is not None else start
-        args.snapshot_timeout=args.snapshot_timeout if args.snapshot_timeout is not None else snapshot
-        args.run_timeout=args.run_timeout if args.run_timeout is not None else work
-        if any(not math.isfinite(v) or not 0<v<=86400 for v in (args.start_timeout,args.snapshot_timeout,args.run_timeout)):
-            raise ValueError("timeouts must be finite positive values up to one day")
-        if not 0<=args.console_keycode<=127:raise ValueError("invalid console key code")
-        if not math.isfinite(args.settle_seconds) or not 0<=args.settle_seconds<=60:
-            raise ValueError("settle seconds must be finite and between zero and 60")
-        if args.console_keycode_scan is not None and (not args.console_keycode_scan or
-                any(not 0<=code<=127 for code in args.console_keycode_scan)):
-            raise ValueError("invalid console key scan")
-        if not args.dry_run:require_accessibility()
-        plan=prepare_plan(args,validation=args.validate_burst,mode="step" if args.validate_burst else None)
+        if args.experiment=="CHAIN":args,plan=configure_chain(args,parser,argv)
+        else:plan=configure(args,parser)
+        if args.dry_run and plan.get("chain"):
+            print(json.dumps(dict(dry_run=True,chain=plan["chain_summary"],parts=[dict(
+                name=p["name"],part=p["experiment"].get("part"),run_directory=p["run_directory"],step_count=len(p["steps"])+1,
+                snapshot_count=p["experiment"].get("snapshot_count"),wait_ms=sum(s.get("wait_ms",0) for s in p["steps"]),
+                reads_only=not launch_share.read_only(p["steps"])) for p in plan["chain"]]),indent=2));return 0
         if args.dry_run:
             display={k:v for k,v in plan.items() if k!="steps"}
             display.update(step_count=3 if plan["execution_mode"]=="burst" else len(plan["steps"])+1,
@@ -1888,9 +1968,20 @@ def main(argv=None):
             try:
                 if args.validate_burst:
                     write_json(args.prepared/"burst-validation.json",dict(passed=False,status="pending_or_failed",context=proof_inputs))
+                parts=plan.get("chain") or [plan]
                 try:
-                    run=execute(plan,args);print(run)
+                    run=execute(plan,args)
+                    for p in parts:print(p["run_directory"] if len(parts)>1 else run)
                 except ExperimentFailed as failed:
+                    if len(parts)>1:
+                        # A chain: the parts that ended well are analysed as usual (their verdicts stand); a failed
+                        # part's probe log is analysed and reported, never judged, as for a single run.
+                        for p in parts:
+                            folder=Path(p["run_directory"]);print(folder)
+                            result=json.loads((folder/"result.json").read_text()) if (folder/"result.json").is_file() else {}
+                            if result.get("success") or (p["name"] in ("pk1","cf1","cf2") and (folder/"probe.log").is_file()):
+                                subprocess.run([sys.executable,str(ROOT/"tools"/("analyze_"+p["name"]+".py")),str(folder)],check=False)
+                        raise
                     # PK1 (design 2): a failed run's probe log is still analysed and reported (never judged), so a
                     # death or reload is named with the last read answered; the run stays failed (exit 2).
                     # CF1 and CF2 likewise: their verdicts stand only for a run that ended well.
@@ -1910,6 +2001,10 @@ def main(argv=None):
                     proof=make_proof(run,burst,proof_inputs)
                     write_json(args.prepared/"burst-validation.json",proof)
                     print("Eight step/burst observations match; proof recorded")
+                elif len(parts)>1:
+                    codes=[subprocess.run([sys.executable,str(ROOT/"tools"/("analyze_"+p["name"]+".py")),p["run_directory"]]).returncode
+                           for p in parts]
+                    if any(codes):raise RuntimeError("an analysis of the chain failed: "+repr(codes))
                 elif plan["name"]!="smoke":
                     subprocess.run([sys.executable,str(ROOT/"tools"/("analyze_"+plan["name"]+".py")),str(run)],check=True)
             finally:
