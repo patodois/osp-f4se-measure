@@ -78,6 +78,7 @@ BATCH = dict(
     measures=("Confirmation batch 14: the damage model's pending rules (the formula outside DM1, the reduction's "
               "bounds, health taken as damage, the hit event of a computed hit, death by a hit, armour on an actor), "
               "the perk sites outside PK1, the dead state and the timeline's dead actors, at new points; version 3 adds "
-              "effects on an actor other than the player (CF13 part E's case)"),
+              "effects on an actor other than the player (CF13 part E's case); version 4 judges the four version 3 left "
+              "inconclusive by the player's shots alone"),
     run_line="python3 tools/run_experiment.py CF14 --part A --probe build/probe/osp_probe.pex  # the hit counter beside it",
 )
