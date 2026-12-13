@@ -77,3 +77,6 @@ batch included).
   floor and entry point, differing in their data flags and water height, each entered and read in report mode, with
   traces of the player's height, swim state, cell and the floor's 3D; the water height as the cause is supported or
   refuted by a rule fixed before the run.
+- **tp-9** (the cell check plugin version 2, [tp9-protocol.md](tp9-protocol.md), part C): tp-8 refuted the water
+  height and found the floor's 3D loaded; four cells with the walk gym's cell record, varying the floor's extent, the
+  entry point and the entry marker's place in the order; the cause read from which cells do not rest.

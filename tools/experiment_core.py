@@ -351,7 +351,7 @@ JUMP_PATTERNS = {
            r'deadref|giveread|placedmany|eftrack|efspells|efaddict|efdose|formkind|stageset|questreset|questround|'
            r'queststop|activateref|objective|setcount|settle|toggle)'
            # the cell check plugin's diagnostic reads (docs/tp8-protocol.md), each in its own test script
-           r'|osp_cc_(?:where\.where|swim\.swim|inside\.inside|attached\.attached))"'
+           r'|osp_cc_(?:where\.wheren?|swim\.swim|inside\.inside|attached\.attached))"'
            r' "osp_[0-9a-f]{32}"(?: "[a-z0-9_ .-]{1,128}"| -?[0-9]{1,10}){0,9}',
     # The test profile (docs/test-profile.md): start, stop or reset only a quest of our own test plugins, named by
     # its editor ID, which our case files begin with `osp`. Never a quest of the game.
@@ -378,7 +378,7 @@ PROBE_ARITY = {"open": 0, "mark": 1, "stage": 3, "stagedone": 4, "running": 3, "
                # the walk gym's (docs/tp5-protocol.md)
                "settle": 1, "toggle": 4,
                # the cell check plugin's (docs/tp8-protocol.md), each the function of its own script
-               "where": 4, "swim": 1, "inside": 1, "attached": 1}
+               "where": 4, "wheren": 4, "swim": 1, "inside": 1, "attached": 1}
 # Verbs the game's command table does not list (checked against the ready
 # snapshot's catalogue otherwise).
 NOT_IN_TABLE = {"set"}

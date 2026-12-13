@@ -1645,7 +1645,7 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         walk=other is not None   # a design of its own module (not the quest lab's)
         if walk:
             inputs=other.make_inputs(info,index if type(index) is int else -1)
-            protocol_path,protocol_sha=other.protocol_of(part)
+            protocol_path,protocol_sha=other.protocol_of(part,inputs)
         else:
             inputs=tp_design.make_inputs(info,index if type(index) is int else -1)
             protocol_path,protocol_sha=tp_design.protocol_of(part,inputs["lab"])
@@ -1663,19 +1663,19 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
                    extra=[dict(script=HITS_SCRIPT,pex=str(hits),pex_sha256=hashlib.sha256(hits.read_bytes()).hexdigest())])
         scripts=[]
         # The test plugin's scripts, our log helper, and a design's own diagnostic scripts (the cell check's).
-        for script in sorted(set(info["scripts"])|{TEST_LOG_SCRIPT}|set(getattr(other,"EXTRA_SCRIPTS",()))):
+        for script in sorted(set(info["scripts"])|{TEST_LOG_SCRIPT}|set(inputs.get("extra_scripts",()) if walk else ())):
             if not test_profile.TEST_SCRIPT.fullmatch(script) or script in test_profile.PROBE_SCRIPTS:
                 raise ValueError("a test script is ours, osp_NAME, and not the probe's")
             compiled=pex.parent/"test"/(script+".pex")
             if not compiled.is_file():raise ValueError("TP needs the compiled test script "+script+".pex in test/ next to the probe")
             scripts.append(dict(script=script,pex=str(compiled),pex_sha256=hashlib.sha256(compiled.read_bytes()).hexdigest()))
         test_plan=dict(plugins=[dict(file=info["file"],sha256=info["sha256"],bytes=info["bytes"],case_sha256=info["case_sha256"],
-                                     writer_commit=other.WRITER_COMMIT if walk else tp_design.WRITER_COMMIT if inputs["lab"]==1 else tp_design.LAB2_WRITER_COMMIT)],
+                                     writer_commit=inputs.get("writer_commit",other.WRITER_COMMIT) if walk else tp_design.WRITER_COMMIT if inputs["lab"]==1 else tp_design.LAB2_WRITER_COMMIT)],
                        plugin_path=info["path"],mod_index=inputs["mod_index"],scripts=scripts,plugins_txt=str(plugins_txt),
                        save_folder=test_profile.TEST_SAVE_FOLDER,
                        measurement_saves=None if measurement_saves is None else str(measurement_saves))
-        experiment=dict(name=name,part=part,design_version=other.version_of(part) if walk else tp_design.version_of(part,inputs["lab"]),
-                        design_sha256=other.digest_of(part) if walk else tp_design.digest_of(part,inputs["lab"]),
+        experiment=dict(name=name,part=part,design_version=other.version_of(part,inputs) if walk else tp_design.version_of(part,inputs["lab"]),
+                        design_sha256=other.digest_of(part,inputs) if walk else tp_design.digest_of(part,inputs["lab"]),
                         protocol_sha256=protocol_sha,inputs=inputs,reads=reads,probe=probe,
                         snapshot_count=1+sum("tag" in step for step in steps))
     elif name=="cf7":

@@ -10,7 +10,7 @@
 ; of asPlugin whose 3D is loaded (bit n for aiFirst + n).
 ScriptName osp_cc_where
 
-string Function Sample(string asPlugin, int aiFirst, int aiCount) global
+string Function Sample(string asPlugin, int aiFirst, int aiCount, bool abCount = false) global
 	Actor p = Game.GetPlayer()
 	Cell c = p.GetParentCell()
 	int id = 0
@@ -23,9 +23,15 @@ string Function Sample(string asPlugin, int aiFirst, int aiCount) global
 	while n < aiCount
 		ObjectReference r = Game.GetFormFromFile(aiFirst + n, asPlugin) as ObjectReference
 		if r && r.Is3DLoaded()
-			mask += bit
+			if abCount
+				mask += 1
+			else
+				mask += bit
+			endif
 		endif
-		bit *= 2
+		if !abCount
+			bit *= 2
+		endif
 		n += 1
 	endwhile
 	return " " + p.GetPositionZ() + " " + id + " " + mask
@@ -44,6 +50,26 @@ Function Where(string asLog, string asTag, string asPlugin, int aiFirst, int aiC
 			Utility.Wait(1.0)
 		endif
 		s = s + Sample(asPlugin, aiFirst, aiCount)
+		i += 1
+	endwhile
+	Debug.TraceUser(asLog, "osp " + s + " " + (Utility.GetCurrentRealTime() - began), 0)
+EndFunction
+
+; The cell check plugin's version 2 (docs/tp9-protocol.md): as Where, the third number of each sample the count of the
+; references with their 3D loaded instead of a mask (a cell there has 81): `TAG wheren S0 ... S7 SECONDS`.
+Function WhereN(string asLog, string asTag, string asPlugin, int aiFirst, int aiCount) global
+	float began = Utility.GetCurrentRealTime()
+	string s = asTag + " wheren" + Sample(asPlugin, aiFirst, aiCount, true)
+	int i = 0
+	while i < 7
+		if i < 2
+			Utility.Wait(0.25)
+		elseif i < 5
+			Utility.Wait(0.5)
+		else
+			Utility.Wait(1.0)
+		endif
+		s = s + Sample(asPlugin, aiFirst, aiCount, true)
 		i += 1
 	endwhile
 	Debug.TraceUser(asLog, "osp " + s + " " + (Utility.GetCurrentRealTime() - began), 0)

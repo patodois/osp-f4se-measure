@@ -67,15 +67,15 @@ def design_digest():
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def protocol_of(part):
+def protocol_of(part, inputs=None):
     return PROTOCOL, PROTOCOL_SHA256
 
 
-def version_of(part):
+def version_of(part, inputs=None):
     return VERSION
 
 
-def digest_of(part):
+def digest_of(part, inputs=None):
     return design_digest()
 
 

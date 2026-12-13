@@ -18,7 +18,7 @@ def script_logged(run):
     """Our diagnostic scripts the game's script log names (an error or warning about them voids their read)."""
     path = Path(run) / "papyrus.log"
     text = path.read_text(errors="replace").casefold() if path.is_file() else ""
-    return sorted(s for s in C.EXTRA_SCRIPTS if s in text)
+    return sorted(s for s in C.EXTRA_SCRIPTS if s in text)       # version 2's are a subset
 
 
 def visit(n, role, inputs, reads, own, logged):
@@ -33,7 +33,8 @@ def visit(n, role, inputs, reads, own, logged):
     out = dict(visit=n, cell=role, check=dict(complete=complete, mismatches=bad), stand=stand, traces=[])
     z_all, missing = [], []
     for t in range(C.TRACES):
-        settle, where = first("settle", t), first("where", t)
+        v2 = inputs.get("version") == C.V2_VERSION
+        settle, where = first("settle", t), first("wheren" if v2 else "where", t)
         tr = dict(trace=t)
         if settle and settle[0] == "settle" and len(settle) >= 14:
             v = _numbers(settle[1:])
@@ -41,13 +42,13 @@ def visit(n, role, inputs, reads, own, logged):
             z_all += v[2:10]
         else:
             missing.append(f"settle {t}")
-        if where and where[0] == "where" and len(where) >= 26:
+        if where and where[0] == ("wheren" if v2 else "where") and len(where) >= 26:
             s = _numbers(where[1:25])
             tr.update(where_z=s[0::3], cells=[int(x) & 0xFFFFFFFF if x is not None else None for x in s[1::3]],
                       floors_3d=[int(x) if x is not None else None for x in s[2::3]])
         else:
             missing.append(f"where {t}")
-        for kind in ("swim", "inside", "attached"):
+        for kind in ("inside", "attached") if v2 else ("swim", "inside", "attached"):
             line = first(kind, t)
             script = f"osp_cc_{kind}"
             if script in logged or not line or line[0] != kind or len(line) < 10:
@@ -57,12 +58,13 @@ def visit(n, role, inputs, reads, own, logged):
         out["traces"].append(tr)
     cells = [c for tr in out["traces"] for c in tr.get("cells", [])]
     out["in_cell"] = bool(cells) and all(c == want_cell for c in cells)
-    full = (1 << C.FLOORS) - 1
+    v2 = inputs.get("version") == C.V2_VERSION
+    full = inputs["cells"][role]["floors"] if v2 else (1 << C.FLOORS) - 1
     masks = [m for tr in out["traces"] for m in tr.get("floors_3d", [])]
     out["floors_3d_all"] = bool(masks) and all(m == full for m in masks)
     for kind in ("swim", "inside", "attached"):
-        values = [v for tr in out["traces"] for v in (tr[kind] or [])]
-        valid = all(tr[kind] is not None for tr in out["traces"])
+        values = [v for tr in out["traces"] for v in (tr.get(kind) or [])]
+        valid = all(tr.get(kind) is not None for tr in out["traces"])
         out[kind] = (sum(v == 1 for v in values) / len(values)) if valid and values else None
     out["swims"] = None if out["swim"] is None else out["swim"] > C.SWIM_MAJORITY
     if None in z_all:
@@ -80,9 +82,9 @@ def visit(n, role, inputs, reads, own, logged):
     return out
 
 
-def per_cell(visits):
+def per_cell(visits, roles=C.CELLS):
     out = {}
-    for role in C.CELLS:
+    for role in roles:
         mine = [v for v in visits if v["cell"] == role]
         outcomes = {v["outcome"] for v in mine}
         swims = {v["swims"] for v in mine}
@@ -119,10 +121,28 @@ def predictions(cells):
                 cell_d=dict(predicted=None, outcome=cells["cell_d"]["outcome"], swims=cells["cell_d"]["swims"]))
 
 
+def decide_v2(cells):
+    """Version 2 (docs/tp9-protocol.md): the single cause whose pattern of cells that do not rest is the one seen, with
+    every cell's visits agreeing; else inconclusive."""
+    outcomes = {r: c["outcome"] for r, c in cells.items()}
+    if any(o not in ("rests", "no_rest") for o in outcomes.values()):
+        return dict(verdict="inconclusive", why="a cell is void or its visits disagree", outcomes=outcomes)
+    failing = tuple(r for r in C.V2_CELLS if outcomes[r] == "no_rest")
+    for cause, pattern in C.V2_CAUSES.items():
+        if failing == pattern:
+            return dict(verdict="observed", reading=cause, failing=list(failing), outcomes=outcomes)
+    return dict(verdict="inconclusive", why="no single cause has this pattern", failing=list(failing),
+                outcomes=outcomes)
+
+
 def analyse(run, plan, own):
     inputs, reads = plan["experiment"]["inputs"], plan["experiment"]["reads"]
     logged = script_logged(run)
     visits = [visit(n, role, inputs, reads, own, logged) for n, role in enumerate(inputs["visits"])]
+    if inputs.get("version") == C.V2_VERSION:
+        cells = per_cell(visits, C.V2_CELLS)
+        return dict(version=C.V2_VERSION, visits=visits, cells=cells, cause=decide_v2(cells), scripts_logged=logged,
+                    prediction="all_hold", profile="test")
     cells = per_cell(visits)
     return dict(visits=visits, cells=cells, water_height=decide(cells), predictions=predictions(cells),
                 scripts_logged=logged, profile="test")
@@ -131,6 +151,10 @@ def analyse(run, plan, own):
 def summary(a):
     c = a["cellcheck"]["cells"]
     short = lambda v: v if v is not None else "void"
+    if a["cellcheck"].get("version") == C.V2_VERSION:
+        w = a["cellcheck"]["cause"]
+        return "; ".join(f"{r[-1].upper()} {c[r]['outcome']} (min z {c[r]['min_z']})" for r in C.V2_CELLS) + (
+            f"; cause: {w.get('reading', w['verdict'])} (predicted all_hold)")
     parts = [f"{r[-1].upper()} {c[r]['outcome']}/swim {short(c[r]['swims'])}" for r in C.CELLS]
     w = a["cellcheck"]["water_height"]
     return "; ".join(parts) + f"; water height cause: {w.get('reading', w['verdict'])}"

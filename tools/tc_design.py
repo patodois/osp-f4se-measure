@@ -8,6 +8,12 @@ is, whether it swims, its cell and whether that cell is interior and attached, a
 The probe's Settle and the four diagnostic reads (papyrus/test/osp_cc_*.psc, one script each, so that a native the
 game lacks cannot stop the probe or another read from loading) are started in one batch and run side by side.
 
+Two versions of the plugin, one file name, told apart by their pins: version 1 (tp-8, docs/tp8-protocol.md), cells A,
+B, D and E differing in flags and water height; version 2 (tp-9, docs/tp9-protocol.md), cells F, G, H and I with the
+walk gym's cell record, differing in floor extent, entry point and the entry marker's place in the cell's order.
+Version 2 drops the swim read (tp-8's script log: the game has no such native) and counts the floor references with
+their 3D (its first cell has 81, past a mask's bits).
+
 `steps(part, inputs, log)` returns the harness steps and the reads, as tp_design does.
 """
 import hashlib
@@ -58,23 +64,58 @@ def design_digest():
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def protocol_of(part):
-    return PROTOCOL, PROTOCOL_SHA256
+# ------------------------------------------------------------------------------------------- version 2 (tp-9)
+
+V2_VERSION = 2
+V2_PROTOCOL = "docs/tp9-protocol.md"
+V2_PROTOCOL_SHA256 = "ea49aa79c624205bca4320b17119edc3b319f14e9c72de2cf42ef7ab4fe87f80"
+V2_PLUGIN_SHA256 = "ff0d401b3781ce8ec944d66ec5c95edd7f39b3e677065d357ac33a70a96bdca0"
+V2_CASE_SHA256 = "357fd4ce34aca3dda4d6088e4ae1da04edabf5a127fc81ee95c6c4e802f5f587"
+V2_WRITER_COMMIT = "11c88234a761"   # the first 12 digits of the version 2 generator's SHA-256 (not in a repository)
+V2_CELLS = ("cell_f", "cell_g", "cell_h", "cell_i")
+V2_VISITS = ("cell_f", "cell_g", "cell_h", "cell_i", "cell_i", "cell_f")
+V2_EXTRA_SCRIPTS = ("osp_cc_where", "osp_cc_inside", "osp_cc_attached")
+V2_READS = (("osp_cc_where", "WhereN", "wheren"), ("osp_cc_inside", "Inside", "inside"),
+            ("osp_cc_attached", "Attached", "attached"))
+# The single-cause readings (the builder's, docs/tp9-protocol.md): which cells do not rest under each cause.
+V2_CAUSES = dict(all_hold=(), other_geometry=("cell_f", "cell_g", "cell_h", "cell_i"),
+                 floor_extent=("cell_g", "cell_h", "cell_i"), entry_spot=("cell_h",), marker_order=("cell_i",))
 
 
-def version_of(part):
-    return VERSION
+def v2_digest():
+    text = json.dumps(dict(version=V2_VERSION, parts=PARTS, plugin=V2_PLUGIN_SHA256, case=V2_CASE_SHA256,
+                           writer=V2_WRITER_COMMIT, cells=V2_CELLS, visits=V2_VISITS, scripts=V2_EXTRA_SCRIPTS,
+                           reads=V2_READS, causes=V2_CAUSES, traces=TRACES, trace=TRACE_GAME_MS,
+                           wait=WAIT_PER_TRACE, rest=REST, sink=SINK,
+                           check=[tp_design.STAND_MS, tp_design.POSITION_TOLERANCE, tp_design.WAIT_AFTER_LOAD]),
+                      sort_keys=True)
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
-def digest_of(part):
-    return design_digest()
+def _v2(inputs):
+    return bool(inputs) and inputs.get("version") == V2_VERSION
+
+
+def protocol_of(part, inputs=None):
+    return (V2_PROTOCOL, V2_PROTOCOL_SHA256) if _v2(inputs) else (PROTOCOL, PROTOCOL_SHA256)
+
+
+def version_of(part, inputs=None):
+    return V2_VERSION if _v2(inputs) else VERSION
+
+
+def digest_of(part, inputs=None):
+    return v2_digest() if _v2(inputs) else design_digest()
 
 
 def make_inputs(plugin, mod_index):
     """Per cell: its editor ID, flags and water height (reported), its form ID, its references (base, position), its
     entry point and its floor references' first object ID."""
-    if plugin["sha256"] != PLUGIN_SHA256 or plugin["case_sha256"] != CASE_SHA256 or plugin["file"] != PLUGIN_FILE:
-        raise ValueError("the cell check design is fixed for the plugin named in tools/tc_design.py")
+    pins = {(PLUGIN_SHA256, CASE_SHA256): VERSION, (V2_PLUGIN_SHA256, V2_CASE_SHA256): V2_VERSION}
+    version = pins.get((plugin["sha256"], plugin["case_sha256"]))
+    if version is None or plugin["file"] != PLUGIN_FILE:
+        raise ValueError("the cell check design is fixed for the plugins named in tools/tc_design.py")
+    v2 = version == V2_VERSION
     if type(mod_index) is not int or not 1 <= mod_index <= 0xFD:
         raise ValueError("the test plugin's load-order index is 1..253")
     case = json.loads(Path(plugin["case_file"]).read_bytes())
@@ -95,7 +136,7 @@ def make_inputs(plugin, mod_index):
     cells = {}
     for c in case["cells"]:
         role = c["role"]
-        if role not in forms or not re.fullmatch(r"ospcc[a-z]", str(forms[role]["editor_id"] or ""), re.I):
+        if role not in forms or not re.fullmatch(r"ospcc2?[a-z]", str(forms[role]["editor_id"] or ""), re.I):
             raise ValueError("a cell of the case is not one of ours")
         refs, roles = {}, []
         for r in c["references"]:
@@ -104,16 +145,20 @@ def make_inputs(plugin, mod_index):
             roles.append(r["role"])
         entry = [r for r in roles if r.endswith("_entry")]
         floors = sorted((r for r in roles if "_floor_" in r), key=lambda r: refs[r]["id"])
-        if len(entry) != 1 or len(floors) != FLOORS or [refs[r]["id"] for r in floors] != list(
-                range(refs[floors[0]]["id"], refs[floors[0]]["id"] + FLOORS)):
-            raise ValueError("a cell lacks its entry point or its nine floor references in a row")
-        cells[role] = dict(editor_id=forms[role]["editor_id"], id=forms[role]["id"], flags=int(c["flags"]),
+        if len(entry) != 1 or (len(floors) != FLOORS and not v2) or not floors or [refs[r]["id"] for r in floors] != list(
+                range(refs[floors[0]]["id"], refs[floors[0]]["id"] + len(floors))):
+            raise ValueError("a cell lacks its entry point or its floor references in a row")
+        cells[role] = dict(editor_id=forms[role]["editor_id"], id=forms[role]["id"], flags=c.get("flags"),
                            water_height=float(c["water_height"]), refs=refs, ref_roles=roles, entry_role=entry[0],
-                           first_floor=refs[floors[0]]["id"], floor_tops=sorted({refs[r]["position"][2] for r in floors}))
-    if tuple(sorted(cells)) != CELLS:
+                           first_floor=refs[floors[0]]["id"], floors=len(floors),
+                           entry_order=roles.index(entry[0]),
+                           floor_tops=sorted({refs[r]["position"][2] for r in floors}))
+    if tuple(sorted(cells)) != (V2_CELLS if v2 else CELLS):
         raise ValueError("the case's cells are not the four the design names")
+    extra = dict(version=V2_VERSION, writer_commit=V2_WRITER_COMMIT, extra_scripts=list(V2_EXTRA_SCRIPTS),
+                 reads=[list(r) for r in V2_READS]) if v2 else dict(extra_scripts=list(EXTRA_SCRIPTS))
     return dict(design="tc", plugin=PLUGIN_FILE, mod_index=mod_index, forms=forms, cells=cells,
-                load_order_base=mod_index << 24, visits=list(VISITS))
+                load_order_base=mod_index << 24, visits=list(V2_VISITS if v2 else VISITS), **extra)
 
 
 def visit_inputs(inputs, role):
@@ -156,8 +201,8 @@ def visit(b, n, role):
     b.flush()
     for t in range(TRACES):
         b.call("Settle", [], question="settle", trace=t, **m)
-        for script, function, kind in READS:
-            args = [b.plugin, c["first_floor"], FLOORS] if kind == "where" else []
+        for script, function, kind in b.inputs.get("reads", READS):
+            args = [b.plugin, c["first_floor"], c["floors"]] if kind in ("where", "wheren") else []
             b.read(script, function, args, question=kind, trace=t, **m)
         b.pending = 0
         b.wait(WAIT_PER_TRACE)
@@ -191,7 +236,7 @@ def safety(step_list, inputs):
     where it names one), or one of our four diagnostic reads (Where on our plugin)."""
     out = []
     cocs = {f"coc {c['editor_id']}".casefold() for c in inputs["cells"].values()}
-    ours = {(s.casefold(), f.casefold()) for s, f, _ in READS}
+    ours = {(s.casefold(), f.casefold()) for s, f, _ in inputs.get("reads", READS)}
     for n, s in enumerate(step_list):
         for c in s.get("commands", []):
             low = c.casefold()
@@ -204,7 +249,7 @@ def safety(step_list, inputs):
                 out.append(f"step {n}: probe function {m.group(2)} is not on the cell check design's list")
             elif m.group(1) != "osp_probe" and (m.group(1), m.group(2)) not in ours:
                 out.append(f"step {n}: a diagnostic read outside its own script")
-            elif m.group(2) in ("formkind", "refinfo", "where") and f'"{PLUGIN_FILE}"' not in low:
+            elif m.group(2) in ("formkind", "refinfo", "where", "wheren") and f'"{PLUGIN_FILE}"' not in low:
                 out.append(f"step {n}: a call on a plugin other than ours")
     return out
 
