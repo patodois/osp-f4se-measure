@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """CF20 (docs/cf20.md): confirmation batch 20. Design version 1 is part K only: the known cases of the probe's revision
-3 (docs/probe-reads.md), read once each before any rule depends on them. Part K judges no rule of the engine; it says
+3 (docs/probe-reads.md), read once each before any rule depends on them. Design version 2 adds part F, Fall alone
+again after the probe's fix (sample 0 read at once after the raise): version 1's Linux run took its first sample 0.53 s
+after the raise, when the fall was over, and every other check passed. Part K judges no rule of the engine; it says
 whether each new call and each closed-list change answers as its known case requires (docs/cf20-preregistration.md,
 pinned here by its SHA-256 with the private input's, `cf20.json`, never this file). The ammunition parts follow in a
 later design version.
@@ -27,10 +29,10 @@ import cf7_design
 from experiment_core import parse_sequence
 from situation import probe_command
 
-VERSION = 1
-PARTS = ("K",)
+VERSION = 2
+PARTS = ("K", "F")
 PREREGISTRATION = "docs/cf20-preregistration.md"
-PREREGISTRATION_SHA256 = "da818f079dc749bb0601abd38f48b1c450eb83f0329c842f8d97e6c0b86ed96a"
+PREREGISTRATION_SHA256 = "b5ce2b43ffd3693447ef521d0df16fce8ecfeb5ad39cd357830a15dfdb359fbf"
 INPUTS_SHA256 = "1b91a5f06dd35bbf75ab180c979595559e3ef16c4284f161b522be3eac17aba5"
 PLUGIN = "Fallout4.esm"
 BLOCK = 8
@@ -40,6 +42,8 @@ WAIT_AFTER_LOAD = 120000     # CF9 version 2's, as CF16's: a cell load, then the
 WAIT_AFTER_LOCK = 5000       # a lock change, then time for the game's event to reach our script
 WAIT_AFTER_MOVE = 8000       # MoveRef waits one second of game time inside the call
 FALL_MARGIN_MS = 6000        # Fall's first wait (0.1 s) and the log's write, past its samples
+FALL_SAMPLE_MS = 100         # a wait lasts at least about a frame, about 0.1 s on the Linux bench (version 1's run)
+FALLS_F = ((512, 20, 50), (256, 15, 50))   # part F: height, samples, ms (the probe caps the raise at 512)
 WAIT_AT_END = 10000
 BATCH_COST_S = 8
 LAUNCH_S = 300
@@ -57,7 +61,8 @@ FORM8 = re.compile(r"[0-9a-f]{8}")
 def design_digest():
     text = json.dumps(dict(version=VERSION, parts=PARTS, block=BLOCK, waits=[WAIT_AFTER_OPEN, WAIT_AFTER_CONSOLE,
         WAIT_AFTER_LOAD, WAIT_AFTER_LOCK, WAIT_AFTER_MOVE, FALL_MARGIN_MS, WAIT_AT_END], cost=[BATCH_COST_S, LAUNCH_S],
-        tol=TOL, add=ADD, remove=REMOVE, safe=SAFE, no_script=NO_SCRIPT), sort_keys=True)
+        tol=TOL, add=ADD, remove=REMOVE, safe=SAFE, no_script=NO_SCRIPT, falls_f=FALLS_F,
+        fall_sample_ms=FALL_SAMPLE_MS), sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -149,7 +154,7 @@ def part_k(b):
         b.flush()
     for n, f in enumerate(k.get("fall") or []):
         b.call("Fall", [f["height"], f["samples"], f["ms"]], question="fall", role=f"f{n}", **f)
-        b.flush(100 + f["samples"] * f["ms"] + FALL_MARGIN_MS)
+        b.flush(100 + f["samples"] * max(f["ms"], FALL_SAMPLE_MS) + FALL_MARGIN_MS)
     b.console(f"coc {k['cell']['coc']}", wait=WAIT_AFTER_LOAD)
     b.text.append("snapshot load-cell")
     b.read("Angle", ["player", 0], question="angle", role="player", at="cell")
@@ -174,6 +179,18 @@ def part_k(b):
     b.read("Player", [], question="level", at="end")
 
 
+def part_f(b):
+    """Fall alone, after the probe's fix: the player's level and pose, FALLS_F, the player again."""
+    b.read("Player", [], question="level", at="start")
+    b.read("Angle", ["player", 0], question="angle", role="player", at="start")
+    b.flush()
+    for n, (h, count, ms) in enumerate(FALLS_F):
+        b.call("Fall", [h, count, ms], question="fall", role=f"f{n}", height=h, samples=count, ms=ms)
+        b.flush(100 + count * max(ms, FALL_SAMPLE_MS) + FALL_MARGIN_MS)
+    b.read("Angle", ["player", 0], question="angle", role="player", at="end")
+    b.read("Player", [], question="level", at="end")
+
+
 def safety(step_list, part="K", inputs=None):
     """Every console command is the plugin's snapshot, `qqq`, a probe call on the safe list or one of the input's own
     changes: the item added and removed by the input's counts, the input's cell loaded, our second script attached to
@@ -195,7 +212,8 @@ def safety(step_list, part="K", inputs=None):
             f"set {g} to getiscurrentweather {form8(i, w)}" for w in k["weathers"]}
         locks = {f' "{PLUGIN.casefold()}" {k[r]["id"]} {n}' for r in ("locked", "unlocked") for n in (0, 1)}
         moves = {f' "{PLUGIN.casefold()}" {k["moved"]["id"]} "{PLUGIN.casefold()}" {k["target"]["id"]} {m}' for m in (0, 1)}
-        falls = {f' {f["height"]} {f["samples"]} {f["ms"]}' for f in k.get("fall") or []}
+        falls = {f' {f["height"]} {f["samples"]} {f["ms"]}' for f in k.get("fall") or []} | {
+            f" {h} {n} {ms}" for h, n, ms in FALLS_F}
     for n, st in enumerate(step_list):
         for c in st.get("commands", []):
             low = c.casefold()
@@ -221,11 +239,11 @@ def safety(step_list, part="K", inputs=None):
 def steps(part, inputs, log):
     """(steps, reads) of the part; refuses a design that safety() does not pass."""
     if part not in PARTS:
-        raise ValueError("CF20 part is K (design version 1)")
+        raise ValueError("CF20 part is K or F (design version 2)")
     check_inputs(inputs)
     b = _Builder(inputs, log)
     b.text += [probe_command("Open", log, "open"), f"wait {WAIT_AFTER_OPEN}", "snapshot start"]
-    part_k(b)
+    part_k(b) if part == "K" else part_f(b)
     b.flush(WAIT_AT_END)
     b.text.append("qqq")
     st = parse_sequence("\n".join(b.text) + "\n")

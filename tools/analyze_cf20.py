@@ -83,7 +83,9 @@ def checks(found, reads, inputs, log_text):
         x = first(found, r["tag"])
         if x and x[1] and NUMBER.fullmatch(x[1][-1]):
             values[r["role"]] = float(x[1][-1])
-    if len(values) < len(by.get("weather", [])):
+    if not by.get("weather"):
+        pass                                  # a part without the weather reads (part F)
+    elif len(values) < len(by.get("weather", [])):
         put("set_getiscurrentweather", "unread")
     else:
         ok = all(v in (0.0, 1.0) for v in values.values()) and sum(values.values()) <= 1
@@ -98,7 +100,9 @@ def checks(found, reads, inputs, log_text):
     for n in D.REMOVE:
         left -= n
         want.append((f"removed{n}", left))
-    if holds.get("start") is None or any(holds.get(a) is None for a, _ in want):
+    if not by.get("holds"):
+        pass                                  # a part without the count reads (part F)
+    elif holds.get("start") is None or any(holds.get(a) is None for a, _ in want):
         put("removeitem", "unread", holds)
     else:
         put("removeitem", verdict(all(holds[a] == holds["start"] + v for a, v in want)), holds)

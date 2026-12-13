@@ -1,8 +1,8 @@
-# CF20 pre-registration (design version 1: part K)
+# CF20 pre-registration (design version 2: parts K and F)
 
-Fixed before any run, with the design (`tools/cf20_design.py`, design version 1, design digest `461fd7bb594cccb824830912128224bcbbbc3db21697c0a545917e0b5b7a223d`), the analysis
+Fixed before any run, with the design (`tools/cf20_design.py`, design version 2, design digest `2dca1d3963604bafd78f2f63e58f1d8f15f08f2a2ec52aeb146f32c3b6c622d3`), the analysis
 (`tools/analyze_cf20.py`) and the private input (`build/experiments/cf20.json`, SHA-256 `1b91a5f06dd35bbf75ab180c979595559e3ef16c4284f161b522be3eac17aba5`).
-Original code is MIT OR Apache-2.0. Part K judges no rule of the engine: it checks the probe's revision 3
+Original code is MIT OR Apache-2.0. Parts K and F judge no rule of the engine: it checks the probe's revision 3
 (`docs/probe-reads.md`) against known cases before any rule depends on it. One run from the level-1 test save, never
 saved; first on Linux under Proton, then on native Windows. The probe and our second script are compiled from the
 commit that holds this file and pinned by their SHA-256 in each run's sheet.
@@ -43,5 +43,16 @@ check keeps its call out of every later design until its cause is found and the 
 never checked: the lock events our second script writes (whether a script's Lock raises one is a rule's question), the
 movable reference's pose one second after each move, the falls' heights against time.
 
-Expected time on Windows: one launch of about 15 minutes (37 probe calls, 35 console batches at 8 s,
-6 minutes of waits, the 300 s launch).
+## Version 1's run and version 2
+
+Version 1 (design digest `461fd7bb594cccb824830912128224bcbbbc3db21697c0a545917e0b5b7a223d`, the same input) ran part
+K once on Linux under Proton: all 37 calls answered and every check passed but the two falls. Fall's first sample came
+0.53 s after the raise, about 0.1 s between samples whatever was asked, every sample within 0.12 units of where the
+player stood: a fall of 128 units is over in about 0.6 s, so a rise could not be told from none. The probe's Fall now
+reads sample 0 at once after the raise and caps the raise at 512 units (`docs/probe-reads.md`). Version 2 keeps part K
+(its falls' waits now allow 0.1 s a sample) and adds part F: the player's level and pose, then Fall alone at 512 units
+(20 samples) and 256 units (15 samples), 50 ms asked, the player's pose and level again. Part F's checks are the
+`fall:ROLE` and `angle:player:AT` rows above; the console's count and weather checks belong to part K only.
+
+Expected time on Windows: part K one launch of about 15 minutes (37 probe calls, 35 console batches at
+8 s, 6 minutes of waits, the 300 s launch); part F about 7 minutes.
