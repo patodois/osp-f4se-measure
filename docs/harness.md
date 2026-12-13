@@ -211,10 +211,22 @@ the main menu with F4SE and this plugin loaded. On the same day the burst
 validation and E1 ran clean under Proton (44 of 44 points, three launches, no
 retry) and gave the Windows numbers exactly
 ([e1-linux-proton-2026-12-12.json](../results/e1-linux-proton-2026-12-12.json)).
-E2, AV1 parts A and B, C1 part C, AM1 part B and PK1 part A followed on
-2026-12-12 and 13; what they did and did not establish is in
+E2 (twice), AV1 parts A and B, C1 part C, AM1 parts A and B, PK1 parts A, B
+and C, CF1 part A, CF2 part A and CF4 parts A and B followed on 2026-12-12 and 13; what they did and did not establish is in
 [results/README.md](../results/README.md). The other experiments and parts
 share the code and have not been run there yet.
+
+Which bench decides: the Linux and Mac benches may run first measurements and
+explorations as well as repeats, but what they find is at best `observed`,
+labelled by platform, and only generates hypotheses. Every confirmation that
+changes a verdict of the engine's registry runs on the Windows bench.
+
+`--diagnostic-captures TAG,...` (any platform, at most 12 snapshot tags of the
+plan) pictures the screen right after each named snapshot, while the console
+is open and the world paused, and logs `diagnostic_capture`; the plan's
+experiment, steps and waits are unchanged, so the run still repeats the
+published one. It is a diagnostic outside the design (first use: E2's
+resistance-0 profile under Proton).
 
 | Windows | Linux |
 | --- | --- |

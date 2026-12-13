@@ -8,10 +8,10 @@
     "f4se_version": "0.6.23"
   },
   "platform": "Ubuntu 24.04.5 LTS (Linux 6.8), Proton 7.0-6f (Wine 7.0, DXVK 1.10.3), X11",
-  "date_utc": "2026-12-12",
+  "date_utc": "2026-12-13",
   "harness": {
     "repository": "osp-f4se-measure",
-    "commit": "ba85fd8",
+    "commit": "ba85fd8 (part A), 4345017 (part B), 47145da (part C)",
     "tool": "tools/run_experiment.py",
     "analysis": "tools/analyze_pk1.py",
     "decision_rules": "docs/pk1.md",
@@ -20,7 +20,9 @@
   "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
   "method": {
     "parts": [
-      "A"
+      "A",
+      "B",
+      "C"
     ],
     "design_version": 4,
     "design_sha256": "3f0a2b673d5d95caaa9418e7f74eca4a3cfe6214522d7dca22d2fad3b94695e8",
@@ -31,8 +33,8 @@
   },
   "models": {
     "sites": {
-      "taken": null,
-      "dealt": null,
+      "taken": "pre",
+      "dealt": "pre",
       "xp": "not_direct"
     },
     "parts": {
@@ -108,6 +110,103 @@
               "dead": false,
               "bleeding": false,
               "health": 10000.0
+            }
+          }
+        }
+      },
+      "B": {
+        "probe_log_sha256": "8bb4cd9b9fbb0f6ef145d042ad325f18843a58be381a7f981ba1f8a3b465d378",
+        "probe_calls": 84,
+        "probe_answered": 84,
+        "events": {
+          "hit": 931,
+          "guard": 3,
+          "dying": 0,
+          "death": 0
+        },
+        "player_died": false,
+        "xp": {},
+        "globals": {},
+        "status": {
+          "k79": {
+            "case": "alive_hits",
+            "slot": 0,
+            "question": "status",
+            "read": {
+              "present": true,
+              "dead": false,
+              "bleeding": false,
+              "health": 794.8137
+            }
+          },
+          "k80": {
+            "case": "remove_1",
+            "slot": 1,
+            "question": "remove",
+            "read": {
+              "removed": true
+            }
+          },
+          "k81": {
+            "case": "removed_1",
+            "slot": 1,
+            "question": "status",
+            "read": {
+              "present": false
+            }
+          },
+          "k82": {
+            "case": "alive_end",
+            "slot": 0,
+            "question": "status",
+            "read": {
+              "present": true,
+              "dead": false,
+              "bleeding": false,
+              "health": 794.8137
+            }
+          }
+        }
+      },
+      "C": {
+        "probe_log_sha256": "263ece6106a4ad48f86141c63de1eefef08dc9206be4ecf2a6066e1d7c328117",
+        "probe_calls": 105,
+        "probe_answered": 105,
+        "events": {
+          "hit": 57,
+          "guard": 0,
+          "dying": 0,
+          "death": 0
+        },
+        "player_died": false,
+        "xp": {},
+        "globals": {},
+        "status": {
+          "k101": {
+            "case": "remove_2",
+            "slot": 2,
+            "question": "remove",
+            "read": {
+              "removed": true
+            }
+          },
+          "k102": {
+            "case": "removed_2",
+            "slot": 2,
+            "question": "status",
+            "read": {
+              "present": false
+            }
+          },
+          "k103": {
+            "case": "alive_end",
+            "slot": 0,
+            "question": "status",
+            "read": {
+              "present": true,
+              "dead": false,
+              "bleeding": false,
+              "health": 1000.0
             }
           }
         }
@@ -680,10 +779,106 @@
               "set": 1.5,
               "none": 5
             }
+          },
+          "B:taken_mul_r0": {
+            "observed": 3.3,
+            "predictions": {
+              "multiply": 3.3,
+              "add": 7.1,
+              "set": 0.5,
+              "none": 6.6
+            },
+            "fits": [
+              "multiply"
+            ],
+            "separation": {
+              "multiply|add": 107.04,
+              "multiply|set": 169.7,
+              "multiply|none": 100.0,
+              "add|set": 185.92,
+              "add|none": 14.08,
+              "set|none": 184.85
+            },
+            "single_hit_drops": 51,
+            "power_hit_loss": 4.9501,
+            "pre": {
+              "health": 824.2297,
+              "base": 1000.0,
+              "max": 999.9997,
+              "rads": 0.0
+            }
+          },
+          "C:dealt_mul_r0": {
+            "observed": 32.5,
+            "predictions": {
+              "multiply": 32.5,
+              "add": 28.5,
+              "set": 2.5,
+              "none": 26.0
+            },
+            "fits": [
+              "multiply"
+            ],
+            "separation": {
+              "multiply|add": 24.62,
+              "multiply|set": 184.62,
+              "multiply|none": 40.0,
+              "add|set": 182.46,
+              "add|none": 17.54,
+              "set|none": 180.77
+            }
+          },
+          "C:dealt_mul2_r0": {
+            "observed": 52.0,
+            "predictions": {
+              "multiply": 52.0,
+              "add": 30.0,
+              "set": 4.0,
+              "none": 26.0
+            },
+            "fits": [
+              "multiply"
+            ],
+            "separation": {
+              "multiply|add": 84.62,
+              "multiply|set": 184.62,
+              "multiply|none": 100.0,
+              "add|set": 173.33,
+              "add|none": 26.67,
+              "set|none": 169.23
+            }
+          },
+          "C:dealt_both_r0": {
+            "observed": 65.0,
+            "predictions": {
+              "multiply": 65.0,
+              "sum_of_excess": 58.5,
+              "none": 26.0
+            },
+            "fits": [
+              "multiply"
+            ],
+            "separation": {
+              "multiply|sum_of_excess": 20.0,
+              "multiply|none": 120.0,
+              "sum_of_excess|none": 111.11
+            }
           }
         },
-        "verdict": "inconclusive",
-        "reason": "no case could be judged"
+        "fit_by_every_case": [
+          "multiply"
+        ],
+        "power": {
+          "multiply|add": 107.04,
+          "multiply|set": 184.62,
+          "multiply|none": 120.0,
+          "add|set": 185.92,
+          "add|none": 26.67,
+          "set|none": 184.85,
+          "multiply|sum_of_excess": 20.0,
+          "sum_of_excess|none": 111.11
+        },
+        "verdict": "confirmed"
       },
       "perk_fn_2_add_v1": {
         "engine": "add",
@@ -814,9 +1009,68 @@
           "multiply",
           "none"
         ],
-        "cases": {},
-        "verdict": "inconclusive",
-        "reason": "no case could be judged"
+        "cases": {
+          "B:taken_set_r0": {
+            "observed": 12.0,
+            "predictions": {
+              "set": 12.0,
+              "add": 18.6,
+              "multiply": 79.2,
+              "none": 6.6
+            },
+            "fits": [
+              "set"
+            ],
+            "separation": {
+              "set|add": 70.97,
+              "set|multiply": 169.7,
+              "set|none": 90.0,
+              "add|multiply": 153.03,
+              "add|none": 129.03,
+              "multiply|none": 183.33
+            },
+            "single_hit_drops": 48,
+            "power_hit_loss": 18.0,
+            "pre": {
+              "health": 379.1802,
+              "base": 1000.0,
+              "max": 1000.0005,
+              "rads": 0.0
+            }
+          },
+          "C:dealt_set_r0": {
+            "observed": 2000.0,
+            "predictions": {
+              "set": 2000.0,
+              "add": 2026.0,
+              "multiply": 26000.0,
+              "none": 26.0
+            },
+            "fits": [
+              "set"
+            ],
+            "separation": {
+              "set|add": 2.57,
+              "set|multiply": 184.62,
+              "set|none": 197.4,
+              "add|multiply": 184.42,
+              "add|none": 197.43,
+              "multiply|none": 199.8
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "set"
+        ],
+        "power": {
+          "set|add": 70.97,
+          "set|multiply": 184.62,
+          "set|none": 197.4,
+          "add|multiply": 184.42,
+          "add|none": 197.43,
+          "multiply|none": 199.8
+        },
+        "verdict": "confirmed"
       },
       "perk_fn_13_multiply_av_mult_v1": {
         "engine": "times",
@@ -827,9 +1081,92 @@
           "set_av",
           "none"
         ],
-        "cases": {},
-        "verdict": "inconclusive",
-        "reason": "no case could be judged"
+        "cases": {
+          "B:taken_av_0": {
+            "observed": 3.2999,
+            "predictions": {
+              "times": 3.3,
+              "one_plus": 9.9,
+              "ignore_av": 6.6,
+              "set_av": 0.5,
+              "none": 6.6
+            },
+            "note": "actor value read 0.5, asked 0.5",
+            "fits": [
+              "times"
+            ],
+            "separation": {
+              "times|one_plus": 133.33,
+              "times|ignore_av": 100.0,
+              "times|set_av": 169.7,
+              "times|none": 100.0,
+              "one_plus|ignore_av": 66.67,
+              "one_plus|set_av": 189.9,
+              "one_plus|none": 66.67,
+              "ignore_av|set_av": 184.85,
+              "ignore_av|none": 0.0,
+              "set_av|none": 184.85
+            },
+            "single_hit_drops": 27,
+            "power_hit_loss": 4.9501,
+            "pre": {
+              "health": 679.15,
+              "base": 1000.0,
+              "max": 1000.0,
+              "rads": 0.0
+            }
+          },
+          "B:taken_av_1": {
+            "observed": 13.2,
+            "predictions": {
+              "times": 13.2,
+              "one_plus": 19.8,
+              "ignore_av": 6.6,
+              "set_av": 2.0,
+              "none": 6.6
+            },
+            "note": "actor value read 2.0, asked 2.0",
+            "fits": [
+              "times"
+            ],
+            "separation": {
+              "times|one_plus": 66.67,
+              "times|ignore_av": 100.0,
+              "times|set_av": 169.7,
+              "times|none": 100.0,
+              "one_plus|ignore_av": 133.33,
+              "one_plus|set_av": 179.8,
+              "one_plus|none": 133.33,
+              "ignore_av|set_av": 139.39,
+              "ignore_av|none": 0.0,
+              "set_av|none": 139.39
+            },
+            "single_hit_drops": 34,
+            "power_hit_loss": 19.8,
+            "pre": {
+              "health": 986.8,
+              "base": 1000.0,
+              "max": 1000.0,
+              "rads": 0.0
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "times"
+        ],
+        "power": {
+          "times|one_plus": 133.33,
+          "times|ignore_av": 100.0,
+          "times|set_av": 169.7,
+          "times|none": 100.0,
+          "one_plus|ignore_av": 133.33,
+          "one_plus|set_av": 189.9,
+          "one_plus|none": 133.33,
+          "ignore_av|set_av": 184.85,
+          "ignore_av|none": 0,
+          "set_av|none": 184.85
+        },
+        "verdict": "confirmed"
       },
       "perk_fn_14_multiply_one_plus_av_mult_v1": {
         "engine": "one_plus",
@@ -1297,10 +1634,100 @@
               "multiply_first": 5,
               "set_add_first": 5
             }
+          },
+          "B:taken_set_mul_r0": {
+            "observed": 6.0,
+            "predictions": {
+              "ascending": 12.0,
+              "descending": 6.0,
+              "multiply_first": 12.0,
+              "set_add_first": 6.0
+            },
+            "fits": [
+              "descending",
+              "set_add_first"
+            ],
+            "separation": {
+              "ascending|descending": 100.0,
+              "ascending|multiply_first": 0.0,
+              "ascending|set_add_first": 100.0,
+              "descending|multiply_first": 100.0,
+              "descending|set_add_first": 0.0,
+              "multiply_first|set_add_first": 100.0
+            },
+            "single_hit_drops": 19,
+            "power_hit_loss": 9.0,
+            "pre": {
+              "health": 777.5935,
+              "base": 1000.0,
+              "max": 1000.0007,
+              "rads": 0.0
+            }
+          },
+          "B:taken_set_mul_late_r0": {
+            "observed": 12.0,
+            "predictions": {
+              "ascending": 14.4,
+              "descending": 12.0,
+              "multiply_first": 12.0,
+              "set_add_first": 14.4
+            },
+            "fits": [
+              "descending",
+              "multiply_first"
+            ],
+            "separation": {
+              "ascending|descending": 33.33,
+              "ascending|multiply_first": 33.33,
+              "ascending|set_add_first": 0.0,
+              "descending|multiply_first": 0.0,
+              "descending|set_add_first": 33.33,
+              "multiply_first|set_add_first": 33.33
+            },
+            "single_hit_drops": 24,
+            "power_hit_loss": 18.0,
+            "pre": {
+              "health": 988.0,
+              "base": 1000.0,
+              "max": 1000.0,
+              "rads": 0.0
+            }
+          },
+          "C:dealt_set_mul_late_r0": {
+            "observed": 2000.0,
+            "predictions": {
+              "ascending": 2500.0,
+              "descending": 2000.0,
+              "multiply_first": 2000.0,
+              "set_add_first": 2500.0
+            },
+            "fits": [
+              "descending",
+              "multiply_first"
+            ],
+            "separation": {
+              "ascending|descending": 40.0,
+              "ascending|multiply_first": 40.0,
+              "ascending|set_add_first": 0.0,
+              "descending|multiply_first": 0.0,
+              "descending|set_add_first": 40.0,
+              "multiply_first|set_add_first": 40.0
+            }
           }
         },
-        "verdict": "inconclusive",
-        "reason": "no case could be judged"
+        "fit_by_every_case": [
+          "descending"
+        ],
+        "power": {
+          "ascending|descending": 100.0,
+          "ascending|multiply_first": 40.0,
+          "ascending|set_add_first": 100.0,
+          "descending|multiply_first": 100.0,
+          "descending|set_add_first": 40.0,
+          "multiply_first|set_add_first": 100.0
+        },
+        "verdict": "corrected",
+        "model": "descending"
       },
       "perk_damage_taken_after_loss_v1": {
         "engine": "post",
@@ -1310,9 +1737,78 @@
           "pre_weapon",
           "none"
         ],
-        "cases": {},
-        "verdict": "inconclusive",
-        "reason": "no case could be judged"
+        "cases": {
+          "B:taken_mul_r50": {
+            "observed": 0.6122,
+            "predictions": {
+              "post": 0.7885,
+              "pre": 0.61224,
+              "pre_weapon": 0.61224,
+              "none": 1.577
+            },
+            "fits": [
+              "pre",
+              "pre_weapon"
+            ],
+            "separation": {
+              "post|pre": 16.02,
+              "post|pre_weapon": 16.02,
+              "post|none": 71.68,
+              "pre|pre_weapon": 0.0,
+              "pre|none": 87.71,
+              "pre_weapon|none": 87.71
+            },
+            "single_hit_drops": 44,
+            "power_hit_loss": 1.0648,
+            "pre": {
+              "health": 881.1422,
+              "base": 1000.0,
+              "max": 1000.0002,
+              "rads": 0.0
+            }
+          },
+          "B:taken_set_r50": {
+            "observed": 3.5664,
+            "predictions": {
+              "post": 12.0,
+              "pre": 3.56641,
+              "pre_weapon": 2.74278,
+              "none": 1.577
+            },
+            "fits": [
+              "pre"
+            ],
+            "separation": {
+              "post|pre": 140.56,
+              "post|pre_weapon": 154.29,
+              "post|none": 173.72,
+              "pre|pre_weapon": 46.19,
+              "pre|none": 111.56,
+              "pre_weapon|none": 85.01
+            },
+            "single_hit_drops": 29,
+            "power_hit_loss": 6.2029,
+            "pre": {
+              "health": 509.0979,
+              "base": 1000.0,
+              "max": 999.9997,
+              "rads": 0.0
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "pre"
+        ],
+        "power": {
+          "post|pre": 140.56,
+          "post|pre_weapon": 154.29,
+          "post|none": 173.72,
+          "pre|pre_weapon": 46.19,
+          "pre|none": 111.56,
+          "pre_weapon|none": 87.71
+        },
+        "verdict": "corrected",
+        "model": "pre"
       },
       "perk_damage_dealt_before_resistance_v1": {
         "engine": "pre",
@@ -1322,9 +1818,124 @@
           "post",
           "none"
         ],
-        "cases": {},
-        "verdict": "inconclusive",
-        "reason": "no case could be judged"
+        "cases": {
+          "B:placed_r50": {
+            "observed": 2.1385,
+            "predictions": {
+              "pre": 2.1385,
+              "post": 1.97125,
+              "none": 1.577
+            },
+            "fits": [
+              "pre"
+            ],
+            "separation": {
+              "pre|post": 15.2,
+              "pre|none": 51.05,
+              "post|none": 35.84
+            },
+            "single_hit_drops": 20,
+            "power_hit_loss": 3.7194,
+            "pre": {
+              "health": 558.321,
+              "base": 1000.0,
+              "max": 1000.0001,
+              "rads": 0.0
+            }
+          },
+          "C:dealt_mul_r200": {
+            "observed": 6.50488,
+            "predictions": {
+              "pre": 6.5049,
+              "mid": 5.99609,
+              "post": 5.99609,
+              "none": 4.79688
+            },
+            "fits": [
+              "pre"
+            ],
+            "separation": {
+              "pre|mid": 15.64,
+              "pre|post": 15.64,
+              "pre|none": 52.52,
+              "mid|post": 0.0,
+              "mid|none": 40.0,
+              "post|none": 40.0
+            }
+          },
+          "C:dealt_mul2_r200": {
+            "observed": 12.35547,
+            "predictions": {
+              "pre": 12.35561,
+              "mid": 9.59375,
+              "post": 9.59375,
+              "none": 4.79688
+            },
+            "fits": [
+              "pre"
+            ],
+            "separation": {
+              "pre|mid": 44.71,
+              "pre|post": 44.71,
+              "pre|none": 122.35,
+              "mid|post": 0.0,
+              "mid|none": 100.0,
+              "post|none": 100.0
+            }
+          },
+          "C:dealt_both_r200": {
+            "observed": 16.75488,
+            "predictions": {
+              "pre": 16.75508,
+              "mid": 11.99219,
+              "post": 11.99219,
+              "none": 4.79688
+            },
+            "fits": [
+              "pre"
+            ],
+            "separation": {
+              "pre|mid": 56.85,
+              "pre|post": 56.85,
+              "pre|none": 142.74,
+              "mid|post": 0.0,
+              "mid|none": 120.0,
+              "post|none": 120.0
+            }
+          },
+          "C:dealt_set_r200": {
+            "observed": 1800.6416,
+            "predictions": {
+              "pre": 1800.6352,
+              "mid": 1999.9925,
+              "post": 1000.0,
+              "none": 4.79688
+            },
+            "fits": [
+              "pre"
+            ],
+            "separation": {
+              "pre|mid": 19.94,
+              "pre|post": 88.93,
+              "pre|none": 199.47,
+              "mid|post": 100.0,
+              "mid|none": 199.52,
+              "post|none": 199.04
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "pre"
+        ],
+        "power": {
+          "pre|post": 88.93,
+          "pre|none": 199.47,
+          "post|none": 199.04,
+          "pre|mid": 56.85,
+          "mid|post": 100.0,
+          "mid|none": 199.52
+        },
+        "verdict": "confirmed"
       },
       "perk_run_actors_v1": {
         "engine": "changes",
@@ -1332,9 +1943,111 @@
           "changes",
           "no_change"
         ],
-        "cases": {},
-        "verdict": "inconclusive",
-        "reason": "no case could be judged"
+        "cases": {
+          "B:placed_r0": {
+            "observed": 8.25,
+            "predictions": {
+              "changes": 8.25,
+              "no_change": 6.6
+            },
+            "fits": [
+              "changes"
+            ],
+            "separation": {
+              "changes|no_change": 40.0
+            },
+            "single_hit_drops": 33,
+            "power_hit_loss": 12.375,
+            "pre": {
+              "health": 433.2249,
+              "base": 1000.0,
+              "max": 999.9998,
+              "rads": 0.0
+            }
+          },
+          "B:placed_r50": {
+            "observed": 2.1385,
+            "predictions": {
+              "changes": 2.1385,
+              "no_change": 1.577
+            },
+            "fits": [
+              "changes"
+            ],
+            "separation": {
+              "changes|no_change": 51.05
+            },
+            "single_hit_drops": 20,
+            "power_hit_loss": 3.7194,
+            "pre": {
+              "health": 558.321,
+              "base": 1000.0,
+              "max": 1000.0001,
+              "rads": 0.0
+            }
+          },
+          "B:placed_add": {
+            "observed": 1,
+            "predictions": {
+              "changes": 1,
+              "no_change": 0
+            },
+            "fits": [
+              "changes"
+            ],
+            "separation": {
+              "changes|no_change": 10.0
+            }
+          },
+          "B:placed_remove": {
+            "observed": 0,
+            "predictions": {
+              "changes": 0,
+              "no_change": 0
+            },
+            "fits": [
+              "changes",
+              "no_change"
+            ],
+            "separation": {
+              "changes|no_change": 0.0
+            }
+          },
+          "B:placed_probe+": {
+            "observed": 1,
+            "predictions": {
+              "changes": 1,
+              "no_change": 0
+            },
+            "fits": [
+              "changes"
+            ],
+            "separation": {
+              "changes|no_change": 10.0
+            }
+          },
+          "B:placed_probe-": {
+            "observed": 0,
+            "predictions": {
+              "changes": 0,
+              "no_change": 0
+            },
+            "fits": [
+              "changes",
+              "no_change"
+            ],
+            "separation": {
+              "changes|no_change": 0.0
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "changes"
+        ],
+        "power": {
+          "changes|no_change": 51.05
+        },
+        "verdict": "confirmed"
       },
       "perk_entry_rank_v1": {
         "engine": "equal",
@@ -1344,9 +2057,124 @@
           "cumulative",
           "none"
         ],
-        "cases": {},
-        "verdict": "inconclusive",
-        "reason": "no case could be judged"
+        "cases": {
+          "C:rank_1": {
+            "observed": 27.29981,
+            "predictions": {
+              "equal": 27.3,
+              "same": 27.3,
+              "cumulative": 27.3,
+              "none": 26.0
+            },
+            "fits": [
+              "equal",
+              "same",
+              "cumulative"
+            ],
+            "separation": {
+              "equal|same": 0.0,
+              "equal|cumulative": 0.0,
+              "equal|none": 9.52,
+              "same|cumulative": 0.0,
+              "same|none": 9.52,
+              "cumulative|none": 9.52
+            }
+          },
+          "C:rank_2": {
+            "observed": 28.59961,
+            "predictions": {
+              "equal": 28.6,
+              "same": 27.3,
+              "cumulative": 30.03,
+              "none": 26.0
+            },
+            "fits": [
+              "equal"
+            ],
+            "separation": {
+              "equal|same": 9.09,
+              "equal|cumulative": 9.52,
+              "equal|none": 18.18,
+              "same|cumulative": 18.18,
+              "same|none": 9.52,
+              "cumulative|none": 26.84
+            }
+          },
+          "C:rank_3": {
+            "observed": 29.90039,
+            "predictions": {
+              "equal": 29.9,
+              "same": 27.3,
+              "cumulative": 34.5345,
+              "none": 26.0
+            },
+            "fits": [
+              "equal"
+            ],
+            "separation": {
+              "equal|same": 17.39,
+              "equal|cumulative": 26.84,
+              "equal|none": 26.09,
+              "same|cumulative": 41.9,
+              "same|none": 9.52,
+              "cumulative|none": 49.43
+            }
+          },
+          "C:rank_console_1": {
+            "observed": 27.29981,
+            "predictions": {
+              "equal": 27.3,
+              "same": 27.3,
+              "cumulative": 27.3,
+              "none": 26.0
+            },
+            "fits": [
+              "equal",
+              "same",
+              "cumulative"
+            ],
+            "separation": {
+              "equal|same": 0.0,
+              "equal|cumulative": 0.0,
+              "equal|none": 9.52,
+              "same|cumulative": 0.0,
+              "same|none": 9.52,
+              "cumulative|none": 9.52
+            }
+          },
+          "C:rank_console_2": {
+            "observed": 28.59961,
+            "predictions": {
+              "equal": 28.6,
+              "same": 27.3,
+              "cumulative": 30.03,
+              "none": 26.0
+            },
+            "fits": [
+              "equal"
+            ],
+            "separation": {
+              "equal|same": 9.09,
+              "equal|cumulative": 9.52,
+              "equal|none": 18.18,
+              "same|cumulative": 18.18,
+              "same|none": 9.52,
+              "cumulative|none": 26.84
+            }
+          }
+        },
+        "fit_by_every_case": [
+          "equal"
+        ],
+        "power": {
+          "equal|same": 17.39,
+          "equal|cumulative": 26.84,
+          "equal|none": 26.09,
+          "same|cumulative": 41.9,
+          "same|none": 9.52,
+          "cumulative|none": 49.43
+        },
+        "verdict": "confirmed"
       },
       "perk_model_records_v1": {
         "engine": "records",
@@ -1457,10 +2285,49 @@
               "records": 7.5,
               "none": 5
             }
+          },
+          "B:taken_mul_r0": {
+            "observed": 3.3,
+            "predictions": {
+              "records": 3.3,
+              "none": 6.6
+            },
+            "fits": [
+              "records"
+            ],
+            "separation": {
+              "records|none": 100.0
+            },
+            "single_hit_drops": 51,
+            "power_hit_loss": 4.9501,
+            "pre": {
+              "health": 824.2297,
+              "base": 1000.0,
+              "max": 999.9997,
+              "rads": 0.0
+            }
+          },
+          "C:dealt_mul_r0": {
+            "observed": 32.5,
+            "predictions": {
+              "records": 32.5,
+              "none": 26.0
+            },
+            "fits": [
+              "records"
+            ],
+            "separation": {
+              "records|none": 40.0
+            }
           }
         },
-        "verdict": "inconclusive",
-        "reason": "no case could be judged"
+        "fit_by_every_case": [
+          "records"
+        ],
+        "power": {
+          "records|none": 100.0
+        },
+        "verdict": "confirmed"
       },
       "perk_entry_point_roles_caller_v1": {
         "engine": "caller",
@@ -1571,10 +2438,49 @@
               "caller": 7.5,
               "none": 5
             }
+          },
+          "B:taken_mul_r0": {
+            "observed": 3.3,
+            "predictions": {
+              "caller": 3.3,
+              "none": 6.6
+            },
+            "fits": [
+              "caller"
+            ],
+            "separation": {
+              "caller|none": 100.0
+            },
+            "single_hit_drops": 51,
+            "power_hit_loss": 4.9501,
+            "pre": {
+              "health": 824.2297,
+              "base": 1000.0,
+              "max": 999.9997,
+              "rads": 0.0
+            }
+          },
+          "C:dealt_mul_r0": {
+            "observed": 32.5,
+            "predictions": {
+              "caller": 32.5,
+              "none": 26.0
+            },
+            "fits": [
+              "caller"
+            ],
+            "separation": {
+              "caller|none": 40.0
+            }
           }
         },
-        "verdict": "inconclusive",
-        "reason": "no case could be judged"
+        "fit_by_every_case": [
+          "caller"
+        ],
+        "power": {
+          "caller|none": 100.0
+        },
+        "verdict": "confirmed"
       },
       "perk_fn_5_add_av_mult_v1": {
         "verdict": "not measured",
@@ -1626,6 +2532,70 @@
             "plain": 5
           },
           "note": "no perk: the item alone (a control)"
+        },
+        "B:placed_off_r50": {
+          "observed": 1.577,
+          "predictions": {
+            "pre": 1.57698,
+            "post": 1.577,
+            "none": 1.577
+          },
+          "separation": {
+            "pre|post": 0.0,
+            "pre|none": 0.0,
+            "post|none": 0.0
+          },
+          "single_hit_drops": 33,
+          "power_hit_loss": 2.7428,
+          "pre": {
+            "health": 924.1926,
+            "base": 1000.0,
+            "max": 999.9995,
+            "rads": 0.0
+          },
+          "left_out": "reported, not judged (after the console's RemovePerk)"
+        },
+        "C:rank_removed_1": {
+          "observed": 26.0,
+          "predictions": {
+            "gone": 26.0,
+            "rank_down": 28.6
+          },
+          "note": "reported: one RemovePerk after the gives (gone: nothing held; rank_down: one rank fewer)",
+          "left_out": "the shots of the point disagree: 0.0000, 26.0000, 26.0000",
+          "separation": {
+            "gone|rank_down": 18.18
+          }
+        },
+        "C:rank_removed_2": {
+          "observed": 26.0,
+          "predictions": {
+            "gone": 26.0,
+            "rank_down": 27.3
+          },
+          "note": "reported: one RemovePerk after the gives (gone: nothing held; rank_down: one rank fewer)",
+          "left_out": "not read as held: rank",
+          "separation": {
+            "gone|rank_down": 9.52
+          }
+        },
+        "C:rank_console_removed": {
+          "observed": 26.0,
+          "predictions": {
+            "gone": 26.0,
+            "rank_down": 27.3
+          },
+          "note": "reported: one RemovePerk after the gives (gone: nothing held; rank_down: one rank fewer)",
+          "left_out": "the shots of the point disagree: 0.0000, 26.0000, 26.0000",
+          "separation": {
+            "gone|rank_down": 9.52
+          }
+        },
+        "C:dealt_control_end_r0": {
+          "observed": 26.0,
+          "control": 26.0,
+          "note": "the control again at the end (drift)",
+          "left_out": "the shots of the point disagree: 0.0000, 26.0000, 26.0000"
         }
       }
     },
@@ -1640,26 +2610,26 @@
     "perk_ability_archetype_34_as_0_v1": "confirmed",
     "cond_fn_277_base_actor_value_v1": "confirmed",
     "perk_xp_gain_after_formula_v1": "corrected",
-    "perk_fn_3_multiply_v1": "inconclusive",
+    "perk_fn_3_multiply_v1": "confirmed",
     "perk_fn_2_add_v1": "inconclusive",
-    "perk_fn_1_set_v1": "inconclusive",
-    "perk_fn_13_multiply_av_mult_v1": "inconclusive",
+    "perk_fn_1_set_v1": "confirmed",
+    "perk_fn_13_multiply_av_mult_v1": "confirmed",
     "perk_fn_14_multiply_one_plus_av_mult_v1": "inconclusive",
     "perk_effect_magnitude_consumed_v1": "inconclusive",
     "perk_effect_duration_consumed_v1": "inconclusive",
     "perk_tab_run_on_0_owner_v1": "inconclusive",
-    "perk_entry_order_priority_v1": "inconclusive",
-    "perk_damage_taken_after_loss_v1": "inconclusive",
-    "perk_damage_dealt_before_resistance_v1": "inconclusive",
-    "perk_run_actors_v1": "inconclusive",
-    "perk_entry_rank_v1": "inconclusive",
-    "perk_model_records_v1": "inconclusive",
-    "perk_entry_point_roles_caller_v1": "inconclusive",
+    "perk_entry_order_priority_v1": "corrected",
+    "perk_damage_taken_after_loss_v1": "corrected",
+    "perk_damage_dealt_before_resistance_v1": "confirmed",
+    "perk_run_actors_v1": "confirmed",
+    "perk_entry_rank_v1": "confirmed",
+    "perk_model_records_v1": "confirmed",
+    "perk_entry_point_roles_caller_v1": "confirmed",
     "perk_fn_5_add_av_mult_v1": "not measured",
     "perk_fn_12_set_av_mult_v1": "not measured"
   },
   "negative_controls_pass": null,
-  "accepted_measurement": false,
+  "accepted_measurement": true,
   "status": "see verdicts; the pilots are reported only",
   "evidence_sha256": {
     "A/plan.json": "77e3c264348d5ccf16cf792bd62b1102d2e365102fe52c134485861c398cba92",
@@ -1671,7 +2641,27 @@
     "A/probe.log": "2749bfc94d3242c21c3fc341eb6e5346e4deecc77799d2b6baacbb75b5b75286",
     "A/papyrus.log": "9e8bdbeb422792a5b2e582df5640ad320d23b8db5d6242282687729ac7fd93ae",
     "A/scripts-before.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
-    "A/scripts-after.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6"
+    "A/scripts-after.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "B/plan.json": "8effe0018323a467204792c2b3c8a03eaeaa702eaa3e677aca449d2f4725abdc",
+    "B/result.json": "0ba38ef40b860a5a889f3c4c5a7eedec97d4aa15f1632c768a3ea0b92a95c5f9",
+    "B/ready.json": "6043cac2b775f45f31dd083d312701eb750414d151aaab9e9e5eb1d3e86b7115",
+    "B/harness.jsonl": "dbc4907c605ccd3dce93591da746b9cac2ae1fa4a750e1180788df2794ed3feb",
+    "B/analysis-pk1.json": "0a21c94f5b1245412e0e1fe6a1187201632479ff85a2ed169ec3ccfc9b6c0b08",
+    "B/probe-log.json": "32f1a7c21ca65e23d006bf25627c075d7e3857ebd94c70c553910dd9cdc01a58",
+    "B/probe.log": "8bb4cd9b9fbb0f6ef145d042ad325f18843a58be381a7f981ba1f8a3b465d378",
+    "B/papyrus.log": "c3208463d0508691748cfe28f21689f01cea433663d1c56778413557a26fa00d",
+    "B/scripts-before.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "B/scripts-after.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "C/plan.json": "920c041c3a6be76b2b510a46bb8464bbcf7181b81d803f6242581f0fc4583d66",
+    "C/result.json": "2da6d287418204d9678d5112f96915a65135aaefd93443b0558bdbab2552e16b",
+    "C/ready.json": "3d12a8eb5a2cb820d9f57304dda6efce9ad8c6811ba1565c21414c1d02934faf",
+    "C/harness.jsonl": "2feae00a6d0a4c7ee32873640b0c0e9bca5114165164dcbf2bd66c5404d6e318",
+    "C/analysis-pk1.json": "db40bd13410a96ad94683311a3bd90576f3ffbb94be043d1f2bc714af3a9e8e6",
+    "C/probe-log.json": "4f71308fa9c64e33e30253b9309673975bd102e605f6600725d8996133e6b47c",
+    "C/probe.log": "263ece6106a4ad48f86141c63de1eefef08dc9206be4ecf2a6066e1d7c328117",
+    "C/papyrus.log": "a2fd96ac669cd79bd1e7a2156f70a22a1035b03477eb97f26f68b169d254150e",
+    "C/scripts-before.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6",
+    "C/scripts-after.json": "8aa531d775c1b8e4a1f1a80c384483eef68d427cf5a5fc9f72b9875c5a2dcbc6"
   },
-  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Part A only, run on Linux under Proton by the Codex agent on the test machine as a platform check; parts B and C and the pilots ran on Windows only, so the rules they decide stay inconclusive here. Part A's analysis equals the Windows part A's in every value. The item cases read nothing, as on Windows."
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Run on Linux under Proton by the Codex agent on the test machine, a platform check: nothing here changes a verdict of the engine's registry (docs/harness.md). Parts A (2026-12-12), B and C (2026-12-13), judged together as on Windows: every rule reads as on Windows except perk_entry_rank_v1, confirmed here and not judged on Windows, because part C here missed 3 of its 60 shots (Windows: 13) and so judged points the decision rules left out there. Under the bench policy that is at best observed, a hypothesis for a run on the Windows bench. Part B (84 of 84 probe calls): the same verdicts as the Windows part B; every per-hit loss equals Windows' to within 0.0001; the actor took more single hits in some windows, so one case Windows left out (1 single-hit drop, fewer than 10) was judged here (34) and agrees with the same rule. Part C: where both platforms hit, the shot values are the same (18 of 20 points exactly, 2 within 0.001, a spread also seen between shots of one point in each run). The item cases read nothing, as on Windows."
 }
