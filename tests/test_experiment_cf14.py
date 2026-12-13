@@ -50,11 +50,11 @@ class Game:
 
     def __init__(self, d=8.25, gun0=70.0, energy0=54.0, armour_counts=True, bounds=True, taken_post=False,
                  restore_short=False, dead_alive=False, bodies_gone=False, fall=0.0, events=True, actor_hits=12,
-                 no_perk_on_actor=False, actor_events=True):
+                 no_perk_on_actor=False, actor_events=True, slot_reused=False):
         self.k = dict(d=d, gun0=gun0, energy0=energy0, armour_counts=armour_counts, bounds=bounds,
                       taken_post=taken_post, restore_short=restore_short, dead_alive=dead_alive,
                       bodies_gone=bodies_gone, fall=fall, events=events, actor_hits=actor_hits,
-                      no_perk_on_actor=no_perk_on_actor, actor_events=actor_events)
+                      no_perk_on_actor=no_perk_on_actor, actor_events=actor_events, slot_reused=slot_reused)
         self.t, self.seq, self.lines = 100.0, 0, []
         self.res = {s: dict(dr=0.0, er=0.0, health=100.0) for s in range(8)}
         self.dealt, self.armour = False, set()
@@ -158,6 +158,11 @@ class Game:
                 self.t += 2.0
                 self.hit_event(r["target"], 1, D.DYING_HEALTH - self.k["d"])
                 self.die(r["target"], 1)
+            if self.k["slot_reused"] and r["target"] == 4:
+                # CF14 version 2's run: a victim killed the attacker (slot 1), whose slot a later victim took
+                self.t += 1.0
+                self.hit_event(1, 4, -1.0)
+                self.die(1, 4)
         elif q == "watch":
             self.watch(t, r["slot"], r["seconds"], r["resist"]["dr"])
         elif q == "armour_read":
@@ -180,9 +185,10 @@ class Game:
             h = float(D.SHOT_HEALTH if r["case"] != "death" else D.DYING_HEALTH)
             for i in range(r["shots"]):
                 self.t += 1.5
-                loss = 0.0 if self.dead.get(slot) else self.shot_loss(slot, r["weapon"])
+                missed = self.k["slot_reused"] and slot == 1 and r["case"] == "death"
+                loss = 0.0 if self.dead.get(slot) or missed else self.shot_loss(slot, r["weapon"])
                 after = h - loss
-                if not self.dead.get(slot):
+                if not self.dead.get(slot) and not missed:
                     self.hit_event(slot, 0, after, source=0x07000000 | 0x2002)
                 L.append(f"{t} shot {i} {round(self.t, 3)} {h} {after}")
                 h = after
@@ -427,6 +433,19 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual((v[D.RULES["left_out"]], v[D.RULES["lying"]]), ("confirmed", "refuted"))
         v = verdicts(analyse(Game(fall=80.0)))
         self.assertEqual(v[D.RULES["lying"]], "refuted")
+
+    def test_a_slot_taken_by_a_later_actor_does_not_inherit_the_earlier_ones_death(self):
+        # CF14 version 2's run: the attacker died in slot 1, a later victim took slot 1 and was never hit. Deaths
+        # are read by the slot's holder at the read, so the earlier death is left out instead of judged on it.
+        a = analyse(Game(slot_reused=True))
+        v = a["verdicts"]
+        self.assertEqual(v[D.RULES["death"]]["verdict"], "confirmed")
+        self.assertEqual(v[D.RULES["death"]]["judged"], 3)
+        row = next(r for r in a["reported"]["deaths"] if r["route"] == "shot" and r["slot"] == 1)
+        self.assertEqual((row["hits"], row["events"], row["epoch"]), (0, [], 2))
+        self.assertEqual(v[D.RULES["dead"]]["verdict"], "confirmed")
+        self.assertNotIn(1, a["reported"]["dead_slots"])
+        self.assertEqual(a["reported"]["dead_slots_earlier_holder"], [1])
 
     def test_the_players_death_is_not_judged(self):
         g = Game()

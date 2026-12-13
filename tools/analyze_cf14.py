@@ -76,6 +76,41 @@ def _r(x, n=5):
 
 # ------------------------------------------------------------------------------------------------------- reading
 
+def holders(text):
+    """Who held each slot when (published after CF14 version 2's run, whose analysis keyed deaths by slot alone: the
+    attacker's death in slot 1 was read as the death of the victim the run later spawned into that slot). In log
+    order, every Spawn, Adopt or AdoptRef answer starts a new holder of its slot (an epoch, counted from 1 per slot).
+    Returns (event seq -> the epoch of its slot when it was written, tag -> {slot: epoch} at the tag's first line).
+    An event or read before any hold of its slot has epoch 0."""
+    import analyze_it1
+    epoch, of_event, of_tag = {}, {}, {}
+    for line in text.splitlines():
+        m = analyze_it1.PROBE_LINE.search(line)
+        if not m:
+            continue
+        tag, kind, words = m.group(1).casefold(), m.group(2).casefold(), m.group(3).split()
+        if tag == "ev":
+            w = words
+            if kind in ("hit", "dying", "death") and len(w) >= 3 and w[0].lstrip("-").isdigit() and \
+                    w[2].lstrip("-").isdigit():
+                of_event[int(w[0])] = epoch.get(int(w[2]), 0)
+            continue
+        if tag not in of_tag:
+            of_tag[tag] = dict(epoch)
+        slot_word = words[1] if kind == "spawn" and len(words) > 1 else words[0] if kind in ("adopt", "adoptref") \
+            and words else None
+        if slot_word is not None and slot_word.isdigit():
+            s = int(slot_word)
+            epoch[s] = epoch.get(s, 0) + 1
+            of_tag[tag] = {**of_tag[tag], s: epoch[s]} if kind == "spawn" else of_tag[tag]
+    return of_event, of_tag
+
+
+def _held_then(e, slot, epoch, of_event):
+    """Whether event e concerns the holder of `slot` in `epoch` (no holder map: the slot alone, as version 2's)."""
+    return of_event is None or of_event.get(e["seq"], 0) == epoch
+
+
 def _line(found, tag, kind):
     for k, w in found.get(tag, []):
         if k == kind:
@@ -278,9 +313,11 @@ def rule_events(points, exposures, armed):
                 arguments_of_matched_shot_events=dict(args))
 
 
-def deaths(found, reads, evs, points):
+def deaths(found, reads, evs, points, held=None):
     """Each death case: the route (the attacker's hit, the player's shot, Kill), the hits on the slot, whether a
-    hit took the health to 0 or less, the state read after it, the counter's dying and death events."""
+    hit took the health to 0 or less, the state read after it, the counter's dying and death events. With `held`
+    (holders()), only the events of the actor holding the slot at the read count, and each row carries its epoch."""
+    of_event, of_tag = held or (None, {})
     out = []
     shot_of = {p["slot"]: p for p in points if p["case"] == "death"}
     for r in reads:
@@ -288,12 +325,13 @@ def deaths(found, reads, evs, points):
             w = _line(found, r["tag"], "status")
             st = dm1.state_words(w) if w else None
             slot = r["slot"]
-            hits = [e for e in evs if e["kind"] == "hit" and e["target"] == slot]
+            ep = (of_tag.get(r["tag"].casefold()) or {}).get(slot, 0)
+            hits = [e for e in evs if e["kind"] == "hit" and e["target"] == slot and _held_then(e, slot, ep, of_event)]
             p = shot_of.get(slot) if r["route"] == "shot" else None
             zero = any(h["health"] <= ZERO for h in hits) or bool(p and any(s["after"] <= ZERO for s in p["_shots"]))
-            mine = sorted([e for e in evs if e["kind"] in ("dying", "death") and e["slot"] == slot],
-                          key=lambda e: e["seq"])
-            out.append(dict(case=r["case"], slot=slot, route=r["route"], hits=len(hits), hit_to_zero=zero,
+            mine = sorted([e for e in evs if e["kind"] in ("dying", "death") and e["slot"] == slot and
+                           _held_then(e, slot, ep, of_event)], key=lambda e: e["seq"])
+            out.append(dict(case=r["case"], slot=slot, epoch=ep, route=r["route"], hits=len(hits), hit_to_zero=zero,
                             dead=st and st["dead"], health=st and st["health"],
                             events=[e["kind"] for e in mine], killers=[e["killer"] for e in mine],
                             dying_after_hit=bool(hits and mine and mine[0]["kind"] == "dying" and
@@ -303,12 +341,13 @@ def deaths(found, reads, evs, points):
             for k, w in found.get(r["tag"], []):
                 if k == "killat" and w:
                     at[w[0]] = (dm1.state_words(w[1:]), w[1:])
-            mine = sorted([e for e in evs if e["kind"] in ("dying", "death") and e["slot"] == r["slot"]],
-                          key=lambda e: e["seq"])
+            ep = (of_tag.get(r["tag"].casefold()) or {}).get(r["slot"], 0)
+            mine = sorted([e for e in evs if e["kind"] in ("dying", "death") and e["slot"] == r["slot"] and
+                           _held_then(e, r["slot"], ep, of_event)], key=lambda e: e["seq"])
             s3 = (at.get("3") or (None,))[0]
             w0 = (at.get("0") or (None, None))[1]
             pos0 = [_num(x) for x in w0[13:16]] if w0 and len(w0) >= 16 else None
-            out.append(dict(case=r["case"], slot=r["slot"], route="kill", killer_asked=r["killer"],
+            out.append(dict(case=r["case"], slot=r["slot"], epoch=ep, route="kill", killer_asked=r["killer"],
                             dead=s3 and s3["dead"], events=[e["kind"] for e in mine],
                             killers=[e["killer"] for e in mine], position_at_death=pos0))
     return out
@@ -322,7 +361,8 @@ def rule_death(rows):
                 cases=[{k: v for k, v in r.items() if k != "position_at_death"} for r in cases])
 
 
-def sweep(found, reads):
+def sweep(found, reads, held=None):
+    of_tag = (held or (None, {}))[1]
     out = {}
     for r in reads:
         if r["question"] == "status" and r.get("phase") == "sweep":
@@ -332,15 +372,26 @@ def sweep(found, reads):
                 continue
             st = dm1.state_words(w)
             out[r["slot"]] = dict(answered=True, dead=st["dead"], disabled=dm1._int(w[11]), loaded=dm1._int(w[12]),
-                                  position=[_num(x) for x in w[13:16]])
+                                  position=[_num(x) for x in w[13:16]],
+                                  epoch=(of_tag.get(r["tag"].casefold()) or {}).get(r["slot"], 0))
     return out
 
 
-def dead_slots(rows, evs):
-    """Slots with a death read: the counter's OnDeath for the slot, or Kill's state at 3 s dead."""
-    slots = {e["slot"] for e in evs if e["kind"] == "death" and e["slot"] > 0}
-    slots |= {r["slot"] for r in rows if r["route"] == "kill" and r["dead"] == 1}
-    return sorted(slots)
+def dead_slots(rows, evs, held=None, sw=None):
+    """Slots with a death read: the counter's OnDeath for the slot, or Kill's state at 3 s dead. With `held` and
+    the sweep, a slot counts only when the actor that died is the one the sweep reads (the same epoch); a death of
+    an earlier holder is left out and listed apart (dead_slots_earlier_holder)."""
+    of_event = (held or (None, {}))[0]
+    deaths_ = {(e["slot"], of_event.get(e["seq"], 0) if of_event is not None else None)
+               for e in evs if e["kind"] == "death" and e["slot"] > 0}
+    deaths_ |= {(r["slot"], r.get("epoch") if of_event is not None else None)
+                for r in rows if r["route"] == "kill" and r["dead"] == 1}
+    if of_event is None or sw is None:
+        return sorted({s for s, _ in deaths_}), []
+    now = {s: (v or {}).get("epoch") for s, v in sw.items()}
+    kept = sorted({s for s, ep in deaths_ if now.get(s) is None or now.get(s) == ep})
+    earlier = sorted({s for s, ep in deaths_ if s not in kept})
+    return kept, earlier
 
 
 def rule_dead(slots, sw):
@@ -520,9 +571,10 @@ def analyse(run):
             points.append(p)
     hasperk = hasperk_reads(found, reads)
     armed = any(r["question"] == "arm" and _line(found, r["tag"], "hitsarm") == ["1"] for r in reads)
-    rows = deaths(found, reads, evs, points)
-    sw = sweep(found, reads)
-    slots = dead_slots(rows, evs)
+    held = holders(data.decode("latin-1"))
+    rows = deaths(found, reads, evs, points, held)
+    sw = sweep(found, reads, held)
+    slots, earlier = dead_slots(rows, evs, held, sw)
     V = {D.RULES["outside"]: rule_outside(ex, s), D.RULES["bounds"]: rule_bounds(ex, s),
          D.RULES["health"]: rule_health(exposures), D.RULES["events"]: rule_events(points, exposures, armed),
          D.RULES["death"]: rule_death(rows), D.RULES["armour"]: rule_armour(points),
@@ -549,7 +601,8 @@ def analyse(run):
     result.update(verdicts=V, reported=dict(
         exposures=[{k: v for k, v in x.items() if k != "matched"} for x in exposures],
         shot_points=[{k: v for k, v in p.items() if not k.startswith("_")} for p in points],
-        deaths=rows, sweep={str(k): v for k, v in sw.items()}, dead_slots=slots, hasperk=hasperk,
+        deaths=rows, sweep={str(k): v for k, v in sw.items()}, dead_slots=slots,
+        dead_slots_earlier_holder=earlier, hasperk=hasperk,
         armour_read=armour_read, fights=fights,
         guard=dict(n=len(guards), disarmed=sum(g["disarmed"] for g in guards)),
         player_died=player_died,
