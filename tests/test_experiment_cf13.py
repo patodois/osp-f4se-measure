@@ -468,3 +468,12 @@ class SummaryTests(unittest.TestCase):
                 harness_result.build_cf13([v, e], "windows", "0123abc", "2026-12-13")
             with self.assertRaisesRegex(ValueError, "same CF13 part"):
                 harness_result.build_cf13([v, v], "windows", "0123abc", "2026-12-13")
+
+
+class ReviewTests(unittest.TestCase):
+    def test_part_es_second_run_leaves_the_other_actor_rule_unjudged_only(self):
+        import importlib
+        b = importlib.import_module("batches.cf13")
+        self.assertEqual(set(b.E2_NOT_JUDGED), {"effect_other_actors_v1"})
+        self.assertTrue(set(b.E2_NOTES) <= set(D.RULES_E.values()))
+
