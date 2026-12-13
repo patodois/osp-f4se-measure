@@ -14,7 +14,13 @@ judged; `contradicts` when any disagrees; `open` otherwise. `walk_door_lock_reco
 the doors with a lock record, the same way, at least MIN_DOORS judged. `vm_lock_state_event_v1`: our second script's
 `ev lock` lines for each changed reference equal its changes in number and in order of the lock asked; `supports` when
 every changed reference's do and every change was judged, `contradicts` when a reference has fewer events than judged
-changes, `open` otherwise. Writes analysis-cf21.json in the run folder; rows appear by role only."""
+changes, `open` otherwise.
+
+Part S: `pex_auto_state_inherited_v1`. A row is judged when ScriptState found its script on the form (`sstate 1`); it
+agrees when the state read equals the expected one, case ignored (the ancestor's auto state for an inherited row, the
+script's own for an own row, the empty name for a row with none). `supports` when every judged row agrees with at least
+MIN_ROWS inherited rows and MIN_ROWS controls judged, `contradicts` when any judged row disagrees, `open` otherwise.
+Writes analysis-cf21.json in the run folder; rows appear by role only."""
 import hashlib
 import json
 from pathlib import Path
@@ -28,6 +34,7 @@ import probe_reads
 RULE_E = "effect_start_effects_v1"
 RULES_L = ("vm_lock_state_v1", "walk_door_lock_record_closed_v1", "vm_lock_state_event_v1")
 MIN_DOORS = 3
+RULE_S = "pex_auto_state_inherited_v1"
 
 
 def parsed(found, tag):
@@ -149,6 +156,40 @@ def part_l(found, reads, log_text):
     return detail, v
 
 
+def part_s(found, reads):
+    running = {r["role"]: parsed_running(found, r["tag"]) for r in reads if r["question"] == "running"}
+    rows = []
+    for r in reads:
+        if r["question"] != "sstate":
+            continue
+        p = parsed(found, r["tag"])
+        row = dict(role=r["role"], kind=r["kind"], quest=r["quest"], running=running.get(r["role"]))
+        if p is None:
+            row.update(judged=False, why="no answer")
+        elif not p.get("found"):
+            row.update(judged=False, why="form not found")
+        elif not p["script"]:
+            row.update(judged=False, why="script not on the form")
+        else:
+            row.update(judged=True, agrees=p["state"].casefold() == r["expect"].casefold(),
+                       state_is=("expected" if p["state"].casefold() == r["expect"].casefold() else
+                                 "empty" if not p["state"] else "other"))
+        rows.append(row)
+    judged = [x for x in rows if x["judged"]]
+    inherited = sum(1 for x in judged if x["kind"] == "inherited")
+    controls = len(judged) - inherited
+    v = {RULE_S: outcome([x["agrees"] for x in judged], inherited >= D.MIN_ROWS and controls >= D.MIN_ROWS)}
+    return dict(rows=rows, judged_inherited=inherited, judged_controls=controls,
+                disagreeing=[x["role"] for x in judged if not x["agrees"]]), v
+
+
+def parsed_running(found, tag):
+    lines = found.get(tag)
+    if not lines or not lines[0][1]:
+        return None
+    return lines[0][1][0] == "1"
+
+
 def analyse(run):
     run = Path(run)
     plan = json.loads((run / "plan.json").read_text())
@@ -172,9 +213,12 @@ def analyse(run):
     if e["part"] == "E":
         detail, verdicts = part_e(found, reads)
         result.update(e=detail, verdicts=verdicts)
-    else:
+    elif e["part"] == "L":
         detail, verdicts = part_l(found, reads, text)
         result.update(l=detail, verdicts=verdicts)
+    else:
+        detail, verdicts = part_s(found, reads)
+        result.update(s=detail, verdicts=verdicts)
     write_json(run / "analysis-cf21.json", result)
     return result
 
@@ -184,7 +228,7 @@ def main(argv):
         raise SystemExit("usage: analyze_cf21.py RUN")
     a = analyse(argv[0])
     p = a.get("probe_log") or {}
-    d = a.get("e") or a.get("l") or {}
+    d = a.get("e") or a.get("l") or a.get("s") or {}
     print(f"CF21 part {a['part']}: {p.get('answered')} of {p.get('calls')} probe calls answered; cells landed "
           f"{d.get('cells_landed')} of {d.get('cells')}; {a['verdicts']}")
     return 0

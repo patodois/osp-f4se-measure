@@ -33,7 +33,16 @@ LCELLS = [dict(cell=0xE000, coc="OspLockCell00", refs=LREFS,
 LCELLS += [dict(cell=0xE001 + n, coc=f"OspLockCell{n + 1:02d}", sets=[],
                 refs=[dict(role=f"d{n + 1}0", id=0xD300 + n, kind="DOOR", lock=100, pos=[0, 0, 0]),
                       dict(role=f"p{n + 1}0", id=0xD400 + n, kind="DOOR", lock=None, pos=[0, 0, 0])]) for n in range(3)]
-INPUTS = dict(plugin="Fallout4.esm", plugins={"Fallout4.esm": 0}, health="Health", e=dict(rows=ROWS), l=dict(cells=LCELLS))
+SROWS = ([dict(role=f"q{n:02d}", form=0xF000 + n, kind="inherited", script="CounterQuestA", expect="AllowCounting",
+               quest=True) for n in range(8)]
+         + [dict(role=f"r{n:02d}", form=0xF100 + n, kind="inherited", script="Mod:DoorScript", expect="waiting",
+                 quest=False) for n in range(2)]
+         + [dict(role=f"w{n:02d}", form=0xF200 + n, kind="own", script="TwoState", expect="Active", quest=False)
+            for n in range(4)]
+         + [dict(role=f"n{n:02d}", form=0xF300 + n, kind="none", script="PlainQuest", expect="", quest=True)
+            for n in range(4)])
+INPUTS = dict(plugin="Fallout4.esm", plugins={"Fallout4.esm": 0}, health="Health", e=dict(rows=ROWS), l=dict(cells=LCELLS),
+              s=dict(rows=SROWS))
 
 
 def copy():
@@ -83,6 +92,23 @@ def l_lines(wrong=(), no_event=(), astray=()):
             out.append(f"{t} lockset 1 {int(before)} 0 0 1 1 {int(after)} 0 0 1")
             if f"{r['role']}:{r['step']}" not in no_event:
                 out.append(f"ev lock {len(out)} 12.5 {r['ref']} {int(after)} 0")
+    return out
+
+
+def s_lines(wrong=(), missing=()):
+    _, reads = D.steps("S", INPUTS, LOG)
+    out = []
+    for r in reads:
+        t, q = r["tag"], r["question"]
+        if q == "level":
+            out.append(f"{t} player 1 2 3 0 0 0 1")
+        elif q == "running":
+            out.append(f"{t} running 0")
+        elif r["role"] in missing:
+            out.append(f"{t} sstate 0")
+        else:
+            state = "" if r["role"] in wrong else r["expect"].lower()
+            out.append(f"{t} sstate 1 {state}".rstrip())
     return out
 
 
@@ -179,7 +205,7 @@ class DesignTests(unittest.TestCase):
 
     def test_declaration(self):
         b = batch_registry.batches()["cf21"]
-        self.assertEqual((b.label, b.parts, b.hits_parts, b.design), ("CF21", ("E", "L"), ("L",), "cf21_design"))
+        self.assertEqual((b.label, b.parts, b.hits_parts, b.design), ("CF21", ("E", "L", "S"), ("L",), "cf21_design"))
 
 
 class PartLTests(unittest.TestCase):
@@ -233,6 +259,44 @@ class PartLTests(unittest.TestCase):
         self.assertEqual(a["verdicts"]["vm_lock_state_event_v1"], "contradicts")
         a = analyse(l_lines(astray=(0xE001, 0xE002)), "L")
         self.assertEqual(a["verdicts"]["walk_door_lock_record_closed_v1"], "open")   # 2 locked doors judged, under 3
+
+
+class PartSTests(unittest.TestCase):
+    def test_reads_only(self):
+        st, reads = D.steps("S", INPUTS, LOG)
+        cmds = [c for s in st for c in s.get("commands", [])]
+        for c in cmds:
+            core.validate_command(c)
+        self.assertEqual(D.safety(st, "S", INPUTS), [])
+        self.assertFalse([c for c in cmds if not c.startswith(("cgf ", "ospsnap", "qqq"))])
+        self.assertEqual(sum(r["question"] == "sstate" for r in reads), len(SROWS))
+        self.assertEqual(sum(r["question"] == "running" for r in reads), sum(r["quest"] for r in SROWS))
+        self.assertIn(f'cgf "osp_probe.ScriptState" "{LOG}" "k3" "Fallout4.esm" {0xF100} -1 "-" "Mod" "DoorScript"'
+                      .replace('"k3"', f'"{next(r["tag"] for r in reads if r.get("role") == "r00")}"'), cmds)
+        self.assertEqual([s for s in st if "assert_answered" in s][0]["assert_answered"]["tags"],
+                         [next(r["tag"] for r in reads if r["question"] == "sstate")])
+        bad = json.loads(json.dumps(st))
+        k = next(n for n, s in enumerate(bad) if s.get("commands"))
+        for c in ("coc OspCell00", f'cgf "osp_probe.LockState" "{LOG}" "x" "Fallout4.esm" 1'):
+            bad[k]["commands"] = [c]
+            self.assertTrue(D.safety(bad, "S", INPUTS), c)
+
+    def test_input_checks(self):
+        for change in (lambda s: s["rows"][0].update(kind="none"), lambda s: s["rows"][1].update(form=0xF000),
+                       lambda s: s["rows"][0].update(script="A:B:C:D"), lambda s: s["rows"][-1].update(expect="x")):
+            bad = copy()
+            change(bad["s"])
+            with self.assertRaises(ValueError):
+                D.steps("S", bad, LOG)
+
+    def test_outcomes(self):
+        a = analyse(s_lines(), "S")
+        self.assertEqual(a["verdicts"], {"pex_auto_state_inherited_v1": "supports"})
+        self.assertEqual((a["s"]["judged_inherited"], a["s"]["judged_controls"]), (10, 8))
+        a = analyse(s_lines(wrong=("q03",)), "S")
+        self.assertEqual((a["verdicts"]["pex_auto_state_inherited_v1"], a["s"]["disagreeing"]), ("contradicts", ["q03"]))
+        a = analyse(s_lines(missing=("q00", "q01", "q02")), "S")
+        self.assertEqual(a["verdicts"]["pex_auto_state_inherited_v1"], "open")         # 7 inherited judged
 
 
 class AnalysisTests(unittest.TestCase):

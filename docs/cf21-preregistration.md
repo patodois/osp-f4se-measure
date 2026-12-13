@@ -1,7 +1,7 @@
-# CF21 pre-registration (design version 2: parts E and L)
+# CF21 pre-registration (design version 3: parts E, L and S)
 
-Fixed before any run, with the design (`tools/cf21_design.py`, design version 2, design digest `33a180191401567fd259b391d038e420d2b26badac73f4eab5fa28cb9180bf32`), the analysis
-(`tools/analyze_cf21.py`) and the private input (`build/experiments/cf21.json`, SHA-256 `310ee4d7a309c27636643f76c29927a2c7b888c40bb7ba6043186978171e18c9`). Original code is MIT
+Fixed before any run, with the design (`tools/cf21_design.py`, design version 3, design digest `def969ca1d2903dd5c3efc4caab493862c2174cc2ac9632f0dbd441dc5927c37`), the analysis
+(`tools/analyze_cf21.py`) and the private input (`build/experiments/cf21.json`, SHA-256 `20eeeb4746b5b7a1f09ece39c603e25fb0a8f8f2e1754bc655e28359ab2b28c5`). Original code is MIT
 OR Apache-2.0. One run per part from the level-1 test save, never saved. On Linux under Proton an outcome is
 `observed`, labelled by platform, and no registry status changes; native Windows decides, with this file unchanged.
 The probe is compiled from the commit that holds this file and pinned by its SHA-256 in each run's sheet.
@@ -91,3 +91,37 @@ on a reference's own scripts and its aliases', references changed by scripts bef
 
 Expected time: one launch of about 21 minutes on Windows (55 probe calls, 4 loads at 120 s, 30 console
 batches at 8 s, the 300 s launch).
+
+## Part S: pex_auto_state_inherited_v1
+
+Rule: an instance of a script that declares no auto state starts in the auto state of its nearest ancestor that
+declares one.
+
+Rows, chosen by our own readers of the first master's script lists and of the game's compiled scripts, none named by an
+earlier input; one row per form, each a script attached to the form itself (not to an alias), whose chain (the script
+and its ancestors) calls GotoState in no load-time event (initialisation, load, cell load or attach, reset, unload):
+
+- inherited (the script declares no auto state, an ancestor does): 16 quests (none starts with the game) and 8
+  persistent references; expected: the ancestor's auto state;
+- own (the script declares its own): 8 persistent references; expected: its own auto state;
+- none (no auto state in the chain, and no GotoState call at all): 8 quests that start with the game; expected: the
+  empty state name.
+
+Procedure: at the save's place, reads only, no load: ScriptState of each row's form and script (the harness stops the
+run at once when the first does not answer), Running of each quest.
+
+Decision rule:
+
+- A row is judged when ScriptState found the script on the form (`sstate 1`). It agrees when the state read equals the
+  expected one, case ignored.
+- **supports**: every judged row agrees, with at least 8 inherited rows and 8 controls (own and none) judged.
+  **contradicts**: any judged row disagrees (its role and whether it read the empty name or another). **open**:
+  otherwise.
+- Reported, never judged: Running of each quest, rows not judged and why.
+
+What each outcome means: on Linux `observed`; native Windows decides with these rows. Stays open in any case: scripts
+attached to aliases, instances made during the run, states a script changes by a GotoState the chain's other events or
+other scripts call before the read (the chosen chains call it only on activation, death or a counter's increment).
+
+Expected time: one launch of about 10 minutes on Windows (66 probe calls, 11 console batches at 8 s, the
+300 s launch).

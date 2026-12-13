@@ -2,7 +2,7 @@
 """CF21 (docs/cf21.md): confirmation batch 21, the pending rules the probe's revision 3 reaches (docs/probe-reads.md),
 first on Linux under Proton (observations, labelled by platform), then on native Windows, which decides. Design
 version 1 is part E; the parts for the lock state, the script state and the move's rotation follow in later design
-versions. Design version 2 adds part L. Each part is one launch from the level-1 test save, never saved. Rules, rows and decisions are fixed in
+versions. Design version 2 adds part L, version 3 part S. Each part is one launch from the level-1 test save, never saved. Rules, rows and decisions are fixed in
 docs/cf21-preregistration.md, pinned here by its SHA-256 with the private input's (`cf21.json`, never this file).
 
 - E, `effect_start_effects_v1`: an actor's active magic effects at the start are those of its start spells' entries
@@ -16,6 +16,9 @@ docs/cf21-preregistration.md, pinned here by its SHA-256 with the private input'
   LockState of the cell's listed containers and doors, with and without a lock record, as first loaded. In the first
   cell our second script is attached to the player and armed, registered for the lock events of four containers
   (LockWatch), and each is locked and unlocked by script (LockSet) in the input's order, each change read.
+- S, `pex_auto_state_inherited_v1`: at the save's place, reads only, ScriptState of quests' and persistent references'
+  own attached scripts whose chain calls GotoState in no load-time event: scripts that declare no auto state below an
+  ancestor that does, controls that declare their own, and controls with none in their chain; Running of each quest.
 """
 import hashlib
 import json
@@ -26,11 +29,11 @@ import cf7_design
 from experiment_core import parse_sequence
 from situation import probe_command
 
-VERSION = 2
-PARTS = ("E", "L")
+VERSION = 3
+PARTS = ("E", "L", "S")
 PREREGISTRATION = "docs/cf21-preregistration.md"
-PREREGISTRATION_SHA256 = "9c67230c33217acf895ed1f9a5b5600d1ec83dfb1ce86a58a92c0d0b2f195f3c"
-INPUTS_SHA256 = "310ee4d7a309c27636643f76c29927a2c7b888c40bb7ba6043186978171e18c9"
+PREREGISTRATION_SHA256 = "d6488b3ea1ddca428b7751b9ba0257f2c6786dbbc2d1adbcd69d45222696826e"
+INPUTS_SHA256 = "20eeeb4746b5b7a1f09ece39c603e25fb0a8f8f2e1754bc655e28359ab2b28c5"
 PLUGIN = "Fallout4.esm"
 BLOCK = 8
 WAIT_AFTER_OPEN = 2000
@@ -43,7 +46,7 @@ LAUNCH_S = 300
 CELL_HEALTH = 5000           # EX1's: the player's health base while cells with actors load
 PLAYER_ID = 20
 MIN_ROWS = 8                 # each of effects and controls judged, for `supports` (EX1 EFS's)
-SAFE = ("open", "mark", "player", "angle", "haseffect", "values", "lockstate", "lockwatch", "hitsarm")
+SAFE = ("open", "mark", "player", "angle", "haseffect", "values", "lockstate", "lockwatch", "hitsarm", "scriptstate", "running")
 PROBE_CALL = cf7_design.PROBE_CALL
 EDID = re.compile(r"[A-Za-z0-9_]{1,64}")
 
@@ -61,6 +64,7 @@ def check_inputs(inputs):
     if not EDID.fullmatch(inputs.get("health") or ""):
         raise ValueError("cf21.json: the health actor value's name")
     check_l(inputs.get("l"))
+    check_s(inputs.get("s"))
     rows = (inputs.get("e") or {}).get("rows")
     if not rows:
         raise ValueError("cf21.json: part E's rows")
@@ -102,6 +106,28 @@ def check_l(l):
             sets += 1
     if sets and l["cells"][0].get("sets") != [x for c in l["cells"] for x in c.get("sets") or []]:
         raise ValueError("cf21.json: the LockSet targets are in the first cell")
+
+
+def check_s(s):
+    rows = (s or {}).get("rows")
+    if not rows:
+        raise ValueError("cf21.json: part S's rows")
+    roles, forms = set(), set()
+    for r in rows:
+        if r.get("role") in roles or not re.fullmatch(r"[a-z][0-9]{2}", r.get("role", "")) or r.get("form") in forms \
+                or not isinstance(r.get("form"), int) or r.get("kind") not in ("inherited", "own", "none") \
+                or not isinstance(r.get("expect"), str) or (r["kind"] == "none") != (r["expect"] == "") \
+                or not isinstance(r.get("quest"), bool):
+            raise ValueError("cf21.json: an S row has a unique role and form, its kind, its expected state and whether it is a quest")
+        parts = (r.get("script") or "").split(":")
+        if not 1 <= len(parts) <= 3 or not all(re.fullmatch(r"[A-Za-z0-9_]{1,128}", x) for x in parts):
+            raise ValueError("cf21.json: an S row's script name")
+        roles.add(r["role"]); forms.add(r["form"])
+
+
+def script_args(name):
+    parts = name.split(":")
+    return ["-"] * (3 - len(parts)) + parts
 
 
 class _Builder(cf7_design._Builder):
@@ -184,6 +210,19 @@ def part_l(b):
     b.read("Player", [], question="level", at="end")
 
 
+def part_s(b):
+    rows = b.inputs["s"]["rows"]
+    b.read("Player", [], question="level", at="start")
+    for n, r in enumerate(rows):
+        tag = b.read("ScriptState", [PLUGIN, r["form"], -1] + script_args(r["script"]), question="sstate",
+                     role=r["role"], kind=r["kind"], expect=r["expect"], quest=r["quest"])
+        if n == 0:
+            b.assert_answered([tag])
+        if r["quest"]:
+            b.read("Running", [PLUGIN, r["form"]], question="running", role=r["role"])
+    b.read("Player", [], question="level", at="end")
+
+
 def safety(step_list, part="E", inputs=None):
     """Every console command is the plugin's snapshot, `qqq`, a probe call on the safe list, the player's health set
     to CELL_HEALTH or restored, or a load of a cell the input names."""
@@ -195,6 +234,8 @@ def safety(step_list, part="E", inputs=None):
         allowed = {"ospsnap", "qqq", f"player.setav {h} {CELL_HEALTH}", f"player.restoreav {h} 1000000"} | {
             f"coc {r['coc']}".casefold() for r in rows if r.get("at") == "cell"}
         locks = set()
+    elif part == "S":
+        allowed, locks = {"ospsnap", "qqq"}, set()
     else:
         allowed = {"ospsnap", "qqq", "player.aps osp_hits"} | {f"coc {c['coc']}".casefold() for c in lcells}
         ids = {r["role"]: r["id"] for c in lcells for r in c["refs"]}
@@ -211,7 +252,8 @@ def safety(step_list, part="E", inputs=None):
             elif m.group(1) == "lockset":
                 if m.group(2) not in locks:
                     out.append(f"step {n}: LockSet of a reference or a lock the input does not list")
-            elif m.group(1) not in SAFE or (part == "E" and m.group(1) in ("lockstate", "lockwatch", "hitsarm")):
+            elif m.group(1) not in SAFE or (part == "E" and m.group(1) in ("lockstate", "lockwatch", "hitsarm")) \
+                    or (part == "S" and m.group(1) in ("lockstate", "lockwatch", "hitsarm", "haseffect")):
                 out.append(f"step {n}: probe function {m.group(1)} is not on the safe list")
     return out
 
@@ -219,11 +261,11 @@ def safety(step_list, part="E", inputs=None):
 def steps(part, inputs, log):
     """(steps, reads) of the part; refuses a design that safety() does not pass."""
     if part not in PARTS:
-        raise ValueError("CF21 part is E or L (design version 2)")
+        raise ValueError("CF21 part is E, L or S (design version 3)")
     check_inputs(inputs)
     b = _Builder(inputs, log)
     b.text += [probe_command("Open", log, "open"), f"wait {WAIT_AFTER_OPEN}", "snapshot start"]
-    part_e(b) if part == "E" else part_l(b)
+    dict(E=part_e, L=part_l, S=part_s)[part](b)
     b.flush(WAIT_AT_END)
     b.text.append("qqq")
     st, seg = [], []

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
-"""CF21's declaration (docs/batches.md). Confirmation batch 21 (docs/cf21.md), design version 2: part E,
-`effect_start_effects_v1` read with the probe's revision 3 HasEffect, and part L, the lock rules. Its rows and decisions are fixed in
+"""CF21's declaration (docs/batches.md). Confirmation batch 21 (docs/cf21.md), design version 3: part E,
+`effect_start_effects_v1` read with the probe's revision 3 HasEffect, part L, the lock rules, and part S, the auto state. Its rows and decisions are fixed in
 docs/cf21-preregistration.md, whose SHA-256 and the private input's (build/experiments/cf21.json) are pinned in
 cf21_design.py and checked by the harness before anything is launched. A Linux run is an observation labelled by
 platform; native Windows decides.
@@ -28,21 +28,24 @@ def build_result(runs, platform, harness_commit, date):
     ready = json.loads((run / "ready.json").read_text())
     g, f = ready.get("game", {}), ready.get("f4se", {})
     p = a.get("probe_log") or {}
-    d = a.get("e") or a.get("l") or {}
+    d = a.get("e") or a.get("l") or a.get("s") or {}
     part = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
                 preregistration_sha256=e["preregistration_sha256"], inputs_sha256=e["inputs_sha256"],
                 probe_sha256=e["probe"]["pex_sha256"], sequence_sha256=plan.get("sequence_sha256"),
                 probe_calls=p.get("calls"), probe_answered=p.get("answered"), cells=d.get("cells"),
                 cells_landed=d.get("cells_landed"), judged_effects=d.get("judged_effects"),
                 judged_controls=d.get("judged_controls"), judged_with_lock=d.get("judged_with_lock"),
-                judged_without_lock=d.get("judged_without_lock"), disagreeing=d.get("disagreeing"))
+                judged_without_lock=d.get("judged_without_lock"), judged_inherited=d.get("judged_inherited"),
+                disagreeing=d.get("disagreeing"))
     native = platform == "windows"
     return _cf4_words(dict(
         result_format=FORMAT, kind="harness_experiment", experiment="CF21",
         question=("Confirmation batch 21, part E: whether an actor's active magic effects at the start are those of its "
                   "start spells' entries without conditions (effect_start_effects_v1), read with the probe's HasEffect."
                   if e["part"] == "E" else "Confirmation batch 21, part L: lock state at first load and after a script's "
-                  "Lock, and its lock events (vm_lock_state_v1, walk_door_lock_record_closed_v1, vm_lock_state_event_v1)."),
+                  "Lock, and its lock events (vm_lock_state_v1, walk_door_lock_record_closed_v1, vm_lock_state_event_v1)."
+                  if e["part"] == "L" else "Confirmation batch 21, part S: whether a script that declares no auto state "
+                  "starts in its nearest ancestor's (pex_auto_state_inherited_v1), read with the probe's ScriptState."),
         game=dict(version=g.get("runtime_version") or g.get("version"),
                   f4se_version=f.get("version") if isinstance(f, dict) else None),
         platform=platform, date_utc=date,
@@ -63,10 +66,10 @@ def build_result(runs, platform, harness_commit, date):
 BATCH = dict(
     name="cf21",
     design="cf21_design",
-    parts=("E", "L"),
-    part_help="CF21: part E (effect_start_effects_v1 with HasEffect) or L (the lock rules); design version 2; docs/cf21.md",
+    parts=("E", "L", "S"),
+    part_help="CF21: part E (effect_start_effects_v1 with HasEffect), L (the lock rules) or S (the auto state); design version 3; docs/cf21.md",
     hits_parts=("L",),
     build_result=build_result,
-    measures="Confirmation batch 21, parts E and L: magic effects at the start with the probe's HasEffect; lock state and lock events",
+    measures="Confirmation batch 21, parts E, L and S: magic effects at the start with the probe's HasEffect; lock state and lock events; inherited auto states",
     run_line="python3 tools/run_experiment.py CF21 --part E --probe build/probe/osp_probe.pex",
 )
