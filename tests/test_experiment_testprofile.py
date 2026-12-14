@@ -277,6 +277,34 @@ class DesignTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             tp_design.steps("1", inputs, LOG)
 
+    def test_tp3_runs_parts_1_and_2_on_the_lab_4_under_its_own_preregistration(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        inputs, *_ = inputs_for(Path(d.name), lab=4)
+        steps, reads = tp_design.steps("3", inputs, LOG)
+        self.assertEqual(tp_design.safety(steps, inputs), [])
+        for c in (c for s in steps for c in s.get("commands", [])):
+            core.validate_command(c)
+        self.assertEqual(sum("gate" in s for s in steps), 1)
+        self.assertEqual(steps[-1], {"quit": True})
+        self.assertEqual(len({r["tag"] for r in reads}), len(reads))
+        groups = {r.get("group") for r in reads} - {None}
+        self.assertEqual(groups, {f"G{i}" for i in range(1, 15)})
+        self.assertEqual(tp_design.version_of("3", 4), 301)
+        self.assertEqual(tp_design.digest_of("3", 4), tp_design.tp3_digest())
+        self.assertEqual(tp_design.protocol_of("3", 4), (tp_design.TP3_PROTOCOL, tp_design.TP3_PROTOCOL_SHA256))
+        protocol = (REPO/tp_design.TP3_PROTOCOL).read_bytes()
+        self.assertEqual(hashlib.sha256(protocol).hexdigest(), tp_design.TP3_PROTOCOL_SHA256)
+        for value in (tp_design.tp3_digest(), tp_design.lab4_digest(), tp_design.LAB4_PLUGIN_SHA256,
+                      tp_design.LAB4_CASE_SHA256, tp_design.LAB4_WRITER_COMMIT):
+            self.assertIn(value.encode(), protocol)
+        for rule in tp_design.TP3_RULES:
+            self.assertIn(("`" + rule + "`").encode(), protocol)
+        self.assertIn("3", tp_design.describe(inputs))
+        for lab in (1, 2):
+            other, *_ = inputs_for(Path(d.name) / str(lab), lab=lab)
+            with self.assertRaises(ValueError):
+                tp_design.steps("3", other, LOG)
+
     def test_the_lab_2_reads_every_reference_and_runs_parts_0_and_2(self):
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
         inputs, *_ = inputs_for(Path(d.name), lab=2)
@@ -299,7 +327,7 @@ class DesignTests(unittest.TestCase):
 
     def test_every_command_is_on_the_closed_list_and_the_safe_list(self):
         by_part = {}
-        for part in tp_design.PARTS:
+        for part in tp_design.TP1_PARTS + tp_design.TP2_PARTS:     # part 3 runs on the lab 4 only (its own test)
             steps, reads = tp_design.steps(part, self.inputs, LOG)
             commands = by_part[part] = [c for s in steps for c in s.get("commands", [])]
             for c in commands:
@@ -656,6 +684,49 @@ class AnalysisTests(unittest.TestCase):
             self.assertEqual(g["G13"]["rounds"], 4 + (len(tp_design.FN72) + 2 + len(tp_design.FN47_OFFSETS)))
             self.assertIn("G14", g)
 
+    def test_tp3_reads_every_group_and_says_each_rule_agrees_on_a_game_that_follows_the_engine(self):
+        run = self.run_folder("3", version=301, lab=4)
+        a = analyze_tp.analyse(run)
+        self.assertTrue(a["cell"]["passed"], a["cell"])
+        self.assertEqual(set(a["groups"]), {f"G{i}" for i in range(1, 15)})
+        self.assertEqual((a["groups"]["G1"]["verdict"], a["groups"]["G1"]["reading"]), ("observed", "first_after"))
+        self.assertEqual(set(a["rules"]), set(tp_design.TP3_RULES))
+        # The simulated game keeps the objective hidden after it was completed (the engine's reading).
+        self.assertEqual({k: r["outcome"] for k, r in a["rules"].items()}, {k: "agrees" for k in tp_design.TP3_RULES})
+        plan = json.loads((run/"plan.json").read_text())
+        plan["test_profile"] = dict(plugins=[dict(file=PLUGIN, sha256="a" * 64, case_sha256="b" * 64,
+                                                  writer_commit="a4bcaf0")])
+        plan["plugin_installed_sha256"] = "c" * 64
+        data = harness_result.build_tp(run, plan, {}, a, {}, "Linux under Proton, test profile", "c", "2026-12-13")
+        self.assertEqual(data["experiment"], "TP3")
+        self.assertEqual(data["models"]["rules"]["vm_remote_events_v1"]["outcome"], "agrees")
+        self.assertEqual(harness_result.check(data), [])
+
+    def test_tp3_names_the_readings_earlier_runs_observed_as_departures(self):
+        a = analyze_tp.analyse(self.run_folder("3", version=301, lab=4, mode="every_before"))
+        g, rules = a["groups"], a["rules"]
+        self.assertEqual((g["G1"]["verdict"], g["G1"]["reading"]), ("observed", "every_before"))
+        self.assertEqual((g["G13"]["verdict"], g["G13"]["reading"]), ("observed", "every_before"))
+        departs = {k: r["reading"] for k, r in rules.items() if r["outcome"] == "departs"}
+        self.assertEqual(departs, dict(quest_stage_log_entry_v1="every_before", cond_log_entry_state_v1="every_before",
+                                       vmad_reference_scripts_v1="reference_replaces"))
+        self.assertTrue(all(r["profile"] == "test" for r in rules.values()))
+
+    def test_tp3s_rule_needs_every_group_it_is_read_in(self):
+        obs = lambda reading: dict(verdict="observed", reading=reading)
+        groups = dict(G11=dict(objectives=obs("hide_clears_completed")), G14=obs("kept"))
+        rule = analyze_tp.tp3_rules(groups)["quest_objectives_v1"]
+        self.assertEqual((rule["outcome"], rule["why"]), ("inconclusive", "the groups read different readings"))
+        groups["G14"] = obs("hide_clears_completed")
+        rule = analyze_tp.tp3_rules(groups)["quest_objectives_v1"]
+        self.assertEqual((rule["outcome"], rule["reading"]), ("departs", "hide_clears_completed"))
+        groups["G14"] = dict(verdict="inconclusive", why="a read is missing")
+        self.assertEqual(analyze_tp.tp3_rules(groups)["quest_objectives_v1"]["outcome"], "inconclusive")
+        g8 = dict(G8=dict(instance=obs("not_kept"), stageset=obs("after_fragment")))
+        rules = analyze_tp.tp3_rules(g8)
+        self.assertEqual(rules["quest_fragment_instance_v1"]["outcome"], "departs")
+        self.assertEqual(rules["quest_on_stage_set_v1"]["outcome"], "agrees")
+
     def test_the_height_gates_only_a_version_1_run(self):
         a = analyze_tp.analyse(self.run_folder("1", fall=True))
         self.assertTrue(a["cell"]["passed"], a["cell"])
@@ -727,6 +798,10 @@ class TestProfileRunTests(Fake):
                          load_by_startup_command=False, settle_seconds=0, console_keycode_scan=None,
                          test_plugin=self.plugin, test_plugin_sha256=self.digest, test_plugin_index=1,
                          plugins_txt=self.listing, tp_part=part, probe=self.probe, expect_player=None)
+
+    def test_the_harness_takes_part_3_and_refuses_it_on_a_lab_before_version_4(self):
+        with self.assertRaisesRegex(ValueError, "version 4 only"):
+            harness.prepare_plan(self.args("3"))
 
     def run_tp(self, wrong_kind=None, crash=False, game_rewrites_list=True, args=None, log=None, loaded=(PLUGIN,),
                silent_after=None):

@@ -16,6 +16,11 @@ move the player to our cell (`coc`), take a light snapshot, run the cell check a
   objectives, condition functions 56, 72 and 47 with their run-on subjects, and tp-1's log entry reading as a
   hypothesis at new stages. The probe gained `Objective` and `SetCount`; SetCount is refused on any holder or item
   but the two the case's own fn 47 condition names.
+- **TP3** (part 3, [tp3-preregistration.md](tp3-preregistration.md), pinned separately, the quest lab version 4
+  only): G1 to G14 in one launch under one pre-registration, each registry rule's engine reading against the
+  reading earlier runs observed (named candidates: G1's `every_before`, G11's `hide_clears_completed`), with the
+  outcome per rule (`agrees`, `departs`, `inconclusive`) and its route in the game as installed. At best observed;
+  no registry status moves from it.
 
 Our scripts (`papyrus/test/`, MIT, our own) are the ones the plugin's `.scripts.json` names, plus the log helper
 `osp_tplog`. Every line is `osp ev KIND ...` in the run's user log through the hit counter's log name
