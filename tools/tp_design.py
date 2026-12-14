@@ -75,7 +75,7 @@ LAB4_PARTS = LAB2_PARTS + TP3_PARTS
 # each rule's engine prediction and the readings earlier runs observed fixed as named candidates before the run.
 TP3_VERSION = 1
 TP3_PROTOCOL = "docs/tp3-preregistration.md"
-TP3_PROTOCOL_SHA256 = "0" * 64
+TP3_PROTOCOL_SHA256 = "cf2bdad97e7f4c590181b5429559a960a897123c4b40fcd6176fc2cb93a4f557"
 # rule -> (groups, the key of its reading in each group's analysis (None: the group's own; a tuple: those functions'),
 # a dict: per group), the readings that agree with the engine's rule as worded, the reading tp-1 to tp-10 observed).
 # A rule read in two groups, or on two functions, agrees when every reading is an engine reading and departs when
@@ -305,6 +305,8 @@ def tp3_digest():
 def protocol_of(part, lab=1):
     """(path, SHA-256) of the protocol fixed for a part on a lab version."""
     if part in TP3_PARTS:
+        if lab != 4:
+            raise ValueError("TP3 runs on the quest lab version 4 only (docs/tp3-preregistration.md)")
         return TP3_PROTOCOL, TP3_PROTOCOL_SHA256
     if lab == 4:
         return LAB4_PROTOCOL, LAB4_PROTOCOL_SHA256

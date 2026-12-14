@@ -703,6 +703,13 @@ def main(argv):
                 for name, x in ((sub.items() if sk == "functions" else [(sk, sub)]) if isinstance(sub, dict) else ()):
                     if isinstance(x, dict) and "verdict" in x and k not in ("G9", "G13"):
                         v[f"{k}.{name}"] = x["verdict"] if "reading" not in x else f"{x['verdict']} {x['reading']}"
+        if a["part"] in D.TP3_PARTS:
+            n = {}
+            for row in a["rules"].values():
+                n[row["outcome"]] = n.get(row["outcome"], 0) + 1
+            departs = {k: row["reading"] for k, row in a["rules"].items() if row["outcome"] == "departs"}
+            print(f"{head}; verdicts {v}; rules {dict(sorted(n.items()))}; departs {departs}")
+            return 0
         print(f"{head}; verdicts {v}")
     return 0
 
