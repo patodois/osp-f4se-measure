@@ -1,0 +1,464 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF23",
+  "question": "Confirmation batch 23: six pending perk rules (the magnitude and duration entry points on a consumed item, function 2, function 14, a tab run on 0, the descending order outside PK1) read on a consumed item's rads entry under the game's own perks, with the rads raised by the console's modav, on Windows.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "windows",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "2e5fab1",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf23.py",
+    "decision_rules": "docs/cf23-preregistration.md",
+    "design": "tools/cf23_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): EfTrack with the hit counter's actor values, AddPerk and RemovePerk by the probe",
+    "start": "the level-1 save, one fresh game process, never saved; the rads raised by modav before each case, the control and the clearing doses checked by the run"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "939297a3328d4df2ca828e9649f84ddc921e223ff92233e63f594a169c264bbc",
+      "design_version": 1,
+      "preregistration_sha256": "652f2fea43f85612c97914598e1f3454620ea89878a2c54a9210120b422f35bb",
+      "inputs_sha256": "dece706d414dc9326ad335a5dc2420fab90f194f3615eafcee703e701e55e2a3",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "9f9cf1e00ba01f1048d3bceb3f1fab1cb2034e734f2259181650d8681747a656",
+      "probe_calls": 73,
+      "probe_answered": 24,
+      "reported": {
+        "gate": {
+          "control": {
+            "start": 500.0,
+            "end": 500.0,
+            "total": 0.0,
+            "first": null,
+            "last": null,
+            "seconds": 9,
+            "fn14_av": 0.0,
+            "count": 0,
+            "act": [
+              "1",
+              "0",
+              "1",
+              "0"
+            ],
+            "pre": {
+              "health": 10000.0,
+              "base": 10000.0,
+              "max": 10000.0,
+              "rads": 0.0
+            },
+            "health_start": {
+              "value": 5000.0,
+              "base": 10000.0,
+              "max": 10000.0
+            }
+          },
+          "expected_total": 300.0,
+          "clear_end": null,
+          "fails": "the control did not remove the item's total (rads never moved)"
+        },
+        "clear_ends": {
+          "item_control": null,
+          "item_mag_1": null,
+          "item_mag_12": null,
+          "item_mag_4": null,
+          "item_mag_4_mul": null,
+          "item_mag_1_mul": null,
+          "item_dur_1": null,
+          "item_dur_av_0": null,
+          "item_dur_av_50": null
+        }
+      },
+      "rules_if_judged": {
+        "perk_effect_magnitude_consumed_v1": {
+          "engine": "applied",
+          "candidates": [
+            "applied",
+            "none"
+          ],
+          "cases": {
+            "item_mag_1": {
+              "observed": null,
+              "predictions": {
+                "applied": 400.0,
+                "none": 300.0
+              },
+              "left_out": "the control did not remove the item's total (rads never moved)",
+              "separation": {
+                "applied|none": 35.71
+              },
+              "read": null,
+              "rates": {
+                "applied": 80.0,
+                "none": 60.0
+              },
+              "durations": {
+                "applied": 5,
+                "none": 5
+              }
+            },
+            "item_mag_4": {
+              "observed": null,
+              "predictions": {
+                "applied": 500,
+                "none": 180.0
+              },
+              "left_out": "the control did not remove the item's total (rads never moved)",
+              "separation": {
+                "applied|none": 106.67
+              },
+              "read": null,
+              "rates": {
+                "applied": 333.34,
+                "none": 60.0
+              },
+              "durations": {
+                "applied": 3.0,
+                "none": 3.0
+              }
+            }
+          },
+          "verdict": "inconclusive",
+          "reason": "no case could be judged"
+        },
+        "perk_fn_2_add_v1": {
+          "engine": "add",
+          "candidates": [
+            "add",
+            "set",
+            "multiply",
+            "none"
+          ],
+          "cases": {
+            "item_mag_1": {
+              "observed": null,
+              "predictions": {
+                "add": 400.0,
+                "set": 100.0,
+                "multiply": 500,
+                "none": 300.0
+              },
+              "left_out": "the control did not remove the item's total (rads never moved)",
+              "separation": {
+                "add|set": 107.14,
+                "add|multiply": 33.33,
+                "add|none": 35.71,
+                "set|multiply": 133.33,
+                "set|none": 76.92,
+                "multiply|none": 66.67
+              },
+              "read": null,
+              "rates": {
+                "add": 80.0,
+                "set": 20.0,
+                "multiply": 1200.0,
+                "none": 60.0
+              },
+              "durations": {
+                "add": 5,
+                "set": 5,
+                "multiply": 5,
+                "none": 5
+              }
+            },
+            "item_mag_4": {
+              "observed": null,
+              "predictions": {
+                "add": 500,
+                "set": 0.0,
+                "multiply": 0.0,
+                "none": 300.0
+              },
+              "left_out": "the control did not remove the item's total (rads never moved)",
+              "separation": {
+                "add|set": 166.67,
+                "add|multiply": 166.67,
+                "add|none": 66.67,
+                "set|multiply": 0.0,
+                "set|none": 115.38,
+                "multiply|none": 115.38
+              },
+              "read": null,
+              "rates": {
+                "add": 333.34,
+                "set": 273.34,
+                "multiply": 16400.3998,
+                "none": 60.0
+              },
+              "durations": {
+                "add": 3.0,
+                "set": -2.0,
+                "multiply": -10.0,
+                "none": 5
+              }
+            }
+          },
+          "verdict": "inconclusive",
+          "reason": "no case could be judged"
+        },
+        "perk_tab_run_on_0_owner_v1": {
+          "engine": "holder",
+          "candidates": [
+            "holder",
+            "ignored"
+          ],
+          "cases": {
+            "item_mag_12": {
+              "observed": null,
+              "predictions": {
+                "holder": 500,
+                "ignored": 500
+              },
+              "left_out": "the control did not remove the item's total (rads never moved)",
+              "separation": {
+                "holder|ignored": 0.0
+              },
+              "read": null,
+              "rates": {
+                "holder": 120.0,
+                "ignored": 140.0
+              },
+              "durations": {
+                "holder": 5,
+                "ignored": 5
+              }
+            }
+          },
+          "verdict": "inconclusive",
+          "reason": "no case could be judged"
+        },
+        "perk_entry_order_descending_outside_pk1_v1": {
+          "engine": "descending",
+          "candidates": [
+            "descending",
+            "ascending",
+            "descending_ties_reversed",
+            "multiply_first"
+          ],
+          "cases": {
+            "item_mag_4_mul": {
+              "observed": null,
+              "predictions": {
+                "descending": 500,
+                "ascending": 500,
+                "descending_ties_reversed": 500,
+                "multiply_first": 500
+              },
+              "left_out": "the control did not remove the item's total (rads never moved)",
+              "separation": {
+                "descending|ascending": 0.0,
+                "descending|descending_ties_reversed": 0.0,
+                "descending|multiply_first": 0.0,
+                "ascending|descending_ties_reversed": 0.0,
+                "ascending|multiply_first": 0.0,
+                "descending_ties_reversed|multiply_first": 0.0
+              },
+              "read": null,
+              "rates": {
+                "descending": 350.007,
+                "ascending": 336.34,
+                "descending_ties_reversed": 350.007,
+                "multiply_first": 336.34
+              },
+              "durations": {
+                "descending": 3.0,
+                "ascending": 3.0,
+                "descending_ties_reversed": 3.0,
+                "multiply_first": 3.0
+              }
+            },
+            "item_mag_1_mul": {
+              "observed": null,
+              "predictions": {
+                "descending": 420.0,
+                "ascending": 420.0,
+                "descending_ties_reversed": 415.0,
+                "multiply_first": 415.0
+              },
+              "left_out": "the control did not remove the item's total (rads never moved)",
+              "separation": {
+                "descending|ascending": 0.0,
+                "descending|descending_ties_reversed": 1.76,
+                "descending|multiply_first": 1.76,
+                "ascending|descending_ties_reversed": 1.76,
+                "ascending|multiply_first": 1.76,
+                "descending_ties_reversed|multiply_first": 0.0
+              },
+              "read": null,
+              "rates": {
+                "descending": 84.0,
+                "ascending": 84.0,
+                "descending_ties_reversed": 83.0,
+                "multiply_first": 83.0
+              },
+              "durations": {
+                "descending": 5,
+                "ascending": 5,
+                "descending_ties_reversed": 5,
+                "multiply_first": 5
+              }
+            }
+          },
+          "verdict": "inconclusive",
+          "reason": "no case could be judged"
+        },
+        "perk_effect_duration_consumed_v1": {
+          "engine": "applied",
+          "candidates": [
+            "applied",
+            "applied_floor",
+            "applied_up",
+            "none"
+          ],
+          "cases": {
+            "item_dur_1": {
+              "observed": null,
+              "predictions": {
+                "applied": 450.0,
+                "applied_floor": 420.0,
+                "applied_up": 480.0,
+                "none": 300.0
+              },
+              "left_out": "the control did not remove the item's total (rads never moved)",
+              "separation": {
+                "applied|applied_floor": 10.34,
+                "applied|applied_up": 10.14,
+                "applied|none": 51.72,
+                "applied_floor|applied_up": 20.27,
+                "applied_floor|none": 42.25,
+                "applied_up|none": 60.81
+              },
+              "read": null,
+              "rates": {
+                "applied": 60.0,
+                "applied_floor": 60.0,
+                "applied_up": 60.0,
+                "none": 60.0
+              },
+              "durations": {
+                "applied": 7.5,
+                "applied_floor": 7,
+                "applied_up": 8,
+                "none": 5
+              }
+            }
+          },
+          "verdict": "inconclusive",
+          "reason": "no case could be judged"
+        },
+        "perk_fn_14_multiply_one_plus_av_mult_v1": {
+          "engine": "one_plus",
+          "candidates": [
+            "one_plus",
+            "times",
+            "plus",
+            "none"
+          ],
+          "cases": {
+            "item_dur_av_0": {
+              "observed": null,
+              "predictions": {
+                "one_plus": 300.0,
+                "times": 0.0,
+                "plus": 300.0,
+                "none": 300.0
+              },
+              "left_out": "the duration's rounding is not settled",
+              "separation": {
+                "one_plus|times": 115.38,
+                "one_plus|plus": 0.0,
+                "one_plus|none": 0.0,
+                "times|plus": 115.38,
+                "times|none": 115.38,
+                "plus|none": 0.0
+              },
+              "read": null,
+              "rates": {
+                "one_plus": 60.0,
+                "times": 60.0,
+                "plus": 60.0,
+                "none": 60.0
+              },
+              "durations": {
+                "one_plus": 5.0,
+                "times": 0.0,
+                "plus": 5.0,
+                "none": 5
+              }
+            },
+            "item_dur_av_50": {
+              "observed": null,
+              "predictions": {
+                "one_plus": 300.0,
+                "times": 0.0,
+                "plus": 300.0,
+                "none": 300.0
+              },
+              "left_out": "the duration's rounding is not settled",
+              "separation": {
+                "one_plus|times": 115.38,
+                "one_plus|plus": 0.0,
+                "one_plus|none": 0.0,
+                "times|plus": 115.38,
+                "times|none": 115.38,
+                "plus|none": 0.0
+              },
+              "read": null,
+              "rates": {
+                "one_plus": 60.0,
+                "times": 60.0,
+                "plus": 60.0,
+                "none": 60.0
+              },
+              "durations": {
+                "one_plus": 5.0,
+                "times": 0.0,
+                "plus": 5.0,
+                "none": 5
+              }
+            }
+          },
+          "verdict": "inconclusive",
+          "reason": "no case could be judged",
+          "rounding": null
+        }
+      },
+      "failure": "RuntimeError('actor value index 16 fell 0.000 in probe read k23 (at least 250 needed); stopped before step 24, nothing more sent')"
+    }
+  },
+  "verdicts": {
+    "perk_effect_magnitude_consumed_v1": "not judged (a failed run)",
+    "perk_fn_2_add_v1": "not judged (a failed run)",
+    "perk_tab_run_on_0_owner_v1": "not judged (a failed run)",
+    "perk_entry_order_descending_outside_pk1_v1": "not judged (a failed run)",
+    "perk_effect_duration_consumed_v1": "not judged (a failed run)",
+    "perk_fn_14_multiply_one_plus_av_mult_v1": "not judged (a failed run)"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": false,
+  "status": "judged nothing: the route's control failed (the item did not lower rads raised by modav)",
+  "evidence_sha256": {
+    "A/plan.json": "d97b47273917e3f5e5d8023dc80f5941fd64e91d45c366f5cbc01345c273044a",
+    "A/result.json": "6cf0d1d61c4b592a88bf3d8dc6557c884df5eeda0924cb0e54035dfde6eb2341",
+    "A/ready.json": "9979b22f6ccfb9a22ede0bb4d558610ebafdb5aa731ff278dac6b396e96968fd",
+    "A/harness.jsonl": "7c20f8749699372b7e3f8aec1305ff6165039acc3df496b36bab0523cc266e3f",
+    "A/probe.log": "9b0a3361563ef5a7662d2ce4af1219d2353a0a9defa6e7c80090cffa0e30789a",
+    "A/analysis-cf23.json": "311058cd67fc7fc39ac7db7eb2f7daaaababbb013c19da4b76158aff8944c17c"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only.",
+  "review_after_run": {
+    "what": "judged nothing: the run stopped at its control, as pre-registered. The rads value rose to 500 under modav (base 0) and the item was consumed (count 0, then 1 after AddItem, then 0 after EquipItem), but the rads read 500 at all 15 reads over 9.2 s (a fall of at least 250 was needed)",
+    "after_the_run": "EF1's part A compared line by line: the same item and the same probe call (the same count line) took rads raised by another item's entry (12) to 0 within 0.5 s and held at 0 for 9 s, although the entry's total is 300; EF1 never consumed the item on rads raised by modav. The route's assumption (that modav raises rads the item can lower) did not hold in this run; whether the item's effect was applied is not read (the probe revision of this run has no effect check). A pilot of the route alone (ways to raise the rads, ways to use the item) comes before any new batch"
+  }
+}

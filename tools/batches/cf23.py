@@ -9,7 +9,36 @@ import json
 EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.log", "analysis-cf23.json")
 
 
+# CF23's one run (2026-12-13, Windows, confirm-29): the early check stopped it at the control (24 of 73 probe calls
+# answered). Read after the run, line by line against EF1's part A, where the same item lowered rads: the raise held
+# (modav took the rads value from 0 to 500, base 0), the item was given and consumed (the probe's count 0, 1 after
+# AddItem, 0 after EquipItem), and the rads read 500 at all 15 reads over 9.2 s. In EF1 the same item and the same
+# probe call (the same count line) took rads that another item's entry had raised (12) to 0 within 0.5 s, and no
+# lower although its entry's total is 300; EF1 never consumed it on rads raised by modav. Whether the item's effect
+# was on is not read (the effect check is not in this probe). Nothing is judged; a pilot of the route comes first.
+# Keyed by the run's probe log, so no other run takes this review.
+RUN_PROBE_LOG = "9b0a3361563ef5a7662d2ce4af1219d2353a0a9defa6e7c80090cffa0e30789a"
+
+
 def build_result(runs, platform, harness_commit, date):
+    out = _build(runs, platform, harness_commit, date)
+    if isinstance(out, dict) and out.get("evidence_sha256", {}).get("A/probe.log") == RUN_PROBE_LOG:
+        out["review_after_run"] = dict(
+            what=("judged nothing: the run stopped at its control, as pre-registered. The rads value rose to 500 "
+                  "under modav (base 0) and the item was consumed (count 0, then 1 after AddItem, then 0 after "
+                  "EquipItem), but the rads read 500 at all 15 reads over 9.2 s (a fall of at least 250 was needed)"),
+            after_the_run=("EF1's part A compared line by line: the same item and the same probe call (the same count "
+                           "line) took rads raised by another item's entry (12) to 0 within 0.5 s and held at 0 for "
+                           "9 s, although the entry's total is 300; EF1 never consumed the item on rads raised by "
+                           "modav. The route's assumption (that modav raises rads the item can lower) did not hold "
+                           "in this run; whether the item's effect was applied is not read (the probe revision of "
+                           "this run has no effect check). A pilot of the route alone (ways to raise the rads, "
+                           "ways to use the item) comes before any new batch"))
+        out["status"] = "judged nothing: the route's control failed (the item did not lower rads raised by modav)"
+    return out
+
+
+def _build(runs, platform, harness_commit, date):
     from harness_result import FORMAT, digest, _cf4_words  # inside the function: the declaration stays light
     if len(runs) != 1:
         raise ValueError("a CF23 summary takes its one run")
