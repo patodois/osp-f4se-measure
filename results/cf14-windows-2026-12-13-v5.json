@@ -1,0 +1,363 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF14",
+  "question": "Confirmation batch 14: the damage model's pending rules (the formula outside DM1, the reduction's bounds at another damage, health taken as damage, the hit event of a computed hit, death by a hit, armour on an actor other than the player), the perk sites outside PK1, the dead state and the two timeline switches for dead actors (version 3: the bodies' place, and effects on an actor other than the player), read on Windows at new points. Version 4: the four rules version 3 left inconclusive (the hit event, death by a hit, armour on an actor, the perk sites), by the player's shots alone.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "windows",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "25c4aab",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf14.py",
+    "decision_rules": "docs/cf14-preregistration.md",
+    "design": "tools/cf14_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc) and the hit counter's events (papyrus/osp_hits.psc): Watch, FireAt, Status, KillSlot, Setv, Gear, Fight, Ask, InventoryNear",
+    "start": "a level-1 save, one fresh game process, never saved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "ac51dd043f8fef0b6fc7f84680fe9a0845c40bfb3a93ff2cfb53efe5c453a02f",
+      "design_version": 5,
+      "preregistration_sha256": "9710431fb6f6dc9d997211792b9e88695cc2137287d59102a7c62d19551fffc9",
+      "inputs_sha256": "83e30a9101b61832229dde75cdd3f73bdb8431541b40f486a229cf63909dff32",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "4d8952ba969171cb11ed9553e664f773cbc40ccf497e351d53b8d740519bae22",
+      "probe_calls": 209,
+      "probe_answered": 209,
+      "events": {
+        "hit": 97,
+        "guard": 1,
+        "dying": 3,
+        "death": 3
+      },
+      "rules": {
+        "damage_model_events_v1": {
+          "verdict": "confirmed",
+          "losses": 33,
+          "shot_losses": 33,
+          "drops": 0,
+          "matched": 31,
+          "share": 0.9394,
+          "counter_armed": true,
+          "control_drops": 21,
+          "control_share": 1.0,
+          "arguments_of_matched_shot_events": {
+            "source_known": 31,
+            "projectile_known": 31,
+            "power": 0,
+            "sneak": 0,
+            "bash": 0,
+            "blocked": 0,
+            "n": 31
+          }
+        },
+        "damage_death_by_hit_v1": {
+          "verdict": "confirmed",
+          "judged": 3,
+          "cases": [
+            {
+              "case": "death shot 4",
+              "slot": 4,
+              "epoch": 1,
+              "route": "shot",
+              "hits": 2,
+              "hit_to_zero": true,
+              "dead": 1,
+              "health": -21.0,
+              "events": [
+                "dying",
+                "death"
+              ],
+              "killers": [
+                0,
+                0
+              ],
+              "dying_after_hit": true
+            },
+            {
+              "case": "death shot 5",
+              "slot": 5,
+              "epoch": 1,
+              "route": "shot",
+              "hits": 1,
+              "hit_to_zero": true,
+              "dead": 1,
+              "health": -21.0,
+              "events": [
+                "dying",
+                "death"
+              ],
+              "killers": [
+                0,
+                0
+              ],
+              "dying_after_hit": true
+            },
+            {
+              "case": "death shot 6",
+              "slot": 6,
+              "epoch": 1,
+              "route": "shot",
+              "hits": 2,
+              "hit_to_zero": true,
+              "dead": 1,
+              "health": -21.0,
+              "events": [
+                "dying",
+                "death"
+              ],
+              "killers": [
+                0,
+                0
+              ],
+              "dying_after_hit": true
+            }
+          ]
+        },
+        "damage_resistance_armour_sum_v1": {
+          "verdict": "inconclusive",
+          "judged": 0,
+          "cases": {
+            "gun": {
+              "armoured": 14.31641,
+              "health_held": true,
+              "av_only": 26.0,
+              "av_plus_armour": null
+            },
+            "energy": {
+              "armoured": 39.83594,
+              "health_held": true,
+              "av_only": 48.0,
+              "av_plus_armour": null
+            }
+          }
+        },
+        "perk_damage_sites_outside_pk1_v1": {
+          "verdict": "inconclusive",
+          "judged": 2,
+          "cases": [
+            {
+              "case": "dealt_energy_r0",
+              "observed": null,
+              "predictions": {
+                "pre": 120.0,
+                "none": 48.0
+              }
+            },
+            {
+              "case": "dealt_energy_r50",
+              "observed": null,
+              "predictions": {
+                "pre": 64.1735,
+                "post": null,
+                "none": null
+              },
+              "note": "the control at this point does not follow the player's shot model"
+            },
+            {
+              "case": "taken_r0",
+              "observed": 20.79981,
+              "predictions": {
+                "pre": 20.8,
+                "none": 26.0
+              },
+              "judged": true,
+              "fits": [
+                "pre"
+              ]
+            },
+            {
+              "case": "taken_r100",
+              "observed": null,
+              "predictions": {
+                "pre": 4.55569,
+                "post": 4.94218,
+                "none": 6.17773
+              }
+            },
+            {
+              "case": "taken_r1000",
+              "observed": null,
+              "predictions": {
+                "pre": 1.96587,
+                "post": null,
+                "none": null
+              },
+              "note": "the control at this point does not follow the player's shot model"
+            },
+            {
+              "case": "both_multiply_r0",
+              "observed": null,
+              "predictions": {
+                "pre": 52.0,
+                "dealt_only": 65.0,
+                "taken_only": 20.8,
+                "none": 26.0
+              }
+            },
+            {
+              "case": "set_zero_with_multiply_r0",
+              "observed": 0.0,
+              "predictions": {
+                "pre": 0.0,
+                "target_ignored": 65.0
+              },
+              "note": "both orders give 0: the order of the two sides is not separated here",
+              "judged": true,
+              "fits": [
+                "pre"
+              ]
+            }
+          ]
+        },
+        "damage_acbs_bit29_no_shot_hit_v1": {
+          "cases": [
+            {
+              "role": "g_positive",
+              "kind": "positive",
+              "bit": false,
+              "shots": 10,
+              "asked": 10,
+              "answered": true,
+              "lowered": 10,
+              "player_hit_events": 10,
+              "losses": [
+                26.0,
+                26.0,
+                26.0,
+                26.0,
+                26.0,
+                26.0,
+                26.0,
+                26.0,
+                26.0,
+                26.0
+              ]
+            },
+            {
+              "role": "g_with",
+              "kind": "with",
+              "bit": true,
+              "shots": 10,
+              "asked": 10,
+              "answered": true,
+              "lowered": 0,
+              "player_hit_events": 0,
+              "losses": []
+            },
+            {
+              "role": "g_without",
+              "kind": "without",
+              "bit": false,
+              "shots": 10,
+              "asked": 10,
+              "answered": true,
+              "lowered": 3,
+              "player_hit_events": 3,
+              "losses": [
+                26.0,
+                26.0,
+                26.0
+              ]
+            },
+            {
+              "role": "g_with2",
+              "kind": "with",
+              "bit": true,
+              "shots": 4,
+              "asked": 4,
+              "answered": true,
+              "lowered": 0,
+              "player_hit_events": 0,
+              "losses": []
+            },
+            {
+              "role": "g_with3",
+              "kind": "with",
+              "bit": true,
+              "shots": 4,
+              "asked": 4,
+              "answered": true,
+              "lowered": 0,
+              "player_hit_events": 0,
+              "losses": []
+            },
+            {
+              "role": "g_without2",
+              "kind": "without",
+              "bit": false,
+              "shots": 4,
+              "asked": 4,
+              "answered": true,
+              "lowered": 4,
+              "player_hit_events": 4,
+              "losses": [
+                13.0,
+                13.0,
+                13.0,
+                26.0
+              ]
+            },
+            {
+              "role": "g_without3",
+              "kind": "without",
+              "bit": false,
+              "shots": 4,
+              "asked": 4,
+              "answered": true,
+              "lowered": 4,
+              "player_hit_events": 4,
+              "losses": [
+                13.0,
+                13.0,
+                13.0,
+                13.0
+              ]
+            }
+          ],
+          "positive_min": 8,
+          "verdict": "inconclusive",
+          "reason": "the pair's base without the bit did not land"
+        }
+      },
+      "player_died": false
+    }
+  },
+  "verdicts": {
+    "damage_model_events_v1": "confirmed",
+    "damage_death_by_hit_v1": "confirmed",
+    "damage_resistance_armour_sum_v1": "inconclusive",
+    "perk_damage_sites_outside_pk1_v1": "inconclusive",
+    "damage_acbs_bit29_no_shot_hit_v1": "inconclusive"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; the run judged by itself",
+  "evidence_sha256": {
+    "plan.json": "a4994ae496d5e07fb414b519dd4bc5bfd38b87049d40b7c05736b8bdd5797a1b",
+    "result.json": "96cd36e77d75df789a31e18ade077a93b38901978544297b62faecfd604b160e",
+    "ready.json": "8d3882e3d07d37cc6d74221ce6401a050c23067b6c79c0047c84eafa7de2f6d3",
+    "harness.jsonl": "073b38d026385e33344f1e3aa8f597e2a36588e5d44860747f72278b1c6f3595",
+    "probe.log": "043f3eeb68c8d5e5d6f4b4792d261f3e5f49e125bebb4e539dd617820df92b86",
+    "analysis-cf14.json": "2f393ab073ad9690025048e663b040b557ca58d381b138f30176c764013aca4d"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only, actors by slot.",
+  "recount_after_run": {
+    "damage_model_events_v1": "31 of 33 shot losses matched one hit event naming the player (90 % and 10 needed); the 2 others were killing shots that each wrote two such events; no loss without an event",
+    "damage_death_by_hit_v1": "3 of 3, at the pre-registered minimum: one shot of 26 at health 5, health -21, dead",
+    "damage_acbs_bit29_no_shot_hit_v1": "with the bit 0 of 18 shots over 3 bases (0 hit events); without it 18 of 18 over 3 bases (the positive control 10 of 10, the 2+2's two 4 of 4) and the pair's base 3 of 10; the condition that failed is the pair's base without the bit lowering at least half of its shots; no position was read between shots, so its misses are not explained",
+    "damage_resistance_armour_sum_v1": "0 judged: each weapon's control at the armour's amounts landed 1 of 4 shots (2 in one class needed); the armoured victim read energy resistance 6, not the record's 5, and its energy loss is the shot model's at 6 (39.8355 against 39.8351; 42.5763 at 5); its gun loss is the model's at 10 (14.3164)",
+    "perk_damage_sites_outside_pk1_v1": "2 judged of 5 needed, both as the engine; single hits not judged: 120 and 52 as the engine, one at resistance 50 as the factor after resistance (45.9316 against 64.1735), one at 1000 as no candidate; loss classes full and half split the 4 shots of a point"
+  }
+}

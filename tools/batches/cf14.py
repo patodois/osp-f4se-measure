@@ -56,6 +56,30 @@ V4_REVIEW = ("not judged: the targets could not be hit (0 of 86 shots lowered a 
              "of the run carries the ACBS bit version 5 tests)")
 
 
+# CF14 version 5's one run (2026-12-13, Windows, confirm-30): the pinned verdicts stand; the recount from the raw run
+# (the same analysis's numbers, read again by case) is added for the three rules left inconclusive. Keyed by the
+# run's probe log.
+V5_RUN_PROBE_LOG = "043f3eeb68c8d5e5d6f4b4792d261f3e5f49e125bebb4e539dd617820df92b86"
+V5_RECOUNT = dict(
+    damage_model_events_v1=("31 of 33 shot losses matched one hit event naming the player (90 % and 10 needed); the "
+                            "2 others were killing shots that each wrote two such events; no loss without an event"),
+    damage_death_by_hit_v1="3 of 3, at the pre-registered minimum: one shot of 26 at health 5, health -21, dead",
+    damage_acbs_bit29_no_shot_hit_v1=(
+        "with the bit 0 of 18 shots over 3 bases (0 hit events); without it 18 of 18 over 3 bases (the positive "
+        "control 10 of 10, the 2+2's two 4 of 4) and the pair's base 3 of 10; the condition that failed is the "
+        "pair's base without the bit lowering at least half of its shots; no position was read between shots, so "
+        "its misses are not explained"),
+    damage_resistance_armour_sum_v1=(
+        "0 judged: each weapon's control at the armour's amounts landed 1 of 4 shots (2 in one class needed); the "
+        "armoured victim read energy resistance 6, not the record's 5, and its energy loss is the shot model's at 6 "
+        "(39.8355 against 39.8351; 42.5763 at 5); its gun loss is the model's at 10 (14.3164)"),
+    perk_damage_sites_outside_pk1_v1=(
+        "2 judged of 5 needed, both as the engine; single hits not judged: 120 and 52 as the engine, one at "
+        "resistance 50 as the factor after resistance (45.9316 against 64.1735), one at 1000 as no candidate; "
+        "loss classes full and half split the 4 shots of a point"),
+)
+
+
 def build_result(runs, platform, harness_commit, date):
     import harness_result
     out = harness_result.build_cf14(runs, platform, harness_commit, date)
@@ -91,6 +115,8 @@ def build_result(runs, platform, harness_commit, date):
                            "without it"))
         out["status"] = "judged nothing: the targets could not be hit"
         out["accepted_measurement"] = False
+    if isinstance(out, dict) and out.get("evidence_sha256", {}).get("probe.log") == V5_RUN_PROBE_LOG:
+        out["recount_after_run"] = dict(V5_RECOUNT)
     return out
 
 
