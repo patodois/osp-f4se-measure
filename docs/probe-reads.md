@@ -159,6 +159,19 @@ sample read at once after `SetPosition`, that sample already equalled the height
 before the next read. Fall was removed from the probe and the closed list; `walk_gravity_v1` stays parked with this
 reason (the player's movement is the owner's own test).
 
+### The Windows gate (CF20 part W, 2026-12-14)
+
+Revision 3's first run on native Windows (`results/cf20-windows-2026-12-14.json`, run at c6b7ece, design version 4)
+read every call once on a known case before any rule depended on it: 23 of 23 checks passed, 105 of 105 probe calls
+answered. Three checks passed without a positive case, so for those reads the gate shows only that they answer and
+agree with the negative they were given:
+
+- `haseffect:e00` and `haseffect:e01`: both rows read HasMagicEffect 0. No read yet showed an effect present (a 1).
+- `set_getiscurrentweather`: every weather read 0. No read yet named the current weather (a 1).
+
+A rule that rests on these reads (`effect_start_effects_v1`, `climate_single_weather_v1`) needs a known positive case
+read first: an effect the run itself applies, read as 1, and the weather the console reads as current, read as 1.
+
 ### Which pending rule each call reaches
 
 | Rule | Calls | Reached | What stays open |
