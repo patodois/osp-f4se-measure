@@ -29,7 +29,8 @@ from situation import probe_command, probe_wait
 VERSION = 2                   # 2 (tp-2): log lines read case-insensitively; the player's height is reported, not gated
 TP1_PARTS = ("0", "1")
 TP2_PARTS = ("2",)
-PARTS = TP1_PARTS + TP2_PARTS
+TP3_PARTS = ("3",)
+PARTS = TP1_PARTS + TP2_PARTS + TP3_PARTS
 PROTOCOL = "docs/tp1-protocol.md"
 PROTOCOL_SHA256 = "5aed17a987c1005a501c4980dd8e46376f12d0a57d4270ffefbd33a2243f13c3"
 # TP2 (part 2): its own protocol, design version and digest; the start and the cell check are TP1's version 2.
@@ -69,6 +70,44 @@ LAB4_VERSION = 4
 LAB4_PROTOCOL = "docs/tp10-protocol.md"
 LAB4_PROTOCOL_SHA256 = "acc9cee6bf1c7c85359a4fddbe042cd5590ab10290cfe4d6601404f09b8e7ac8"
 LAB4_REFERENCES = ("r_coc", "r_marker", "r_marker2", "r_acti_1", "r_acti_2")
+LAB4_PARTS = LAB2_PARTS + TP3_PARTS
+# TP3 (docs/tp3-preregistration.md): the quest lab's pre-registered run on lab version 4, G1 to G14 in one launch,
+# each rule's engine prediction and the readings earlier runs observed fixed as named candidates before the run.
+TP3_VERSION = 1
+TP3_PROTOCOL = "docs/tp3-preregistration.md"
+TP3_PROTOCOL_SHA256 = "0" * 64
+# rule -> (groups, the key of its reading in each group's analysis (None: the group's own; a tuple: those functions'),
+# a dict: per group), the readings that agree with the engine's rule as worded, the reading tp-1 to tp-10 observed).
+# A rule read in two groups, or on two functions, agrees when every reading is an engine reading and departs when
+# all are one same other reading. Rules the lab records but does not judge
+# (quest_set_stage_v1, vmad_property_sets_variable_v1) stay out.
+TP3_RULES = {
+    "quest_stage_log_entry_v1": (("G1", "G13"), None, ("first_after", "first_before"), "every_before"),
+    "cond_log_entry_state_v1": (("G1", "G13"), None, ("first_after", "every_after"), "every_before"),
+    "cond_compare_ops_v1": (("G2",), None, ("standard",), "standard"),
+    "cond_fn_74_global_value_v1": (("G2",), None, ("standard",), "standard"),
+    "cond_list_or_groups_v1": (("G3",), None, ("and_of_or_groups",), "and_of_or_groups"),
+    "cond_use_global_v1": (("G4",), None, ("global_value",), "global_value"),
+    "cond_fn_58_quest_stage_v1": (("G5",), ("fn58",), ("as_written",), "as_written"),
+    "cond_fn_59_stage_done_v1": (("G5",), ("fn59",), ("as_written",), "as_written"),
+    "quest_repeated_stage_v1": (("G6",), None, ("flag_only",), "flag_only"),
+    "quest_start_v1": (("G7",), None, ("startup_then_init",), "startup_then_init"),
+    "quest_stage_fragment_order_v1": (("G8",), "order", ("nested",), "nested"),
+    "quest_fragment_instance_v1": (("G8",), "instance", ("one_instance_kept",), "not_kept"),
+    "quest_on_stage_set_v1": (("G8",), "stageset", ("after_fragment",), "before_fragment"),
+    "vm_remote_events_v1": (("G8",), "remote", ("received",), "received"),
+    "vmad_reference_scripts_v1": (("G9",), None, ("base_then_reference",), "reference_replaces"),
+    "quest_alias_forced_reference_v1": (("G10",), "forced", ("forced_while_running",), "forced_while_running"),
+    "vmad_alias_value_v1": (("G10",), "alias_value", ("alias_values",), "alias_values"),
+    "vm_event_alias_scripts_v1": (("G10",), "alias_event", ("while_filled",), "while_filled"),
+    "quest_objectives_v1": (("G11", "G14"), {"G11": "objectives", "G14": None}, ("as_set", "kept"),
+                            "hide_clears_completed"),
+    "quest_stop_v1": (("G11",), "stop", ("kept",), "kept"),
+    "cond_fn_56_quest_running_v1": (("G12",), ("fn56",), ("as_written",), "as_written"),
+    "cond_fn_72_reference_base_v1": (("G12",), ("fn72",), ("as_written",), "as_written"),
+    "cond_fn_47_item_count_v1": (("G12",), ("fn47",), ("as_written",), "as_written"),
+    "cond_run_on_subject_v1": (("G12",), ("fn72", "fn47"), ("as_written",), "as_written"),
+}
 G13_STAGE50 = ("q_entries", 50)   # [== 50, < 50, none]: separates reading the stage before from after, first from every
 STILL_TOLERANCE = 1.0         # units: the two reads 2 s apart differ by less than this
 CELL = "ospqlRoom"            # our cell's editor ID (coc)
@@ -254,8 +293,19 @@ def lab4_digest():
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def tp3_digest():
+    """SHA-256 of TP3's design: lab version 4's, the two parts' groups in one launch, and the rule table."""
+    text = json.dumps(dict(version=TP3_VERSION, parts=TP3_PARTS, lab4=lab4_digest(), rules=TP3_RULES,
+                           order=["part 1's groups G1 to G8", "part 2's groups G9 to G14"],
+                           g1_candidates=["first_after", "every_after", "first_before", "every_before", "every"]),
+                      sort_keys=True)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 def protocol_of(part, lab=1):
     """(path, SHA-256) of the protocol fixed for a part on a lab version."""
+    if part in TP3_PARTS:
+        return TP3_PROTOCOL, TP3_PROTOCOL_SHA256
     if lab == 4:
         return LAB4_PROTOCOL, LAB4_PROTOCOL_SHA256
     if lab == 2:
@@ -264,6 +314,8 @@ def protocol_of(part, lab=1):
 
 
 def version_of(part, lab=1):
+    if part in TP3_PARTS:
+        return 300 + TP3_VERSION      # 301: TP3, the pre-registered run on lab version 4
     if lab == 4:
         return 100 + LAB4_VERSION     # 104: the lab version 4 design
     if lab == 2:
@@ -272,6 +324,8 @@ def version_of(part, lab=1):
 
 
 def digest_of(part, lab=1):
+    if part in TP3_PARTS:
+        return tp3_digest()
     if lab == 4:
         return lab4_digest()
     if lab == 2:
@@ -545,9 +599,12 @@ def part_2(b):
 def steps(part, inputs, log):
     """(steps, reads) of one part."""
     if part not in PARTS:
-        raise ValueError("TP part is 0, 1 or 2")
-    if inputs.get("lab", 1) >= 2 and part not in LAB2_PARTS:
-        raise ValueError("the quest lab versions 2 and 4 run parts 0 and 2 (docs/tp4-protocol.md, docs/tp10-protocol.md)")
+        raise ValueError("TP part is 0, 1, 2 or 3")
+    if part in TP3_PARTS and inputs.get("lab", 1) != 4:
+        raise ValueError("TP3 runs on the quest lab version 4 only (docs/tp3-preregistration.md)")
+    if inputs.get("lab", 1) >= 2 and part not in (LAB4_PARTS if inputs.get("lab") == 4 else LAB2_PARTS):
+        raise ValueError("the quest lab versions 2 and 4 run parts 0 and 2, and version 4 part 3 (docs/tp4-protocol.md, "
+                         "docs/tp10-protocol.md, docs/tp3-preregistration.md)")
     b = _Builder(inputs, log)
     start(b)
     cell_check(b)
@@ -555,7 +612,10 @@ def steps(part, inputs, log):
         part_0(b)
     elif part == "1":
         part_1(b)
+    elif part == "2":
+        part_2(b)
     else:
+        part_1(b)       # TP3: part 1's groups, then part 2's, in one launch
         part_2(b)
     b.call("Player", [], question="where", phase="end")
     b.flush(WAIT_AT_END)
@@ -574,7 +634,7 @@ def steps(part, inputs, log):
 PROBE_CALL = re.compile(r'cgf "osp_probe\.([a-z]+)" "[^"]*"(?: "[^"]*")?((?: (?:"[^"]*"|-?[0-9]+))*)$')
 SAFE = ("open", "mark", "player", "formkind", "refinfo", "running", "stage", "stagedone", "globalvalue", "hitsarm",
         "questround", "stageset", "questreset", "queststop", "startquest", "activateref", "aliasref", "objective",
-        "setcount", "settle")
+        "setcount", "settle", "questproperty", "queststate", "aliascollection")
 SAFE_CONSOLE = re.compile(r"(?:player\.aps osp_hits|coc ospqlroom|setstage ospql[a-z]+ [0-9]{1,3}|startquest ospql[a-z]+)")
 
 
@@ -611,7 +671,8 @@ def wait_seconds(step_list):
 def describe(inputs):
     """Counts of the design (no names): reads, batches and the expected minutes with the per-batch overhead."""
     out = {}
-    for p in (LAB2_PARTS if inputs.get("lab", 1) >= 2 else PARTS):
+    lab = inputs.get("lab", 1)
+    for p in (LAB4_PARTS if lab == 4 else LAB2_PARTS if lab >= 2 else TP1_PARTS + TP2_PARTS):
         st, reads = steps(p, inputs, "osp_" + "0" * 32)
         batches = sum(1 for s in st if "commands" in s)
         out[p] = dict(reads=len(reads), batches=batches, wait_minutes=math.ceil(wait_seconds(st) / 60),

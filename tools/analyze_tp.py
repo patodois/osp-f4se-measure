@@ -124,7 +124,9 @@ def ran_first(read, events):
     return f"{read['stage']}_0" in frags(events.get(read["tag"], []), SHORT[read["quest"]])
 
 
-def g1(reads, own, events):
+def g1(reads, own, events, every_before=False):
+    """G1. TP3 (every_before) adds the reading tp-1 to tp-10 observed: every holding entry, the conditions read before
+    the stage is current."""
     entries = {10: [(1, "10_0"), (2, "10_1"), (None, "10_2")], 40: [(1, "40_0"), (2, "40_1")]}
     rounds = []
     for r in reads:
@@ -139,16 +141,22 @@ def g1(reads, own, events):
             if r["stage"] == 20:
                 exp = dict(first_after={"20_0"}, every_after={"20_0", "20_1"}, first_before={"20_1"},
                            every={"20_0", "20_1"})
+                if every_before:
+                    exp["every_before"] = {"20_1"}
             else:
-                exp = {k: {"30_0"} for k in ("first_after", "every_after", "first_before", "every")}
+                exp = {k: {"30_0"} for k in ("first_after", "every_after", "first_before", "every")
+                       + (("every_before",) if every_before else ())}
             rounds.append((seen, exp))
             continue
         v = r["values"][0]
         hold = [name for cond, name in entries[r["stage"]] if cond is None or cond == v]
         exp = dict(first_after=set(hold[:1]), every_after=set(hold), first_before=set(hold[:1]),
                    every={n for _, n in entries[r["stage"]]})
+        if every_before:
+            exp["every_before"] = set(hold)
         rounds.append((seen, exp))
-    return verdict("G1", rounds, ("first_after", "every_after", "first_before", "every"), len(rounds))
+    names = ("first_after", "every_after", "first_before") + (("every_before",) if every_before else ()) + ("every",)
+    return verdict("G1", rounds, names, len(rounds))
 
 
 OPS = dict(eq=lambda a, b: a == b, ne=lambda a, b: a != b, gt=lambda a, b: a > b, ge=lambda a, b: a >= b,
@@ -386,10 +394,21 @@ def analyse(run):
         if inputs.get("lab", 1) >= 2:
             result["groups"]["G14"] = g14(reads, own)
         result["before_events"] = events.get("before", [])
-    else:
+    elif part == "1":
         result["groups"] = dict(G1=g1(reads, own, events), G2=g2(reads, own, events), G3=g3(reads, own, events),
                                 G4=g4(reads, own, events), G5=g5(reads, own, events), G6=g6(reads, own, events),
                                 G7=g7(reads, own, events), G8=g8(reads, own, events))
+    else:
+        # TP3 (docs/tp3-preregistration.md): both parts' groups, G1 with the reading earlier runs observed, then each
+        # rule's reading against the engine's candidate.
+        inputs = plan["experiment"]["inputs"]
+        result["groups"] = dict(G1=g1(reads, own, events, every_before=True), G2=g2(reads, own, events),
+                                G3=g3(reads, own, events), G4=g4(reads, own, events), G5=g5(reads, own, events),
+                                G6=g6(reads, own, events), G7=g7(reads, own, events), G8=g8(reads, own, events),
+                                G9=g9(reads, own, events, inputs), G10=g10(reads, own, events, inputs),
+                                G11=g11(reads, own, hidden=True), G12=g12(reads, own, events),
+                                G13=g13(reads, own, events), G14=g14(reads, own))
+        result["before_events"] = events.get("before", [])
     if part != "0" and not result["cell"]["passed"]:
         for g in result["groups"].values():
             g["verdict"], g["why"] = "void", "the cell check did not pass"
@@ -402,8 +421,42 @@ def analyse(run):
                 if isinstance(sub, dict) and "verdict" in sub:
                     sub["verdict"], sub["why"] = "void", "the cell check did not pass"
                     sub.pop("reading", None)
+    if part in D.TP3_PARTS:
+        result["rules"] = tp3_rules(result["groups"])
     write_json(run / "analysis-tp.json", result)
     return result
+
+
+def tp3_rules(groups):
+    """Each TP3 rule's reading (docs/tp3-preregistration.md, Decision): the reading of its group (or of the named
+    sub-reading, or every named function's), the same in every group it is read in; `agrees` when that reading is an
+    engine candidate, `departs` when it is another, `inconclusive` otherwise. At best observed (test profile)."""
+    out = {}
+    for rule, (names, key, engine, seen_before) in D.TP3_RULES.items():
+        readings, why = [], None
+        for name in names:
+            g = groups.get(name) or {}
+            k = key.get(name) if isinstance(key, dict) else key
+            if isinstance(k, tuple):
+                xs = [(f"{name}.{f}", (g.get("functions") or {}).get(f) or {}) for f in k]
+            else:
+                xs = [(f"{name}.{k}" if k else name, (g.get(k) or {}) if k else g)]
+            for where, x in xs:
+                if x.get("verdict") != "observed":
+                    why = why or f"{where}: {x.get('verdict')} ({x.get('why')})"
+                readings.append(x.get("reading"))
+        row = dict(groups=list(names), engine=list(engine), seen_before=seen_before, readings=readings,
+                   profile="test")
+        if why:
+            row.update(verdict="inconclusive", outcome="inconclusive", why=why)
+        elif all(r in engine for r in readings):
+            row.update(verdict="observed", outcome="agrees")
+        elif len(set(readings)) == 1:
+            row.update(verdict="observed", outcome="departs", reading=readings[0])
+        else:
+            row.update(verdict="inconclusive", outcome="inconclusive", why="the groups read different readings")
+        out[rule] = row
+    return out
 
 
 # ------------------------------------------------------------------------------------------- TP2 (part 2)
@@ -494,7 +547,9 @@ def g10(reads, own, events, inputs):
     return out
 
 
-def g11(reads, own):
+def g11(reads, own, hidden=False):
+    """G11. TP3 (hidden) adds the reading tp-2 to tp-10 observed: hiding the completed objective reads it not
+    completed."""
     rs = [r for r in reads if r.get("group") == "G11" and r["question"] == "objective"]
     got = {}
     for r in rs:
@@ -505,6 +560,8 @@ def g11(reads, own):
     cands = dict(as_set=[("1", "0", "0"), ("1", "1", "0"), ("0", "0", "1"), ("0", "1", "0")],
                  display_only=[("1", "0", "0"), ("1", "0", "0"), ("0", "0", "0"), ("0", "0", "0")],
                  not_kept=[("0", "0", "0")] * 4)
+    if hidden:
+        cands["hide_clears_completed"] = [("1", "0", "0"), ("1", "1", "0"), ("0", "0", "1"), ("0", "0", "0")]
     if None in sets:
         out["objectives"] = dict(rule=D.TP2_RULES["objectives"], verdict="inconclusive", why="a read is missing")
     else:
