@@ -1,0 +1,110 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF13",
+  "question": "Confirmation batch 13: AV1's, E1's and EF1's routes at new bases, items, spells, values and levels: unlisted actor values' defaults, relative levels, the script natives' store, derived values above level 50 and attribute 10 and the console's set values (part V); an instant entry's layer, an ability, two items of one magic effect, effects on another actor and addiction odds (part E), on Windows.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "windows",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "9c6f523",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf13.py",
+    "decision_rules": "docs/cf13-preregistration.md",
+    "design": "tools/cf13_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "E"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): Level, Values, Change, RewardXP and Placed (part V); EfTrack, EfDose and Adopt with the hit counter (part E)",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "E": {
+      "design_sha256": "53da2d54856daf8b2332cf3a792901a9997a7b6ae8e0ab84b83327df13a29d19",
+      "design_version": 1,
+      "preregistration_sha256": "936035df20b694767aaf9f44202aeddd73d139407cace2950b5c125efb34671a",
+      "inputs_sha256": "879df990dc7fc5026e40516347b2ace1fb48dcdbe02e9e880ea35a8820b3b3b3",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "fff1e91ba617f08a0e2a8b9107e5924ad1b9b749e7c1ba69e7fa1928cceb44ac",
+      "probe_calls": 40,
+      "probe_answered": 40,
+      "rules": {
+        "effect_change_damage_layer_v1": {
+          "verdict": "confirmed",
+          "judged": 6,
+          "disagree": 0
+        },
+        "effect_change_modifier_layer_v1": {
+          "verdict": "refuted",
+          "judged": 6,
+          "disagree": 6
+        },
+        "effect_addspell_ability_applies_v1": {
+          "verdict": "confirmed",
+          "judged": 2,
+          "disagree": 0
+        },
+        "effect_stack_other_source_add_v1": {
+          "verdict": "confirmed",
+          "judged": 2,
+          "disagree": 0
+        },
+        "effect_other_actors_v1": {
+          "verdict": "confirmed",
+          "judged": 3,
+          "disagree": 0
+        },
+        "effect_addiction_odds_fit_v1": {
+          "verdict": "refuted",
+          "judged": 40,
+          "disagree": 4
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "effect_change_damage_layer_v1": "confirmed",
+    "effect_change_modifier_layer_v1": "refuted",
+    "effect_addspell_ability_applies_v1": "confirmed",
+    "effect_stack_other_source_add_v1": "confirmed",
+    "effect_other_actors_v1": "not judged",
+    "effect_addiction_odds_fit_v1": "refuted"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "part E's second run: three rules confirmed, two refuted, one not judged (its precondition failed)",
+  "evidence_sha256": {
+    "part_E/plan.json": "c5fa977d5a7d89dee2a4bf6fef135b0e7dc1df513e832350dccb38d30f4a8638",
+    "part_E/result.json": "c1564206637988a11f0efb24cf3e62177a2efcb97d8fa9e69c1001dcde6f3bf7",
+    "part_E/ready.json": "126092915a4f7ec0baf0038aeaf890a40a67ab6d4fc36dbb0ede11400ebe1c9a",
+    "part_E/harness.jsonl": "b4ff33b3bcbe424c537f677f69ca953516ea6c65fe405d7807dd71a3fd6b96f6",
+    "part_E/probe.log": "3003ae077535bfaf5cd3531638531df66e336829c46ea91df03331db2dd8b275",
+    "part_E/analysis-cf13.json": "083fe81239003cd60dc83ca25796f38bbf83c0bdff36bac6e9ce4a26623e9288"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only. Five perk rules of the batch were not run (docs/cf13-preregistration.md). Part V is absent: no run of it that ended well (a failed run is not judged).",
+  "review_after_run": {
+    "what": "part E's second run, reviewed from its raw log: five rules judged as the pinned analysis gave them; one not judged, its precondition (an actor below its base) not met; the pinned analysis's verdicts are kept here",
+    "pinned_verdicts": {
+      "effect_change_damage_layer_v1": "confirmed",
+      "effect_change_modifier_layer_v1": "refuted",
+      "effect_addspell_ability_applies_v1": "confirmed",
+      "effect_stack_other_source_add_v1": "confirmed",
+      "effect_other_actors_v1": "confirmed",
+      "effect_addiction_odds_fit_v1": "refuted"
+    },
+    "not_judged": {
+      "effect_other_actors_v1": "not judged: the other actor read health 40 of its 40 (value, base and maximum) in the drift track and in all three cases (the console's base 500 and damage 300 did not take), so every heal predicts no change, as effects that do nothing on another actor would; the three agreeing cases cannot tell them apart"
+    },
+    "numbers": {
+      "effect_addiction_odds_fit_v1": "4 doses at p = 1 not seen (odds 65 in 3 of the 40 cycles, then 80 in one); seen by odds before the dose: 5: 3 of 40, 20: 12 of 37, 35: 9 of 25, 50: 9 of 16, 65: 4 of 7, 80: 2 of 3, 95: 1 of 1; log-likelihood -175.1 for the rule and -81.2 for EF1's logistic (centre 33, scale 11) over the same doses. A dose is seen by HasMagicEffect within 1 s; read with a one-dose lag the rule still meets 4 impossible events (3 at p = 0)",
+      "effect_change_modifier_layer_v1": "6 of 6 disagree: the six conditions at 100, 80, 60, 40, 20 and 70 all read 100 after one instant +100 cast, against 200, 180, 160, 140, 120 and 170"
+    }
+  }
+}

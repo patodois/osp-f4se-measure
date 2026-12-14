@@ -81,3 +81,8 @@ Function RemovePerk(Perk akPerk) native
 ; called only by papyrus/test/osp_cc_swim.psc, alone in its script):
 ; IsSwimming: whether this actor is swimming
 bool Function IsSwimming() native
+; For the probe's combat read (docs/probe-reads.md), with IsInCombat and GetCombatTarget above:
+; GetCombatState (https://falloutck.uesp.net/wiki/GetCombatState_-_Actor, copy 2024-12-29; also listed on
+; Actor_Script, copy 2024-12-29): "Gets the actor's current combat state"; "0: Not in combat", "1: In combat",
+; "2: Searching"
+int Function GetCombatState() native

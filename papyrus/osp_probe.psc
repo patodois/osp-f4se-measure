@@ -35,7 +35,8 @@
 ; PlacedMany use PlaceAtMe, AddItem, RemoveItem, GetItemCount, GetInventoryItems, GetLevel and Delete, and the
 ; language's array Find); for EF1 (docs/ef1.md) also Actor.AddSpell, RemoveSpell, HasSpell, HasMagicEffect,
 ; DispelSpell, AddPerk, RemovePerk, Spell.Cast and ObjectReference.GetValuePercentage on the same actors (EfDose also
-; ObjectReference.ModValue).
+; ObjectReference.ModValue); revision 2's reads (docs/probe-reads.md) also ObjectReference.GetDistance, Actor.IsInCombat,
+; GetCombatState and GetCombatTarget, ScriptObject.CastAs and GetPropertyValue, and the type check operator `is`.
 ;
 ; Reads and changes. The JUMP read-outs call only reads. AV1 also calls the four functions marked
 ; "changes the game" below: they change actor values, the player's XP or place a disabled actor, in a
@@ -48,7 +49,8 @@
 ; worn by the player; the player firing a weapon), in a session that is never saved. AM1 adds weapons given to the
 ; player and to placed actors (and removed again) and actors placed and deleted, in a session that is never saved EF1 adds the
 ; changes marked in its section (the game's own items consumed, its spells cast, added, removed and dispelled, its perks
-; added and removed, an actor placed disabled and deleted), in a session that is never saved.
+; added and removed, an actor placed disabled and deleted), in a session that is never saved. Revision 2's four
+; reads (Distance, Combat, QuestProperty, QuestState) change nothing.
 ScriptName osp_probe
 
 Function Put(string asLog, string asText) global
@@ -2082,4 +2084,122 @@ Function Toggle(string asLog, string asTag, string asPlugin, int aiId, int aiEna
 		r.Disable(false)
 	endif
 	Put(asLog, asTag + " toggle " + before + " " + (r.IsDisabled() as int))
+EndFunction
+
+; ---------------------------------------------------------------------------------------------- reads, revision 2
+; Probe revision 2 (docs/probe-reads.md): four reads, nothing that changes the game. A reference is named as in RefOf
+; (`player` as the plugin name is the player) or, for Combat, `slot` as the plugin name and the slot of our second
+; script (DM1's osp_hits, attached to the player; `combat none` without it). The Papyrus natives they call are not the
+; condition functions of the same meaning, called by index: docs/probe-reads.md says what each read can and cannot judge.
+
+; A reference's parent cell's form ID (0: none).
+int Function CellIdOf(ObjectReference r) global
+	Cell c = r.GetParentCell()
+	if c
+		return c.GetFormID()
+	endif
+	return 0
+EndFunction
+
+; The distance from the first reference to the second (ObjectReference.GetDistance): `distance D CELL_A CELL_B` (each
+; reference's parent cell's form ID, 0: none), or `distance none` when one is missing.
+Function Distance(string asLog, string asTag, string asPluginA, int aiIdA, string asPluginB, int aiIdB) global
+	ObjectReference a = RefOf(asPluginA, aiIdA)
+	ObjectReference b = RefOf(asPluginB, aiIdB)
+	if !(a && b)
+		Put(asLog, asTag + " distance none")
+		return
+	endif
+	Put(asLog, asTag + " distance " + a.GetDistance(b) + " " + CellIdOf(a) + " " + CellIdOf(b))
+EndFunction
+
+; An actor's combat state: `combat ID INCOMBAT STATE TARGETID DEAD` (its form ID; IsInCombat; GetCombatState, 0 not
+; in combat, 1 in combat, 2 searching; GetCombatTarget's form ID, 0: none, 20 the player; IsDead), or `combat none`.
+Function Combat(string asLog, string asTag, string asRefPlugin, int aiRefId) global
+	Actor a = None
+	if asRefPlugin == "slot"
+		osp_hits h = Hits()
+		if h
+			a = h.Slot(aiRefId)
+		endif
+	else
+		a = RefOf(asRefPlugin, aiRefId) as Actor
+	endif
+	if !a
+		Put(asLog, asTag + " combat none")
+		return
+	endif
+	Actor t = a.GetCombatTarget()
+	int targetId = 0
+	if t
+		targetId = t.GetFormID()
+	endif
+	Put(asLog, asTag + " combat " + a.GetFormID() + " " + (a.IsInCombat() as int) + " " + a.GetCombatState() + " " + targetId + " " + (a.IsDead() as int))
+EndFunction
+
+; A Var as `TYPE VALUE`: the base types by the type check operator `is` (strict for base types; public wiki pages
+; Operator_Reference and Cast_Reference): `bool 0|1`, `int N`, `float X`, `string TEXT` (the rest of the line, possibly
+; empty or with spaces); then by casts (a cast of a non-object Var to an object gives None, Cast_Reference): `form
+; FORMID`, `object TEXT` (a script object that is not a form, e.g. an alias, as the engine prints it); `none` when the
+; Var holds None (or the property could not be read); `other TEXT` for anything else (a struct).
+string Function VarText(Var v) global
+	if v is bool
+		return "bool " + ((v as bool) as int)
+	elseif v is int
+		return "int " + (v as int)
+	elseif v is float
+		return "float " + (v as float)
+	elseif v is string
+		return "string " + (v as string)
+	endif
+	Form f = v as Form
+	if f
+		return "form " + f.GetFormID()
+	endif
+	ScriptObject o = v as ScriptObject
+	if o
+		return "object " + (o as string)
+	endif
+	if !(v as bool)
+		return "none"
+	endif
+	return "other " + (v as string)
+EndFunction
+
+; A property of a script attached to a quest, by name (ScriptObject.CastAs, then GetPropertyValue): the script's name
+; is asSpace1:asSpace2:asScript, a namespace part `-` being left out (the console's closed pattern takes no colon).
+; `qprop RUNNING STAGE 1 TYPE VALUE` (QuestText; VarText), `qprop RUNNING STAGE 0` when no script of that name is
+; attached to the quest (CastAs gave None), `qprop none` without the quest. GetPropertyValue reads a property: an auto
+; property's value is its backing variable; a variable that is not a property cannot be named here.
+Function QuestProperty(string asLog, string asTag, string asPlugin, int aiQuestId, string asSpace1, string asSpace2, string asScript, string asProperty) global
+	Quest q = QuestOf(asPlugin, aiQuestId)
+	if !q
+		Put(asLog, asTag + " qprop none")
+		return
+	endif
+	string name = asScript
+	if asSpace2 != "-"
+		name = asSpace2 + ":" + name
+	endif
+	if asSpace1 != "-"
+		name = asSpace1 + ":" + name
+	endif
+	string head = asTag + " qprop " + QuestText(q)
+	ScriptObject s = q.CastAs(name)
+	if !s
+		Put(asLog, head + " 0")
+		return
+	endif
+	Put(asLog, head + " 1 " + VarText(s.GetPropertyValue(asProperty)))
+EndFunction
+
+; A quest's three Papyrus quest reads at one instant: `queststate RUNNING STAGE STAGEDONE` (IsRunning, GetStage,
+; GetStageDone of aiStage), or `queststate none`. These are Papyrus natives, not the condition functions 56, 58 and 59.
+Function QuestState(string asLog, string asTag, string asPlugin, int aiId, int aiStage) global
+	Quest q = QuestOf(asPlugin, aiId)
+	if q
+		Put(asLog, asTag + " queststate " + (q.IsRunning() as int) + " " + q.GetStage() + " " + (q.GetStageDone(aiStage) as int))
+	else
+		Put(asLog, asTag + " queststate none")
+	endif
 EndFunction

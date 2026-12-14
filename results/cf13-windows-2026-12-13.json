@@ -1,0 +1,86 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF13",
+  "question": "Confirmation batch 13: AV1's, E1's and EF1's routes at new bases, items, spells, values and levels: unlisted actor values' defaults, relative levels, the script natives' store, derived values above level 50 and attribute 10 and the console's set values (part V); an instant entry's layer, an ability, two items of one magic effect, effects on another actor and addiction odds (part E), on Windows.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "windows",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "e2810fb",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf13.py",
+    "decision_rules": "docs/cf13-preregistration.md",
+    "design": "tools/cf13_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "V"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): Level, Values, Change, RewardXP and Placed (part V); EfTrack, EfDose and Adopt with the hit counter (part E)",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "V": {
+      "design_sha256": "53da2d54856daf8b2332cf3a792901a9997a7b6ae8e0ab84b83327df13a29d19",
+      "design_version": 1,
+      "preregistration_sha256": "936035df20b694767aaf9f44202aeddd73d139407cace2950b5c125efb34671a",
+      "inputs_sha256": "879df990dc7fc5026e40516347b2ace1fb48dcdbe02e9e880ea35a8820b3b3b3",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "a5ff0662fed8a9c9eb1cc2354c3cbf9083bd49d77237cd85d710b4d25c098a3c",
+      "probe_calls": 92,
+      "probe_answered": 92,
+      "rules": {
+        "av_base_avif_default_v1": {
+          "verdict": "confirmed",
+          "judged": 8,
+          "disagree": 0
+        },
+        "av_level_relative_v1": {
+          "verdict": "confirmed",
+          "judged": 25,
+          "disagree": 0
+        },
+        "av_natives_store_v1": {
+          "verdict": "confirmed",
+          "judged": 10,
+          "disagree": 0
+        },
+        "av_player_derived_outside_e1_v1": {
+          "verdict": "confirmed",
+          "judged": 18,
+          "disagree": 0
+        },
+        "av_set_by_caller_v1": {
+          "verdict": "confirmed",
+          "judged": 24,
+          "disagree": 0
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "av_base_avif_default_v1": "confirmed",
+    "av_level_relative_v1": "confirmed",
+    "av_natives_store_v1": "confirmed",
+    "av_player_derived_outside_e1_v1": "confirmed",
+    "av_set_by_caller_v1": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; each part judged by itself; a part whose run failed is absent",
+  "evidence_sha256": {
+    "part_V/plan.json": "55d3f11369c9b245391993f76f547597a3a54822c5568f8e18fb0922098fa1d6",
+    "part_V/result.json": "8230dba40dfaa9b56d22dce5320cc022c95acbc16358ebc51df605bb0a8de2e1",
+    "part_V/ready.json": "e361e117d4c77239101c7e79cea0e8024265cdc5919078c30912fdfa20aab99a",
+    "part_V/harness.jsonl": "9c94bfd7cc0165239d0dfc1a8cf6582e6991cc034fb32bd51931d7a94764e00e",
+    "part_V/probe.log": "a4c8c587bba74805641b8bd562d45b4e24dfda73db1d9718dd8a577422fcb145",
+    "part_V/analysis-cf13.json": "5cd95fd495bfebc0d6b44287c8c4b56fc03528ec7a323549ee2a64e1643ccbe8"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only. Five perk rules of the batch were not run (docs/cf13-preregistration.md). Part E is absent: no run of it that ended well (a failed run is not judged)."
+}

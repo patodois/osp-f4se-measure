@@ -1,0 +1,158 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF9",
+  "question": "Confirmation batch 9: a child's own initially-disabled flag against its enable chain where the chain starts enabled (part O), and three rules EX1's design 3 supported on macOS at new points: aliases filled from a location's location-ref row, globals set at run time, children after a console toggle of their parent (part X), on Windows.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "1f099d5",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf9.py",
+    "decision_rules": "docs/cf9-preregistration.md",
+    "design": "tools/cf9_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "O",
+      "X"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): RefInfo, AliasRef, SetGlobal and GlobalValue, and the player and health at part O's places",
+    "start": "a level-1 save, each part a fresh game process, never saved"
+  },
+  "models": {
+    "O": {
+      "design_sha256": "b1f64427109b95341b2d02485bde52a73ed355fdc5faab1ba5603b58d6030dea",
+      "design_version": 2,
+      "preregistration_sha256": "c66c364db7d1681d84dda3769a6a70a63297bb911a16c368967e03cc406e34c9",
+      "inputs_sha256": "9a4408c9c44e786e228bdf21fa7bc45a30d38e659a9c4b83754d1273a0c6c848",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "c46753a11c7b79157fdda3ab235f53d2ad63a750609707d8149f6e10a5c1e574",
+      "probe_calls": 50,
+      "probe_answered": 50,
+      "rules": {
+        "xesp_child_own_flag_ignored_v1": {
+          "judged": 9,
+          "parents": 5,
+          "follow_own_flag": 0,
+          "take_chain": 9,
+          "verdict": "confirmed"
+        }
+      },
+      "reported": {
+        "children": {
+          "read": 9,
+          "loaded": 3,
+          "parents_as_record": 9
+        },
+        "after_toggles": {
+          "judged": 18,
+          "agree": 18,
+          "disagree": 0,
+          "separating": 9,
+          "parent_not_toggled": 0,
+          "children": 9
+        },
+        "places": [
+          {
+            "phase": "start",
+            "answered": true
+          },
+          {
+            "phase": "s1",
+            "answered": true
+          },
+          {
+            "phase": "s2",
+            "answered": true
+          },
+          {
+            "phase": "s3",
+            "answered": true
+          },
+          {
+            "phase": "end",
+            "answered": true
+          }
+        ],
+        "health": {
+          "reads": 3,
+          "answered": 3,
+          "lowest_fraction": 0.44
+        }
+      }
+    },
+    "X": {
+      "design_sha256": "b1f64427109b95341b2d02485bde52a73ed355fdc5faab1ba5603b58d6030dea",
+      "design_version": 2,
+      "preregistration_sha256": "c66c364db7d1681d84dda3769a6a70a63297bb911a16c368967e03cc406e34c9",
+      "inputs_sha256": "9a4408c9c44e786e228bdf21fa7bc45a30d38e659a9c4b83754d1273a0c6c848",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "44fff6faf7fbed7356e1122d88e79908fbaa1e80154a3e6eebd3d39a9658ffe6",
+      "probe_calls": 179,
+      "probe_answered": 179,
+      "rules": {
+        "quest_alias_location_ref_v1": {
+          "read": 40,
+          "running": 38,
+          "agree": 37,
+          "disagree": 1,
+          "read_empty": 1,
+          "verdict": "inconclusive"
+        },
+        "vm_global_runtime_value_v1": {
+          "judged": 16,
+          "agree": 16,
+          "disagree": 0,
+          "before_is_stored": 16,
+          "verdict": "confirmed"
+        },
+        "xesp_script_change_propagates_v1": {
+          "judged": 44,
+          "agree": 44,
+          "disagree": 0,
+          "separating": 22,
+          "parent_not_toggled": 0,
+          "children": 22,
+          "verdict": "confirmed"
+        }
+      },
+      "reported": {
+        "initial_children": {
+          "read": 22,
+          "chain_agree": 22
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "xesp_child_own_flag_ignored_v1": "confirmed",
+    "quest_alias_location_ref_v1": "inconclusive",
+    "vm_global_runtime_value_v1": "confirmed",
+    "xesp_script_change_propagates_v1": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; each part judged by itself; a part whose run failed is absent",
+  "evidence_sha256": {
+    "part_O/plan.json": "c844561b7ad5ecdb0ed0bde81c898bd09749c01405f59b4cc91f7404773e58b2",
+    "part_O/result.json": "1296e00d7d50b626e426092768094b1735de281f957accec3adef69bca9e1561",
+    "part_O/ready.json": "75098eeb91dfe9ba842323c6ec27d59f391044b4fed2826daf96045f3b372ee9",
+    "part_O/harness.jsonl": "e02a558e0c69800198c53fa96c82e0f697c34f68872fe40272db557a9aaca6b5",
+    "part_O/probe.log": "a4c534b9a6bb0b966990d8daa51b5edc4f7ab28f0e0c99cda7f8c3a9ae746b05",
+    "part_O/analysis-cf9.json": "621df1968c791d8eb8b1ec3cdd55b0f791f450c7ebd145d042210a7ed360eda2",
+    "part_X/plan.json": "722022656ce3e40efea435a510d0a175907af8a6de8f27ff42c495594338dcd3",
+    "part_X/result.json": "e08412356301088fa037ea866f8ceb6ab01d326b941412b785850436b05fbe53",
+    "part_X/ready.json": "9a37039603c31daa33025b5917244d56a489cd1c1f106d7ef019e154253c59ba",
+    "part_X/harness.jsonl": "2b28191651ae75212552965eef53e9b48ff766f398753fddb80539fda80432d8",
+    "part_X/probe.log": "cc78837e082095dd55a1a711a1a4609e70b6bbb8d4d9610ff297920925fc87f8",
+    "part_X/analysis-cf9.json": "ee2e5ca1edc7e9d59a8fcab0eba41c56805767c77004a940d56336a04565d4b7"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). The two runs were made on the iMac by the Sol (the Codex agent there) through the session kit; a recount on the Mac from copies of the logs (byte-identical to the bench's) gave the bench's analysis files. Records appear by role only. The text below was added after the run: reported, not judged. After the run (reported, not judged). Part X: of the 38 aliases whose quest was running, 37 held the predicted reference and one was empty; it is the only one of the 40 that is both a reference collection alias and carries a voice-type filter (two others are collections and two others carry the filter; all four held their reference), and it is optional. The records do not say why it is empty; under the protocol fixed before the run one disagreeing alias leaves the rule open (two refute it). Two quests were not running."
+}

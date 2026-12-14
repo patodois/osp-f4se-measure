@@ -1,0 +1,1134 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF10",
+  "question": "Confirmation batch 10: EX1's readings that macOS and Linux supported alike, at points no earlier input named, on Windows: placed actors read loaded after a move (attributes, level, action points, health, default outfit worn; part A) and one place's leveled actors over several launches (an entry's level and the outfit lists' chance of nothing; part B).",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "71ec6f6",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf10.py",
+    "decision_rules": "docs/cf10-preregistration.md",
+    "design": "tools/cf10_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A",
+      "B"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): RefInfo, Level, Values, Holds, Ask and Inventory",
+    "start": "a level-1 save, each run a fresh game process, never saved; part B one load per launch"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "b1feb703bb315e16d64ec69010b13040dc4e80a6c5eb91e16d376b76859a8fcc",
+      "design_version": 1,
+      "preregistration_sha256": "2629cca9fb5f58a570dbdd2079ed49faab9a4d7003d4c7607a457b8ea069beeb",
+      "inputs_sha256": "345eb660a1d679254660cfda57dd059ca9329d360f75a572f64d627a3cefeebe",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "d25b189292180086ae08d7c6e33c83808ad82d069ce4d4fd4c584adb96383101",
+      "probe_calls": 111,
+      "probe_answered": 111,
+      "rules": {
+        "av_npc_attributes_plus_four_v1": {
+          "judged": 56,
+          "actors": 8,
+          "plus_four": 56,
+          "listed_only": 0,
+          "verdict": "confirmed"
+        },
+        "av_level_record_v1": {
+          "judged": 8,
+          "disagree": 0,
+          "verdict": "confirmed"
+        },
+        "inventory_outfit_worn_v1": {
+          "judged": 8,
+          "armours": 13,
+          "disagree": 0,
+          "verdict": "confirmed"
+        },
+        "npc_default_outfit_worn_v1": {
+          "judged": 8,
+          "armours": 13,
+          "disagree": 0,
+          "verdict": "confirmed"
+        },
+        "hyp_action_points_agility": {
+          "judged": 8,
+          "disagree": 0,
+          "verdict": "confirmed"
+        },
+        "hyp_health_same_level_endurance": {
+          "groups": 1,
+          "compared_groups": 1,
+          "judged": 8,
+          "disagree": 0,
+          "verdict": "confirmed"
+        }
+      },
+      "reported": {
+        "actors": 8,
+        "loaded": 8,
+        "health_minus_listed": [
+          50.0
+        ],
+        "action_points_listed": [
+          50.0
+        ],
+        "player_health": {
+          "reads": 8,
+          "answered": 8,
+          "lowest_fraction": 1.0
+        }
+      }
+    },
+    "B": {
+      "design_sha256": "b1feb703bb315e16d64ec69010b13040dc4e80a6c5eb91e16d376b76859a8fcc",
+      "design_version": 1,
+      "preregistration_sha256": "2629cca9fb5f58a570dbdd2079ed49faab9a4d7003d4c7607a457b8ea069beeb",
+      "inputs_sha256": "345eb660a1d679254660cfda57dd059ca9329d360f75a572f64d627a3cefeebe",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "launches": 8,
+      "probe_calls": [
+        28,
+        28,
+        28,
+        28,
+        28,
+        28,
+        28,
+        28
+      ],
+      "probe_answered": [
+        28,
+        28,
+        28,
+        28,
+        28,
+        28,
+        28,
+        28
+      ],
+      "loads": [
+        {
+          "cell_loaded": true,
+          "actors": {
+            "b01": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b02": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b03": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            },
+            "b04": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b05": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b06": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b07": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b08": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            }
+          },
+          "player_health": {
+            "reads": 1,
+            "answered": 1,
+            "lowest_fraction": 0.83944
+          }
+        },
+        {
+          "cell_loaded": true,
+          "actors": {
+            "b01": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b02": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b03": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            },
+            "b04": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b05": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            },
+            "b06": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b07": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b08": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            }
+          },
+          "player_health": {
+            "reads": 1,
+            "answered": 1,
+            "lowest_fraction": 0.8432
+          }
+        },
+        {
+          "cell_loaded": true,
+          "actors": {
+            "b01": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b02": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            },
+            "b03": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b04": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b05": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b06": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            },
+            "b07": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            },
+            "b08": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            }
+          },
+          "player_health": {
+            "reads": 1,
+            "answered": 1,
+            "lowest_fraction": 0.83872
+          }
+        },
+        {
+          "cell_loaded": true,
+          "actors": {
+            "b01": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b02": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b03": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b04": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            },
+            "b05": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b06": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b07": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b08": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            }
+          },
+          "player_health": {
+            "reads": 1,
+            "answered": 1,
+            "lowest_fraction": 0.832
+          }
+        },
+        {
+          "cell_loaded": true,
+          "actors": {
+            "b01": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b02": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b03": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b04": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            },
+            "b05": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b06": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b07": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            },
+            "b08": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            }
+          },
+          "player_health": {
+            "reads": 1,
+            "answered": 1,
+            "lowest_fraction": 0.76928
+          }
+        },
+        {
+          "cell_loaded": true,
+          "actors": {
+            "b01": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            },
+            "b02": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b03": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b04": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b05": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b06": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            },
+            "b07": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b08": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            }
+          },
+          "player_health": {
+            "reads": 1,
+            "answered": 1,
+            "lowest_fraction": 1.0
+          }
+        },
+        {
+          "cell_loaded": true,
+          "actors": {
+            "b01": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b02": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            },
+            "b03": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b04": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b05": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b06": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b07": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b08": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            }
+          },
+          "player_health": {
+            "reads": 1,
+            "answered": 1,
+            "lowest_fraction": 0.82752
+          }
+        },
+        {
+          "cell_loaded": true,
+          "actors": {
+            "b01": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b02": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b03": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b04": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b05": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b06": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            },
+            "b07": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  false
+                ]
+              ]
+            },
+            "b08": {
+              "judged": true,
+              "level": 1,
+              "entries": [
+                0
+              ],
+              "chance": [
+                [
+                  25,
+                  true
+                ]
+              ]
+            }
+          },
+          "player_health": {
+            "reads": 1,
+            "answered": 1,
+            "lowest_fraction": 0.7984
+          }
+        }
+      ],
+      "rules": {
+        "npc_leveled_entry_seeded_pick_v1": {
+          "loads": 8,
+          "judged": 64,
+          "no_entry": 0,
+          "actors": 8,
+          "actors_varying": 0,
+          "entries_seen": [
+            0
+          ],
+          "verdict": "confirmed"
+        },
+        "npc_leveled_item_chance_none_seeded_v1": {
+          "loads": 8,
+          "judged": 64,
+          "groups": {
+            "25": {
+              "trials": 64,
+              "present": 48,
+              "fraction": 0.75,
+              "expected": 0.75,
+              "band": 0.1394,
+              "inside": true
+            }
+          },
+          "verdict": "confirmed"
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "av_npc_attributes_plus_four_v1": "confirmed",
+    "av_level_record_v1": "confirmed",
+    "inventory_outfit_worn_v1": "confirmed",
+    "npc_default_outfit_worn_v1": "confirmed",
+    "hyp_action_points_agility": "confirmed",
+    "hyp_health_same_level_endurance": "confirmed",
+    "npc_leveled_entry_seeded_pick_v1": "confirmed",
+    "npc_leveled_item_chance_none_seeded_v1": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; part A judged by itself, part B across its launches; a failed run is absent",
+  "evidence_sha256": {
+    "part_A/plan.json": "53ab95714ecc1e65ff3dccdd50e6e851e99c5be8d5952e07761b418ed617adb9",
+    "part_A/result.json": "9e2e4265e4e049700aad7e8b90b3ee546a9342db6cebec5f90ff34fdfc015c99",
+    "part_A/ready.json": "8675588e0195bd4e7688853ccbee6894833da23ec9b80ab3a0161fa1f2253df7",
+    "part_A/harness.jsonl": "60a82380dcfc5f9940df7e8ef31d3408e24092e2fe28d7e7169dd73bf26308ad",
+    "part_A/probe.log": "d55badc7180134e7cc5c4793464d89b2c3ae766761c5f31fea0416531b58f9ec",
+    "part_A/analysis-cf10.json": "d7179228e2ae8e55747da13c819c8bb6cef0fcf4a403fcb5406b38cfd8499cb7",
+    "part_B/load_1/plan.json": "f2b82268be4af6927f469227315afc01f956af287a0cc877ae03a8596fd8ebfb",
+    "part_B/load_1/result.json": "7750a8e06913056e9cad3c9df9d908ec60ea8e78f0d8f96b23d86b3f3fc3aa50",
+    "part_B/load_1/ready.json": "d1d8d52dacf9e385f810d506247401b3ab94777ef5a7fd37fed3a065fe27b99e",
+    "part_B/load_1/harness.jsonl": "3effd4b05ca7cb9a1b868046e09a492fcd508dabd1caaa40b0a4ffb5c46cdc06",
+    "part_B/load_1/probe.log": "13a4ec58b0c7dc54f89a28cfb929f3f95e3a5d9306126f0ad26e38baafc23544",
+    "part_B/load_1/analysis-cf10.json": "19f57b5ce6abc61c0cce24433faa4027373c3837517d005e2cdd7ced78e0a6cc",
+    "part_B/load_2/plan.json": "e5fb5f2a674ac4a94e53639a137b81181b80668c2bd8c98ed0ebec0a439431b8",
+    "part_B/load_2/result.json": "8f9433c5603cd1c53ec96e5533dc5d11eefa57b064d52ff823c83c4f638331aa",
+    "part_B/load_2/ready.json": "d4bf5642156fcb7e02bd40361cec409bdd3c4c9595af11ba16ce66437caa9805",
+    "part_B/load_2/harness.jsonl": "989ed81d6a70fcb4a13f802496f934082ace77f7a662e948a4f9cdf0e277d0c4",
+    "part_B/load_2/probe.log": "a6ebd2293738278e2863475d48e81d4b48d8367adc911c85f4b0547708e5cdb8",
+    "part_B/load_2/analysis-cf10.json": "1f01293f921541a30868097ffe18a8ded3995ccdb42f6724d11c3860cb4c9a66",
+    "part_B/load_3/plan.json": "b31cbc48124a3922b1bb5f6b7b324856ab1e9c69cd0158f4712ce7343c12c643",
+    "part_B/load_3/result.json": "0e5c4d86013cd8b085e274f072744a30d0234d73c783073138b0facf7ffbee5a",
+    "part_B/load_3/ready.json": "d5ea5244ed0dc909476b86d04e6d6f5c4f99ebdf8ab5b9a648c688884dcec782",
+    "part_B/load_3/harness.jsonl": "8d27b56f84c30fb2d05e7f4acfa40eafe4dfcb19814ce1acea64ab2639371ed7",
+    "part_B/load_3/probe.log": "90a8dc7a52ae588f66e439d5d7447dc243bf6b8c781f2168b730620a7d1f59fe",
+    "part_B/load_3/analysis-cf10.json": "15c79847dc756889b5b7fac549c99e77ef823098763d3cf26d528de58ac234ac",
+    "part_B/load_4/plan.json": "533366dc08e3d8b23750cff1c9ace70934a74ce6a52a2db5c2f3de11f5684e2d",
+    "part_B/load_4/result.json": "0ecc6427c6ceffba5d92ffc00d6b0a824cc6688d4b32efde9d863088ffffad8d",
+    "part_B/load_4/ready.json": "afe2205eab07b40d330e074343bc2edadc25c77763782e447274dedbe61fb949",
+    "part_B/load_4/harness.jsonl": "6674a58d751bee3815cb7f3c99714377731910494f10d57f372220e933cd429c",
+    "part_B/load_4/probe.log": "78971d853f3f49487fb108ad6bb8bab014ddff2e3a757dc3e78df1eb54619449",
+    "part_B/load_4/analysis-cf10.json": "57305e3292c552d905993773d1964e5387297466c525032d17fbfab6f98dc47c",
+    "part_B/load_5/plan.json": "f4808f43f3ccd23693e7338e0be9f174e45c26ecfa80933c9abaed4f159e2081",
+    "part_B/load_5/result.json": "3d1769f4139c8559f2c49b06932c3f9f9e3d1ce1b43aa242e9c1fbbcf7dc5eb6",
+    "part_B/load_5/ready.json": "f2ede8f88153d1307b26a440e8f38987f49137f7981c71d10f9b372b41402d53",
+    "part_B/load_5/harness.jsonl": "02688e834e73d233baf81e3dd9a99fc66f64c0f8e213db8fa7dccef00d3a205f",
+    "part_B/load_5/probe.log": "4c6476656bab982e49736c3d05f836bf70081fe8e548fed721218a63f472f0ac",
+    "part_B/load_5/analysis-cf10.json": "c1b3390ac28e53ca8f19f5db4ed2925ec00910f0b47589192455e335880a76f1",
+    "part_B/load_6/plan.json": "491ebc9933354e5d6c1fa64fa2e24dd8653bcc2450d276df9760bf4adaf3b39b",
+    "part_B/load_6/result.json": "31228e977894f7d986511a51d8746b31742250fc51ed76ed88300ebc936fa7a8",
+    "part_B/load_6/ready.json": "b48e9066da8050a5a7ab4cdd9bf9456d0ed8072cfdfd9ff60b8dd9d822f06595",
+    "part_B/load_6/harness.jsonl": "e2182e451b4b0a1386a14430e42e994d23eb02125add4d4e14952ca6ebf41ad1",
+    "part_B/load_6/probe.log": "7a8268b95ae96efb0100e0a79a412be203304fd9cb2168eb05a8c810421b4011",
+    "part_B/load_6/analysis-cf10.json": "bb7ca1ab209e2e85461d13866e48b0be17442fae5dafb908ab10e5db9bd80597",
+    "part_B/load_7/plan.json": "e9410ab8b148aa43ee276a0e1bd41e4e4cee2022d156b3a867cf4567ba6a5222",
+    "part_B/load_7/result.json": "51af19e88b1eb12a21336ec9acc2b5cef76ca9cfd8e5e9abd1fcc8cfad48fb43",
+    "part_B/load_7/ready.json": "1475ece5df586829059ddc46360e3f466804e8f77fae19716b948193f649c3af",
+    "part_B/load_7/harness.jsonl": "9727eda036ab91c294d7771f8d632ec35d01351b6ea047367a481b0f8b01b228",
+    "part_B/load_7/probe.log": "bf45495ca1436af1a248abafd51a09f63d8e53feb7b41e530e883344c8198496",
+    "part_B/load_7/analysis-cf10.json": "f9a466540a86620937d925db55766a9d45eb071f3b2256c4ad7d158b34dd858b",
+    "part_B/load_8/plan.json": "d75fd8f65a45ecd165ea42ab9aea18ce762cbf26154cc0a810f23f58c6e82d9a",
+    "part_B/load_8/result.json": "d97ade80dba6b2d39f9266b8c2beb60489779db99b9bcd9a6f103b39e0cb9ec3",
+    "part_B/load_8/ready.json": "8322f2c816e516433bd92c20c9583b867bd3035abdc62a1aa57ef91b4c5decbd",
+    "part_B/load_8/harness.jsonl": "ad84ce3340f2df43512706d31f9b7ca859b9c15387487d920db880048b823c94",
+    "part_B/load_8/probe.log": "ae2abfbc97e3f4b62d1f72f2de0fd84b92b03b41ada09b99226f2b240bc89e93",
+    "part_B/load_8/analysis-cf10.json": "b345f96b9408050803a525ba5f55900350621f10afe5f004b793f1bf979b4240"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). The runs were made on the iMac by the Sol (the Codex agent there) through the session kit (sessions confirm-13 and confirm-13b); a recount on the Mac from copies of the logs (byte-identical to the bench's) gave the bench's analysis files. Records appear by role only. The text below was added after the run: reported, not judged. After the run (reported, not judged). Part A: the eight actors share one level (6), every attribute listed at 0 and read at a base of 4, health listed 140 and read at a base of 190, action points listed 50 and read at a base of 150. So the health reading compared one group of eight and says nothing on how health changes with level or endurance, and the action points reading saw one agility value, so it does not tell the term of 10 per agility point from a constant. Five attribute reads had a current value above their base (6 at four actors and 5 at one for two of the seven attributes); the rule concerns the base value. Part B: all 64 level reads were 1, the level of the list's first entry only, and no actor read another entry in any load; at the player's level 1 the reading confirms the premise (a level that is one entry's) but does not tell a seeded pick from a fixed first entry. 48 of the 64 chance trials held a leaf (0.75; the band is 0.75 plus or minus 0.139). Every load reached the listed place."
+}

@@ -22,13 +22,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `AM1` | The ammunition that comes with a weapon (given to a container, to the player and to a placed actor, drawn from a list, and in placed actors' and containers' start inventories), and use-all lists with a maximum count whose entries may give nothing, and a list global that is not constant, in a pilot and two parts ([am1.md](am1.md)). | `build/experiments/am1.json`, `--probe` | Windows |
 | `EF1` | Effects of the game's own items and spells on the player, applied by the probe (consumed, cast, added, removed, dispelled; perks added and removed) and read by the probe and the console's condition functions: rates, instants, layers, signs, durations at two timescales, stacking, conditions at the start, AddSpell, rads against health, start spells and addiction, in a pilot and two parts (design 2 after the pilot) ([ef1.md](ef1.md)). | `build/experiments/ef1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
 | `PK1` | The game's own perks, given and taken by the probe and by the console (on the player and on a placed actor) and read by the probe and the console's condition functions: requirements, abilities (archetypes 0 and 34, held and removed), function 277, the XP reward, a consumed item's magnitude and duration, functions 1, 2, 3, 13 and 14, the order of entries, tabs run on 0, rank, damage taken and dealt and their sites, in a pilot and three parts ([pk1.md](pk1.md)). | `build/experiments/pk1.json`, `--probe` (with `osp_hits.pex` beside it) | Windows |
-| `CF1` | Confirmation batch 1: functions 359, 73 and 560 with HasKeyword on the base, relative levels, and the player's energy shots, at points no earlier run read, against predictions fixed before the run ([cf1.md](cf1.md), [cf1-preregistration.md](cf1-preregistration.md)). | `build/experiments/cf1.json` (its SHA-256 pinned), `--probe` (part B: with `osp_hits.pex` beside it) | Windows; part A also macOS/Wine |
-| `CF2` | Confirmation batch 2: containers never opened (fixed entries only, and persistent ones with leveled lists), weapons given directly 1 and 3 units, and use-all lists with a maximum count, at points no earlier run read, against predictions fixed before the run ([cf2.md](cf2.md), [cf2-preregistration.md](cf2-preregistration.md)). | `build/experiments/cf2.json` (its SHA-256 pinned), `--probe` | Windows; part A also macOS/Wine |
-| `CF3` | Confirmation batch 3: the walk and run ground speeds in four key directions and the camera at rest, predicted from M1 at new points; the drop from rest, the jump, the start of a hold, a diagonal and sneaking measured with their analysis fixed first ([cf3.md](cf3.md), [cf3-preregistration.md](cf3-preregistration.md)). The drops close the console without the usual pause after its key (`quick_close`). | none (the pre-registration's SHA-256 pinned) | Windows |
-| `CF4` | Confirmation batch 4: the dead-at-start flag and the addiction odds predicted at new points; the current location after a cell load and the sums of containers never opened with leveled lists measured for the first time with their criteria fixed beforehand ([cf4.md](cf4.md), [cf4-preregistration.md](cf4-preregistration.md)) |
-| `CF5` | Confirmation batch 5: the current location after a cell load (refuted), containers with leveled lists read where they stand (vendor chests included) and in loaded cells, the diagonal and sneaking speeds (confirmed), each `observed` after CF3 or CF4, predicted at new points ([cf5.md](cf5.md), [cf5-preregistration.md](cf5-preregistration.md)) |
-| `CF6` | Confirmation batch 6: the perk rank rule PK1 left unjudged, decided on the hits of five shots a point (confirmed), and one removal (confirmed: the whole perk goes) (part A); a first measurement of what a never-opened container's record fixes against what is drawn for it, by reads where it stands (kept within a run: confirmed) and placed copies of its base (inconclusive: the copies' negative form IDs were not parsed; repaired after the run) (part B) ([cf6.md](cf6.md), [cf6-preregistration.md](cf6-preregistration.md)) |
-| `CF7` | Confirmation batch 7: nine rules EX1 supported on macOS (initial enable flags, enable-parent chains, globals, placed positions) read at new points by RefInfo and GlobalValue (all nine confirmed) (part A, reads only); three of CF6's container readings judged for the first time on placed copies of new bases (the draw per reference and the fixed-only sums confirmed; the listing refuted: copies of weapon holders also list their weapons' ammunition) (part B) ([cf7.md](cf7.md), [cf7-preregistration.md](cf7-preregistration.md)) |
+| `CF1`, `CF2`, ... | The confirmation batches: rules predicted before the run at points no earlier run read, each batch declared by its own file in `tools/batches/` ([batches.md](batches.md)). `python3 tools/batch_registry.py` prints their table (what each measures, its private input, platforms, its documents) and run lines. | per batch: `build/experiments/cfN.json` (its SHA-256 pinned) and `--probe`, as declared | per batch |
 | `TP` | The test profile on our quest lab test plugin: the smoke cell (part 0: the cell check, the activator with no model) and a first measurement of stage log entries, operator codes, OR groups, a global comparison, two condition functions, the repeat flag, the startup stage and fragment order (part 1), then a reference's own script entry, the alias quest, objectives and condition functions 56, 72 and 47 (part 2); on our walk gym, placements and rest heights (part W); on our talk stage, a smoke of its actor, hello, scenes and greeting (part T); on our cell check plugin, why the player does not rest (part C); at best `observed` ([test-profile.md](test-profile.md), [tp.md](tp.md), [tp1-protocol.md](tp1-protocol.md), [tp2-protocol.md](tp2-protocol.md), [tp4-protocol.md](tp4-protocol.md), [tp5-protocol.md](tp5-protocol.md), [tp7-protocol.md](tp7-protocol.md), [tp8-protocol.md](tp8-protocol.md), [tp9-protocol.md](tp9-protocol.md), [tp10-protocol.md](tp10-protocol.md)) |
 
 ## What a run needs
@@ -79,13 +73,8 @@ python3 tools/run_experiment.py DM1 --dm1-part P --probe build/probe/osp_probe.p
 python3 tools/run_experiment.py AM1 --am1-part P --probe build/probe/osp_probe.pex  # then A, then B
 python3 tools/run_experiment.py EF1 --ef1-part P --probe build/probe/osp_probe.pex  # then A, then B; osp_hits.pex beside the probe
 python3 tools/run_experiment.py PK1 --pk1-part P --probe build/probe/osp_probe.pex  # then A, B, C; osp_hits.pex beside the probe
-python3 tools/run_experiment.py CF1 --cf1-part A --probe build/probe/osp_probe.pex  # then B, osp_hits.pex beside the probe
-python3 tools/run_experiment.py CF2 --cf2-part A --probe build/probe/osp_probe.pex  # then B
-python3 tools/run_experiment.py CF3
-python3 tools/run_experiment.py CF4 --cf4-part A --probe build/probe/osp_probe.pex  # then B (osp_hits.pex next to the probe)
-python3 tools/run_experiment.py CF5 --cf5-part A --probe build/probe/osp_probe.pex  # then --cf5-part B (no probe)
-python3 tools/run_experiment.py CF6 --cf6-part A --probe build/probe/osp_probe.pex  # then B (part A: osp_hits.pex next to the probe)
-python3 tools/run_experiment.py CF7 --cf7-part A --probe build/probe/osp_probe.pex  # then B
+python3 tools/batch_registry.py                       # every confirmation batch's run line (CFN --part P ...); reads only
+python3 tools/run_experiment.py CF9 --part O --probe build/probe/osp_probe.pex  # a batch's part; --cf9-part O is the same
 python3 tools/run_experiment.py --test-profile-baseline  # once, with no test file present: the plugin list's SHA-256
 python3 tools/run_experiment.py TP --profile test --tp-part 0 --probe build/probe/osp_probe.pex --test-plugin build/tp/PLUGIN --test-plugin-sha256 SHA --test-plugin-index N  # then --tp-part 1, and 2 (TP2); the walk gym: --tp-part W; the talk stage: --tp-part T; the cell check plugin: --tp-part C
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
@@ -121,7 +110,28 @@ with `result.json` and, for E1, E2 and M1, the analysis
 - **Keys.** Keys are held physical scancodes (`SendInput`, set 1) on Windows
   and held CGEvents on macOS, sent only while the owned game window is in
   front; a lost focus stops the run. On Windows the keyboard layout is only
-  recorded.
+  recorded, and an Alt tap sent to take the front back is logged
+  (`front_regained`).
+- **A silent probe.** A probe batch ends with the probe's `Mark`, whose line
+  the probe writes at once. Before every batch the harness reads the probe's
+  user log (read only) for the marks of the probe batches sent two or more
+  batches earlier, waiting up to `MARK_GRACE_SECONDS` (30 s); a mark still
+  missing stops the run at once with `probe silent: mark ...` and nothing more
+  is sent. A game menu over the world stops script calls, and a console key
+  the game missed sends a batch's text into the world: both silence the probe.
+  Replayed over the 54 Windows runs kept on the Mac, it never stops a run whose
+  marks all answered, and stops the four runs whose probe went quiet (CF13 part
+  E's first run would have stopped 16 minutes earlier).
+- **Early checks.** A probe batch's design may put two steps between its
+  batches (EX1 designs 11 and 12, common since CF17). `assert_answered`
+  names probe read tags and waits up to its timeout (at most 120 s) for a
+  line of each in the probe's user log; `assert_moved` names an earlier read
+  of the player and a read after a cell load (a `player` line or a `ref`
+  line) and waits for both, then requires the two positions to lie at least
+  `min_units` apart in the plane. Either one failing stops the run at once
+  and nothing more is sent: a probe that never answers, or a load that took
+  no effect, costs minutes instead of the whole session. The plan refuses
+  malformed checks, and checks in an experiment that does not run the probe.
 
 ## Private inputs
 
@@ -609,8 +619,10 @@ changes) are test aids for the start's position.
 Each line is `osp TAG KIND VALUE...` or `osp TAG KIND none` (no form of that
 kind for the plugin and ID given). Forms go in as the plugin file name and the
 ID within it (decimal), so a quest named only by editor ID cannot be read
-(`plugin:XXXXXXXX/EDITOR_ID` can); quest variables cannot be read at all (no
-script function of the game reads one by name). Calls finish out of order and
+(`plugin:XXXXXXXX/EDITOR_ID` can); a quest variable that is not a property
+cannot be read at all (no script function of the game reads one by name; a
+property, auto properties' backing variables included, is read by revision 2's
+`QuestProperty`, not by a situation's `read var`). Calls finish out of order and
 the game keeps one spelling per string whatever its case (a tag `b4` came back
 `B4`), so `tools/analyze_jump.py RUN` matches lines by tag without case and
 writes, per read-out, the value before and after the changes (or null with
@@ -624,6 +636,20 @@ read-out and the counts.
 The closed pattern of `cgf` (`JUMP_PATTERNS`) takes only the probe's own
 functions, the run's log name, and then quoted plain names and decimal whole
 numbers, as many as the function declares (`PROBE_ARITY`).
+
+Probe revision 2 ([probe-reads.md](probe-reads.md), `PROBE_REVISION` in
+`tools/experiment_core.py`) adds four reads that change nothing, each one line:
+`Distance TAG PLUGIN_A ID_A PLUGIN_B ID_B` (`distance D CELL_A CELL_B`),
+`Combat TAG PLUGIN ID` (`combat ID INCOMBAT STATE TARGET DEAD`; `slot` as the
+plugin name reads a slot of `osp_hits`), `QuestProperty TAG PLUGIN QUEST_ID
+SPACE1 SPACE2 SCRIPT PROPERTY` (`qprop RUNNING STAGE 1 TYPE VALUE`, or `qprop
+RUNNING STAGE 0` when the script is not attached) and `QuestState TAG PLUGIN
+QUEST_ID STAGE` (`queststate RUNNING STAGE STAGEDONE`); each writes `KIND
+none` when a form is missing. `tools/probe_reads.py` builds the calls and
+parses the lines. They are Papyrus natives, not the condition functions of the
+same meaning: probe-reads.md says which pending rules they can and cannot
+judge. Earlier probe changes carried no number (the `.pex`'s SHA-256 pins the
+build a run used); revision 1 is the probe before these reads.
 
 What the probe showed about the start's position (Windows machine,
 2026-12-05, two traced runs, the private comparison situation): the first

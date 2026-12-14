@@ -306,9 +306,15 @@ JUMP_PATTERNS = {
     # reference, with one form ID, `male`/`female` or no parameter; EF1 (docs/ef1.md)
     # adds the two effect condition functions (has magic effect, has spell); PK1 (docs/pk1.md)
     # adds an actor value's value and base value, named by its editor ID.
+    # EX1 design 6's read-only condition shapes (explore-6, docs/ex1-b4c.md there), ported for the confirmation batches:
+    # the item count of a form on a reference (optional prefix as above), and, by quest form ID only, quest running and
+    # current stage (no prefix or the player's) and stage done (no prefix, the stage a plain number); and the distance
+    # to one reference named by its eight-digit form ID (optional prefix as above). Each only evaluates a condition
+    # function into a global the design names; the probe reads the global back.
     "set": r"set " + _EDID + " to (?:" + _NUM + r"|(?:" + _REF + r"\.)?(?:(?:getinfaction|getfactionrank|hasperk|"
-           r"haskeyword|getincell|getincurrentlocation|getisid|getglobalvalue|hasmagiceffect|hasspell) " + _FORM + r"|getissex (?:male|female)|"
-           r"(?:getvalue|getbasevalue) " + _EDID + r"|getdead))",
+           r"haskeyword|getincell|getincurrentlocation|getisid|getglobalvalue|hasmagiceffect|hasspell|getitemcount|"
+           r"getdistance) " + _FORM + r"|getissex (?:male|female)|(?:getvalue|getbasevalue) " + _EDID + r"|getdead)|"
+           r"(?:player\.)?(?:getquestrunning|getstage) " + _FORM + r"|getstagedone " + _FORM + r" [0-9]{1,5})",
     "getglobalvalue": r"getglobalvalue " + _EDID,
     # C1: the console's pick by reference ID (docs/c1.md, version 2)
     "prid": r"prid " + _FORM,
@@ -342,14 +348,15 @@ JUMP_PATTERNS = {
     # with setrank or kill, and setglobal; docs/c1.md; AL1's startquest and drawsvalue; docs/al1.md;
     # DM1's spawn, gear, fight, wear, setv, fireat, hurt, killslot, remove, statsof and the moves of
     # adoptref and adoptalias; docs/dm1.md; AM1's giveread and placedmany; docs/am1.md; EF1's eftrack,
-    # efspells, efaddict and efdose; docs/ef1.md)
+    # efspells, efaddict and efdose; docs/ef1.md; revision 2's reads, which change nothing: distance, combat,
+    # questproperty and queststate; docs/probe-reads.md)
     "cgf": r'cgf "(?:osp_probe\.(?:open|mark|stage|stagedone|running|completed|objectivedisplayed|'
            r'objectivecompleted|player|globalvalue|valueof|values|xpforlevel|level|change|rewardxp|placed|'
            r'inventory|inventorynear|inventoryplaced|holds|draws|spawns|nativesitems|nativesequip|fillto|ask|'
            r'setglobal|scan|aliasref|aliascollection|startquest|clock|drawsvalue|refinfo|hitsarm|hitsav|adopt|'
            r'adoptref|adoptalias|spawn|gear|fight|wear|setv|watch|fireat|status|hurt|killslot|remove|statsof|'
            r'deadref|giveread|placedmany|eftrack|efspells|efaddict|efdose|formkind|stageset|questreset|questround|'
-           r'queststop|activateref|objective|setcount|settle|toggle)'
+           r'queststop|activateref|objective|setcount|settle|toggle|distance|combat|questproperty|queststate)'
            # the cell check plugin's diagnostic reads (docs/tp8-protocol.md), each in its own test script
            r'|osp_cc_(?:where\.wheren?|swim\.swim|inside\.inside|attached\.attached))"'
            r' "osp_[0-9a-f]{32}"(?: "[a-z0-9_ .-]{1,128}"| -?[0-9]{1,10}){0,9}',
@@ -377,8 +384,13 @@ PROBE_ARITY = {"open": 0, "mark": 1, "stage": 3, "stagedone": 4, "running": 3, "
                "objective": 6, "setcount": 6,
                # the walk gym's (docs/tp5-protocol.md)
                "settle": 1, "toggle": 4,
+               # revision 2's reads (docs/probe-reads.md)
+               "distance": 5, "combat": 3, "questproperty": 7, "queststate": 4,
                # the cell check plugin's (docs/tp8-protocol.md), each the function of its own script
                "where": 4, "wheren": 4, "swim": 1, "inside": 1, "attached": 1}
+# The probe's source revision (docs/probe-reads.md): 1 is everything before revision 2's reads. The deployed
+# osp_probe.pex is still pinned by its SHA-256 in each run's plan and kit sheet; a new revision means a new .pex.
+PROBE_REVISION = 2
 # Verbs the game's command table does not list (checked against the ready
 # snapshot's catalogue otherwise).
 NOT_IN_TABLE = {"set"}
@@ -405,9 +417,13 @@ def validate_command(command):
     allowed = {"setlevel", "setav", "modav", "forceav", "restoreav", "damageav", "coc", "placeatme", "picklastref",
                "removeallitems", "additem", "equipitem", "startcombat", "stopcombat", "ospsnap", "ospnodes", "qqq",
                "getisid", "getav", "getcombatstate", "getdistance", "getincell", "moveto", "getequipped",
-               "getpos", "setpos", "getangle", "setangle"}
+               "getpos", "setpos", "getangle", "setangle", "disable", "enable"}
     if verb not in allowed:
         raise ValueError("command is outside the no-save experiment allowlist: " + verb)
+    if verb in ("disable", "enable") and not re.fullmatch(r"[0-9a-f]{8}\.(disable|enable)", command.casefold()):
+        # CF9 (and EX1's part XGC) only: one placed reference named by its eight-digit form ID, no argument (no fade
+        # flag, no selected reference, never the player); the design names which references (tools/cf9_design.py).
+        raise ValueError("disable and enable take one reference by its eight-digit form ID and no argument")
     if verb in ("ospsnap", "ospnodes") and command.split() != [verb]:
         # The plugin's commands take no console arguments (docs/format.md, docs/node-dump.md).
         raise ValueError("ospsnap and ospnodes take no arguments")

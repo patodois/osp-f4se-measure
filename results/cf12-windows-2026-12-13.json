@@ -1,0 +1,186 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF12",
+  "question": "Confirmation batch 12: condition functions (actor value, place, sex, faction, reference base, global, location, keyword) read by the console into the scratch global at subjects no earlier input named, and the records a reference answers from (keywords, base object), on Windows.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "3d43c40",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf12.py",
+    "decision_rules": "docs/cf12-preregistration.md",
+    "design": "tools/cf12_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): GlobalValue of the scratch global after the console's set (C1's route), and Ask, RefInfo, GlobalValue and Values",
+    "start": "a level-1 save, one fresh game process, never saved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "2213b736f4e504f9327f78a36923abcf9804e8aa9cf9b6da93c79a36db1a1851",
+      "design_version": 1,
+      "preregistration_sha256": "ffe3e09cc00b5f2488ac3b737075f9fa4f21c5ed1c2be4349d4f805170a6c0f7",
+      "inputs_sha256": "3e73efca757ae8e7e7c55efda1a56a9b02c9afdfc3790f0ceeeec5adab605b9e",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "73d77ef5c333898099f3b4ee91984c33e34ecdd0f71830790b184cf4f14e96d2",
+      "probe_calls": 149,
+      "probe_answered": 149,
+      "rules": {
+        "cond_fn_14_actor_value_v1": {
+          "cases": 4,
+          "judged": 4,
+          "disagree": 0,
+          "disagreeing": [],
+          "verdict": "confirmed"
+        },
+        "cond_fn_67_cell_v1": {
+          "cases": 20,
+          "judged": 20,
+          "disagree": 0,
+          "disagreeing": [],
+          "verdict": "confirmed"
+        },
+        "cond_fn_70_player_sex_v1": {
+          "cases": 4,
+          "judged": 4,
+          "disagree": 0,
+          "disagreeing": [],
+          "verdict": "confirmed"
+        },
+        "cond_fn_71_in_faction_v1": {
+          "cases": 6,
+          "judged": 6,
+          "disagree": 0,
+          "disagreeing": [],
+          "verdict": "confirmed"
+        },
+        "cond_fn_72_reference_base_v1": {
+          "cases": 22,
+          "judged": 22,
+          "disagree": 0,
+          "disagreeing": [],
+          "verdict": "confirmed"
+        },
+        "cond_fn_74_global_value_v1": {
+          "cases": 4,
+          "judged": 4,
+          "disagree": 0,
+          "disagreeing": [],
+          "verdict": "confirmed"
+        },
+        "cond_fn_359_in_location_v1": {
+          "cases": 11,
+          "judged": 11,
+          "disagree": 0,
+          "disagreeing": [],
+          "verdict": "confirmed"
+        },
+        "cond_fn_560_keyword_v1": {
+          "cases": 24,
+          "judged": 24,
+          "disagree": 0,
+          "disagreeing": [],
+          "verdict": "confirmed"
+        },
+        "vm_keyword_records_v1": {
+          "cases": 10,
+          "judged": 10,
+          "disagree": 0,
+          "disagreeing": [],
+          "verdict": "confirmed"
+        },
+        "vm_host_base_object_name_v1": {
+          "cases": 10,
+          "judged": 10,
+          "disagree": 0,
+          "disagreeing": [],
+          "verdict": "confirmed"
+        },
+        "vm_player_base_object_v1": {
+          "cases": 5,
+          "judged": 5,
+          "disagree": 0,
+          "disagreeing": [],
+          "verdict": "confirmed"
+        }
+      },
+      "reported": {
+        "picks": {
+          "verified": 10
+        },
+        "places_reached": 3,
+        "places": 3,
+        "sentinel_left": {},
+        "natives": {
+          "keywords_base_form": {
+            "player keyword 0: base 0": 1,
+            "player keyword 1: base 1": 1,
+            "player keyword 2: base 0": 1,
+            "race keyword: base 0": 3,
+            "not carried: base 0": 3,
+            "base keyword: base 1": 1
+          },
+          "papyrus_fn14": {
+            "agrees": 4
+          },
+          "papyrus_fn359": {
+            "agrees": 3
+          },
+          "papyrus_fn67": {
+            "agrees": 3
+          },
+          "papyrus_fn70": {
+            "agrees": 2
+          },
+          "papyrus_fn71": {
+            "agrees": 6
+          },
+          "papyrus_fn74": {
+            "agrees": 4
+          },
+          "refinfo_cell": {
+            "agrees": 7
+          },
+          "refinfo_loaded": {
+            "1": 7
+          }
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "cond_fn_14_actor_value_v1": "confirmed",
+    "cond_fn_67_cell_v1": "confirmed",
+    "cond_fn_70_player_sex_v1": "confirmed",
+    "cond_fn_71_in_faction_v1": "confirmed",
+    "cond_fn_72_reference_base_v1": "confirmed",
+    "cond_fn_74_global_value_v1": "confirmed",
+    "cond_fn_359_in_location_v1": "confirmed",
+    "cond_fn_560_keyword_v1": "confirmed",
+    "vm_keyword_records_v1": "confirmed",
+    "vm_host_base_object_name_v1": "confirmed",
+    "vm_player_base_object_v1": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; a failed run is not judged",
+  "evidence_sha256": {
+    "part_A/plan.json": "7b459ce2a3d1cffeccc8b06766a5a4f830baf04dd3b7dc37eea8adbe75ac9894",
+    "part_A/result.json": "ab3538a4d142642d9c09e2af86efa05362cfc47c7f3e8702003acb7ef641bb4f",
+    "part_A/ready.json": "49f1f4b4ac50a7fce8e03166cc69d035e3148773a276ea7538af247dd46ed0d1",
+    "part_A/harness.jsonl": "d61486c461ba67eea68b3af00ba2b87cc3bba19921b63ebbde075aaa04cded14",
+    "part_A/probe.log": "2f161c427f04e96b5bc3c759e2789b815ef25c8c47ed1c75e11c1c685315ddb0",
+    "part_A/analysis-cf12.json": "046af6fadee69335d67efba3f0a962e18397f09ae51d984dc16ca811e8220469"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only."
+}

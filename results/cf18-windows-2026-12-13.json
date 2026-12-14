@@ -1,0 +1,1271 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF18",
+  "question": "Confirmation batch 18: the item and equip natives, the weight a holder carries, a caller's set count (the additem half), leveled item lists at two player levels and the quests a new game starts, at new points, on Windows.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "windows",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "f428cdd",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf18.py",
+    "decision_rules": "docs/cf18-preregistration.md",
+    "design": "tools/cf18_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): Player, Inventory, Holds and Running, IT1's NativesItems, NativesEquip and Draws",
+    "start": "the level-1 save, one fresh game process, never saved; nothing moves the player"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "ea56d7b400d4006da19f37c295b5553314fa6786d02b769a1806bbd3c2ad6681",
+      "design_version": 1,
+      "preregistration_sha256": "461772d6393b980d23af63127f1d43919ce98b2027335ce285c54326128a8843",
+      "inputs_sha256": "afe5be0354bf5fdb96d2426328478c4fd5cf5f3097b17fea99f31cb1739b7814",
+      "probe_sha256": "61d960d445890f622a95f55cf5b6c07dd4414c6531719213787fb3a9bce4f177",
+      "sequence_sha256": "529b0c7c319d6cefac829107a61c8570863bc33e9170375a8cf0eb56bd99d7ac",
+      "probe_calls": 131,
+      "probe_answered": 131,
+      "rules": {
+        "inventory_item_natives_v1": {
+          "natives": {
+            "AddItem": "confirmed",
+            "RemoveItem": "confirmed",
+            "RemoveAllItems": "confirmed",
+            "GetContainer": "confirmed"
+          },
+          "verdict": "confirmed"
+        },
+        "inventory_equip_natives_v1": {
+          "natives": {
+            "EquipItem": "confirmed",
+            "UnequipItem": "confirmed"
+          },
+          "verdict": "confirmed"
+        },
+        "inventory_carried_weight_v1": {
+          "judged": 6,
+          "disagree": 0,
+          "unanswered": 0,
+          "rows": [
+            {
+              "role": "w0",
+              "kind": "MISC",
+              "change": 3.0,
+              "predicted": 3.0,
+              "agrees": true
+            },
+            {
+              "role": "w1",
+              "kind": "MISC",
+              "change": 8.0,
+              "predicted": 8.0,
+              "agrees": true
+            },
+            {
+              "role": "w2",
+              "kind": "ARMO",
+              "change": 16.0,
+              "predicted": 16.0,
+              "agrees": true
+            },
+            {
+              "role": "w3",
+              "kind": "ARMO",
+              "change": 8.0,
+              "predicted": 8.0,
+              "agrees": true
+            },
+            {
+              "role": "w4",
+              "kind": "ALCH",
+              "change": 0.5,
+              "predicted": 0.5,
+              "agrees": true
+            },
+            {
+              "role": "w5",
+              "kind": "ALCH",
+              "change": 1.0,
+              "predicted": 1.0,
+              "agrees": true
+            }
+          ],
+          "verdict": "confirmed"
+        },
+        "inventory_set_by_caller_v1": {
+          "judged": 6,
+          "disagree": 0,
+          "unanswered": 0,
+          "rows": [
+            {
+              "role": "w0",
+              "before": 0,
+              "after": 3,
+              "added": 3,
+              "agrees": true
+            },
+            {
+              "role": "w1",
+              "before": 0,
+              "after": 2,
+              "added": 2,
+              "agrees": true
+            },
+            {
+              "role": "w2",
+              "before": 0,
+              "after": 4,
+              "added": 4,
+              "agrees": true
+            },
+            {
+              "role": "w3",
+              "before": 0,
+              "after": 1,
+              "added": 1,
+              "agrees": true
+            },
+            {
+              "role": "w4",
+              "before": 0,
+              "after": 5,
+              "added": 5,
+              "agrees": true
+            },
+            {
+              "role": "w5",
+              "before": 0,
+              "after": 2,
+              "added": 2,
+              "agrees": true
+            }
+          ],
+          "verdict": "confirmed",
+          "scope": "the additem half: the console's removeitem is not on the closed command list"
+        },
+        "inventory_leveled_list_v1": {
+          "calls": 10,
+          "judged": 10,
+          "disagree": 0,
+          "cases": [
+            {
+              "case": "single",
+              "phase": "save",
+              "planned": 100,
+              "valid": 100,
+              "invalid": 0,
+              "left_not_empty": 0,
+              "unknown_forms": 0,
+              "judged": true,
+              "level": 1,
+              "outcomes_possible": 1,
+              "outcomes_seen": 1,
+              "outside": 0,
+              "agrees": true,
+              "even_choice_consistent": true,
+              "even_choice_p": 1.0
+            },
+            {
+              "case": "choice",
+              "phase": "save",
+              "planned": 100,
+              "valid": 100,
+              "invalid": 0,
+              "left_not_empty": 0,
+              "unknown_forms": 0,
+              "judged": true,
+              "level": 1,
+              "outcomes_possible": 3,
+              "outcomes_seen": 3,
+              "outside": 0,
+              "agrees": true,
+              "even_choice_consistent": true,
+              "even_choice_p": 0.264477
+            },
+            {
+              "case": "choice_x3",
+              "phase": "save",
+              "planned": 100,
+              "valid": 100,
+              "invalid": 0,
+              "left_not_empty": 0,
+              "unknown_forms": 0,
+              "judged": true,
+              "level": 1,
+              "outcomes_possible": 6,
+              "outcomes_seen": 6,
+              "outside": 0,
+              "agrees": true,
+              "even_choice_consistent": true,
+              "even_choice_p": 0.724637
+            },
+            {
+              "case": "each_x3",
+              "phase": "save",
+              "planned": 100,
+              "valid": 100,
+              "invalid": 0,
+              "left_not_empty": 0,
+              "unknown_forms": 0,
+              "judged": true,
+              "level": 1,
+              "outcomes_possible": 20,
+              "outcomes_seen": 20,
+              "outside": 0,
+              "agrees": true,
+              "even_choice_consistent": true,
+              "even_choice_p": 0.2441
+            },
+            {
+              "case": "use_all",
+              "phase": "save",
+              "planned": 100,
+              "valid": 100,
+              "invalid": 0,
+              "left_not_empty": 0,
+              "unknown_forms": 0,
+              "judged": true,
+              "level": 1,
+              "outcomes_possible": 1,
+              "outcomes_seen": 1,
+              "outside": 0,
+              "agrees": true,
+              "even_choice_consistent": true,
+              "even_choice_p": 1.0
+            },
+            {
+              "case": "highest_level",
+              "phase": "save",
+              "planned": 100,
+              "valid": 100,
+              "invalid": 0,
+              "left_not_empty": 0,
+              "unknown_forms": 0,
+              "judged": true,
+              "level": 1,
+              "outcomes_possible": 5,
+              "outcomes_seen": 5,
+              "outside": 0,
+              "agrees": true,
+              "even_choice_consistent": true,
+              "even_choice_p": 0.673496
+            },
+            {
+              "case": "all_levels",
+              "phase": "save",
+              "planned": 100,
+              "valid": 100,
+              "invalid": 0,
+              "left_not_empty": 0,
+              "unknown_forms": 0,
+              "judged": true,
+              "level": 1,
+              "outcomes_possible": 8,
+              "outcomes_seen": 8,
+              "outside": 0,
+              "agrees": true,
+              "even_choice_consistent": true,
+              "even_choice_p": 0.645322
+            },
+            {
+              "case": "nested",
+              "phase": "save",
+              "planned": 100,
+              "valid": 100,
+              "invalid": 0,
+              "left_not_empty": 0,
+              "unknown_forms": 0,
+              "judged": true,
+              "level": 1,
+              "outcomes_possible": 20,
+              "outcomes_seen": 20,
+              "outside": 0,
+              "agrees": true,
+              "even_choice_consistent": true,
+              "even_choice_p": 0.211946
+            },
+            {
+              "case": "highest_level",
+              "phase": "level20",
+              "planned": 100,
+              "valid": 100,
+              "invalid": 0,
+              "left_not_empty": 0,
+              "unknown_forms": 0,
+              "judged": true,
+              "level": 20,
+              "outcomes_possible": 1,
+              "outcomes_seen": 1,
+              "outside": 0,
+              "agrees": true,
+              "even_choice_consistent": true,
+              "even_choice_p": 1.0
+            },
+            {
+              "case": "all_levels",
+              "phase": "level20",
+              "planned": 100,
+              "valid": 100,
+              "invalid": 0,
+              "left_not_empty": 0,
+              "unknown_forms": 0,
+              "judged": true,
+              "level": 20,
+              "outcomes_possible": 12,
+              "outcomes_seen": 12,
+              "outside": 0,
+              "agrees": true,
+              "even_choice_consistent": true,
+              "even_choice_p": 0.433266
+            }
+          ],
+          "verdict": "confirmed"
+        },
+        "quest_start_game_enabled_v1": {
+          "judged": 64,
+          "running": 61,
+          "unanswered": 0,
+          "controls": 32,
+          "controls_running": 0,
+          "not_running": 3,
+          "verdict": "inconclusive"
+        }
+      },
+      "reported": {
+        "natives_read": true,
+        "drop": {
+          "Drop": "confirmed",
+          "DropObject": "confirmed"
+        },
+        "natives_steps": [
+          {
+            "step": 1,
+            "native": "AddItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "player_misc": 0,
+              "holder_misc": 5,
+              "container": "untracked"
+            },
+            "now": {
+              "player_misc": 0,
+              "holder_misc": 5,
+              "container": "untracked"
+            },
+            "later": {
+              "player_misc": 0,
+              "holder_misc": 5,
+              "container": "untracked"
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 2,
+            "native": "RemoveItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "player_misc": 0,
+              "holder_misc": 3,
+              "container": "untracked"
+            },
+            "now": {
+              "player_misc": 0,
+              "holder_misc": 3,
+              "container": "untracked"
+            },
+            "later": {
+              "player_misc": 0,
+              "holder_misc": 3,
+              "container": "untracked"
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 3,
+            "native": "RemoveItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "player_misc": 2,
+              "holder_misc": 1,
+              "container": "untracked"
+            },
+            "now": {
+              "player_misc": 2,
+              "holder_misc": 1,
+              "container": "untracked"
+            },
+            "later": {
+              "player_misc": 2,
+              "holder_misc": 1,
+              "container": "untracked"
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 4,
+            "native": "AddItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "player_misc": 2,
+              "holder_misc": 4,
+              "container": "untracked"
+            },
+            "now": {
+              "player_misc": 2,
+              "holder_misc": 4,
+              "container": "untracked"
+            },
+            "later": {
+              "player_misc": 2,
+              "holder_misc": 4,
+              "container": "untracked"
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 5,
+            "native": "RemoveAllItems",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "player_misc": 6,
+              "holder_misc": 0,
+              "container": "untracked"
+            },
+            "now": {
+              "player_misc": 6,
+              "holder_misc": 0,
+              "container": "untracked"
+            },
+            "later": {
+              "player_misc": 6,
+              "holder_misc": 0,
+              "container": "untracked"
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 6,
+            "native": "RemoveItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "player_misc": 0,
+              "holder_misc": 0,
+              "container": "untracked"
+            },
+            "now": {
+              "player_misc": 0,
+              "holder_misc": 0,
+              "container": "untracked"
+            },
+            "later": {
+              "player_misc": 0,
+              "holder_misc": 0,
+              "container": "untracked"
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 7,
+            "native": "GetContainer",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "player_misc": 0,
+              "holder_misc": 0,
+              "container": "none"
+            },
+            "now": {
+              "player_misc": 0,
+              "holder_misc": 0,
+              "container": "none"
+            },
+            "later": {
+              "player_misc": 0,
+              "holder_misc": 0,
+              "container": "none"
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 8,
+            "native": "AddItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "player_misc": 0,
+              "holder_misc": 1,
+              "container": "C"
+            },
+            "now": {
+              "player_misc": 0,
+              "holder_misc": 1,
+              "container": "C"
+            },
+            "later": {
+              "player_misc": 0,
+              "holder_misc": 1,
+              "container": "C"
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 9,
+            "native": "Drop",
+            "basis": "wiki",
+            "read": true,
+            "expected": {
+              "player_misc": 0,
+              "holder_misc": 0,
+              "container": "none"
+            },
+            "now": {
+              "player_misc": 0,
+              "holder_misc": 0,
+              "container": "none"
+            },
+            "later": {
+              "player_misc": 0,
+              "holder_misc": 0,
+              "container": "none"
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 10,
+            "native": "AddItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "player_misc": 1,
+              "holder_misc": 0,
+              "container": "player"
+            },
+            "now": {
+              "player_misc": 1,
+              "holder_misc": 0,
+              "container": "player"
+            },
+            "later": {
+              "player_misc": 1,
+              "holder_misc": 0,
+              "container": "player"
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 11,
+            "native": "DropObject",
+            "basis": "wiki",
+            "read": true,
+            "expected": {
+              "player_misc": 0,
+              "holder_misc": 0
+            },
+            "now": {
+              "player_misc": 0,
+              "holder_misc": 0
+            },
+            "later": {
+              "player_misc": 0,
+              "holder_misc": 0
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 12,
+            "native": "AddItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 0,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "now": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 0,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "later": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 0,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 13,
+            "native": "EquipItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "a_count": 1,
+              "a_worn": 1,
+              "b_count": 0,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "now": {
+              "a_count": 1,
+              "a_worn": 1,
+              "b_count": 0,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "later": {
+              "a_count": 1,
+              "a_worn": 1,
+              "b_count": 0,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 14,
+            "native": "AddItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "a_count": 1,
+              "a_worn": 1,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "now": {
+              "a_count": 1,
+              "a_worn": 1,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "later": {
+              "a_count": 1,
+              "a_worn": 1,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 15,
+            "native": "EquipItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 1,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "now": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 1,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "later": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 1,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 16,
+            "native": "UnequipItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "now": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "later": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 17,
+            "native": "EquipItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 1,
+              "u_worn": 1,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "now": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 1,
+              "u_worn": 1,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "later": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 1,
+              "u_worn": 1,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 18,
+            "native": "AddItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 1,
+              "u_worn": 1,
+              "wa_count": 1,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "now": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 1,
+              "u_worn": 1,
+              "wa_count": 1,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "later": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 1,
+              "u_worn": 1,
+              "wa_count": 1,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 19,
+            "native": "EquipItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 1,
+              "u_worn": 1,
+              "wa_count": 1,
+              "wa_worn": 1,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "now": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 1,
+              "u_worn": 1,
+              "wa_count": 1,
+              "wa_worn": 1,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "later": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 1,
+              "u_worn": 1,
+              "wa_count": 1,
+              "wa_worn": 1,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 20,
+            "native": "AddItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 1,
+              "u_worn": 1,
+              "wa_count": 1,
+              "wa_worn": 1,
+              "wb_count": 1,
+              "wb_worn": 0
+            },
+            "now": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 1,
+              "u_worn": 1,
+              "wa_count": 1,
+              "wa_worn": 1,
+              "wb_count": 1,
+              "wb_worn": 0
+            },
+            "later": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 1,
+              "u_worn": 1,
+              "wa_count": 1,
+              "wa_worn": 1,
+              "wb_count": 1,
+              "wb_worn": 0
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 21,
+            "native": "EquipItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 1,
+              "u_worn": 1,
+              "wa_count": 1,
+              "wa_worn": 0,
+              "wb_count": 1,
+              "wb_worn": 1
+            },
+            "now": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 1,
+              "u_worn": 1,
+              "wa_count": 1,
+              "wa_worn": 0,
+              "wb_count": 1,
+              "wb_worn": 1
+            },
+            "later": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 1,
+              "u_worn": 1,
+              "wa_count": 1,
+              "wa_worn": 0,
+              "wb_count": 1,
+              "wb_worn": 1
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 22,
+            "native": "DropObject",
+            "basis": "wiki",
+            "read": true,
+            "expected": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 1,
+              "wa_worn": 0,
+              "wb_count": 1,
+              "wb_worn": 1
+            },
+            "now": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 1,
+              "wa_worn": 0,
+              "wb_count": 1,
+              "wb_worn": 1
+            },
+            "later": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 1,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 1,
+              "wa_worn": 0,
+              "wb_count": 1,
+              "wb_worn": 1
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 23,
+            "native": "RemoveItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 0,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 1,
+              "wa_worn": 0,
+              "wb_count": 1,
+              "wb_worn": 1
+            },
+            "now": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 0,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 1,
+              "wa_worn": 0,
+              "wb_count": 1,
+              "wb_worn": 1
+            },
+            "later": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 0,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 1,
+              "wa_worn": 0,
+              "wb_count": 1,
+              "wb_worn": 1
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 24,
+            "native": "RemoveItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 0,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 1,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "now": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 0,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 1,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "later": {
+              "a_count": 1,
+              "a_worn": 0,
+              "b_count": 0,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 1,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          },
+          {
+            "step": 25,
+            "native": "RemoveItem",
+            "basis": "engine",
+            "read": true,
+            "expected": {
+              "a_count": 0,
+              "a_worn": 0,
+              "b_count": 0,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "now": {
+              "a_count": 0,
+              "a_worn": 0,
+              "b_count": 0,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "later": {
+              "a_count": 0,
+              "a_worn": 0,
+              "b_count": 0,
+              "b_worn": 0,
+              "u_count": 0,
+              "u_worn": 0,
+              "wa_count": 0,
+              "wa_worn": 0,
+              "wb_count": 0,
+              "wb_worn": 0
+            },
+            "agrees": true,
+            "differ": {},
+            "now_differs_from_later": []
+          }
+        ],
+        "player_level": {
+          "start": 1,
+          "set": 20,
+          "end": 20
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "inventory_item_natives_v1": "confirmed",
+    "inventory_equip_natives_v1": "confirmed",
+    "inventory_carried_weight_v1": "confirmed",
+    "inventory_set_by_caller_v1": "confirmed",
+    "inventory_leveled_list_v1": "confirmed",
+    "quest_start_game_enabled_v1": "inconclusive"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; a failed run is not judged",
+  "evidence_sha256": {
+    "A/plan.json": "fb6b2edb2e2ab9e4f37a948e0ccc15132fd53ea1fb6ddcb2b6fcfd2bedadb892",
+    "A/result.json": "f76e59d200d8ab1369c6ac2f99ae867577db7753b83d353038fc7e91500b2c7f",
+    "A/ready.json": "7aec991501ab5b0ee6d4cd79287b35cfe1898410f191ddc41fb63b4e161736eb",
+    "A/harness.jsonl": "7f93a0a30ee078eb433f5ef746c1b5596d61efffc1a12b9365204208559ade7b",
+    "A/probe.log": "c34c1fb90fea9e95914965d66d3a29d28bff4c8005483f2945095e36d526c97f",
+    "A/analysis-cf18.json": "9a7ceed9900d8f6cec98691e5b5222dc93da14dfda41ca9a789e290776a8fc0b"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only."
+}
