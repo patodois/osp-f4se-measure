@@ -1,0 +1,218 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "TPC",
+  "profile": "test",
+  "test_plugins": [
+    {
+      "sha256": "ff0d401b3781ce8ec944d66ec5c95edd7f39b3e677065d357ac33a70a96bdca0",
+      "case_sha256": "357fd4ce34aca3dda4d6088e4ae1da04edabf5a127fc81ee95c6c4e802f5f587",
+      "writer_commit": "11c88234a761"
+    }
+  ],
+  "question": "Why the player does not rest in our rooms: four rooms of one test plugin, the same floor and entry point, varying one record field each, read in report mode.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine), test profile",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "91e256e",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_tp.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "design_version": 2,
+    "design_sha256": "47529c4f6550ebaeacb865c27df5a4acae1b469681aab192cad83403f53fd36f",
+    "protocol_sha256": "ea49aa79c624205bca4320b17119edc3b319f14e9c72de2cf42ef7ab4fe87f80",
+    "reads": 475,
+    "outcome_ceiling": "observed (test profile; each rule still needs a point in the game as installed)"
+  },
+  "models": {
+    "room_check": {
+      "passed": true,
+      "complete": true,
+      "mismatches": 0,
+      "plugin_index": 7,
+      "plugin_last": true,
+      "forms": 210,
+      "stand_z": [
+        -65.966049,
+        -67.101166,
+        -68.772659,
+        -63.134106,
+        -70.59008,
+        -94.538338,
+        -62.651619,
+        -67.443924,
+        -65.060219,
+        -62.994038,
+        -64.053474,
+        -62.82402
+      ],
+      "stand": [
+        [
+          0.0,
+          -256.0,
+          -65.966
+        ],
+        [
+          0.0,
+          -256.0,
+          -67.101
+        ],
+        [
+          0.0,
+          -256.0,
+          -68.773
+        ],
+        [
+          0.0,
+          -256.0,
+          -63.134
+        ],
+        [
+          0.0,
+          -157.209,
+          -70.59
+        ],
+        [
+          0.0,
+          -152.977,
+          -94.538
+        ],
+        [
+          0.0,
+          -256.0,
+          -62.652
+        ],
+        [
+          0.0,
+          -256.0,
+          -67.444
+        ],
+        [
+          0.0,
+          -256.0,
+          -65.06
+        ],
+        [
+          0.0,
+          -256.0,
+          -62.994
+        ],
+        [
+          0.0,
+          -256.0,
+          -64.053
+        ],
+        [
+          0.0,
+          -256.0,
+          -62.824
+        ]
+      ]
+    },
+    "rooms": {
+      "room_f": {
+        "outcome": "void",
+        "visits": 2,
+        "swims": null,
+        "visit_outcomes": [
+          "void",
+          "no_rest"
+        ],
+        "min_z": [
+          -69.441,
+          -69.375
+        ],
+        "floors_3d_all": true,
+        "interior": [
+          1.0,
+          1.0
+        ],
+        "attached": [
+          1.0,
+          1.0
+        ]
+      },
+      "room_g": {
+        "outcome": "no_rest",
+        "visits": 1,
+        "swims": null,
+        "visit_outcomes": [
+          "no_rest"
+        ],
+        "min_z": [
+          -69.308
+        ],
+        "floors_3d_all": true,
+        "interior": [
+          1.0
+        ],
+        "attached": [
+          1.0
+        ]
+      },
+      "room_h": {
+        "outcome": "no_rest",
+        "visits": 1,
+        "swims": null,
+        "visit_outcomes": [
+          "no_rest"
+        ],
+        "min_z": [
+          -119.04
+        ],
+        "floors_3d_all": true,
+        "interior": [
+          1.0
+        ],
+        "attached": [
+          1.0
+        ]
+      },
+      "room_i": {
+        "outcome": "no_rest",
+        "visits": 2,
+        "swims": null,
+        "visit_outcomes": [
+          "no_rest",
+          "no_rest"
+        ],
+        "min_z": [
+          -69.203,
+          -69.268
+        ],
+        "floors_3d_all": true,
+        "interior": [
+          1.0,
+          1.0
+        ],
+        "attached": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "scripts_void": 0,
+    "cause": {
+      "verdict": "inconclusive",
+      "failing": [],
+      "prediction": "all_hold"
+    }
+  },
+  "accepted_measurement": true,
+  "evidence_sha256": {
+    "plan.json": "d6fb0ba28ad7c5522ca0af9e34ac937c16c3dcbe37e1693bf0bf2af5d0e563fa",
+    "result.json": "42a9dc7879be30d68086f2a6be7f212a3baa9b15d5ce927a0781f7d5deedd8f0",
+    "ready.json": "5d0dc13d1707ec96fb79f1c5b36eb94a93a835cbdd553e996bd38e26f6fa24cf",
+    "analysis-tp.json": "499dc7bbf4c42aff9e0d5926f448ca3a7f9f89b198dafadbff52ee5ddad912b3",
+    "probe.log": "4a6fffddf0ed6fe128348beff27da43c049b0de2402753d0a916d2915691bf17",
+    "papyrus.log": "0f53177026a60d75ea4c74d7a24af56f3ad742dfeb4b9ca8d9b830b83911b19b"
+  },
+  "notes": "Test profile: our own test plugin was loaded. Evidence files stay private with the person who measured."
+}

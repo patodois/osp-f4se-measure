@@ -2370,7 +2370,8 @@ def build_cf3(run, plan, result, analysis, ready, platform, harness_commit, date
 
 def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date):
     """TP0, TP1 or TP2 (docs/tp.md): the test profile's room check and, for TP1, each group's verdict (at best
-    `observed`); TPW (the walk gym's rest points) and TPC (the diagnostic rooms' outcomes) as readings. The test plugin
+    `observed`); TPW (the walk gym's rest points), TPC (the diagnostic rooms' outcomes) and TPB (the bisection's
+    rows) as readings. The test plugin
     by its hashes and its writer's commit only."""
     test = plan["test_profile"]
     part = plan["experiment"]["part"]
@@ -2389,6 +2390,8 @@ def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date)
         models.update(_tp_walk(analysis["walk"]))
     elif part == "C":
         models.update(_tp_rooms(analysis["cellcheck"]))
+    elif part in ("B", "S"):
+        models.update(_tp_bisection(analysis["bisection"]))
     elif part == "0":
         models["activations"] = {role: dict(result=a["result"], events=len(a["events"]))
                                  for role, a in analysis["activations"].items()}
@@ -2414,6 +2417,11 @@ def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date)
                  "door line and boxes (no movement key), against our walk model." if part == "W" else
                  "Why the player does not rest in our rooms: four rooms of one test plugin, the same floor and entry "
                  "point, varying one record field each, read in report mode." if part == "C" else
+                 "Which change from our walk gym to our failing room stops the player resting: six single-room test "
+                 "plugins loaded together, the walk gym first and last as the control, one change per row." if part == "B" else
+                 "Which of our walk gym's references that are neither floor nor entry let its floor hold the player: "
+                 "seven single-room test plugins, each the failing floor plus one group, and the walk gym as the "
+                 "control." if part == "S" else
                  "The test profile's room check on our quest lab test plugin" + (
             " and whether its activator, which has no model, can be activated." if part == "0" else
             ", then a first observation of a reference's own script entry, the alias quest's forced references, "
@@ -2468,6 +2476,7 @@ def _tp_rooms(c):
     rooms = {}
     for role, v in c["cells"].items():
         rooms["room_" + role[-1]] = dict(outcome=v["outcome"], visits=v["visits"], swims=v.get("swims"),
+                                         visit_outcomes=[x["outcome"] for x in c["visits"] if x["cell"] == role],
                                          min_z=[_tp_number(z) for z in v["min_z"]], floors_3d_all=v["floors_3d_all"],
                                          interior=v["inside"], attached=v["attached"])
     out = dict(rooms=rooms, scripts_void=len(c.get("scripts_logged", [])))
@@ -2478,6 +2487,18 @@ def _tp_rooms(c):
     else:
         out["water_height"] = {k: v for k, v in c["water_height"].items() if k in ("verdict", "reading")}
     return out
+
+
+def _tp_bisection(b):
+    """The bisection's rows (docs/tp11-protocol.md): each row's outcome and lowest and highest height, the decision,
+    and the run's own variables (the probe's SHA-256, the count of loose test scripts and of test plugins)."""
+    rows = {k: dict(outcome=v["outcome"], min_z=_tp_number(v["min_z"]), max_z=_tp_number(v["max_z"]))
+            for k, v in b["rows"].items()}
+    cause = {k: v for k, v in b["cause"].items() if k in ("verdict", "reading", "row", "holding", "prediction_check",
+                                                          "disabled_counts", "minimal_floor")}
+    cause["prediction"] = b.get("prediction")
+    run = {k: b["run"][k] for k in ("probe_pex_sha256", "loose_scripts", "plugins")}
+    return dict(rows=rows, cause=cause, run=run)
 
 
 def _tp_plain(value):

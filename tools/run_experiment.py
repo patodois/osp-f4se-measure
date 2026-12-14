@@ -1479,7 +1479,7 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         # anything is launched; the inputs come from the plugin's side files under build/.
         import tp_design,tw_design,tt_design,tc_design
         part=getattr(args,"tp_part","0")
-        part=part if part in tp_design.PARTS+tw_design.PARTS+tt_design.PARTS+tc_design.PARTS else "0"
+        part=part if part in tp_design.PARTS+tw_design.PARTS+tt_design.PARTS+tc_design.ALL_PARTS else "0"
         source=getattr(args,"test_plugin",None)
         if not isinstance(source,Path) or not source.resolve().is_relative_to((ROOT/"build").resolve()):
             raise ValueError("TP needs --test-plugin FILE under build/ (the test plugin and its side files)")
@@ -1487,12 +1487,14 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         index=getattr(args,"test_plugin_index",None)
         # One test plugin per run; the design is the plugin's: the walk gym's (tw_design.py), the talk stage's
         # (tt_design.py), the cell check plugin's (tc_design.py) or the quest lab's.
-        other={tw_design.PLUGIN_FILE:tw_design,tt_design.PLUGIN_FILE:tt_design,tc_design.PLUGIN_FILE:tc_design}.get(info["file"])
-        if (other.PARTS if other else tp_design.PARTS).count(part)!=1:
-            raise ValueError("TP: part W runs the walk gym, part T the talk stage, part C the cell check plugin, parts 0 to 2 the quest lab")
+        other={tw_design.PLUGIN_FILE:tw_design,tt_design.PLUGIN_FILE:tt_design,**{f:tc_design for f in tc_design.GIVEN_FILES}}.get(info["file"])
+        if (getattr(other,"ALL_PARTS",other.PARTS) if other else tp_design.PARTS).count(part)!=1:
+            raise ValueError("TP: part W runs the walk gym, part T the talk stage, parts C and B the cell check plugin, part S the split's seventh room, parts 0 to 2 the quest lab")
         walk=other is not None   # a design of its own module (not the quest lab's)
         if walk:
-            inputs=other.make_inputs(info,index if type(index) is int else -1)
+            # Part B (the bisection, docs/tp11-protocol.md) loads five more test plugins of ours, named and pinned by
+            # its design, from beside the one given; the given one loads last.
+            inputs=other.make_inputs(info,index if type(index) is int else -1,**({"part":part} if other is tc_design else {}))
             protocol_path,protocol_sha=other.protocol_of(part,inputs)
         else:
             inputs=tp_design.make_inputs(info,index if type(index) is int else -1)
@@ -1517,9 +1519,12 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
             compiled=pex.parent/"test"/(script+".pex")
             if not compiled.is_file():raise ValueError("TP needs the compiled test script "+script+".pex in test/ next to the probe")
             scripts.append(dict(script=script,pex=str(compiled),pex_sha256=hashlib.sha256(compiled.read_bytes()).hexdigest()))
+        rows=inputs.get("plugins") if walk else None
         test_plan=dict(plugins=[dict(file=info["file"],sha256=info["sha256"],bytes=info["bytes"],case_sha256=info["case_sha256"],
-                                     writer_commit=inputs.get("writer_commit",other.WRITER_COMMIT) if walk else {1:tp_design.WRITER_COMMIT,2:tp_design.LAB2_WRITER_COMMIT,4:tp_design.LAB4_WRITER_COMMIT}[inputs["lab"]])],
-                       plugin_path=info["path"],mod_index=inputs["mod_index"],scripts=scripts,plugins_txt=str(plugins_txt),
+                                     writer_commit=inputs.get("writer_commit",other.WRITER_COMMIT) if walk else {1:tp_design.WRITER_COMMIT,2:tp_design.LAB2_WRITER_COMMIT,4:tp_design.LAB4_WRITER_COMMIT}[inputs["lab"]])]
+                               if not rows else [{k:r[k] for k in ("file","sha256","bytes","case_sha256","writer_commit")} for r in rows],
+                       plugin_path=info["path"],
+                       **({"plugin_paths":[str(Path(info["path"]).parent/r["file"]) for r in rows]} if rows else {}),mod_index=inputs["mod_index"],scripts=scripts,plugins_txt=str(plugins_txt),
                        save_folder=test_profile.TEST_SAVE_FOLDER,
                        measurement_saves=None if measurement_saves is None else str(measurement_saves))
         experiment=dict(name=name,part=part,design_version=other.version_of(part,inputs) if walk else tp_design.version_of(part,inputs["lab"]),
@@ -2054,11 +2059,14 @@ def execute(plan,args):
             # The test profile: our test plugin in Data, its scripts beside the probe (each journaled as absent, so the
             # restoration removes it), the plugin list as found plus our plugin last and active (journaled, its
             # original put back byte for byte even when the game rewrote it), the launcher's file selection on.
-            for entry in test["plugins"]:
+            paths=test.get("plugin_paths") or [test["plugin_path"]]
+            if len(paths)!=len(test["plugins"]):raise RuntimeError("the plan's test plugins and their files differ in number")
+            for entry,path in zip(test["plugins"],paths):
                 place=game_dir/"Data"/entry["file"]
                 if not test_profile.TEST_PLUGIN.fullmatch(entry["file"]) or place.exists() or place.is_symlink():
                     raise RuntimeError("a test plugin of that name is already in Data; nothing more changed")
-                data=Path(test["plugin_path"]).read_bytes()
+                if Path(path).name!=entry["file"]:raise RuntimeError("a test plugin's file is not the one the plan names")
+                data=Path(path).read_bytes()
                 if hashlib.sha256(data).hexdigest()!=entry["sha256"]:raise RuntimeError("the test plugin changed since the plan")
                 transaction.stage(place,data)
             for entry in test["scripts"]:
@@ -2071,7 +2079,7 @@ def execute(plan,args):
                 if hashlib.sha256(data).hexdigest()!=entry["pex_sha256"]:raise RuntimeError("a test script changed since the plan")
                 transaction.stage(place,data)
             original=plugins_txt.read_bytes() if plugins_txt.is_file() else b""
-            transaction.stage(plugins_txt,test_profile.with_test_plugin(original,test["plugins"][-1]["file"]))
+            transaction.stage(plugins_txt,test_profile.with_test_plugin(original,[e["file"] for e in test["plugins"]]))
             transaction.force(plugins_txt)
             transaction.rewrite(prefs,patch_ini(prefs.read_bytes(),{("Launcher","bEnableFileSelection"):"1"}))
             log("test_profile_installed",plugins=[e["file"] for e in test["plugins"]],scripts=len(test["scripts"]),
@@ -2340,7 +2348,7 @@ def execute(plan,args):
                         if plan["name"] in ("jump","al1"):check_load_order(value,plan["experiment"]["load_order"])
                         ready_value=value
                         if test:
-                            wrong=test_profile.ready_problems(value,test["plugins"][-1]["file"],test["mod_index"])
+                            wrong=test_profile.ready_problems(value,test["plugins"][-1]["file"] if len(test["plugins"])==1 else [e["file"] for e in test["plugins"]],test["mod_index"])
                             if wrong:raise RuntimeError("the test profile's load order is not the expected one: "+"; ".join(wrong)+"; no change sent")
                         if required-catalog:raise RuntimeError("required commands absent from SDK table: "+repr(sorted(required-catalog)))
                         if proof and ready_projection(value)!=proof["ready_settings"]:
@@ -2539,10 +2547,10 @@ def main(argv=None):
     parser.add_argument("--profile",choices=("measure","test"),default="measure",help="measure (default): the game as installed; test: our test plugin, its scripts and the plugin list for the run only (docs/test-profile.md), TP only")
     parser.add_argument("--test-plugin",type=Path,help="test profile: our test plugin under build/, its side files beside it (.sha256, .ids.json, .scripts.json, the case file)")
     parser.add_argument("--test-plugin-sha256",help="test profile: the test plugin's SHA-256, checked before anything is written")
-    parser.add_argument("--test-plugin-index",type=int,help="test profile: the plugin's expected load-order index (the count of the game's own full plugins)")
+    parser.add_argument("--test-plugin-index",type=int,help="test profile: the plugin's expected load-order index (the count of the game's own full plugins; parts B and S: the first of their test plugins)")
     parser.add_argument("--plugins-txt",type=Path,help="the user's plugin list (default on Windows: plugins.txt in %%LOCALAPPDATA%%\\Fallout4)")
     parser.add_argument("--test-profile-baseline",action="store_true",help="record the plugin list's SHA-256 as the measurement state (build/test-profile/baseline.json); refused when a test file of ours is present")
-    parser.add_argument("--tp-part",choices=("0","1","2","W","T","C"),default="0",help="TP: part 0 (the smoke cell), 1 (the quest lab, first measurement), 2 (TP2: aliases, objectives, properties, functions 56, 72 and 47), W (the walk gym: placements and rest heights), T (the talk stage: a smoke of its actor, hello, scenes and greeting) or C (the cell check plugin: why the player does not rest); docs/tp.md")
+    parser.add_argument("--tp-part",choices=("0","1","2","W","T","C","B","S"),default="0",help="TP: part 0 (the smoke cell), 1 (the quest lab, first measurement), 2 (TP2: aliases, objectives, properties, functions 56, 72 and 47), W (the walk gym: placements and rest heights), T (the talk stage: a smoke of its actor, hello, scenes and greeting), C (the cell check plugin: why the player does not rest), B (the bisection: six test plugins from the walk gym to the cell check plugin, the given one last) or S (the split: the walk gym and seven rooms, each with one group of the gym's references, the seventh given and last); docs/tp.md")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
     args=parser.parse_args(argv)
     try:

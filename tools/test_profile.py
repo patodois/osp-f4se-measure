@@ -66,9 +66,11 @@ def names_test_plugin(data):
 
 
 def with_test_plugin(original, plugin):
-    """The plugin list for the run: the original bytes unchanged, then `*PLUGIN` as the last line (active). The
-    newline is the file's own (CRLF when it has none). Refused when the original names a test plugin already."""
-    if not TEST_PLUGIN.fullmatch(plugin):
+    """The plugin list for the run: the original bytes unchanged, then `*PLUGIN` as the last line (active), or one
+    such line per plugin of a list, in its order. The newline is the file's own (CRLF when it has none). Refused when
+    the original names a test plugin already."""
+    plugins = [plugin] if isinstance(plugin, str) else list(plugin)
+    if not plugins or any(not TEST_PLUGIN.fullmatch(p) for p in plugins) or len(set(plugins)) != len(plugins):
         raise ValueError("a test plugin is named osp_test_NAME.esp")
     if names_test_plugin(original):
         raise ValueError("the plugin list already names a test plugin; recover the last test run first")
@@ -76,7 +78,7 @@ def with_test_plugin(original, plugin):
     body = original
     if body and not body.endswith(b"\n"):
         body += newline
-    return body + b"*" + plugin.encode("ascii") + newline
+    return body + b"".join(b"*" + p.encode("ascii") + newline for p in plugins)
 
 
 # ------------------------------------------------------------------------------------------- the baseline
@@ -271,7 +273,20 @@ def load_order(ready):
 def ready_problems(ready, plugin, index):
     """Why the ready snapshot is not the test profile's load order: our plugin loaded last as a full plugin at
     `index`, flagged neither master (0x1) nor localized (0x80); every other full plugin at 0..index-1 in a row; no
-    other test plugin of ours. Empty when it is."""
+    other test plugin of ours. Empty when it is. Several test plugins (a list): each as one plugin is checked, the
+    first at `index` and each next one at the next index, with the ones before it as the game's own."""
+    if not isinstance(plugin, str):
+        plugins = list(plugin)
+        items = ready.get("plugins", {}).get("items", [])
+        out = []
+        for n, name in enumerate(plugins):
+            later = {p.casefold() for p in plugins[n + 1:]}
+            earlier = {p.casefold() for p in plugins[:n]}
+            seen = [dict(p, name="game" + str(k)) if str(p.get("name", "")).casefold() in earlier else p
+                    for k, p in enumerate(items) if str(p.get("name", "")).casefold() not in later]
+            out += [f"{name}: {m}" for m in ready_problems(dict(ready, plugins=dict(ready.get("plugins", {}), items=seen)),
+                                                           name, index + n)]
+        return out
     items = ready.get("plugins", {}).get("items", [])
     if not ready.get("plugins", {}).get("complete", True) or any(p.get("status") == "unreadable" for p in items):
         return ["the snapshot's plugin list is incomplete"]

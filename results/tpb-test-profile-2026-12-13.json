@@ -1,0 +1,215 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "TPB",
+  "profile": "test",
+  "test_plugins": [
+    {
+      "sha256": "38ffb7e4756af42eb68c150d1201b35b1e568f2e165df33bc1bc4323c88d6660",
+      "case_sha256": "eedb079cf71a10893332e41ee360a8e6691bd6675a19c8e29f492f2961af1e8d",
+      "writer_commit": "e0986db"
+    },
+    {
+      "sha256": "c045dba5622d389c83aad214c1201b96d6e873baaede3ca51590d7e0269b3e9d",
+      "case_sha256": "1f38d4747d8fb65bd8a1beffb127995ad8f93f0139ae11751fabeb9414189c3a",
+      "writer_commit": "f718b3e96e76"
+    },
+    {
+      "sha256": "0e07d877ec9871c21b492dc11eac2d6a461801ce2db5df557caa69e11245943a",
+      "case_sha256": "1c971de096b1b3e4a93aea577a87c38cbcd801e69800be50ea7a294caee3455f",
+      "writer_commit": "f718b3e96e76"
+    },
+    {
+      "sha256": "3ad54f6d6c4100cd14a58afb37863ba7e661d485e8d1bec77c0208298a7dca6d",
+      "case_sha256": "5084bb755d891233bcf56b9de56ed8a4c36a629ac961cc3f85569ac7d14cc0e5",
+      "writer_commit": "f718b3e96e76"
+    },
+    {
+      "sha256": "234590980dc2261d9c46366789fdaa0cf8dd230621425b3e1c96cd788f9a60c9",
+      "case_sha256": "e01cc4fc1a417ca2744894e9ddfc0658041524fa2968b3eadf6dc607e6b7cdfb",
+      "writer_commit": "f718b3e96e76"
+    },
+    {
+      "sha256": "ff0d401b3781ce8ec944d66ec5c95edd7f39b3e677065d357ac33a70a96bdca0",
+      "case_sha256": "357fd4ce34aca3dda4d6088e4ae1da04edabf5a127fc81ee95c6c4e802f5f587",
+      "writer_commit": "11c88234a761"
+    }
+  ],
+  "question": "Which change from our walk gym to our failing room stops the player resting: six single-room test plugins loaded together, the walk gym first and last as the control, one change per row.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine), test profile",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "76c9d98",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_tp.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "design_version": 3,
+    "design_sha256": "6088879c2ff82c33d9c2dd6afb13cdf0aba96c786b332c91eed6377d87a3bc05",
+    "protocol_sha256": "e8e4cadd23c7c489ee6f12b744ecfba44cc12eb989dcea9ecc93981187a34e44",
+    "reads": 43,
+    "outcome_ceiling": "observed (test profile; each rule still needs a point in the game as installed)"
+  },
+  "models": {
+    "room_check": {
+      "passed": true,
+      "complete": true,
+      "mismatches": 0,
+      "plugin_index": 7,
+      "plugin_last": true,
+      "forms": 0,
+      "stand_z": [
+        8e-06,
+        8e-06,
+        8e-06,
+        8e-06,
+        8e-06,
+        8e-06,
+        -61.194908,
+        -61.381382,
+        -66.602325,
+        -64.576813,
+        -64.483963,
+        -67.209381,
+        8e-06,
+        8e-06
+      ],
+      "stand": [
+        [
+          0.0,
+          -256.0,
+          0.0
+        ],
+        [
+          0.0,
+          -256.0,
+          0.0
+        ],
+        [
+          0.0,
+          -256.0,
+          0.0
+        ],
+        [
+          0.0,
+          -256.0,
+          0.0
+        ],
+        [
+          0.0,
+          -256.0,
+          0.0
+        ],
+        [
+          0.0,
+          -256.0,
+          0.0
+        ],
+        [
+          0.0,
+          -256.0,
+          -61.195
+        ],
+        [
+          0.0,
+          -256.0,
+          -61.381
+        ],
+        [
+          0.0,
+          -256.0,
+          -66.602
+        ],
+        [
+          0.0,
+          -256.0,
+          -64.577
+        ],
+        [
+          0.0,
+          -256.0,
+          -64.484
+        ],
+        [
+          0.0,
+          -256.0,
+          -67.209
+        ],
+        [
+          0.0,
+          -256.0,
+          0.0
+        ],
+        [
+          0.0,
+          -256.0,
+          0.0
+        ]
+      ]
+    },
+    "rows": {
+      "P0": {
+        "outcome": "holds",
+        "min_z": 0.0,
+        "max_z": 0.0
+      },
+      "B1": {
+        "outcome": "holds",
+        "min_z": 0.0,
+        "max_z": 0.0
+      },
+      "B2": {
+        "outcome": "holds",
+        "min_z": 0.0,
+        "max_z": 0.0
+      },
+      "B3": {
+        "outcome": "fails",
+        "min_z": -63.4,
+        "max_z": -56.888
+      },
+      "B4": {
+        "outcome": "fails",
+        "min_z": -69.698,
+        "max_z": -63.569
+      },
+      "C2": {
+        "outcome": "fails",
+        "min_z": -68.986,
+        "max_z": -63.747
+      },
+      "P0_again": {
+        "outcome": "holds",
+        "min_z": 0.0,
+        "max_z": 0.0
+      }
+    },
+    "cause": {
+      "verdict": "observed",
+      "reading": "extra_references",
+      "row": "B3",
+      "prediction": "undecided"
+    },
+    "run": {
+      "probe_pex_sha256": "bc369169892d32860d3a2974180a8aff0119372fbbe9ba3c62896ab7f52deb0e",
+      "loose_scripts": 1,
+      "plugins": 6
+    }
+  },
+  "accepted_measurement": true,
+  "evidence_sha256": {
+    "plan.json": "dcc81aaed880aeaa07afd4345b1cbc65b2e157d70e828bb08caef1ca896f24d6",
+    "result.json": "ad0b2c375c76f906da6253a594735b7d584e14a0513d818ee6242fcf6f7424e4",
+    "ready.json": "39b3e9535979038e948fb98fb2b905d4a767a1ee526a6ae9c6059555df514fee",
+    "analysis-tp.json": "84a2d007eef31139f192fc91686f512401140953b6aad3b62d26d4ca703ad5cb",
+    "probe.log": "d2dc1c56704639a8c0ff0303e0bce5e5002567448511f466b823ae08f2df6eb6",
+    "papyrus.log": "f9270c6c8b7fb9950b461a9f54eb980a5d3af63a714c926581f7966a23d732c3"
+  },
+  "notes": "Test profile: our own test plugin was loaded. Evidence files stay private with the person who measured."
+}
