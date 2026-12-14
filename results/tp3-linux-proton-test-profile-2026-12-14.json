@@ -1,0 +1,693 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "TP3",
+  "profile": "test",
+  "test_plugins": [
+    {
+      "sha256": "2e292c902bdc90969aef938c70797cb8bb8d0d65cb69f9b30b7dea7f8a82d6f0",
+      "case_sha256": "d704f9010ab8aa268e3dc158f1a5f585bb50582e7d220d66698d4e78a003b064",
+      "writer_commit": "a4bcaf0"
+    }
+  ],
+  "question": "The test profile's room check on our quest lab test plugin, then the pre-registered run of every group on its version 4 (G1 to G14 in one launch), each rule's engine reading against the reading earlier test-profile runs observed.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Ubuntu 24.04.5 LTS (Linux 6.8), Proton 7.0-6f (Wine 7.0, DXVK 1.10.3), X11, test profile",
+  "date_utc": "2026-12-14",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "8621cb3",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_tp.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "design_version": 301,
+    "design_sha256": "851f840bb8e4b98240f984e7a3b4bdc66d60969da6b7f2146b8e5ebbaa64c2ae",
+    "protocol_sha256": "cf2bdad97e7f4c590181b5429559a960a897123c4b40fcd6176fc2cb93a4f557",
+    "reads": 405,
+    "outcome_ceiling": "observed (test profile; each rule still needs a point in the game as installed)"
+  },
+  "models": {
+    "room_check": {
+      "passed": true,
+      "complete": true,
+      "mismatches": 0,
+      "plugin_index": 7,
+      "plugin_last": true,
+      "forms": 128,
+      "stand_z": [
+        8e-06,
+        8e-06
+      ],
+      "stand": [
+        [
+          0.0,
+          -256.0,
+          0.0
+        ],
+        [
+          0.0,
+          -256.0,
+          0.0
+        ]
+      ],
+      "traces": [
+        {
+          "heights": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "end_xy": [
+            0.0,
+            -256.0
+          ]
+        },
+        {
+          "heights": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "end_xy": [
+            0.0,
+            -256.0
+          ]
+        }
+      ]
+    },
+    "G1": {
+      "verdict": "observed",
+      "reading": "every_before",
+      "rounds": 8,
+      "valid": 8
+    },
+    "G2": {
+      "verdict": "observed",
+      "reading": "standard",
+      "rounds": 18,
+      "valid": 18,
+      "by_code": {
+        "0": "eq",
+        "1": "ne",
+        "2": "gt",
+        "3": "ge",
+        "4": "lt",
+        "5": "le"
+      }
+    },
+    "G3": {
+      "verdict": "observed",
+      "reading": "and_of_or_groups",
+      "rounds": 16,
+      "valid": 16
+    },
+    "G4": {
+      "verdict": "observed",
+      "reading": "global_value",
+      "rounds": 5,
+      "valid": 5
+    },
+    "G5": {
+      "verdict": null,
+      "reading": null,
+      "rounds": null,
+      "valid": null,
+      "functions": {
+        "fn58": {
+          "verdict": "observed",
+          "reading": "as_written"
+        },
+        "fn59": {
+          "verdict": "observed",
+          "reading": "as_written"
+        }
+      }
+    },
+    "G6": {
+      "verdict": "observed",
+      "reading": "flag_only",
+      "rounds": 1,
+      "valid": 1
+    },
+    "G7": {
+      "verdict": "observed",
+      "reading": "startup_then_init",
+      "rounds": null,
+      "valid": null,
+      "drives": {
+        "probe": {
+          "startup_fragment": true,
+          "questinit": true,
+          "order": "startup_then_init"
+        },
+        "console": {
+          "startup_fragment": true,
+          "questinit": true,
+          "order": "startup_then_init"
+        }
+      }
+    },
+    "G8": {
+      "verdict": null,
+      "reading": null,
+      "rounds": null,
+      "valid": null,
+      "order": {
+        "verdict": "observed",
+        "reading": "nested"
+      },
+      "instance": {
+        "verdict": "observed",
+        "reading": "not_kept"
+      },
+      "stageset": {
+        "verdict": "observed",
+        "reading": "before_fragment"
+      },
+      "remote": {
+        "verdict": "observed",
+        "reading": "received",
+        "count": 3
+      }
+    },
+    "G9": {
+      "verdict": "observed",
+      "reading": "reference_replaces",
+      "rounds": null,
+      "valid": null
+    },
+    "G10": {
+      "verdict": null,
+      "reading": null,
+      "rounds": null,
+      "valid": null,
+      "forced": {
+        "rule": "quest_alias_forced_reference_v1",
+        "agree": {
+          "forced_while_running": true,
+          "forced_always": false,
+          "never": false
+        },
+        "verdict": "observed",
+        "reading": "forced_while_running"
+      },
+      "alias_value": {
+        "rule": "vmad_alias_value_v1",
+        "verdict": "observed",
+        "reading": "alias_values"
+      },
+      "alias_event": {
+        "verdict": "observed",
+        "reading": "while_filled",
+        "alias_lines": {
+          "running": true,
+          "stopped": false
+        }
+      }
+    },
+    "G11": {
+      "verdict": null,
+      "reading": null,
+      "rounds": null,
+      "valid": null,
+      "objectives": {
+        "rule": "quest_objectives_v1",
+        "verdict": "observed",
+        "reading": "hide_clears_completed"
+      },
+      "stop": {
+        "rule": "quest_stop_v1",
+        "verdict": "observed",
+        "reading": "kept"
+      }
+    },
+    "G12": {
+      "verdict": null,
+      "reading": null,
+      "rounds": null,
+      "valid": null,
+      "functions": {
+        "fn56": {
+          "rule": "cond_fn_56_quest_running_v1",
+          "rounds": [
+            {
+              "stage": 10,
+              "holds": true,
+              "valid": true,
+              "first": true
+            },
+            {
+              "stage": 10,
+              "holds": false,
+              "valid": true,
+              "first": false
+            }
+          ],
+          "verdict": "observed",
+          "reading": "as_written"
+        },
+        "fn72": {
+          "rule": "cond_fn_72_reference_base_v1",
+          "rounds": [
+            {
+              "stage": 10,
+              "holds": true,
+              "valid": true,
+              "first": true
+            },
+            {
+              "stage": 20,
+              "holds": false,
+              "valid": true,
+              "first": false
+            },
+            {
+              "stage": 40,
+              "holds": true,
+              "valid": true,
+              "first": true
+            }
+          ],
+          "verdict": "observed",
+          "reading": "as_written"
+        },
+        "fn47": {
+          "rule": "cond_fn_47_item_count_v1",
+          "rounds": [
+            {
+              "stage": 60,
+              "holds": false,
+              "valid": true,
+              "first": false
+            },
+            {
+              "stage": 60,
+              "holds": true,
+              "valid": true,
+              "first": true
+            },
+            {
+              "stage": 60,
+              "holds": true,
+              "valid": true,
+              "first": true
+            }
+          ],
+          "verdict": "observed",
+          "reading": "as_written"
+        }
+      }
+    },
+    "G13": {
+      "verdict": "observed",
+      "reading": "every_before",
+      "rounds": 12,
+      "valid": 12
+    },
+    "G14": {
+      "verdict": "observed",
+      "reading": "hide_clears_completed",
+      "rounds": null,
+      "valid": null
+    },
+    "rules": {
+      "quest_stage_log_entry_v1": {
+        "groups": [
+          "G1",
+          "G13"
+        ],
+        "engine": [
+          "first_after",
+          "first_before"
+        ],
+        "seen_before": "every_before",
+        "readings": [
+          "every_before",
+          "every_before"
+        ],
+        "verdict": "observed",
+        "outcome": "departs",
+        "reading": "every_before"
+      },
+      "cond_log_entry_state_v1": {
+        "groups": [
+          "G1",
+          "G13"
+        ],
+        "engine": [
+          "first_after",
+          "every_after"
+        ],
+        "seen_before": "every_before",
+        "readings": [
+          "every_before",
+          "every_before"
+        ],
+        "verdict": "observed",
+        "outcome": "departs",
+        "reading": "every_before"
+      },
+      "cond_compare_ops_v1": {
+        "groups": [
+          "G2"
+        ],
+        "engine": [
+          "standard"
+        ],
+        "seen_before": "standard",
+        "readings": [
+          "standard"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "cond_fn_74_global_value_v1": {
+        "groups": [
+          "G2"
+        ],
+        "engine": [
+          "standard"
+        ],
+        "seen_before": "standard",
+        "readings": [
+          "standard"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "cond_list_or_groups_v1": {
+        "groups": [
+          "G3"
+        ],
+        "engine": [
+          "and_of_or_groups"
+        ],
+        "seen_before": "and_of_or_groups",
+        "readings": [
+          "and_of_or_groups"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "cond_use_global_v1": {
+        "groups": [
+          "G4"
+        ],
+        "engine": [
+          "global_value"
+        ],
+        "seen_before": "global_value",
+        "readings": [
+          "global_value"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "cond_fn_58_quest_stage_v1": {
+        "groups": [
+          "G5"
+        ],
+        "engine": [
+          "as_written"
+        ],
+        "seen_before": "as_written",
+        "readings": [
+          "as_written"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "cond_fn_59_stage_done_v1": {
+        "groups": [
+          "G5"
+        ],
+        "engine": [
+          "as_written"
+        ],
+        "seen_before": "as_written",
+        "readings": [
+          "as_written"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "quest_repeated_stage_v1": {
+        "groups": [
+          "G6"
+        ],
+        "engine": [
+          "flag_only"
+        ],
+        "seen_before": "flag_only",
+        "readings": [
+          "flag_only"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "quest_start_v1": {
+        "groups": [
+          "G7"
+        ],
+        "engine": [
+          "startup_then_init"
+        ],
+        "seen_before": "startup_then_init",
+        "readings": [
+          "startup_then_init"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "quest_stage_fragment_order_v1": {
+        "groups": [
+          "G8"
+        ],
+        "engine": [
+          "nested"
+        ],
+        "seen_before": "nested",
+        "readings": [
+          "nested"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "quest_fragment_instance_v1": {
+        "groups": [
+          "G8"
+        ],
+        "engine": [
+          "one_instance_kept"
+        ],
+        "seen_before": "not_kept",
+        "readings": [
+          "not_kept"
+        ],
+        "verdict": "observed",
+        "outcome": "departs",
+        "reading": "not_kept"
+      },
+      "quest_on_stage_set_v1": {
+        "groups": [
+          "G8"
+        ],
+        "engine": [
+          "after_fragment"
+        ],
+        "seen_before": "before_fragment",
+        "readings": [
+          "before_fragment"
+        ],
+        "verdict": "observed",
+        "outcome": "departs",
+        "reading": "before_fragment"
+      },
+      "vm_remote_events_v1": {
+        "groups": [
+          "G8"
+        ],
+        "engine": [
+          "received"
+        ],
+        "seen_before": "received",
+        "readings": [
+          "received"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "vmad_reference_scripts_v1": {
+        "groups": [
+          "G9"
+        ],
+        "engine": [
+          "base_then_reference"
+        ],
+        "seen_before": "reference_replaces",
+        "readings": [
+          "reference_replaces"
+        ],
+        "verdict": "observed",
+        "outcome": "departs",
+        "reading": "reference_replaces"
+      },
+      "quest_alias_forced_reference_v1": {
+        "groups": [
+          "G10"
+        ],
+        "engine": [
+          "forced_while_running"
+        ],
+        "seen_before": "forced_while_running",
+        "readings": [
+          "forced_while_running"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "vmad_alias_value_v1": {
+        "groups": [
+          "G10"
+        ],
+        "engine": [
+          "alias_values"
+        ],
+        "seen_before": "alias_values",
+        "readings": [
+          "alias_values"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "vm_event_alias_scripts_v1": {
+        "groups": [
+          "G10"
+        ],
+        "engine": [
+          "while_filled"
+        ],
+        "seen_before": "while_filled",
+        "readings": [
+          "while_filled"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "quest_objectives_v1": {
+        "groups": [
+          "G11",
+          "G14"
+        ],
+        "engine": [
+          "as_set",
+          "kept"
+        ],
+        "seen_before": "hide_clears_completed",
+        "readings": [
+          "hide_clears_completed",
+          "hide_clears_completed"
+        ],
+        "verdict": "observed",
+        "outcome": "departs",
+        "reading": "hide_clears_completed"
+      },
+      "quest_stop_v1": {
+        "groups": [
+          "G11"
+        ],
+        "engine": [
+          "kept"
+        ],
+        "seen_before": "kept",
+        "readings": [
+          "kept"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "cond_fn_56_quest_running_v1": {
+        "groups": [
+          "G12"
+        ],
+        "engine": [
+          "as_written"
+        ],
+        "seen_before": "as_written",
+        "readings": [
+          "as_written"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "cond_fn_72_reference_base_v1": {
+        "groups": [
+          "G12"
+        ],
+        "engine": [
+          "as_written"
+        ],
+        "seen_before": "as_written",
+        "readings": [
+          "as_written"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "cond_fn_47_item_count_v1": {
+        "groups": [
+          "G12"
+        ],
+        "engine": [
+          "as_written"
+        ],
+        "seen_before": "as_written",
+        "readings": [
+          "as_written"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      },
+      "cond_run_on_subject_v1": {
+        "groups": [
+          "G12"
+        ],
+        "engine": [
+          "as_written"
+        ],
+        "seen_before": "as_written",
+        "readings": [
+          "as_written",
+          "as_written"
+        ],
+        "verdict": "observed",
+        "outcome": "agrees"
+      }
+    }
+  },
+  "accepted_measurement": true,
+  "evidence_sha256": {
+    "plan.json": "9861429ab88bff1dde4c17ed6f30359b2244b9ebdc64193fd510f9496b88ceca",
+    "result.json": "f78a05537975e83a561d95f1c1b5f892f8527a61ce47f92f8136a2423cb0003a",
+    "ready.json": "b3367ab2c7bf363c34e172a35db5e92fc1c3b7996d8193ca0f04966eb9f9c213",
+    "analysis-tp.json": "a401a331446a9e91521b7d584bd484cb5082118b58e30fc3722b39da69eebf1a",
+    "probe.log": "29046a120c3e92b3d1b7360de13c828b1f89752d9e346b79ac5b86291102a4e3",
+    "papyrus.log": "015f138726c5ee28a7cad7b5eda18fd6924dd197bdcdff11dece4bb192f2ec12"
+  },
+  "notes": "Test profile: our own test plugin was loaded. Evidence files stay private with the person who measured."
+}

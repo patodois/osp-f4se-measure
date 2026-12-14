@@ -21,6 +21,12 @@ move the player to our cell (`coc`), take a light snapshot, run the cell check a
   reading earlier runs observed (named candidates: G1's `every_before`, G11's `hide_clears_completed`), with the
   outcome per rule (`agrees`, `departs`, `inconclusive`) and its route in the game as installed. At best observed;
   no registry status moves from it.
+  Ran clean on Linux under Proton, 2026-12-14 ([TP3](../results/tp3-linux-proton-test-profile-2026-12-14.json), run at
+  8621cb3; a recount on a copy of the run gave its analysis byte for byte): 405 of 405 calls, the room check passed.
+  18 rules agree with the engine; 6 depart as predicted: the log entry reading `every_before` (two rules), the
+  fragment instance `not_kept`, the stage event `before_fragment`, a reference's own script entry
+  `reference_replaces`, and `hide_clears_completed` for objectives. Each departure goes to the game as installed on
+  Windows before any engine change.
 
 Our scripts (`papyrus/test/`, MIT, our own) are the ones the plugin's `.scripts.json` names, plus the log helper
 `osp_tplog`. Every line is `osp ev KIND ...` in the run's user log through the hit counter's log name
