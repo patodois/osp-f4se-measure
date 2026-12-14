@@ -8,6 +8,47 @@ import json
 
 EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.log", "analysis-cf22.json")
 
+# The run (2026-12-13): every probe call answered; the review written after it, from a recount of the raw run and our
+# own reader of the masters' records and compiled scripts. The readings it names are observed after the data: they
+# are not judged here and need a run of their own on new points.
+RUN_PROBE_LOG = "d7c46215d65c7fefb66066276ebdf42d7a02158ae48b144a267d5e512a68096e"
+REVIEW = dict(
+    analysis_recount=("the pinned analysis rerun on a copy of the run gives its file byte for byte, and a count of the "
+                      "raw probe log apart from it the same numbers"),
+    discrimination=dict(
+        inventory_start_records_v1=("50 of 50 judged: 31 fixed entries of 19 containers each held its record's count "
+                                    "(9 counts above 1; 16 of the containers also hold leveled entries), and the "
+                                    "control item read 0 in 19 of 19; an unopened container holding nothing is "
+                                    "contradicted by the 31, holding anything by the 19 controls"),
+        inventory_unopened_container_counts_v1=("19 of 19 judged: every listing empty (no array) while the counts "
+                                                "read the record's; each container contradicts both a listing of the "
+                                                "record's items and an empty container")),
+    quests=dict(
+        not_running=1,
+        reading=("the one quest that did not run (stage 0, its start-up read absent) holds no stage, no alias and no "
+                 "story manager event, and one script of its own, which calls a stopping method (Stop, Reset or "
+                 "CompleteQuest) in its OnQuestInit, a function the start itself runs; of the 186, 6 have a script "
+                 "of their own that calls one, the other 5 only in functions the start does not run (an event "
+                 "handler, a timer, a named function), and all 5 ran; the 8 reported quests whose start-up fragment "
+                 "calls one: 7 not running"),
+        controls="32 quests without DNAM bit 0: none running",
+        candidate=("a quest with DNAM bit 0 runs at the save unless a function its start runs (a start-up stage's "
+                   "fragment, its own scripts' OnQuestInit) calls Stop, Reset or CompleteQuest: 185 of 185 here, "
+                   "observed after the data")),
+    actors=dict(
+        off=18, within_half_unit=54, all_unloaded=True, none_disabled=True,
+        offsets=("3.0 to 4,129.5 units on the largest axis, median about 120, 4 above 500"),
+        reading=("every one of the 18 that stood elsewhere has, through its templates, one same default package "
+                 "list (a master package template, a sit package and two package trees of their own); 5 more "
+                 "actors with that list stood at their record's position; the other 49 (26 with no package and no "
+                 "default list, 23 whose default list holds a travel package only) all stood at it; 16 of the 18 "
+                 "have two or more linked references, 11 of the 54; no actor's reference is forced into a quest "
+                 "alias"),
+        candidate=("an actor whose packages and default package list hold no package of that master template "
+                   "stands at its record's position at the save: 49 of 49 here, observed after the data")),
+    scope=("reads only at the level-1 save, two minutes into a new game; the two candidates were written after the "
+           "data and are not judged here"))
+
 
 def build_result(runs, platform, harness_commit, date):
     from harness_result import FORMAT, digest, _cf4_words  # inside the function: the declaration stays light
@@ -32,6 +73,8 @@ def build_result(runs, platform, harness_commit, date):
                 probe_sha256=e["probe"]["pex_sha256"], sequence_sha256=plan.get("sequence_sha256"),
                 probe_calls=p.get("calls"), probe_answered=p.get("answered"), rules=a["verdicts"],
                 reported=a["reported"])
+    if p.get("sha256") == RUN_PROBE_LOG:
+        part["review_after_run"] = REVIEW
     verdicts = {rule: x["verdict"] for rule, x in a["verdicts"].items()}
     return _cf4_words(dict(
         result_format=FORMAT, kind="harness_experiment", experiment="CF22",

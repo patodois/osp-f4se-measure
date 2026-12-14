@@ -1,0 +1,233 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF22",
+  "question": "Confirmation batch 22: the quests a new game starts, what an unopened container holds (its record's fixed entries and nothing else) and where a placed actor stands, read at the level-1 save with nothing changed, at new points, on Windows.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "1835ada",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf22.py",
+    "decision_rules": "docs/cf22-preregistration.md",
+    "design": "tools/cf22_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): RefInfo, Holds, Inventory and QuestState",
+    "start": "the level-1 save, one fresh game process, never saved; reads only"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "22d66cc98ef26c5e5ebe8736990b7d2be2eee7516c55ca8d1106db84b38e40b3",
+      "design_version": 1,
+      "preregistration_sha256": "4cd5ab6d92a7591b3b0a1011d3c188267a30262249320d9839d67871a61ee58c",
+      "inputs_sha256": "018dc50ad569e3d144a228c04455b0bdc23a4422fed9d1c6f8757c37f4b403db",
+      "probe_sha256": "293c1c867711c414afb59bb879cb76cbd548a35b4aef225e6221163d994850a3",
+      "sequence_sha256": "b1bb58045f382443aebc40ea75bbfe4e5f463b66881eff512f13ae1efd07ff4b",
+      "probe_calls": 367,
+      "probe_answered": 367,
+      "rules": {
+        "quest_start_game_enabled_v1": {
+          "cases": 186,
+          "judged": 186,
+          "running": 185,
+          "not_running": 1,
+          "unanswered": 0,
+          "startup_read": 24,
+          "startup_done": 24,
+          "verdict": "inconclusive"
+        },
+        "inventory_start_records_v1": {
+          "cases": 50,
+          "judged": 50,
+          "disagree": 0,
+          "unanswered": 0,
+          "controls": 19,
+          "controls_zero": 19,
+          "disagreeing": [],
+          "verdict": "confirmed"
+        },
+        "inventory_unopened_container_counts_v1": {
+          "cases": 19,
+          "judged": 19,
+          "disagree": 0,
+          "unanswered": 0,
+          "listed_fixed": 0,
+          "listing_empty": 19,
+          "disagreeing": [],
+          "verdict": "confirmed"
+        },
+        "world_actor_placed_position_v1": {
+          "cases": 72,
+          "judged": 72,
+          "disagree": 18,
+          "unanswered": 0,
+          "other_ref": 0,
+          "within_1": 0,
+          "loaded": 0,
+          "disabled": 0,
+          "largest_axis": 4129.525,
+          "disagreeing": [
+            {
+              "role": "a03",
+              "axis_max": 188.593,
+              "loaded": 0
+            },
+            {
+              "role": "a04",
+              "axis_max": 157.687,
+              "loaded": 0
+            },
+            {
+              "role": "a05",
+              "axis_max": 4129.525,
+              "loaded": 0
+            },
+            {
+              "role": "a06",
+              "axis_max": 3361.707,
+              "loaded": 0
+            },
+            {
+              "role": "a14",
+              "axis_max": 757.209,
+              "loaded": 0
+            },
+            {
+              "role": "a24",
+              "axis_max": 256.73,
+              "loaded": 0
+            },
+            {
+              "role": "a28",
+              "axis_max": 92.0,
+              "loaded": 0
+            },
+            {
+              "role": "a29",
+              "axis_max": 88.0,
+              "loaded": 0
+            },
+            {
+              "role": "a30",
+              "axis_max": 80.0,
+              "loaded": 0
+            },
+            {
+              "role": "a32",
+              "axis_max": 139.66,
+              "loaded": 0
+            },
+            {
+              "role": "a36",
+              "axis_max": 68.555,
+              "loaded": 0
+            },
+            {
+              "role": "a37",
+              "axis_max": 55.06,
+              "loaded": 0
+            },
+            {
+              "role": "a53",
+              "axis_max": 1413.961,
+              "loaded": 0
+            },
+            {
+              "role": "a54",
+              "axis_max": 185.275,
+              "loaded": 0
+            },
+            {
+              "role": "a55",
+              "axis_max": 102.243,
+              "loaded": 0
+            },
+            {
+              "role": "a64",
+              "axis_max": 89.182,
+              "loaded": 0
+            },
+            {
+              "role": "a66",
+              "axis_max": 85.894,
+              "loaded": 0
+            },
+            {
+              "role": "a69",
+              "axis_max": 2.987,
+              "loaded": 0
+            }
+          ],
+          "verdict": "inconclusive"
+        }
+      },
+      "reported": {
+        "self_stopping": {
+          "cases": 8,
+          "answered": 8,
+          "running": 1,
+          "startup_read": 8,
+          "startup_done": 8
+        },
+        "controls": {
+          "cases": 32,
+          "answered": 32,
+          "running": 0,
+          "startup_read": 18,
+          "startup_done": 0
+        }
+      },
+      "review_after_run": {
+        "analysis_recount": "the pinned analysis rerun on a copy of the run gives its file byte for byte, and a count of the raw probe log apart from it the same numbers",
+        "discrimination": {
+          "inventory_start_records_v1": "50 of 50 judged: 31 fixed entries of 19 containers each held its record's count (9 counts above 1; 16 of the containers also hold leveled entries), and the control item read 0 in 19 of 19; an unopened container holding nothing is contradicted by the 31, holding anything by the 19 controls",
+          "inventory_unopened_container_counts_v1": "19 of 19 judged: every listing empty (no array) while the counts read the record's; each container contradicts both a listing of the record's items and an empty container"
+        },
+        "quests": {
+          "not_running": 1,
+          "reading": "the one quest that did not run (stage 0, its start-up read absent) holds no stage, no alias and no story manager event, and one script of its own, which calls a stopping method (Stop, Reset or CompleteQuest) in its OnQuestInit, a function the start itself runs; of the 186, 6 have a script of their own that calls one, the other 5 only in functions the start does not run (an event handler, a timer, a named function), and all 5 ran; the 8 reported quests whose start-up fragment calls one: 7 not running",
+          "controls": "32 quests without DNAM bit 0: none running",
+          "candidate": "a quest with DNAM bit 0 runs at the save unless a function its start runs (a start-up stage's fragment, its own scripts' OnQuestInit) calls Stop, Reset or CompleteQuest: 185 of 185 here, observed after the data"
+        },
+        "actors": {
+          "off": 18,
+          "within_half_unit": 54,
+          "all_unloaded": true,
+          "none_disabled": true,
+          "offsets": "3.0 to 4,129.5 units on the largest axis, median about 120, 4 above 500",
+          "reading": "every one of the 18 that stood elsewhere has, through its templates, one same default package list (a master package template, a sit package and two package trees of their own); 5 more actors with that list stood at their record's position; the other 49 (26 with no package and no default list, 23 whose default list holds a travel package only) all stood at it; 16 of the 18 have two or more linked references, 11 of the 54; no actor's reference is forced into a quest alias",
+          "candidate": "an actor whose packages and default package list hold no package of that master template stands at its record's position at the save: 49 of 49 here, observed after the data"
+        },
+        "scope": "reads only at the level-1 save, two minutes into a new game; the two candidates were written after the data and are not judged here"
+      }
+    }
+  },
+  "verdicts": {
+    "quest_start_game_enabled_v1": "inconclusive",
+    "inventory_start_records_v1": "confirmed",
+    "inventory_unopened_container_counts_v1": "confirmed",
+    "world_actor_placed_position_v1": "inconclusive"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; a failed run is not judged",
+  "evidence_sha256": {
+    "A/plan.json": "29674710fc14a885acb01221efd9d1e57b9ca5d7a121283fd9bb45455d86571e",
+    "A/result.json": "a3b4f831afdb3090545715fb683a2dd1748379d59ac37fbb58ac7aa771567aef",
+    "A/ready.json": "25aa9398bf38d979c9a64762d56cd6bdd20635717c69f655088843c43bf4edf9",
+    "A/harness.jsonl": "c3141930d9de85590523f45cf461007a41f36928940f4f5d086bcb7bc5b6561f",
+    "A/probe.log": "d7c46215d65c7fefb66066276ebdf42d7a02158ae48b144a267d5e512a68096e",
+    "A/analysis-cf22.json": "022a213901daed7b5b61c7a7ed71a73bf1eb0822fbdedbdb47df0f9873c305ab"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only."
+}
