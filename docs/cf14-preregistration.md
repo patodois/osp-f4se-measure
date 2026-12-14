@@ -1,8 +1,8 @@
 # CF14 pre-registration
 
-Fixed before the run sheets existed, with the design (`tools/cf14_design.py`, design version 4, design digest
-`9b9d947948fab82ded5a6c28f249ce88e4e4115180842f56cdffb1c4209f6bdc`), the analysis (`tools/analyze_cf14.py`) and the private input (`build/experiments/cf14.json`, SHA-256
-`689e4d26f1986bbc2845e6bce6aee329feead6a5c33de5d1b8a4c6f051f7f744`). Version 2's text, under which its one run was judged, is this file at harness commit 1fd56ff; version 3's is this file at de8dfbf.
+Fixed before the run sheets existed, with the design (`tools/cf14_design.py`, design version 5, design digest
+`ac51dd043f8fef0b6fc7f84680fe9a0845c40bfb3a93ff2cfb53efe5c453a02f`), the analysis (`tools/analyze_cf14.py`) and the private input (`build/experiments/cf14.json`, SHA-256
+`83e30a9101b61832229dde75cdd3f73bdb8431541b40f486a229cf63909dff32`). Version 2's text, under which its one run was judged, is this file at harness commit 1fd56ff; version 3's is this file at de8dfbf; version 4's at c0b12cc.
 Original code is MIT OR Apache-2.0. The run starts from the level-1 test save, is never saved, on native Windows (no
 translation layer), from a fresh checkout at the commit that holds this file. One part (A), one run.
 
@@ -142,6 +142,31 @@ read as follows; the analysis predicts from the run's own controls, as before.
 Time: 166 probe calls, 111 console batches, 16 minutes of waits; expected 2143 seconds (36 minutes) = waits +
 batches x 8 s + 300 s for the launch.
 
+## Version 5
+
+Version 4's run judged nothing: none of the player's 86 shots lowered a target's health. Every earlier FireAt run on
+the bench hit at a victim base without ACBS flag bit 0x20000000 (DM1 63 of 64, PK1 47 of 60, CF6 47 of 60); every
+CF14 victim base carries it (docs/cf14.md, Result (version 4)). Version 5 changes two things and keeps the rest of
+version 4 as written above:
+
+- **G, a first block, the bit.** Seven bases of the first master, one at a time, each by DM1's route exactly: Spawn
+  at the player with health 1000 and its items removed, 3 s, Setv of the physical and energy resistances to 0 and the
+  health to 1000, then FireAt with version 4's gun; each victim is removed in the next one's Spawn batch (slots 2 and
+  3 alternate). In order: the positive control (DM1's victim base, which DM1, PK1 and CF6 hit; no bit), 10 shots;
+  the pair, 10 shots each: a base with the bit (version 4's shot victim) and one of the same quest and race whose ACBS
+  flags differ from it by the bit alone; then two more bases with the bit and two without, of other groups, 4 shots
+  each. Each base of the block has aggression 0, a body (a name and an outfit with armour) and reaches no weapon;
+  the block's bases appear in no other block.
+- **Early stop.** Right after the positive control's shots, the run stops unless at least 8 of its 10 shots lowered
+  its health (`assert_hits`, read from FireAt's own lines). A run stopped there is not judged.
+- **The four shot roles** (the shot victim, the two perk targets, the dying victims) on new bases without the bit,
+  by version 1's victim criteria and version 4's no-weapon check, each with a name and an outfit with armour.
+
+The G block's shots judge only `damage_acbs_bit29_no_shot_hit_v1` (below); they are not cases of the other rules.
+
+Time (version 5): 209 probe calls, 134 console batches, 19 minutes of waits; expected 2500 seconds (42 minutes) =
+waits + batches x 8 s + 300 s for the launch.
+
 ## Rules, predictions and decisions
 
 A watched exposure (DM1's matching): a hit event of the attacker (slot 1) with the melee weapon on the watched slot
@@ -279,6 +304,21 @@ the values of this input, from 200 of 500: 240, then 340, then 500. A case is le
 its health read before the tracks is not 200 of 500 (within 2.0), its health moves more than 2.0 in the drift
 track, it is dead, or (the item) its count does not fall. Decision: `confirmed` with at least 2 judged cases, all
 agreeing; `refuted` when a judged case does not; else `inconclusive`.
+
+### `damage_acbs_bit29_no_shot_hit_v1` (version 5)
+
+Pending, no engine behaviour. Cases: the G block's bases; a base is answered when FireAt wrote every shot it was
+asked for. A shot lowered the health when its read after the shot is more than 0.011 under its read before.
+Prediction: a base with the bit takes no hit and no damage from a shot: none of its shots lowers its health and the
+counter writes no hit on it naming the player. Judged only when the positive control lowered at least 8 of 10 (the
+run stops otherwise) and the pair's base without the bit lowered at least half of its shots. Decision:
+`confirmed` when every answered base with the bit has none of its shots lowering its health and no hit event naming
+the player, at least 3 answered, and every answered base without the bit lowered at least half of its shots, at
+least 3 answered; `refuted` when an answered base with the bit has a shot that lowered its health or a hit event
+naming the player; else `inconclusive`. The comparison that carries the rule is the pair (flags equal but for the
+bit, same quest and race): with the bit 0 of 10 against at least 5 of 10 without. Where the idea came from: a
+public description of another game's record layout names a flag at this position; nothing of it is taken as this
+game's behaviour, and the result is stated for the bases read here.
 
 ## Reported only
 

@@ -69,7 +69,19 @@ version 3 are listed in SETTLED and not read again. What version 3's run showed,
 - deaths by a shot: DEATH_SLOTS victims (three, the rule needs three judged cases), each at DYING_HEALTH;
 - OA, P beyond the control, the lone kills: dropped (their rules are settled).
 
-Blocks (version 4's order):
+Design version 5 (after version 4's run, which judged nothing: none of the player's 86 shots lowered a target's
+health; docs/cf14.md, Result (version 4)): every earlier FireAt run on the bench hit at a victim base without ACBS
+flag bit 0x20000000 (63 of 64 in DM1, 47 of 60 in PK1 and CF6), every CF14 victim base carries it. Version 5:
+- G, a new first block (BIT_BLOCK, the input's `bit_block`): DM1's route exactly (Spawn with its health and items
+  removed, BIT_SPAWN_WAIT, Setv of the two resistances and the health, FireAt), one victim at a time: a positive
+  control (DM1's victim base), then a base with the bit and one of the same quest and race whose flags differ only by
+  the bit (BIT_SHOTS shots each), then two more of each arm (BIT_EXTRA_SHOTS each). An early check after the
+  positive control: the run stops unless at least BIT_POSITIVE_MIN of its shots lowered its health (assert_hits).
+  It judges the pending rule `damage_acbs_bit29_no_shot_hit_v1` (RULES["bit"]);
+- the four shot roles on new bases without the bit (the input's generator filters on it and on the no-weapon check);
+- everything else as version 4.
+
+Blocks (version 4's order, version 5 with G first):
 - Arena, then CN: the start cell's weapon containers read, emptied and read again.
 - C, the counter's control: the attacker placed, armed, its hits on the player at resistance 0 for one window,
   removed, CLEAR_MS.
@@ -105,11 +117,11 @@ import dm1_design
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 4
+VERSION = 5
 PARTS = ("A",)
 PREREGISTRATION = "docs/cf14-preregistration.md"
-PREREGISTRATION_SHA256 = "f231f3936b294982415029c7152e10cad05e7ed0129d62297ddb9ba74a7cf06b"
-INPUTS_SHA256 = "689e4d26f1986bbc2845e6bce6aee329feead6a5c33de5d1b8a4c6f051f7f744"
+PREREGISTRATION_SHA256 = "9710431fb6f6dc9d997211792b9e88695cc2137287d59102a7c62d19551fffc9"
+INPUTS_SHA256 = "83e30a9101b61832229dde75cdd3f73bdb8431541b40f486a229cf63909dff32"
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 120000     # CF9 version 2's: a load took about 90 s on the Windows bench (confirm-8)
 LOAD_GATE = "snapshot"       # CF9 version 2's: after the wait, the plugin's snapshot, confirmed with retries
@@ -153,7 +165,16 @@ OTHER_TRACKS = (("other_drift", None, 0, 4), ("other_rate_item", "food_a", 1, 14
 CONTROL_WINDOWS = 1          # version 4: the counter's control, one window on the player at resistance 0
 CLEAR_MS = 15000             # version 4: after the attacker is removed, before the first victim appears
 DEATH_SLOTS = (4, 5, 6)      # version 4: three victims killed by the gun's shots
-JUDGED = ("events", "death", "armour", "perks")   # version 4: the rules this version judges (keys of RULES)
+JUDGED = ("events", "death", "armour", "perks", "bit")   # the rules this version judges (keys of RULES); "bit" since 5
+BIT = 0x20000000             # version 5: the ACBS flag bit the G block tests
+BIT_KINDS = ("positive", "with", "without")
+BIT_SHOTS = 10               # the positive control and the pair
+BIT_EXTRA_SHOTS = 4          # the two more bases of each arm
+BIT_POSITIVE_MIN = 8         # the positive control's shots that must lower its health, or the run stops
+BIT_SPAWN_HEALTH = 1000      # DM1's: Spawn's health, then Setv's
+BIT_SPAWN_WAIT = 3000        # DM1's: after Spawn, before Setv
+BIT_SLOTS = (2, 3)           # alternate, so a victim is removed in the next one's Spawn batch
+EARLY_TIMEOUT_MS = 30000
 PLAYER_R = (0, 1, 10, 200, 10000)
 ACTOR_R = (0, 10, 200)
 # The shot points: (weapon, physical resistance, energy resistance) of the victim, set by Setv before the shots.
@@ -168,7 +189,8 @@ RULES = dict(outside="damage_physical_outside_dm1_v1", bounds="damage_reduction_
              health="damage_hit_health_damage_v1", events="damage_model_events_v1",
              death="damage_death_by_hit_v1", armour="damage_resistance_armour_sum_v1",
              perks="perk_damage_sites_outside_pk1_v1", dead="fight_dead_state_v1",
-             lying="timeline_dead_actor_lying_placeholder_v1", others="effect_other_actors_v1")
+             lying="timeline_dead_actor_lying_placeholder_v1", others="effect_other_actors_v1",
+             bit="damage_acbs_bit29_no_shot_hit_v1")
 # Version 3: rules settled by an earlier run of this batch; their reads are reported, not judged.
 SETTLED = dict(timeline_dead_actor_left_out_v1="refuted by version 2's run (results/cf14-windows-2026-12-13.json): "
                "3 of 3 bodies enabled and loaded 30 s after their death",
@@ -215,6 +237,10 @@ def design_digest():
         health=[PLAYER_HEALTH, FIGHT_HEALTH, SHOT_HEALTH, DYING_HEALTH, ATTACKER_HEALTH], slots=SLOTS, guard=GUARD, av_index=AV_INDEX,
         settle=SETTLE_MS, windows=[WINDOW_S, PLAYER_WINDOWS, ACTOR_WINDOWS], death_fights=DEATH_FIGHTS,
         v4=dict(control_windows=CONTROL_WINDOWS, clear=CLEAR_MS, death_slots=DEATH_SLOTS, judged=JUDGED),
+        v5=dict(bit=BIT, kinds=BIT_KINDS, shots=[BIT_SHOTS, BIT_EXTRA_SHOTS], positive_min=BIT_POSITIVE_MIN,
+                spawn=[BIT_SPAWN_HEALTH, BIT_SPAWN_WAIT], slots=BIT_SLOTS, early=EARLY_TIMEOUT_MS,
+                route="G first: DM1's Spawn, Setv, FireAt per base, assert_hits after the positive control; the shot "
+                      "roles on bases without the bit"),
         confidence=[CONFIDENCE_INDEX, COWARDLY], lone=LONE_KILLERS, near=NEAR,
         other=[OTHER_HEALTH, OTHER_DAMAGE, TRACK_MARGIN_MS, OTHER_TRACKS], settled=sorted(SETTLED),
         player_r=PLAYER_R, actor_r=ACTOR_R, control=CONTROL_POINTS, dealt=DEALT_POINTS, armour_av=ARMOUR_AV,
@@ -301,6 +327,32 @@ def check_inputs(inputs):
     for x in c:
         _ident(x["ref"], "container")
         _ident(x["base"], "container base")
+    if VERSION >= 5:
+        g = inputs.get("bit_block")
+        if not isinstance(g, list) or len(g) != 7 or [x.get("kind") for x in g] != \
+                ["positive", "with", "without", "with", "with", "without", "without"]:
+            raise ValueError("cf14.json: bit_block lists the positive control, the pair (with, without) and two more of "
+                             "each arm, in that order")
+        roles = [x.get("role") for x in g]
+        if len(set(roles)) != 7 or not all(isinstance(r, str) and re.fullmatch(r"g_[a-z0-9]{1,12}", r) for r in roles):
+            raise ValueError("cf14.json: each bit_block entry has a role of its own (g_...)")
+        for n, x in enumerate(g):
+            _plugin(x, x["role"], first=True)
+            _ident(x.get("base"), x["role"] + " base")
+            if type(x.get("acbs")) is not int or x.get("bit") is not bool(x["acbs"] & BIT) or \
+                    x["bit"] != (x["kind"] == "with"):
+                raise ValueError(f"cf14.json: {x['role']}: its ACBS flags, the bit read from them, and the bit only on "
+                                 "the with arm")
+            if x.get("shots") != (BIT_SHOTS if n < 3 else BIT_EXTRA_SHOTS):
+                raise ValueError(f"cf14.json: {x['role']}: {BIT_SHOTS} shots for the control and the pair, "
+                                 f"{BIT_EXTRA_SHOTS} for the others")
+        if g[1]["acbs"] & ~BIT != g[2]["acbs"]:
+            raise ValueError("cf14.json: the pair's flags differ by the bit alone")
+        if len({x["base"] for x in g}) != 7:
+            raise ValueError("cf14.json: seven bases in the bit block")
+        for role in SHOT_ROLES:
+            if inputs[role].get("bit") is not False:
+                raise ValueError(f"cf14.json: {role}'s base carries no ACBS bit 0x20000000 (bit false)")
     m = inputs.get("melee") or {}
     _plugin(m, "melee"); _ident(m.get("id"), "melee"); _number(m.get("base_damage"), "melee base_damage")
     g = inputs.get("gun") or {}
@@ -541,6 +593,35 @@ class _Builder(dm1_design._Builder):
         self.call("Remove", [slot], question="remove", slot=slot)
         self.flush()
 
+    def check(self, **step):
+        """An early check (run_experiment.py), after the batch before it (version 5)."""
+        self.flush()
+        self.text.append(step)
+
+    def bit_block(self):
+        """G (version 5): DM1's route, one base at a time: Spawn with BIT_SPAWN_HEALTH and its items removed,
+        BIT_SPAWN_WAIT, Setv of the two resistances to 0 and the health to BIT_SPAWN_HEALTH, FireAt with the gun;
+        removed in the next one's Spawn batch (slots alternate); after the positive control, assert_hits."""
+        gun = self.inputs["gun"]
+        self.face()
+        last = None
+        for n, x in enumerate(self.inputs["bit_block"]):
+            slot = BIT_SLOTS[n % 2]
+            if last is not None:     # the previous victim removed in the next one's Spawn batch (another slot)
+                self.call("Remove", [last], question="remove", slot=last)
+            self.call("Spawn", [slot, self.plugin, x["base"], BIT_SPAWN_HEALTH, 1], question="spawn", slot=slot,
+                      case="bit " + x["role"])
+            self.flush(BIT_SPAWN_WAIT)
+            tags = self.set_victim(slot, 0, 0, BIT_SPAWN_HEALTH)
+            tag = self.call("FireAt", [gun["plugin"], gun["id"], gun["ammo"], x["shots"], slot], question="shots",
+                            case="bit", role=x["role"], kind=x["kind"], bit=x["bit"], slot=slot, weapon="gun", dr=0,
+                            er=0, setv=tags, shots=x["shots"], dealt=False)
+            self.flush(x["shots"] * SHOT_MS + 5000)
+            if x["kind"] == "positive":
+                self.check(assert_hits=dict(tag=tag, min_hits=BIT_POSITIVE_MIN, timeout_ms=EARLY_TIMEOUT_MS))
+            last = slot
+        self.remove(last)
+
     def empty_containers(self):
         """Version 4: each weapon container of the start cell read (Inventory), emptied by the console on the
         reference picked by `prid` (C1's route: a reference ID prefix does not run in the console's set), read
@@ -566,6 +647,8 @@ def part_a(b):
     """Version 4's blocks (the module's docstring)."""
     i = b.inputs
     b.setup()
+    if VERSION >= 5:
+        b.bit_block()     # G (version 5): the bit's block, its positive control checked early
     # CN: the start cell's weapon containers emptied
     b.empty_containers()
     # C: the counter's control, the attacker's hits on the player at resistance 0, one window; then it leaves
@@ -684,11 +767,26 @@ def steps(part, inputs, log):
     b.call("Player", [], question="where", phase="end")
     b.flush(WAIT_AT_END)
     b.text.append("qqq")
-    st = parse_sequence("\n".join(b.text) + "\n")
+    st = assemble(b.text)
     refused = safety(st, inputs)
     if refused:
         raise ValueError("CF14 refused by the safety check: " + "; ".join(refused))
     return st, b.reads
+
+
+def assemble(items):
+    """Steps from the builder's lines and early-check steps, in order (CF17's splice)."""
+    st, seg = [], []
+    for t in items + [None]:
+        if isinstance(t, str):
+            seg.append(t)
+            continue
+        if seg:
+            st += parse_sequence("\n".join(seg) + "\n")
+            seg = []
+        if t is not None:
+            st.append(t)
+    return st
 
 
 def wait_seconds(step_list):

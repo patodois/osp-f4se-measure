@@ -107,6 +107,7 @@ BATCH = dict(
               "bounds, health taken as damage, the hit event of a computed hit, death by a hit, armour on an actor), "
               "the perk sites outside PK1, the dead state and the timeline's dead actors, at new points; version 3 adds "
               "effects on an actor other than the player (CF13 part E's case); version 4 judges the four version 3 left "
-              "inconclusive by the player's shots alone"),
+              "inconclusive by the player's shots alone; version 5 first tests ACBS bit 0x20000000 on the shots' "
+              "targets"),
     run_line="python3 tools/run_experiment.py CF14 --part A --probe build/probe/osp_probe.pex  # the hit counter beside it",
 )

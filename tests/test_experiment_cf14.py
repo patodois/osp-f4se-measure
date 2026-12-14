@@ -43,8 +43,16 @@ INPUTS = dict(plugin="Fallout4.esm", start_cell="ArenaOne", avs={k: dict(edid=e,
                   heal_limbs=dict(plugin="Fallout4.esm", id=0x4003,
                                   entries=[dict(av="cond1", arch=0, mag=100.0, dur=0),
                                            dict(av="health", arch=0, mag=9999.0, dur=0)]))))
-for _r in D.SHOT_ROLES:            # version 4: no weapon reached through the inventory or outfit
+for _r in D.SHOT_ROLES:            # version 4: no weapon reached through the inventory or outfit; version 5: no bit
     INPUTS[_r]["weapons_reachable"] = 0
+    INPUTS[_r]["bit"] = False
+# version 5: the bit's block (synthetic bases)
+INPUTS["bit_block"] = [dict(role=r, plugin="Fallout4.esm", base=0x7001 + n, kind=k, bit=k == "with",
+                            acbs=(0x20000030 if k == "with" else 0x30) if n else 0x10, shots=10 if n < 3 else 4)
+                       for n, (r, k) in enumerate((("g_positive", "positive"), ("g_with", "with"),
+                                                   ("g_without", "without"), ("g_with2", "with"), ("g_with3", "with"),
+                                                   ("g_without2", "without"), ("g_without3", "without")))]
+BIT_BASES = {x["base"] for x in INPUTS["bit_block"]}
 INPUTS["containers"] = [dict(ref=0x5001, base=0x5000, pos=[-100, 200, 57], persistent=False)]
 S = INPUTS["settings"]
 MELEE_FORM = 0x06000000 | 0x2001
@@ -61,13 +69,15 @@ class Game:
     def __init__(self, d=8.25, gun0=70.0, energy0=54.0, armour_counts=True, bounds=True, taken_post=False,
                  restore_short=False, dead_alive=False, bodies_gone=False, fall=0.0, events=True, actor_hits=12,
                  no_perk_on_actor=False, actor_events=True, slot_reused=False, level_health=False, hit_back=0,
-                 other_stuck=False, other_rate=1.0, near_player=False, crowded_restore=False, container_kept=False):
+                 other_stuck=False, other_rate=1.0, near_player=False, crowded_restore=False, container_kept=False,
+                 bit_works=True, positive_lands=True):
         self.k = dict(d=d, gun0=gun0, energy0=energy0, armour_counts=armour_counts, bounds=bounds,
                       taken_post=taken_post, restore_short=restore_short, dead_alive=dead_alive,
                       bodies_gone=bodies_gone, fall=fall, events=events, actor_hits=actor_hits,
                       no_perk_on_actor=no_perk_on_actor, actor_events=actor_events, slot_reused=slot_reused,
                       level_health=level_health, hit_back=hit_back, other_stuck=other_stuck, other_rate=other_rate,
-                      near_player=near_player, crowded_restore=crowded_restore, container_kept=container_kept)
+                      near_player=near_player, crowded_restore=crowded_restore, container_kept=container_kept,
+                      bit_works=bit_works, positive_lands=positive_lands)
         self.other = [500.0 - 300.0, 500.0]
         self.t, self.seq, self.lines = 100.0, 0, []
         self.res = {s: dict(dr=0.0, er=0.0, health=100.0) for s in range(8)}
@@ -212,6 +222,9 @@ class Game:
             for i in range(r["shots"]):
                 self.t += 1.5
                 missed = self.k["slot_reused"] and slot == 1 and r["case"] == "death"
+                if r["case"] == "bit":      # version 5: a base with the bit takes nothing (bit_works)
+                    missed = (r["bit"] and self.k["bit_works"]) or (r["kind"] == "positive" and
+                                                                    not self.k["positive_lands"])
                 loss = 0.0 if self.dead.get(slot) or missed else self.shot_loss(slot, r["weapon"])
                 after = h - loss
                 if not self.dead.get(slot) and not missed:
@@ -314,7 +327,7 @@ class DesignTests(unittest.TestCase):
         self.assertEqual([r["slot"] for r in reads if r["question"] == "watch"], [0] * D.CONTROL_WINDOWS)
         self.assertEqual([r["target"] for r in reads if r["question"] == "fight"], [0])
         self.assertEqual(q.count("shots"), len(D.CONTROL_POINTS) + 2 + len(D.DEALT_POINTS) + 2 + len(D.TAKEN_POINTS)
-                         + 2 + len(D.DEATH_SLOTS))
+                         + 2 + len(D.DEATH_SLOTS) + len(D.BIT_KINDS) + 4)      # version 5: G's seven bases
         self.assertEqual(sorted(r["slot"] for r in reads if r["question"] == "shots" and r["case"] == "death"),
                          list(D.DEATH_SLOTS))
         self.assertEqual((q.count("kill"), q.count("track")), (0, 0))
@@ -332,7 +345,8 @@ class DesignTests(unittest.TestCase):
         self.assertTrue(all(x.endswith(" 20480 -100 200 57") for x in near), near)
         # every victim made cowardly and its health set SETTLE_MS after it appears
         readies = [r for r in reads if r["question"] == "setv" and r["av"] == "confidence"]
-        self.assertEqual(len(readies), q.count("spawn") + 2)
+        nonbit = [r for r in reads if not str(r.get("case", "")).startswith("bit")]
+        self.assertEqual(len(readies), [r["question"] for r in nonbit].count("spawn") + 2)
         self.assertTrue(all(r["value"] == D.COWARDLY for r in readies))
         waited, since, placed = {}, {}, None
         for s in st:
@@ -341,7 +355,7 @@ class DesignTests(unittest.TestCase):
                     placed = 0
                 elif c.startswith("cgf"):
                     f, args = c.split('"')[1], c.split()[4:]
-                    if f == "osp_probe.Spawn":
+                    if f == "osp_probe.Spawn" and int(args[2]) not in BIT_BASES:    # G: DM1's route (below)
                         since[int(args[0])] = 0
                     elif f == "osp_probe.Adopt":      # the wait counts from the console's placement
                         since[int(args[0])], placed = placed, None
@@ -368,6 +382,7 @@ class DesignTests(unittest.TestCase):
                 n_fire += 1
                 self.assertTrue(faced)
         self.assertEqual(n_fire, q.count("shots"))
+        q = [r["question"] for r in nonbit]     # below: version 4's blocks (G is tested on its own)
         # the attacker's health set after its Gear
         adopt = next(n for n, cs in enumerate(calls) if any(name(c) == "osp_probe.Adopt" and c.split()[4] == "1"
                                                             for c in cs))
@@ -383,17 +398,49 @@ class DesignTests(unittest.TestCase):
                 self.assertFalse(any(c.startswith("player.placeatme") for c in s["commands"]))
         # the attacker removed, then CLEAR_MS, before the first victim appears; nothing fired before it leaves
         removed = next(n for n, r in enumerate(reads) if r["question"] == "remove" and r["slot"] == 1)
-        self.assertFalse(any(r["question"] in ("shots", "spawn") for r in reads[:removed]))
+        self.assertFalse(any(r["question"] in ("shots", "spawn") and not str(r.get("case", "")).startswith("bit")
+                             for r in reads[:removed]))
         self.assertTrue(all(r["question"] != "fight" for r in reads[removed:]))
         tag = reads[removed]["tag"]
         k = next(n for n, s in enumerate(st) if any(f'"{tag}"' in c for c in s.get("commands", [])))
         nxt = next(n for n in range(k + 1, len(st)) if "commands" in st[n] and
                    any("osp_probe.Spawn" in c for c in st[n]["commands"]))
         self.assertGreaterEqual(sum(x.get("wait_ms", 0) for x in st[k + 1:nxt]), D.CLEAR_MS)
-        # version 4: only the four rules version 3 left inconclusive are judged
-        self.assertEqual(set(D.JUDGED), {"events", "death", "armour", "perks"})
+        # version 4: only the four rules version 3 left inconclusive are judged; version 5 adds the bit's
+        self.assertEqual(set(D.JUDGED), {"events", "death", "armour", "perks", "bit"})
         self.assertFalse({D.RULES[k] for k in D.JUDGED} & set(D.SETTLED))
         self.assertEqual({D.RULES[k] for k in D.RULES if k not in D.JUDGED} - set(D.SETTLED), set())
+
+    def test_the_bit_block(self):
+        """Version 5: G first, DM1's route per base, removed in the next Spawn batch, the early stop after the positive
+        control."""
+        st, reads = D.steps("A", INPUTS, LOG)
+        g = [r for r in reads if str(r.get("case", "")).startswith("bit")]
+        self.assertEqual([r["role"] for r in g if r["question"] == "shots"], [x["role"] for x in INPUTS["bit_block"]])
+        self.assertEqual([r["shots"] for r in g if r["question"] == "shots"], [10, 10, 10, 4, 4, 4, 4])
+        first_other = next(n for n, r in enumerate(reads) if r["question"] == "container")
+        self.assertTrue(all(reads.index(r) < first_other for r in g))
+        spawns = [c for s in st for c in s.get("commands", []) if "osp_probe.Spawn" in c]
+        self.assertTrue(all(c.split()[-2:] == [str(D.BIT_SPAWN_HEALTH), "1"] for c in spawns[:7]), spawns[:7])
+        checks = [n for n, s in enumerate(st) if "assert_hits" in s]
+        self.assertEqual(len(checks), 1)
+        a = st[checks[0]]["assert_hits"]
+        pos = next(r for r in g if r["question"] == "shots" and r["kind"] == "positive")
+        self.assertEqual((a["tag"], a["min_hits"]), (pos["tag"], D.BIT_POSITIVE_MIN))
+        # the check comes right after the positive control's shots, before the next base appears
+        fire = next(n for n, s in enumerate(st) if any(f'"{pos["tag"]}"' in c for c in s.get("commands", [])))
+        nxt = next(n for n in range(fire + 1, len(st)) if any("osp_probe.Spawn" in c for c in st[n].get("commands", [])))
+        self.assertTrue(fire < checks[0] < nxt)
+        harness.check_early_steps(st)
+        # inputs: the order of kinds, the pair's flags, the shot roles without the bit
+        bad = lambda i: self.assertRaises(ValueError, D.check_inputs, i)
+        b = json.loads(json.dumps(INPUTS["bit_block"]))
+        b[2]["acbs"] = 0x31
+        bad(copy(bit_block=b))
+        b = json.loads(json.dumps(INPUTS["bit_block"]))
+        b[1], b[2] = b[2], b[1]
+        bad(copy(bit_block=b))
+        bad(copy(shot_victim=dict(INPUTS["shot_victim"], bit=True)))
 
     def test_safety_refuses(self):
         i = INPUTS
@@ -548,8 +595,20 @@ class AnalysisTests(unittest.TestCase):
     def test_an_earlier_versions_run_is_judged_on_every_rule(self):
         # version 3's run is read as version 3 judged it (its analysis is reproduced byte for byte)
         a = analyse(Game(), version=3)
-        self.assertEqual(set(a["verdicts"]), set(D.RULES.values()))
+        self.assertEqual(set(a["verdicts"]), set(D.RULES.values()) - {D.RULES["bit"]})
         self.assertNotIn("containers", a["reported"])
+
+    def test_the_bit_rule(self):
+        rule = D.RULES["bit"]
+        a = analyse(Game())
+        self.assertEqual(a["verdicts"][rule]["verdict"], "confirmed")
+        self.assertEqual(a["verdicts"][rule]["judged_with"], 3)
+        a = analyse(Game(bit_works=False))
+        self.assertEqual(a["verdicts"][rule]["verdict"], "refuted")
+        a = analyse(Game(positive_lands=False))
+        self.assertEqual(a["verdicts"][rule]["verdict"], "inconclusive")
+        # the block's shots are no case of the other rules
+        self.assertEqual(verdicts(analyse(Game()))[D.RULES["events"]], "confirmed")
 
     def test_departures_refute(self):
         v = verdicts(analyse(Game(armour_counts=False)))
@@ -631,7 +690,7 @@ class ReviewTests(unittest.TestCase):
     def test_version_twos_review_names_every_rule_and_judges_one(self):
         import importlib
         b = importlib.import_module("batches.cf14")
-        self.assertEqual(set(b.V2_REVIEW), set(D.RULES.values()) - {D.RULES["others"]} | {D.LEFT_OUT})
+        self.assertEqual(set(b.V2_REVIEW), set(D.RULES.values()) - {D.RULES["others"], D.RULES["bit"]} | {D.LEFT_OUT})
         self.assertEqual([r for r, (v, _) in b.V2_REVIEW.items() if v != "inconclusive"], [D.LEFT_OUT])
         self.assertEqual(b.V2_REVIEW[D.LEFT_OUT][0], "refuted")
         self.assertIn(D.LEFT_OUT, D.SETTLED)
