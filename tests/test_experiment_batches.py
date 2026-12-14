@@ -154,7 +154,7 @@ class DerivedTests(unittest.TestCase):
         # part K and CF21's part L (the lock watcher of the probe's revision 3).
         self.assertEqual({n: b.hits_parts for n, b in BATCHES.items() if b.hits_parts},
                          {"cf1": ("B",), "cf4": ("B",), "cf6": ("A",), "cf13": ("E",), "cf14": ("A",), "cf20": ("K", "W"),
-                          "cf21": ("L",)})
+                          "cf21": ("L", "T")})
 
     def test_messages_as_before(self):
         before = ("--probe is for JUMP, AV1, IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5's part A, CF6, CF7, "

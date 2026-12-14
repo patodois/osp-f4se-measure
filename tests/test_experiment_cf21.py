@@ -53,14 +53,17 @@ MACTORS = [dict(role=f"a{n:02d}", cell=0xC000 + n, coc=f"OspCell{n:02d}", **_pl(
 MINPUT = dict(cell=0xE100, coc="OspMoveCell", rows=MROWS, actors=MACTORS)
 INPUTS = dict(plugin="Fallout4.esm", plugins={"Fallout4.esm": 0}, health="Health", e=dict(rows=ROWS), l=dict(cells=LCELLS),
               s=dict(rows=SROWS), m=MINPUT)
+WROWS = ROWS[:2] + [dict(r, role=f"e{2 + n:02d}") for n, r in enumerate(
+    [dict(x, cell=x["cell"] + 0x100 * k, coc=x["coc"] + f"w{k}") for k in range(2) for x in ROWS[2:14]])]
+INPUTS["ew"] = dict(rows=WROWS)
 
 
 def copy():
     return json.loads(json.dumps(INPUTS))
 
 
-def lines(flip=(), dead=(), astray=(), silent=()):
-    _, reads = D.steps("E", INPUTS, LOG)
+def lines(flip=(), dead=(), astray=(), silent=(), part="E", health=99000.0):
+    _, reads = D.steps(part, INPUTS, LOG)
     out = []
     for r in reads:
         t, q = r["tag"], r["question"]
@@ -69,6 +72,8 @@ def lines(flip=(), dead=(), astray=(), silent=()):
         elif q == "landed":
             cell = 0x9999 if r["cell"] in astray else r["cell"]
             out.append(f"{t} angle 20 {cell} 1 2 3 0 0 90 1")
+        elif q == "health":
+            out.append(f"{t} values {health} 100000.0 {health / 100000.0}")
         elif r["role"] in silent:
             continue
         else:
@@ -78,11 +83,13 @@ def lines(flip=(), dead=(), astray=(), silent=()):
     return out
 
 
-def l_lines(wrong=(), no_event=(), astray=()):
-    _, reads = D.steps("L", INPUTS, LOG)
+def l_lines(wrong=(), no_event=(), astray=(), part="L"):
+    _, reads = D.steps(part, INPUTS, LOG)
     out, state = [], {}
     for r in reads:
         t, q = r["tag"], r["question"]
+        if q in ("sstate", "running"):
+            continue
         if q == "level":
             out.append(f"{t} player 1 2 3 0 0 0 1")
         elif q == "landed":
@@ -105,11 +112,13 @@ def l_lines(wrong=(), no_event=(), astray=()):
     return out
 
 
-def s_lines(wrong=(), missing=()):
-    _, reads = D.steps("S", INPUTS, LOG)
+def s_lines(wrong=(), missing=(), part="S"):
+    _, reads = D.steps(part, INPUTS, LOG)
     out = []
     for r in reads:
         t, q = r["tag"], r["question"]
+        if q not in ("level", "running", "sstate"):
+            continue
         if q == "level":
             out.append(f"{t} player 1 2 3 0 0 0 1")
         elif q == "running":
@@ -244,7 +253,7 @@ class DesignTests(unittest.TestCase):
 
     def test_declaration(self):
         b = batch_registry.batches()["cf21"]
-        self.assertEqual((b.label, b.parts, b.hits_parts, b.design), ("CF21", ("E", "L", "S", "M"), ("L",), "cf21_design"))
+        self.assertEqual((b.label, b.parts, b.hits_parts, b.design), ("CF21", ("E", "L", "S", "M", "T", "W"), ("L", "T"), "cf21_design"))
 
 
 class PartLTests(unittest.TestCase):
@@ -385,6 +394,41 @@ class PartMTests(unittest.TestCase):
         self.assertEqual(a["m"]["disagreeing"]["timeline_actor_stored_rotation_v1"], [f"a{n:02d}.0" for n in range(7)])
         a = analyse(m_lines(rotate=False, unanswered=("a00.0", "a01.0")), "M")
         self.assertEqual(a["verdicts"]["timeline_actor_stored_rotation_v1"], "open")          # 5 judged with match 0
+
+
+class WindowsPartsTests(unittest.TestCase):
+    def test_t_is_l_then_s(self):
+        st, reads = D.steps("T", INPUTS, LOG)
+        self.assertEqual(D.safety(st, "T", INPUTS), [])
+        qs = [r["question"] for r in reads]
+        self.assertLess(max(i for i, q in enumerate(qs) if q == "lockset"), qs.index("sstate"))
+        self.assertEqual(len(reads), len(D.steps("L", INPUTS, LOG)[1]) + len(D.steps("S", INPUTS, LOG)[1]))
+        level = [l for l in l_lines(part="T") if " player " in l]
+        a = analyse(l_lines(part="T") + [l for l in s_lines(part="T") if l not in level], "T")
+        self.assertEqual(set(a["verdicts"]), set(analyze_cf21.RULES_L) | {analyze_cf21.RULE_S})
+        self.assertEqual(set(a["verdicts"].values()), {"supports"})
+        b = analyse(l_lines(part="T") + [l for l in s_lines(wrong=("q00",), part="T") if l not in level], "T")
+        self.assertEqual(b["verdicts"][analyze_cf21.RULE_S], "contradicts")
+
+    def test_w(self):
+        st, reads = D.steps("W", INPUTS, LOG)
+        cmds = [c for x in st for c in x.get("commands", [])]
+        self.assertIn(f"player.setav Health {D.CELL_HEALTH_W}", cmds)
+        self.assertEqual(sum(r["question"] == "health" for r in reads), 1 + 12)
+        self.assertEqual(sum(c.startswith("coc ") for c in cmds), 12)
+        for c in (f"player.setav Health {D.CELL_HEALTH}", next(c for c in cmds if "Values" in c).replace(" 724", " 725")):
+            bad = [dict(commands=[c])]
+            self.assertTrue(D.safety(bad, "W", INPUTS), c)
+        self.assertTrue(D.safety([dict(commands=[next(c for c in cmds if "Values" in c)])], "E", INPUTS))
+        a = analyse(lines(part="W"), "W")
+        self.assertEqual(a["verdicts"], {analyze_cf21.RULE_E: "supports"})
+        self.assertEqual(a["e"]["health"]["lowest"], 99000.0)
+        self.assertEqual(a["e"]["judged_effects"], 12)
+        self.assertEqual(analyse(lines(part="W", flip=("e05",)), "W")["verdicts"][analyze_cf21.RULE_E], "contradicts")
+        bad = copy()
+        bad.pop("ew")
+        with self.assertRaises(ValueError):
+            D.steps("W", bad, LOG)
 
 
 class AnalysisTests(unittest.TestCase):

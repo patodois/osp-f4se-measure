@@ -94,6 +94,21 @@ def part_e(found, reads):
                 disagreeing=[x["role"] for x in judged if not x["agrees"]]), {RULE_E: outcome}
 
 
+def health_reads(found, reads):
+    """Part W: the player's health (GetValue, GetBaseValue, GetValuePercentage) after it was raised and after each
+    cell's rows; reported, not judged."""
+    out = []
+    for r in reads:
+        if r["question"] != "health":
+            continue
+        x = (found.get(r["tag"]) or [None])[0]
+        nums = x[1] if x and x[0] == "values" and len(x[1]) == 3 else None
+        out.append(dict(at=r["at"], cell=r.get("cell"), value=float(nums[0]) if nums else None,
+                        base=float(nums[1]) if nums else None))
+    known = [h["value"] for h in out if h["value"] is not None]
+    return dict(reads=out, lowest=min(known) if known else None, answered=len(known), asked=len(out))
+
+
 def landed_cells(found, reads):
     out = {}
     for r in reads:
@@ -284,6 +299,14 @@ def analyse(run):
     elif e["part"] == "S":
         detail, verdicts = part_s(found, reads)
         result.update(s=detail, verdicts=verdicts)
+    elif e["part"] == "W":
+        detail, verdicts = part_e(found, reads)
+        detail["health"] = health_reads(found, reads)
+        result.update(e=detail, verdicts=verdicts)
+    elif e["part"] == "T":
+        dl, vl = part_l(found, reads, text)
+        ds, vs = part_s(found, reads)
+        result.update(l=dl, s=ds, verdicts=dict(vl, **vs))
     else:
         detail, verdicts = part_m(found, reads, e["inputs"])
         result.update(m=detail, verdicts=verdicts)

@@ -1,7 +1,7 @@
-# CF21 pre-registration (design version 4: parts E, L, S and M)
+# CF21 pre-registration (design version 5: parts E, L, S, M, T and W)
 
-Fixed before any run, with the design (`tools/cf21_design.py`, design version 4, design digest `7e99aea876cb4d2bce96fa8236f453f0c949f1a7a2f64d429ee13392b7b87050`), the analysis
-(`tools/analyze_cf21.py`) and the private input (`build/experiments/cf21.json`, SHA-256 `3bbfb7dfb0c3f13a1cf6ee7bf96cddd8153393f59b4f2f959fd9c3c8e0f9f4dc`). Original code is MIT
+Fixed before any run, with the design (`tools/cf21_design.py`, design version 5, design digest `1b5d530b707db610adbc0a5c16ba7c8424999ca36f4a2d17f072db7092c3352a`), the analysis
+(`tools/analyze_cf21.py`) and the private input (`build/experiments/cf21.json`, SHA-256 `eac9d787dbf655f90d191d1aca0d6b2886408b83323387873cfca17693526ae7`). Original code is MIT
 OR Apache-2.0. One run per part from the level-1 test save, never saved. On Linux under Proton an outcome is
 `observed`, labelled by platform, and no registry status changes; native Windows decides, with this file unchanged.
 The probe is compiled from the commit that holds this file and pinned by its SHA-256 in each run's sheet.
@@ -176,3 +176,50 @@ references with physics after the second read.
 
 Expected time: one launch of about 43 minutes on Windows (105 probe calls, 10 loads at 120 s, 72 console
 batches at 8 s, the 300 s launch).
+
+## Parts T and W: the Windows launches (design version 5)
+
+Design version 5 adds two parts for native Windows and changes nothing in parts E, L, S and M, their rows or their
+rules. The input gains one section, `ew` (part W's rows); its other sections are version 4's, unchanged.
+
+### Part T: parts L and S in one launch
+
+Part L's procedure, then part S's, in one launch from the level-1 test save: the same rows, reads, changes and order
+as each part alone. Each rule is decided by its own part's decision rule above, on that part's reads in this run. The
+reads of part S come after part L's last cell load, so part S's forms are read with the player in that cell, not at
+the save's place as on Linux; the decision rule is part S's, and the place is reported.
+
+Expected time: one launch of about 25 minutes on Windows (121 probe calls, 4 loads at 120 s, 38 console batches at
+8 s, the 300 s launch).
+
+### Part W: effect_start_effects_v1 at eleven cells
+
+Rule and decision rule: part E's, unchanged (at least 8 expected rows and 8 controls judged for `supports`).
+
+Rows, written before any run of them, by part E's criteria (EX1's design 17: the holder untemplated, unscripted,
+enabled, no enable parent; an expected row's effect has no condition on the spell entry nor on the magic effect; one
+control per holder, an effect none of its start spells lists):
+
+- the two player controls at the save's place, part E's;
+- seven cells, part E's first seven with their 14 rows unchanged and in the same order: the cells whose holder Linux
+  (explore-27) judged, one of them the row that disagreed there;
+- four more cells with qualifying holders, three with one holder each and one with five (7 expected rows): 10
+  expected rows and 8 controls.
+
+In all 34 rows: 17 expected 1 and 17 controls (2 on the player). Part E's two other cells are left out: on Linux the
+holder of one read dead, and during the load of the other the game reloaded the save, which stopped the run.
+
+Procedure: part E's, with two changes. The player's health base is set to 100,000 (part E's 5,000 did not keep the
+player alive through the ninth load on Linux) and restored before each load. The player's health is read
+(`Values`: current value, base value, percentage) once after it is raised and again after each cell's rows. The
+harness stops the run when the game loads a save it did not ask for, and no read after that point is sent; rows not
+read are not judged.
+
+Reported, never judged: the player's health after each cell and its lowest value, each row's LOADED, rows not judged
+and why.
+
+What each outcome means: on native Windows, `supports` confirms the rule at these points and `contradicts` refutes it
+as written, the disagreeing rows by role; on Linux an outcome is `observed`. Stays open as for part E.
+
+Expected time: one launch of about 38 minutes on Windows (59 probe calls, 11 loads at 120 s, 51 console batches at
+8 s, the 300 s launch).

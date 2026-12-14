@@ -2,7 +2,7 @@
 """CF21 (docs/cf21.md): confirmation batch 21, the pending rules the probe's revision 3 reaches (docs/probe-reads.md),
 first on Linux under Proton (observations, labelled by platform), then on native Windows, which decides. Design
 version 1 is part E; the parts for the lock state, the script state and the move's rotation follow in later design
-versions. Design version 2 adds part L, version 3 part S, version 4 part M. Each part is one launch from the level-1 test save, never saved. Rules, rows and decisions are fixed in
+versions. Design version 2 adds part L, version 3 part S, version 4 part M, version 5 the Windows launches T and W. Each part is one launch from the level-1 test save, never saved. Rules, rows and decisions are fixed in
 docs/cf21-preregistration.md, pinned here by its SHA-256 with the private input's (`cf21.json`, never this file).
 
 - E, `effect_start_effects_v1`: an actor's active magic effects at the start are those of its start spells' entries
@@ -23,6 +23,10 @@ docs/cf21-preregistration.md, pinned here by its SHA-256 with the private input'
   `timeline_actor_target_rotation_v1`): in one interior cell with no placed actor, unscripted references each moved
   once onto its own target, half with the target's rotation asked and half without (MoveRef); part E's placed actors,
   each moved in its cell onto one target without and then onto another with it.
+- T (version 5, Windows): part L and then part S in one launch, each unchanged.
+- W (version 5, Windows): part E's procedure over the input's section `ew`: the seven cells whose holder Linux judged
+  (explore-27's rows), then four more chosen before any run of them; the player's health base raised to
+  CELL_HEALTH_W and read (Values) after each cell's rows.
 """
 import hashlib
 import json
@@ -33,11 +37,11 @@ import cf7_design
 from experiment_core import parse_sequence
 from situation import probe_command
 
-VERSION = 4
-PARTS = ("E", "L", "S", "M")
+VERSION = 5
+PARTS = ("E", "L", "S", "M", "T", "W")
 PREREGISTRATION = "docs/cf21-preregistration.md"
-PREREGISTRATION_SHA256 = "3182ea4632f092fe97301a265629403fcccf8cc0088178dfbc7e14afb6f239f4"
-INPUTS_SHA256 = "3bbfb7dfb0c3f13a1cf6ee7bf96cddd8153393f59b4f2f959fd9c3c8e0f9f4dc"
+PREREGISTRATION_SHA256 = "05fbe16aedb02b86802031ce1b9b58273cbfbe38cced0ee2d24ec5300972848f"
+INPUTS_SHA256 = "eac9d787dbf655f90d191d1aca0d6b2886408b83323387873cfca17693526ae7"
 PLUGIN = "Fallout4.esm"
 BLOCK = 8
 WAIT_AFTER_OPEN = 2000
@@ -51,6 +55,8 @@ MIN_MOVES = 6                # judged moves per match value, references and acto
 BATCH_COST_S = 8
 LAUNCH_S = 300
 CELL_HEALTH = 5000           # EX1's: the player's health base while cells with actors load
+CELL_HEALTH_W = 100000       # part W's: explore-27's game reloaded the save during its ninth load at CELL_HEALTH
+HEALTH_AV = 0x2D4            # the health actor value's form ID in the first master (part W's Values reads)
 PLAYER_ID = 20
 MIN_ROWS = 8                 # each of effects and controls judged, for `supports` (EX1 EFS's)
 SAFE = ("open", "mark", "player", "angle", "haseffect", "values", "lockstate", "lockwatch", "hitsarm", "scriptstate", "running")
@@ -61,6 +67,7 @@ EDID = re.compile(r"[A-Za-z0-9_]{1,64}")
 def design_digest():
     text = json.dumps(dict(version=VERSION, parts=PARTS, block=BLOCK, waits=[WAIT_AFTER_OPEN, WAIT_AFTER_CONSOLE,
         WAIT_AFTER_LOAD, WAIT_AT_END, WAIT_AFTER_LOCK, WAIT_AFTER_MOVE], cost=[BATCH_COST_S, LAUNCH_S], health=CELL_HEALTH,
+        health_w=[CELL_HEALTH_W, HEALTH_AV],
         min_rows=MIN_ROWS, min_moves=MIN_MOVES, tol=TOL, safe=SAFE), sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
@@ -73,9 +80,15 @@ def check_inputs(inputs):
     check_l(inputs.get("l"))
     check_s(inputs.get("s"))
     check_m(inputs.get("m"))
-    rows = (inputs.get("e") or {}).get("rows")
+    check_e(inputs.get("e"), "E")
+    if inputs.get("ew") is not None:
+        check_e(inputs["ew"], "W")
+
+
+def check_e(e, part):
+    rows = (e or {}).get("rows")
     if not rows:
-        raise ValueError("cf21.json: part E's rows")
+        raise ValueError(f"cf21.json: part {part}'s rows")
     roles = set()
     for r in rows:
         if r.get("role") in roles or not re.fullmatch(r"e[0-9]{2}", r.get("role", "")):
@@ -187,9 +200,9 @@ def ref_args(r):
     return ["player", 0] if r["ref"] == "player" else [PLUGIN, r["ref"]]
 
 
-def part_e(b):
+def part_e(b, section="e", health=CELL_HEALTH, read_health=False):
     i = b.inputs
-    rows = i["e"]["rows"]
+    rows = i[section]["rows"]
     h = i["health"]
     b.read("Player", [], question="level", at="start")
     first = True
@@ -200,7 +213,9 @@ def part_e(b):
             if first:
                 b.assert_answered([tag])
                 first = False
-    b.console(f"player.setav {h} {CELL_HEALTH}", f"player.restoreav {h} 1000000")
+    b.console(f"player.setav {h} {health}", f"player.restoreav {h} 1000000")
+    if read_health:
+        b.read("Values", ["player", 0, PLUGIN, HEALTH_AV], question="health", at="raised")
     cells = []
     for r in rows:
         if r["at"] == "cell" and r["cell"] not in cells:
@@ -213,7 +228,18 @@ def part_e(b):
         for r in group:
             b.read("HasEffect", ref_args(r) + [PLUGIN, r["mgef"]], question="effect", role=r["role"],
                    expect=r["expect"], at="cell", cell=c)
+        if read_health:
+            b.read("Values", ["player", 0, PLUGIN, HEALTH_AV], question="health", at="cell", cell=c)
     b.read("Player", [], question="level", at="end")
+
+
+def part_w(b):
+    part_e(b, "ew", CELL_HEALTH_W, True)
+
+
+def part_t(b):
+    part_l(b)
+    part_s(b)
 
 
 def part_l(b):
@@ -291,11 +317,11 @@ def safety(step_list, part="E", inputs=None):
     to CELL_HEALTH or restored, or a load of a cell the input names."""
     i = inputs or {}
     h = (i.get("health") or "health").casefold()
-    rows = (i.get("e") or {}).get("rows") or []
+    rows = (i.get("ew" if part == "W" else "e") or {}).get("rows") or []
     lcells = (i.get("l") or {}).get("cells") or []
-    if part == "E":
-        allowed = {"ospsnap", "qqq", f"player.setav {h} {CELL_HEALTH}", f"player.restoreav {h} 1000000"} | {
-            f"coc {r['coc']}".casefold() for r in rows if r.get("at") == "cell"}
+    if part in ("E", "W"):
+        allowed = {"ospsnap", "qqq", f"player.setav {h} {CELL_HEALTH if part == 'E' else CELL_HEALTH_W}",
+                   f"player.restoreav {h} 1000000"} | {f"coc {r['coc']}".casefold() for r in rows if r.get("at") == "cell"}
         locks = set()
     elif part == "S":
         allowed, locks = {"ospsnap", "qqq"}, set()
@@ -328,8 +354,10 @@ def safety(step_list, part="E", inputs=None):
             elif m.group(1) == "moveref":
                 if m.group(2) not in moves:
                     out.append(f"step {n}: MoveRef other than a listed reference onto its listed target")
-            elif m.group(1) not in SAFE or (part == "E" and m.group(1) in ("lockstate", "lockwatch", "hitsarm")) \
-                    or (part in ("S", "M") and m.group(1) in ("lockstate", "lockwatch", "hitsarm", "haseffect")) \
+            elif m.group(1) == "values" and (part != "W" or m.group(2) != f' "player" 0 "{PLUGIN.casefold()}" {HEALTH_AV}'):
+                out.append(f"step {n}: Values other than part W's read of the player's health")
+            elif m.group(1) not in SAFE or (part in ("E", "W") and m.group(1) in ("lockstate", "lockwatch", "hitsarm", "scriptstate", "running")) \
+                    or (part in ("S", "M") and m.group(1) in ("lockstate", "lockwatch", "hitsarm", "haseffect")) or (part in ("L", "T") and m.group(1) == "haseffect") \
                     or (part == "M" and m.group(1) in ("scriptstate", "running")):
                 out.append(f"step {n}: probe function {m.group(1)} is not on the safe list")
     return out
@@ -338,11 +366,13 @@ def safety(step_list, part="E", inputs=None):
 def steps(part, inputs, log):
     """(steps, reads) of the part; refuses a design that safety() does not pass."""
     if part not in PARTS:
-        raise ValueError("CF21 part is E, L, S or M (design version 4)")
+        raise ValueError("CF21 part is E, L, S, M, T or W (design version 5)")
     check_inputs(inputs)
+    if part == "W" and inputs.get("ew") is None:
+        raise ValueError("cf21.json: part W's rows (section ew)")
     b = _Builder(inputs, log)
     b.text += [probe_command("Open", log, "open"), f"wait {WAIT_AFTER_OPEN}", "snapshot start"]
-    dict(E=part_e, L=part_l, S=part_s, M=part_m)[part](b)
+    dict(E=part_e, L=part_l, S=part_s, M=part_m, T=part_t, W=part_w)[part](b)
     b.flush(WAIT_AT_END)
     b.text.append("qqq")
     st, seg = [], []
