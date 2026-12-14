@@ -1,0 +1,112 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF20",
+  "question": "Confirmation batch 20, part W: the known cases of the probe's revision 3 (its reads, lock watcher, three named changes and the console's removeitem and weather read), before any rule depends on them; with the removeitem half of inventory_set_by_caller_v1, a weapon's ammunition given with it from a list and directly (inventory_weapon_ammo_two_draws_v1), maximum-count lists (inventory_leveled_max_count_first_forms_v1) and an actor's own weapon's ammunition (inventory_weapon_ammo_actor_own_v1).",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "windows",
+  "date_utc": "2026-12-14",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "c6b7ece",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf20.py",
+    "decision_rules": "docs/cf20-preregistration.md",
+    "design": "tools/cf20_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "W"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc, revision 3) and our second script's lock events (papyrus/osp_hits.psc); inventories after the probe's Draws into empty containers and of actors it placed (PlacedMany)",
+    "start": "the level-1 save, one fresh game process, never saved; one place load by the console"
+  },
+  "models": {
+    "W": {
+      "design_sha256": "d5db3ccf6ef425a39883cedde9b54e8f6ec69a35647818184ee41833a0f7cc0e",
+      "design_version": 4,
+      "preregistration_sha256": "7242818e432ad1933be51f3afe5e0e20be7b6f4b61319c655d7bb43ebb3cd676",
+      "inputs_sha256": "24c15f3c500e98aebe9bc21918d2dbf0ae2fce9bb22f942505b7b800c4d0683e",
+      "probe_sha256": "352c3d33f1e58743037e9b55a36496623fd3771de9cbede76e532364d2d54261",
+      "sequence_sha256": "2d8fd7d69d526459a7b2f9f8dec6e9063280a357b3226462ebcbbed00b0ed6fd",
+      "probe_calls": 105,
+      "probe_answered": 105,
+      "checks": {
+        "haseffect:e00": "pass",
+        "haseffect:e01": "pass",
+        "haseffect:not_effect": "pass",
+        "sstate:q0": "pass",
+        "sstate:q1": "pass",
+        "sstate:no_script": "pass",
+        "set_getiscurrentweather": "pass",
+        "removeitem": "pass",
+        "angle:player:start": "pass",
+        "angle:player:place": "pass",
+        "angle:moved:place": "pass",
+        "angle:target:place": "pass",
+        "angle:target:end": "pass",
+        "lockstate:locked": "pass",
+        "lockstate:unlocked": "pass",
+        "lockwatch:locked": "pass",
+        "lockwatch:unlocked": "pass",
+        "lockset:unlocked:1": "pass",
+        "lockset:unlocked:0": "pass",
+        "lockset:locked:0": "pass",
+        "lockset:locked:1": "pass",
+        "moveref:0": "pass",
+        "moveref:1": "pass"
+      },
+      "revision_3": "pass",
+      "removeitem_judged": {
+        "2": 9,
+        "3": 9,
+        "5": 9
+      },
+      "removeitem_disagreeing": [],
+      "first_forms_not_separated": [
+        "first_gave",
+        "forms_all",
+        "forms_round_stop"
+      ],
+      "ammo_cases": {
+        "listed_0": "confirmed",
+        "direct_0": "confirmed",
+        "listed_1": "confirmed",
+        "direct_1": "confirmed",
+        "own_1": "decided",
+        "own_2": "decided",
+        "own_3": "decided",
+        "own_4": "decided"
+      }
+    }
+  },
+  "verdicts": {
+    "inventory_set_by_caller_v1": "supports",
+    "inventory_weapon_ammo_two_draws_v1": "supports",
+    "inventory_leveled_max_count_first_forms_v1": "supports",
+    "inventory_weapon_ammo_actor_own_v1": "supports"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "probe revision 3 known cases: pass; rules decided on native Windows",
+  "evidence_sha256": {
+    "W/plan.json": "41c434ba3644f0cf586c8882ec654216cf89fefad190fb7f4381738e13eb1d8a",
+    "W/result.json": "22bfdf91e4de61b0739991ea7d5920b27bbd3e7e8672d474fb69e2c57ab04b3b",
+    "W/ready.json": "33aafa2732b18eb04924ae2432ba328df368f208ab9b48701516d675e0e217cb",
+    "W/harness.jsonl": "53663f42bb3c397d5c66f01ba98ba53a8b1f264d9d0267a58a1f39ca0db0c5ef",
+    "W/probe.log": "ca2544d8736ebe32cd18f1504ccf318fd2014421f4a22de7817f4266b362b8c9",
+    "W/analysis-cf20.json": "6248717e687863191b378cef57980248059907ff72bdcbce9dc849b6a15b96b0"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only.",
+  "recount_after_run": {
+    "revision_3": "23 of 23 checks pass; the two effect checks are both 0 beside the console's 0 and the weather check read 0 for all three, so those three pass without a positive case",
+    "inventory_set_by_caller_v1": "9 of 9 judged at each removal (8 needed); 8 informative at each: 5 to 3 (remove 2), 3 to 0 (remove 3), 2 to 0 (remove 9, the floor); one component row read 0 after both additions, so its three removals were 0 to 0 (the additions are reported, not judged: additem_agrees false for that row only)",
+    "inventory_weapon_ammo_two_draws_v1": "4 cases of 200: each consistent with its expected model only (listed k=2 at p 0.271 and 0.494, direct k=1 at p 0.241 and 0.413); the other 8 models each rejected (p below 0.000001)",
+    "inventory_leveled_max_count_first_forms_v1": "8 lists of 200, first_forms consistent on 8 of 8 (p 0.064 to 1); first, pick_first rejected on 5 lists, first_passed on 3, ignored and cap_after on 1 (p below 0.000001); 3 lists separate no variant; first_gave, forms_all and forms_round_stop not separated by these lists (largest total variation 0.0008), not decided",
+    "inventory_weapon_ammo_actor_own_v1": "4 bases of 100 (EX1's, a replication at the exploration's points): larger of two consistent on each (p 0.408, 0.762, 0.128, 0.835), the only model consistent; the nearest other k=1 at p 0.000007 and 0.000001 on two bases, the rest below 0.000001; every read at once equal to the read one second later (400 of 400)"
+  }
+}

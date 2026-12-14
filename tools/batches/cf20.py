@@ -10,6 +10,32 @@ import json
 EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.log", "analysis-cf20.json")
 
 
+# CF20 part W's one run (2026-12-14, Windows, confirm-24): the pinned verdicts stand; the recount from the raw run (the
+# same analysis run again on the Mac from a copy of the run folder gave a byte-identical analysis, then read by case and
+# by model) is added. Keyed by the run's probe log.
+W_RUN_PROBE_LOG = "ca2544d8736ebe32cd18f1504ccf318fd2014421f4a22de7817f4266b362b8c9"
+W_RECOUNT = dict(
+    revision_3=("23 of 23 checks pass; the two effect checks are both 0 beside the console's 0 and the weather check "
+                "read 0 for all three, so those three pass without a positive case"),
+    inventory_set_by_caller_v1=(
+        "9 of 9 judged at each removal (8 needed); 8 informative at each: 5 to 3 (remove 2), 3 to 0 (remove 3), 2 to "
+        "0 (remove 9, the floor); one component row read 0 after both additions, so its three removals were 0 to 0 "
+        "(the additions are reported, not judged: additem_agrees false for that row only)"),
+    inventory_weapon_ammo_two_draws_v1=(
+        "4 cases of 200: each consistent with its expected model only (listed k=2 at p 0.271 and 0.494, direct k=1 "
+        "at p 0.241 and 0.413); the other 8 models each rejected (p below 0.000001)"),
+    inventory_leveled_max_count_first_forms_v1=(
+        "8 lists of 200, first_forms consistent on 8 of 8 (p 0.064 to 1); first, pick_first rejected on 5 lists, "
+        "first_passed on 3, ignored and cap_after on 1 (p below 0.000001); 3 lists separate no variant; "
+        "first_gave, forms_all and forms_round_stop not separated by these lists (largest total variation 0.0008), "
+        "not decided"),
+    inventory_weapon_ammo_actor_own_v1=(
+        "4 bases of 100 (EX1's, a replication at the exploration's points): larger of two consistent on each "
+        "(p 0.408, 0.762, 0.128, 0.835), the only model consistent; the nearest other k=1 at p 0.000007 and 0.000001 on "
+        "two bases, the rest below 0.000001; every read at once equal to the read one second later (400 of 400)"),
+)
+
+
 def build_result(runs, platform, harness_commit, date):
     from harness_result import FORMAT, digest, _cf4_words  # inside the function: the declaration stays light
     if len(runs) != 1:
@@ -40,7 +66,7 @@ def build_result(runs, platform, harness_commit, date):
                     first_forms_not_separated=w["first_forms"]["rule"]["not_separated"],
                     ammo_cases={c["case"]: c.get("verdict") for c in w["two_draws"]["cases"] + w["actor_own"]["cases"]})
     native = platform == "windows"
-    return _cf4_words(dict(
+    out = _cf4_words(dict(
         result_format=FORMAT, kind="harness_experiment", experiment="CF20",
         question=f"Confirmation batch 20, part {e['part']}: the known cases of the probe's revision 3 (its reads, lock watcher, "
                  "three named changes and the console's removeitem and weather read), before any rule depends on them"
@@ -67,6 +93,9 @@ def build_result(runs, platform, harness_commit, date):
         evidence_sha256={f"{e['part']}/{n}": digest(run / n) for n in EVIDENCE if (run / n).is_file()},
         notes="Evidence files stay private with the person who measured (they hold record identifiers). Records "
               "appear by role only."))
+    if p.get("sha256") == W_RUN_PROBE_LOG:
+        out["recount_after_run"] = dict(W_RECOUNT)
+    return out
 
 
 BATCH = dict(
