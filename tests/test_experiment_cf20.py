@@ -12,6 +12,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"tools"))
+import analyze_am2
 import analyze_cf20
 import batch_registry
 import cf20_design as D
@@ -32,6 +33,68 @@ INPUTS = dict(plugin="Fallout4.esm", plugins={"Fallout4.esm": 0}, k=dict(
     fall=[dict(height=128, samples=40, ms=50), dict(height=32, samples=20, ms=50)]))
 
 
+# Part W's sections: AM2's synthetic records (tests/test_experiment_am2.py) in part W's groups, and removeitem rows.
+from test_experiment_am2 import DLC, ITEMS as AM_ITEMS, LISTS as AM_LISTS, actor as am_actor, give, inv, rid
+AM = dict(plugins={"Fallout4.esm": 0, DLC: 1}, holders={"Fallout4.esm": 0x801, DLC: 0x802}, items=AM_ITEMS,
+          lists=AM_LISTS, actors=dict(act1=am_actor(1), act2=am_actor(2, plugin=DLC)),
+          ammo_cases=[dict(role="listed_0", kind="listed", weapon="wl", list="lw3", count=1, group="two_draws_listed",
+                           part="A", expect="k=2"),
+                      dict(role="direct_0", kind="direct", weapon="wl", group="two_draws_direct", part="A",
+                           expect="k=1"),
+                      dict(role="own_1", kind="start_actor", weapon="w3", actor="act1", group="actor_own", part="A"),
+                      dict(role="own_2", kind="start_actor", weapon="wl", actor="act2", group="actor_own", part="A")],
+          lvlm_cases=[dict(role="lvlm_1", list="lf", part="B", scope=False),
+                      dict(role="lvlm_2", list="ls", part="B", scope=True),
+                      dict(role="lvlm_3", list="lsh", part="B", scope=False)])
+INPUTS["am"] = AM
+INPUTS["r"] = dict(rows=[dict(role=f"r{n:02d}", item=0xF200 + n, kind="MISC") for n in range(9)])
+TRUTH = dict(two_draws_listed="k=2", two_draws_direct="k=1", actor_own="larger of two", lvlm="first_forms")
+
+
+def w_lines(wrong=(), truth=TRUTH, seed=5):
+    """Part W: part K's answers (lines), the removeitem rows by the rule, and AM2's synthetic draws under `truth`."""
+    import random
+    rng = random.Random(seed)
+    _, reads = D.steps("W", INPUTS, LOG)
+    out = [l for l in lines(wrong=wrong, part="W") if not l.startswith("ev ")]
+    held = {r["role"]: (0 if n % 2 else 4) for n, r in enumerate(INPUTS["r"]["rows"])}
+    changes = [D.R_ADD] + [-x for x in D.R_REMOVE] + [D.R_READD, -D.R_OVER]
+    for r in reads:
+        t, q = r["tag"], r["question"]
+        if q == "r_holds":
+            if r["step"]:
+                c = changes[r["step"] - 1]
+                held[r["role"]] = held[r["role"]] + c if c > 0 else max(0, held[r["role"]] + c)
+                if "r" in wrong and r["role"] == "r03" and r["step"] == 5:
+                    held[r["role"]] = 1
+            out.append(f"{t} holds {held[r['role']]} 0")
+        elif q == "lvlm":
+            d = give(AM, r["list"], truth["lvlm"])
+            out.append(f"{t} drawstart 1 1.0 -1")
+            for k, o in enumerate(analyze_am2._sample(d, r["draws"], rng).elements()):
+                out.append(f"{t} draw {k} -1 1 {inv([(rid(AM, x), c) for x, c in o])}")
+            out.append(f"{t} drawend {r['draws']} 1 50.0 -1")
+        elif q == "ammo":
+            case = next(c for c in AM["ammo_cases"] if c["role"] == r["case"])
+            models = analyze_am2.ammo_models(AM, case)
+            label = next(x for x in models if truth[case["group"]] in x.split(" = "))
+            sample = list(analyze_am2._sample(models[label], r["draws"], rng).elements())
+            w = (rid(AM, case["weapon"]), 1)
+            if case["kind"] == "start_actor":
+                out.append(f"{t} pstart 1 1.0")
+                for k, o in enumerate(sample):
+                    h = [w] + [(rid(AM, x), c) for x, c in o]
+                    out.append(f"{t} pnow {k} {inv(h)}")
+                    out.append(f"{t} pdraw {k} 2 {inv(h)}")
+                out.append(f"{t} pend {r['draws']} 1 52.0")
+            else:
+                out.append(f"{t} drawstart 1 1.0 -1")
+                for k, o in enumerate(sample):
+                    out.append(f"{t} draw {k} 0 10 {inv([w] + [(rid(AM, x), c) for x, c in o])}")
+                out.append(f"{t} drawend {r['draws']} 1 50.0 -1")
+    return out + ["ev lock 1 12.5 40961 1 25"]
+
+
 def copy():
     return json.loads(json.dumps(INPUTS))
 
@@ -40,9 +103,9 @@ def pose(ref_id, pos, rot):
     return f"{ref_id} 3000 {pos[0]} {pos[1]} {pos[2]} {rot[0]} {rot[1]} {rot[2]} 1.0"
 
 
-def lines(wrong=(), silent=()):
+def lines(wrong=(), silent=(), part="K"):
     """The known cases' answers; wrong: check names to break; silent: questions with no answer."""
-    _, reads = D.steps("K", INPUTS, LOG)
+    _, reads = D.steps(part, INPUTS, LOG)
     k = INPUTS["k"]
     out, count = [], 4
     moved_rot = list(k["moved"]["rot"])
@@ -92,6 +155,8 @@ def lines(wrong=(), silent=()):
             after = pose(k["moved"]["id"], tg["pos"], new)
             out.append(f"{t} moveref {before} {after} {after} {r['match']}")
             moved_rot = new
+        elif part == "W" and q in ("r_holds", "ammo", "lvlm"):
+            continue
         else:
             raise AssertionError(q)
     return out + ["ev lock 1 12.5 40961 1 25"]
@@ -195,7 +260,53 @@ class DesignTests(unittest.TestCase):
 
     def test_declaration(self):
         b = batch_registry.batches()["cf20"]
-        self.assertEqual((b.label, b.parts, b.hits_parts, b.design), ("CF20", ("K",), ("K",), "cf20_design"))
+        self.assertEqual((b.label, b.parts, b.hits_parts, b.design), ("CF20", ("K", "W"), ("K", "W"), "cf20_design"))
+
+
+class PartWTests(unittest.TestCase):
+    def test_commands_and_safety(self):
+        st, reads = D.steps("W", INPUTS, LOG)
+        cmds = [c for x in st for c in x.get("commands", [])]
+        for c in cmds:
+            core.validate_command(c)
+        self.assertEqual(D.safety(st, "W", INPUTS), [])
+        self.assertEqual(sum("osp_probe.PlacedMany" in c for c in cmds), 2)
+        self.assertEqual(sum("osp_probe.Draws" in c for c in cmds), 2 + 3)
+        self.assertEqual(sum(c.startswith("player.removeitem 0000f2") for c in cmds), 9 * 3)
+        k_st, _ = D.steps("K", INPUTS, LOG)
+        self.assertEqual(cmds.index(next(c for c in cmds if c.startswith("coc "))) > cmds.index(
+            next(c for c in cmds if "PlacedMany" in c)), True)            # the cell load comes after part W's groups
+        bad = json.loads(json.dumps(st))
+        k = next(n for n, x in enumerate(bad) if any("PlacedMany" in c for c in x.get("commands", [])))
+        for c in (bad[k]["commands"][0].replace(" 100", " 101"),
+                  bad[k]["commands"][0].replace(str(AM["actors"]["act1"]["id"]), "4095"),
+                  "player.removeitem 0000f200 7", "player.additem 0000f999 5",
+                  next(c for c in cmds if "Draws" in c).replace(" 1 200", " 2 200"),
+                  next(c for c in cmds if "Draws" in c).replace(" 2049 ", " 2050 ")):
+            bad[k]["commands"] = [c]
+            self.assertTrue(D.safety(bad, "W", INPUTS), c)
+
+    def test_input_checks(self):
+        for change in (lambda i: i["r"].update(rows=i["r"]["rows"][:7]), lambda i: i["am"]["ammo_cases"].pop(1),
+                       lambda i: i["am"]["ammo_cases"][0].update(expect="k=1"),
+                       lambda i: i["am"]["actors"]["act1"].update(aggression=1), lambda i: i["am"].pop("lvlm_cases")):
+            bad = copy()
+            change(bad)
+            with self.assertRaises(ValueError):
+                D.steps("W", bad, LOG)
+
+    def test_outcomes(self):
+        a = analyse(w_lines(), "W")
+        self.assertEqual(a["revision_3"], "pass")
+        self.assertEqual(a["verdicts"]["inventory_set_by_caller_v1"], "supports")
+        self.assertEqual(a["verdicts"]["inventory_weapon_ammo_two_draws_v1"], "supports")
+        self.assertEqual(a["verdicts"]["inventory_weapon_ammo_actor_own_v1"], "supports")
+        self.assertIn(a["verdicts"]["inventory_leveled_max_count_first_forms_v1"], ("supports", "open"))
+        self.assertEqual(analyse(w_lines(wrong=("r",)), "W")["verdicts"]["inventory_set_by_caller_v1"], "contradicts")
+        a = analyse(w_lines(truth=dict(TRUTH, two_draws_listed="k=1")), "W")
+        self.assertEqual(a["verdicts"]["inventory_weapon_ammo_two_draws_v1"], "contradicts")
+        a = analyse(w_lines(truth=dict(TRUTH, lvlm="ignored")), "W")
+        self.assertEqual(a["verdicts"]["inventory_leveled_max_count_first_forms_v1"], "contradicts")
 
 
 class AnalysisTests(unittest.TestCase):

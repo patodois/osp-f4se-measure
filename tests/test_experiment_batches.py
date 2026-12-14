@@ -153,7 +153,7 @@ class DerivedTests(unittest.TestCase):
         # The hit counter beside the probe: CF1's and CF4's part B, CF6's part A, CF13's part E, CF14's part A, CF20's
         # part K and CF21's part L (the lock watcher of the probe's revision 3).
         self.assertEqual({n: b.hits_parts for n, b in BATCHES.items() if b.hits_parts},
-                         {"cf1": ("B",), "cf4": ("B",), "cf6": ("A",), "cf13": ("E",), "cf14": ("A",), "cf20": ("K",),
+                         {"cf1": ("B",), "cf4": ("B",), "cf6": ("A",), "cf13": ("E",), "cf14": ("A",), "cf20": ("K", "W"),
                           "cf21": ("L",)})
 
     def test_messages_as_before(self):

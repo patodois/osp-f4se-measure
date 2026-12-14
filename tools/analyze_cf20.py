@@ -5,6 +5,22 @@ against its known case. No rule of the engine is judged: `checks` holds one entr
 lock state read in the cell and the movable reference's pose are checked as answered only; what they say against the
 records is reported (that is the rules' question, not a known case); `revision_3` is `pass` when every check passes,
 `fail` when any fails, else `unread`. Lock events our second script wrote are reported, never checked.
+
+Part W (design version 4): part K's checks as above, the Windows gate of the probe's revision 3, and three rules:
+
+- `inventory_set_by_caller_v1`, its removeitem half: each row's count after each removeitem against the count before
+  less the count removed, never below 0. A step is judged when both counts answered. `supports` when every judged
+  removal agrees with at least MIN_R_ROWS rows judged at each removal step, `contradicts` when one disagrees, `open`
+  otherwise. The additem steps are reported.
+- the ammunition, by AM2's tests (tools/analyze_am2.py, docs/am2.md, unchanged): `inventory_weapon_ammo_two_draws_v1`
+  supports when every listed case is `confirmed` at `k=2` and every direct case at `k=1`, contradicts when one is
+  `corrected` or `unexplained`, otherwise open; `inventory_weapon_ammo_actor_own_v1` is AM2's actor claim (the larger
+  of two draws), `confirmed` read as supports, `corrected` or `unexplained` as contradicts, else open.
+- `inventory_leveled_max_count_first_forms_v1` over the maximum-count lists, each judged by AM2's list test: a variant
+  is separated from `first_forms` when its exact distribution differs from `first_forms`' by a total variation of at
+  least SEPARATION_TV on one of the lists. `supports` when `first_forms` is consistent in every judged list and each
+  separated variant is rejected in at least one; `contradicts` when `first_forms` is rejected in a judged list; `open`
+  otherwise. Variants not separated at these lists are reported as such.
 Writes analysis-cf20.json in the run folder."""
 import hashlib
 import json
@@ -159,6 +175,85 @@ def checks(found, reads, inputs, log_text):
     return out, dict(lock_events=events, moved=moved)
 
 
+SEPARATION_TV = 0.15
+
+
+def first_forms_rule(lists, am):
+    import am2_lists
+    variants = am2_lists.LVLM_VARIANTS
+    tv = lambda a, b: float(sum(abs(a.get(o, 0) - b.get(o, 0)) for o in set(a) | set(b)) / 2)
+    far = {v: 0.0 for v in variants}
+    for c in am["lvlm_cases"]:
+        d = am2_lists.distributions(am, c["list"])
+        for v in variants:
+            far[v] = max(far[v], tv(d[v], d["first_forms"]))
+    separated = [v for v in variants if v != "first_forms" and far[v] >= SEPARATION_TV]
+    judged = [r for r in lists if r.get("variants")]
+    ff = all("first_forms" in r["consistent"] for r in judged)
+    rejected = {v: any(v not in r["consistent"] for r in judged) for v in separated}
+    outcome = ("contradicts" if judged and not ff else
+               "supports" if judged and ff and all(rejected.values()) and len(judged) == len(am["lvlm_cases"]) else "open")
+    return dict(outcome=outcome, judged=len(judged), separated=separated, not_separated=[v for v in variants
+                if v != "first_forms" and v not in separated], separated_rejected=rejected,
+                largest_tv={v: round(x, 4) for v, x in far.items()})
+
+
+def _am_rule(verdict):
+    return {"confirmed": "supports", "corrected": "contradicts", "unexplained": "contradicts"}.get(verdict, "open")
+
+
+def part_w(found, reads, inputs):
+    import analyze_am2 as M
+    # the removeitem rows
+    counts = {}
+    for r in reads:
+        if r["question"] == "r_holds":
+            x = first(found, r["tag"])
+            counts[(r["role"], r["step"])] = int(x[1][0]) if x and x[0] == "holds" and x[1] and INTEGER.fullmatch(x[1][0]) else None
+    changes = [("add", D.R_ADD)] + [("remove", n) for n in D.R_REMOVE] + [("add", D.R_READD), ("remove", D.R_OVER)]
+    rows, judged_per_step, wrong = [], {}, []
+    for row in inputs["r"]["rows"]:
+        out = dict(role=row["role"], kind=row["kind"], steps=[])
+        for n, (kind, x) in enumerate(changes, 1):
+            a, b = counts.get((row["role"], n - 1)), counts.get((row["role"], n))
+            if a is None or b is None:
+                out["steps"].append(dict(step=n, change=kind, by=x, judged=False))
+                continue
+            want = a + x if kind == "add" else max(0, a - x)
+            ok = b == want
+            out["steps"].append(dict(step=n, change=kind, by=x, judged=True, agrees=ok, before=a, after=b))
+            if kind == "remove":
+                judged_per_step[n] = judged_per_step.get(n, 0) + 1
+                if not ok:
+                    wrong.append(f"{row['role']}:{n}")
+        rows.append(out)
+    removal_steps = [n for n, (kind, _) in enumerate(changes, 1) if kind == "remove"]
+    enough = all(judged_per_step.get(n, 0) >= D.MIN_R_ROWS for n in removal_steps)
+    setc = dict(outcome="contradicts" if wrong else "supports" if enough else "open", disagreeing=wrong,
+                judged_per_removal=judged_per_step, rows=rows,
+                additem_agrees=all(x["agrees"] for r in rows for x in r["steps"] if x["judged"] and x["change"] == "add"),
+                note="the removeitem half; the additem half was EX1's (explore-19)")
+    # the ammunition
+    am = inputs["am"]
+    shape = json.loads(json.dumps(am))
+    ammo = M.ammo_rows(found, [r for r in reads if r.get("question") == "ammo"], shape)
+    lists = M.list_rows(found, [r for r in reads if r.get("question") == "lvlm"], shape)
+    slim = lambda r: {k: v for k, v in r.items() if k not in ("models", "variants", "tag")}
+    two = [r for r in ammo if r["group"] in ("two_draws_listed", "two_draws_direct")]
+    vs = [r.get("verdict") for r in two]
+    two_out = ("contradicts" if any(v in ("corrected", "unexplained") for v in vs) else
+               "supports" if two and all(v == "confirmed" for v in vs) else "open")
+    ffr = first_forms_rule(lists, shape)
+    own = M.ammo_claims(ammo)["an actor's own directly held weapon: the larger of two draws"]
+    verdicts = {"inventory_set_by_caller_v1": setc["outcome"], "inventory_weapon_ammo_two_draws_v1": two_out,
+                "inventory_leveled_max_count_first_forms_v1": ffr["outcome"],
+                "inventory_weapon_ammo_actor_own_v1": _am_rule(own["verdict"])}
+    detail = dict(set_by_caller=setc, two_draws=dict(cases=[slim(r) for r in two]),
+                  first_forms=dict(rule=ffr, cases=[slim(r) for r in lists]),
+                  actor_own=dict(claim=own, cases=[slim(r) for r in ammo if r["group"] == "actor_own"]))
+    return detail, verdicts
+
+
 def analyse(run):
     run = Path(run)
     plan = json.loads((run / "plan.json").read_text())
@@ -183,6 +278,9 @@ def analyse(run):
     states = {x["result"] for x in c.values()}
     result.update(checks=c, revision_3="fail" if "fail" in states else "pass" if states == {"pass"} else "unread",
                   reported=reported)
+    if e["part"] == "W":
+        detail, verdicts = part_w(found, reads, e["inputs"])
+        result.update(w=detail, verdicts=verdicts)
     write_json(run / "analysis-cf20.json", result)
     return result
 
@@ -194,7 +292,7 @@ def main(argv):
     p = a.get("probe_log") or {}
     bad = sorted(k for k, x in (a.get("checks") or {}).items() if x["result"] != "pass")
     print(f"CF20 part {a['part']}: {p.get('answered')} of {p.get('calls')} probe calls answered; revision 3 "
-          f"{a.get('revision_3')}; not passed {bad}")
+          f"{a.get('revision_3')}; not passed {bad}" + (f"; verdicts {a['verdicts']}" if a.get("verdicts") else ""))
     return 0
 
 
