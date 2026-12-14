@@ -2,7 +2,7 @@
 """CF21 (docs/cf21.md): confirmation batch 21, the pending rules the probe's revision 3 reaches (docs/probe-reads.md),
 first on Linux under Proton (observations, labelled by platform), then on native Windows, which decides. Design
 version 1 is part E; the parts for the lock state, the script state and the move's rotation follow in later design
-versions. Design version 2 adds part L, version 3 part S, version 4 part M, version 5 the Windows launches T and W. Each part is one launch from the level-1 test save, never saved. Rules, rows and decisions are fixed in
+versions. Design version 2 adds part L, version 3 part S, version 4 part M, version 5 the Windows launches T and W, version 8 part W at interior cells only. Each part is one launch from the level-1 test save, never saved. Rules, rows and decisions are fixed in
 docs/cf21-preregistration.md, pinned here by its SHA-256 with the private input's (`cf21.json`, never this file).
 
 - E, `effect_start_effects_v1`: an actor's active magic effects at the start are those of its start spells' entries
@@ -37,11 +37,11 @@ import cf7_design
 from experiment_core import parse_sequence
 from situation import probe_command
 
-VERSION = 5
+VERSION = 8
 PARTS = ("E", "L", "S", "M", "T", "W")
 PREREGISTRATION = "docs/cf21-preregistration.md"
-PREREGISTRATION_SHA256 = "05fbe16aedb02b86802031ce1b9b58273cbfbe38cced0ee2d24ec5300972848f"
-INPUTS_SHA256 = "eac9d787dbf655f90d191d1aca0d6b2886408b83323387873cfca17693526ae7"
+PREREGISTRATION_SHA256 = "131a6847a1abd53c785be8c957898ac7df1ae090558000afbbe7201ecb111d5d"
+INPUTS_SHA256 = "4aa7996ab72f016280c12a5202726efa66981c3a67bf15767d7cdaea379483ad"
 PLUGIN = "Fallout4.esm"
 BLOCK = 8
 WAIT_AFTER_OPEN = 2000
@@ -366,7 +366,7 @@ def safety(step_list, part="E", inputs=None):
 def steps(part, inputs, log):
     """(steps, reads) of the part; refuses a design that safety() does not pass."""
     if part not in PARTS:
-        raise ValueError("CF21 part is E, L, S, M, T or W (design version 5)")
+        raise ValueError("CF21 part is E, L, S, M, T or W (design version 8)")
     check_inputs(inputs)
     if part == "W" and inputs.get("ew") is None:
         raise ValueError("cf21.json: part W's rows (section ew)")

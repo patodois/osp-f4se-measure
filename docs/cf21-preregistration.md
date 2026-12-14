@@ -1,7 +1,7 @@
-# CF21 pre-registration (design version 5: parts E, L, S, M, T and W)
+# CF21 pre-registration (design version 8: parts E, L, S, M, T and W; part W at interior cells)
 
-Fixed before any run, with the design (`tools/cf21_design.py`, design version 5, design digest `1b5d530b707db610adbc0a5c16ba7c8424999ca36f4a2d17f072db7092c3352a`), the analysis
-(`tools/analyze_cf21.py`) and the private input (`build/experiments/cf21.json`, SHA-256 `eac9d787dbf655f90d191d1aca0d6b2886408b83323387873cfca17693526ae7`). Original code is MIT
+Fixed before any run, with the design (`tools/cf21_design.py`, design version 8, design digest `5c09df9917ab04c5252083ca51500b066db49a350ae802205625a0e18b72efa4`), the analysis
+(`tools/analyze_cf21.py`) and the private input (`build/experiments/cf21.json`, SHA-256 `4aa7996ab72f016280c12a5202726efa66981c3a67bf15767d7cdaea379483ad`). Original code is MIT
 OR Apache-2.0. One run per part from the level-1 test save, never saved. On Linux under Proton an outcome is
 `observed`, labelled by platform, and no registry status changes; native Windows decides, with this file unchanged.
 The probe is compiled from the commit that holds this file and pinned by its SHA-256 in each run's sheet.
@@ -223,3 +223,25 @@ as written, the disagreeing rows by role; on Linux an outcome is `observed`. Sta
 
 Expected time: one launch of about 38 minutes on Windows (59 probe calls, 11 loads at 120 s, 51 console batches at
 8 s, the 300 s launch).
+
+## Part W at interior cells (design version 8)
+
+Design version 8 changes part W's rows only: its rule, procedure, decision rule and the other parts are version 5's,
+unchanged. Version 5's input stays as it was but for section `ew`. (Design versions 6 and 7 are part M's, on another
+line; this version follows version 5.)
+
+Why: three Linux runs (part E at nine cells, part M's two versions) lost the game to a save load, each in the first
+exterior cells it loaded, never in an interior, and in three different cells. The plugin's snapshots show the cause:
+the player's rads, 0 at every earlier load, stood at about 870 to 920 about two minutes after the arrival in an
+exterior cell; rads cut the player's maximum health to its base times one less the rads over 1,000, so the health
+base of 100,000 protects nothing. Version 5's part W loads two exterior cells, its eighth and ninth.
+
+Rows: version 5's, but the rows of its two exterior cells are replaced by the rows of two interior cells, by the same
+criteria (above), with one holder and 4 holders, cells and holders named by no earlier input of this batch, the fewest
+qualifying holders first, in the same two places in the order: 7 expected rows and 5 controls. In all
+42 rows: 22 expected 1 and 20 controls (2 on the player). Every cell of the part is an interior.
+
+What this changes for the decision: nothing in the rule. It only removes the exposure that ended the earlier runs.
+
+Expected time: as version 5's, one launch of about 38 minutes on Windows.
+
