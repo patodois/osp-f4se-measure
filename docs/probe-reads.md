@@ -1,4 +1,4 @@
-# The probe's revision 2: four reads that change nothing
+# The probe's revisions 2 and 3: reads, a lock watcher and three named changes
 
 Probe revision 2 adds four global functions to `papyrus/osp_probe.psc`. Each
 reads the game through vanilla Papyrus natives only (no script extender
@@ -104,3 +104,75 @@ ID where a form ID is required, a reference prefix on the quest shapes other tha
 second command is refused (tests/test_experiment_set_reads.py). This is the route that judges the condition functions
 1, 56, 58 and 59 themselves, within the caveat that the console's named call is the function the condition index
 denotes as far as the game's own command table says so.
+
+## Revision 3
+
+Probe revision 3 adds seven global functions to `papyrus/osp_probe.psc`, a lock watcher to our second script
+(`papyrus/osp_hits.psc`), and two changes of the console's closed list. Four calls read and change nothing
+(`HasEffect`, `LockState`, `Angle`, `ScriptState`); one registers our second script for a reference's lock events and
+changes nothing in the game (`LockWatch`); two change the game, each in one named way, in a session that is never
+saved (`LockSet` locks or unlocks a reference by script, `MoveRef` moves a reference that is not the player onto
+another). They exist for eight pending rules that EX1 could not reach on
+Linux without a read (the table below). `PROBE_REVISION` is 3; a batch that calls any of them needs a `.pex` compiled
+from this source, pinned by its new hash. A batch that attaches our second script and calls `LockWatch` needs its new
+`.pex` too; batches pinned to the earlier `osp_hits.pex` keep it, since nothing they call changed.
+
+As for revision 2, nothing is compiled here: `tests/test_experiment_probe_rev3.py` checks the declared arguments
+against `PROBE_ARITY`, the closed pattern, that the reads and the registration call no native that changes the game,
+that each change calls only its own, the stub sources, the list changes and the log lines' parsing
+(`tools/probe_reads.py`). The first run that uses a call reads it once on a known case before any rule depends on it,
+and that run's script log should show no error for it.
+
+| Call (after the log name) | Line | Natives |
+| --- | --- | --- |
+| `HasEffect` `TAG PLUGIN ID MGEF_PLUGIN MGEF_ID` (5) | `haseffect ID HAS DEAD LOADED` (the actor's form ID; HasMagicEffect, IsDead, Is3DLoaded, each 0 or 1) or `haseffect none` (not an actor, or not a magic effect) | Actor.HasMagicEffect, IsDead, ObjectReference.Is3DLoaded |
+| `LockState` `TAG PLUGIN ID` (3) | `lockstate ID LOCKED LEVEL OPEN LOADED` (IsLocked 0 or 1; GetLockLevel; GetOpenState as the engine numbers it; Is3DLoaded) or `lockstate none` | ObjectReference.IsLocked, GetLockLevel, GetOpenState, Is3DLoaded |
+| `Angle` `TAG PLUGIN ID` (3) | `angle ID CELL X Y Z AX AY AZ SCALE` (form ID, parent cell's form ID, position, GetAngleX/Y/Z, GetScale) or `angle none` | ObjectReference.GetPositionX/Y/Z, GetAngleX/Y/Z, GetScale, GetParentCell |
+| `ScriptState` `TAG PLUGIN FORM_ID ALIAS_ID SPACE1 SPACE2 SCRIPT` (7) | `sstate 1 STATE` (the state's name; nothing after the 1 for the empty state), `sstate 0` (no script of that name attached), `sstate none` (no form, or no such alias) | Quest.GetAlias, ScriptObject.CastAs, GetState |
+| `LockWatch` `TAG PLUGIN ID` (3) | `lockwatch ID LOCKED LEVEL OPEN LOADED REGISTERED`, or `lockwatch none` without the reference or our armed second script; each change the game then sends comes as `ev lock SEQ T REFID LOCKED LEVEL` | ScriptObject.RegisterForRemoteEvent; ObjectReference.OnLockStateChanged as a remote event |
+| `LockSet` `TAG PLUGIN ID LOCK` (4) | `lockset LOCKTEXT LOCKTEXT` (the five words of LockState before, then right after) or `lockset none` (also for the player) | ObjectReference.Lock(LOCK, not as owner) |
+| `MoveRef` `TAG PLUGIN ID TARGET_PLUGIN TARGET_ID MATCH` (6) | `moveref POSE POSE POSE MATCH` (the nine words of Angle before, right after, and one second of game time later) or `moveref none` (also when the reference moved is the player) | ObjectReference.MoveTo(target, no offset, MATCH), Utility.Wait |
+
+`MoveRef` and `LockSet` refuse the player. `ScriptState` names the form itself with an alias ID of
+-1. The script name travels in parts as in QuestProperty.
+
+The stubs added (`papyrus/stubs/`), each line as the member listing gives it: `ObjectReference.IsLocked`,
+`GetLockLevel`, `GetOpenState`, `GetScale`, `Lock`, `SetPosition` and the event `OnLockStateChanged`
+(`ObjectReference_Script`, copy 2024-12-28), `ScriptObject.GetState` (`ScriptObject_Script`, copy 2024-12-11).
+HasMagicEffect, MoveTo, GetAngleX/Y/Z, Is3DLoaded and RegisterForRemoteEvent were stubbed already (EF1, DM1, AL1).
+
+### The closed list
+
+- `removeitem`: `player.removeitem ITEM N` or `REF.removeitem ITEM N`, the reference and the item each by its
+  eight-digit form ID, N from 1 to 99999; no silent flag, no editor ID. It is the other half of
+  `inventory_set_by_caller_v1` (CF18 judged the additem half).
+- `set G to getiscurrentweather WEATHER`, the weather by its eight-digit form ID, no prefix (a prefix with a placed
+  reference's form ID does not run in the console's `set`, EX1's explore-24). For `climate_single_weather_v1`.
+
+### Fall, tried and dropped
+
+An eighth function, `Fall`, raised the player by `SetPosition(x, y, z + H)` and sampled its height in real time, for
+`walk_gravity_v1`. On Linux under Proton (CF20 parts K and F) it never showed a rise: with the first sample after a
+wait, the first sample came 0.53 s after the raise (a wait lasts at least about one frame, about 0.1 s there); with a
+sample read at once after `SetPosition`, that sample already equalled the height before the raise, at raises of 128,
+32, 512 and 256 units, and stayed there for 2 to 2.7 s. `SetPosition` on the player either does not apply or is undone
+before the next read. Fall was removed from the probe and the closed list; `walk_gravity_v1` stays parked with this
+reason (the player's movement is the owner's own test).
+
+### Which pending rule each call reaches
+
+| Rule | Calls | Reached | What stays open |
+| --- | --- | --- | --- |
+| effect_start_effects_v1 | HasEffect | Yes, at the read instants | Function 214 itself (the condition function, not the native); effects applied between the start and the read are the design's to exclude. |
+| vm_lock_state_v1 | LockState, LockSet | Yes | The owner argument (LockSet passes "not as owner" only). |
+| walk_door_lock_record_closed_v1 | LockState | The record half (a door with a lock record reads locked, one without reads unlocked) | The player's walk being refused: no call makes the player walk through a door. |
+| vm_lock_state_event_v1 | LockWatch, LockSet | The clause "a script's own Lock call raises no event" (an `ev lock` line after LockSet refutes it); the console's `unlock` (already on the list) reported | The player picking the lock (a lockpicking menu, not driven by the harness); events on the reference's own scripts and its aliases' scripts (only our registration is seen). |
+| timeline_move_stored_rotation_v1 | MoveRef, Angle | Yes for a reference that is not an actor, with MATCH 0 and 1 | Moves to another space. |
+| timeline_actor_stored_rotation_v1 | MoveRef, Angle | The MoveTo case | A package destination: an actor walking there is read by Angle at instants only. |
+| timeline_actor_target_rotation_v1 | MoveRef, Angle | The MoveTo case, onto a rotated marker | As above. |
+| pex_auto_state_inherited_v1 | ScriptState | Yes, for instances that exist at the read (a quest's or an alias's script whose own script declares no auto state) | Instances made during the run. |
+| climate_single_weather_v1 | `set G to getiscurrentweather W` (list) | Yes, at the read instants | Several days of weather: one launch reads a few hours. |
+| inventory_set_by_caller_v1 | `removeitem` (list) | The removeitem half | |
+
+`timeline_actor_faces_way_v1` stays out: the turn during a walk needs a timed angle sampler of a walking actor and a
+walk the harness drives.

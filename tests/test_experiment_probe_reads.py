@@ -126,10 +126,10 @@ class ProbeSourceTests(unittest.TestCase):
             self.assertIn(f"falloutck.uesp.net/wiki/{script}_Script", stubs[script], native)
 
     def test_the_revision_is_written_in_the_probe_and_the_doc(self):
-        self.assertEqual(core.PROBE_REVISION, 2)
-        self.assertIn(f"Probe revision {core.PROBE_REVISION} (docs/probe-reads.md)", PROBE)
+        self.assertGreaterEqual(core.PROBE_REVISION, 2)      # revision 3 is tests/test_experiment_probe_rev3.py's
+        self.assertIn("Probe revision 2 (docs/probe-reads.md)", PROBE)
         doc = (REPO/"docs"/"probe-reads.md").read_text()
-        self.assertIn(f"revision {core.PROBE_REVISION}", doc)
+        self.assertIn("revision 2", doc)
         for name in ("Distance", "Combat", "QuestProperty", "QuestState"):
             self.assertIn(f"`{name}`", doc)
 
@@ -173,7 +173,7 @@ class LogLineTests(unittest.TestCase):
         self.assertEqual(got["r13"], dict(found=True, running=True, stage=20, stage_done=False))
         self.assertIsNone(got["r15"])       # malformed
         self.assertIsNone(got["r16"])       # IsInCombat is 0 or 1
-        self.assertIsNone(probe_reads.parse("stage", ["1"]))   # not a revision 2 kind
+        self.assertIsNone(probe_reads.parse("stage", ["1"]))   # not a revision 2 or 3 kind
 
     def test_the_jump_reader_takes_the_new_kinds_too(self):
         import analyze_jump

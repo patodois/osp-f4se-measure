@@ -36,7 +36,9 @@
 ; language's array Find); for EF1 (docs/ef1.md) also Actor.AddSpell, RemoveSpell, HasSpell, HasMagicEffect,
 ; DispelSpell, AddPerk, RemovePerk, Spell.Cast and ObjectReference.GetValuePercentage on the same actors (EfDose also
 ; ObjectReference.ModValue); revision 2's reads (docs/probe-reads.md) also ObjectReference.GetDistance, Actor.IsInCombat,
-; GetCombatState and GetCombatTarget, ScriptObject.CastAs and GetPropertyValue, and the type check operator `is`.
+; GetCombatState and GetCombatTarget, ScriptObject.CastAs and GetPropertyValue, and the type check operator `is`;
+; revision 3's (docs/probe-reads.md) also ObjectReference.IsLocked, GetLockLevel, GetOpenState, GetScale, Lock and
+; SetPosition, ScriptObject.GetState, and our second script's lock watcher (ObjectReference.OnLockStateChanged).
 ;
 ; Reads and changes. The JUMP read-outs call only reads. AV1 also calls the four functions marked
 ; "changes the game" below: they change actor values, the player's XP or place a disabled actor, in a
@@ -50,7 +52,9 @@
 ; player and to placed actors (and removed again) and actors placed and deleted, in a session that is never saved EF1 adds the
 ; changes marked in its section (the game's own items consumed, its spells cast, added, removed and dispelled, its perks
 ; added and removed, an actor placed disabled and deleted), in a session that is never saved. Revision 2's four
-; reads (Distance, Combat, QuestProperty, QuestState) change nothing.
+; reads (Distance, Combat, QuestProperty, QuestState) change nothing. Revision 3's four reads (HasEffect, LockState, Angle,
+; ScriptState) and its registration (LockWatch) change nothing; LockSet (a lock) and MoveRef (a reference moved)
+; change the game, in a session that is never saved.
 ScriptName osp_probe
 
 Function Put(string asLog, string asText) global
@@ -2202,4 +2206,130 @@ Function QuestState(string asLog, string asTag, string asPlugin, int aiId, int a
 	else
 		Put(asLog, asTag + " queststate none")
 	endif
+EndFunction
+
+; ---------------------------------------------------------------------------------------------- reads, revision 3
+; Probe revision 3 (docs/probe-reads.md): four reads that change nothing (HasEffect, LockState, Angle, ScriptState), one
+; registration that changes nothing (LockWatch, through our second script) and two calls that change the game
+; (LockSet, MoveRef), each for rules the earlier revisions could not reach. A reference is named as in RefOf
+; (`player` as the plugin name is the player).
+
+; A reference's rotation and scale: `ID CELL X Y Z AX AY AZ SCALE` (form ID, parent cell's form ID, position, GetAngleX/Y/Z
+; in degrees as the engine prints them, GetScale).
+string Function PoseText(ObjectReference r) global
+	return "" + r.GetFormID() + " " + CellIdOf(r) + " " + r.GetPositionX() + " " + r.GetPositionY() + " " + r.GetPositionZ() + " " + r.GetAngleX() + " " + r.GetAngleY() + " " + r.GetAngleZ() + " " + r.GetScale()
+EndFunction
+
+; Whether an actor has a magic effect active (Actor.HasMagicEffect): `haseffect ID HAS DEAD LOADED` (the actor's form
+; ID; HasMagicEffect, IsDead and Is3DLoaded, each 0 or 1), or `haseffect none` when the reference is not an actor or the
+; form is not a magic effect.
+Function HasEffect(string asLog, string asTag, string asRefPlugin, int aiRefId, string asMgefPlugin, int aiMgefId) global
+	Actor a = RefOf(asRefPlugin, aiRefId) as Actor
+	MagicEffect e = Game.GetFormFromFile(aiMgefId, asMgefPlugin) as MagicEffect
+	if !(a && e)
+		Put(asLog, asTag + " haseffect none")
+		return
+	endif
+	Put(asLog, asTag + " haseffect " + a.GetFormID() + " " + (a.HasMagicEffect(e) as int) + " " + (a.IsDead() as int) + " " + (a.Is3DLoaded() as int))
+EndFunction
+
+; A reference's lock and open state: `lockstate ID LOCKED LEVEL OPEN LOADED` (form ID; IsLocked 0 or 1; GetLockLevel;
+; GetOpenState as the engine numbers it; Is3DLoaded), or `lockstate none`.
+string Function LockText(ObjectReference r) global
+	return "" + r.GetFormID() + " " + (r.IsLocked() as int) + " " + r.GetLockLevel() + " " + r.GetOpenState() + " " + (r.Is3DLoaded() as int)
+EndFunction
+
+Function LockState(string asLog, string asTag, string asPlugin, int aiId) global
+	ObjectReference r = RefOf(asPlugin, aiId)
+	if !r
+		Put(asLog, asTag + " lockstate none")
+		return
+	endif
+	Put(asLog, asTag + " lockstate " + LockText(r))
+EndFunction
+
+; A reference's pose: `angle PoseText`, or `angle none`.
+Function Angle(string asLog, string asTag, string asPlugin, int aiId) global
+	ObjectReference r = RefOf(asPlugin, aiId)
+	if !r
+		Put(asLog, asTag + " angle none")
+		return
+	endif
+	Put(asLog, asTag + " angle " + PoseText(r))
+EndFunction
+
+; The state of a script attached to a form, or to one alias of a quest (ScriptObject.CastAs, then GetState): the form
+; aiFormId of asPlugin when aiAliasId is negative, else the quest's alias aiAliasId; the script's name as in
+; QuestProperty. `sstate 1 STATE` (the state's name, empty when the instance is in the empty state), `sstate 0` when no
+; script of that name is attached, `sstate none` without the form or the alias.
+Function ScriptState(string asLog, string asTag, string asPlugin, int aiFormId, int aiAliasId, string asSpace1, string asSpace2, string asScript) global
+	ScriptObject holder = Game.GetFormFromFile(aiFormId, asPlugin)
+	if holder && aiAliasId >= 0
+		Quest q = holder as Quest
+		holder = None
+		if q
+			holder = q.GetAlias(aiAliasId)
+		endif
+	endif
+	if !holder
+		Put(asLog, asTag + " sstate none")
+		return
+	endif
+	string name = asScript
+	if asSpace2 != "-"
+		name = asSpace2 + ":" + name
+	endif
+	if asSpace1 != "-"
+		name = asSpace1 + ":" + name
+	endif
+	ScriptObject s = holder.CastAs(name)
+	if !s
+		Put(asLog, asTag + " sstate 0")
+		return
+	endif
+	Put(asLog, asTag + " sstate 1 " + s.GetState())
+EndFunction
+
+; Registers our second script (attached to the player and armed, as in DM1) for the reference's lock state changes:
+; `lockwatch LockText 1` (registered) or `... 0`, `lockwatch none` without the reference or the armed instance. Each
+; change the game then sends is written by that script as `ev lock SEQ T REFID LOCKED LEVEL`. Changes nothing.
+Function LockWatch(string asLog, string asTag, string asPlugin, int aiId) global
+	ObjectReference r = RefOf(asPlugin, aiId)
+	osp_hits h = Hits()
+	if !(r && h && h.Armed())
+		Put(asLog, asTag + " lockwatch none")
+		return
+	endif
+	Put(asLog, asTag + " lockwatch " + LockText(r) + " " + (h.WatchLock(r) as int))
+EndFunction
+
+; Locks (aiLock 1) or unlocks (0) a reference by script, not as its owner (ObjectReference.Lock(lock, false)):
+; `lockset LockText LockText` (before, then right after), or `lockset none`. The player is refused. Changes the game.
+Function LockSet(string asLog, string asTag, string asPlugin, int aiId, int aiLock) global
+	ObjectReference r = RefOf(asPlugin, aiId)
+	if !r || r == Game.GetPlayer()
+		Put(asLog, asTag + " lockset none")
+		return
+	endif
+	string before = LockText(r)
+	r.Lock(aiLock != 0, false)
+	Put(asLog, asTag + " lockset " + before + " " + LockText(r))
+EndFunction
+
+; Moves a reference onto another (ObjectReference.MoveTo, no offset, abMatchRotation aiMatch != 0), then reads its pose
+; at once and again after one second of game time running: `moveref PoseText PoseText PoseText MATCH` (before, right
+; after, one second later; the target's pose is read by Angle), or `moveref none`. The player is refused as the
+; reference moved. Changes the game.
+Function MoveRef(string asLog, string asTag, string asPlugin, int aiId, string asTargetPlugin, int aiTargetId, int aiMatch) global
+	ObjectReference r = RefOf(asPlugin, aiId)
+	ObjectReference t = RefOf(asTargetPlugin, aiTargetId)
+	if !(r && t) || r == Game.GetPlayer()
+		Put(asLog, asTag + " moveref none")
+		return
+	endif
+	string before = PoseText(r)
+	r.MoveTo(t, 0.0, 0.0, 0.0, aiMatch != 0)
+	string after = PoseText(r)
+	Utility.Wait(1.0)
+	Put(asLog, asTag + " moveref " + before + " " + after + " " + PoseText(r) + " " + ((aiMatch != 0) as int))
 EndFunction
