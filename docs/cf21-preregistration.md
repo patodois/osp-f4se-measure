@@ -1,7 +1,7 @@
-# CF21 pre-registration (design version 5: parts E, L, S, M, T and W)
+# CF21 pre-registration (design version 6: parts E, L, S, M, T and W; part M in its second version)
 
-Fixed before any run, with the design (`tools/cf21_design.py`, design version 5, design digest `1b5d530b707db610adbc0a5c16ba7c8424999ca36f4a2d17f072db7092c3352a`), the analysis
-(`tools/analyze_cf21.py`) and the private input (`build/experiments/cf21.json`, SHA-256 `eac9d787dbf655f90d191d1aca0d6b2886408b83323387873cfca17693526ae7`). Original code is MIT
+Fixed before any run, with the design (`tools/cf21_design.py`, design version 6, design digest `d440b8839be0216500ee7f23d8b74392f74c479f10d4dedbe5e1fd291434a8cd`), the analysis
+(`tools/analyze_cf21.py`) and the private input (`build/experiments/cf21.json`, SHA-256 `183aaf4564158ebfbd9946e170cb7b581201be1c7a5911eccfff7cc5f93118de`). Original code is MIT
 OR Apache-2.0. One run per part from the level-1 test save, never saved. On Linux under Proton an outcome is
 `observed`, labelled by platform, and no registry status changes; native Windows decides, with this file unchanged.
 The probe is compiled from the commit that holds this file and pinned by its SHA-256 in each run's sheet.
@@ -126,7 +126,9 @@ other scripts call before the read (the chosen chains call it only on activation
 Expected time: one launch of about 10 minutes on Windows (66 probe calls, 11 console batches at 8 s, the
 300 s launch).
 
-## Part M: the rotation after a script's MoveTo
+## Part M: the rotation after a script's MoveTo (version 1, design versions 4 and 5)
+
+Superseded by part M's second version below (design version 6); kept as it was fixed before explore-30.
 
 Rules, as the engine's timeline uses them (the run's reading gives a moved reference's place, not its rotation):
 
@@ -223,3 +225,60 @@ as written, the disagreeing rows by role; on Linux an outcome is `observed`. Sta
 
 Expected time: one launch of about 38 minutes on Windows (59 probe calls, 11 loads at 120 s, 51 console batches at
 8 s, the 300 s launch).
+
+## Part M, version 2 (design version 6)
+
+Design version 6 changes part M only; parts E, L, S, T and W, their rows and rules are version 5's. The input's
+section `m` is replaced as below; its other sections are version 5's, unchanged.
+
+What version 1 saw (explore-30, Linux under Proton, design version 4; the run was lost at its last cell, where the game
+reloaded the save as it did in part E's run): without the target's rotation asked (match 0) every judged move kept its
+rotation (8 of 8 references, 8 of 8 actors); with it asked (match 1) 6 of 8 references and 7 of 7 actors took the
+target's. Five references, two of them at match 1, did not move at all: their position right after the call and one
+second later equals the one before (3 statics with a model, 2 furniture). Every container, moveable static, misc item
+and activator moved, and the one static that moved has a marker base.
+
+Rule decided by version 2, new and pending: `timeline_move_match_rotation_v1`. A placed reference or an actor that a
+script's MoveTo moves (zero offsets) stands, right after the move, with the rotation of the move's target when the call
+asks to match it (match 1), and keeps the rotation it had before the move when the call passes false (match 0); a
+reference other than an actor on all three axes, an actor about the vertical axis.
+
+Points:
+
+- References: version 1's cell. Version 1's 11 references that moved, with their targets and match values unchanged,
+  and 9 new references of the same cell, none named by an earlier input, of the kinds that moved (container,
+  moveable static, misc item), chosen by version 1's criteria (no script on the reference or its base, no enable
+  parent, no link, no scale, not initially disabled), each with its own target (another plain reference of the cell,
+  its stored rotation 20 degrees or more from the moved one's on an axis), all distinct. 20 references, 10 for each
+  match value. Version 1's five references that did not move are left out.
+- Actors: version 1's, but the one in the cell where the game reloaded the save in parts E and M on Linux: 8 actors,
+  each moved without the target's rotation onto one target, then with it onto another.
+
+Procedure: version 1's, with these changes. The player's health base is set to 100,000 and restored at the start and
+before each actor cell's load, as part W does; the player's health (`Values`) is read once after it is raised and
+again after each actor cell's moves.
+
+Decision rules (tolerances as version 1's: 0.5 degrees, 2 units):
+
+- A move is judged when MoveRef answered for its reference, the player's pose after the cell's load names that cell,
+  and the reference stands within 2 units of the target's position (the run's read of the target, else as stored)
+  right after the call on every axis. A move that is not there is not judged and is reported with how far it moved,
+  how far it stood from the target right after and one second later, and one of: not moved by the call (the same
+  position right after and one second later), not moved right after but moved later, moved but not onto the target.
+- A judged move agrees with `timeline_move_match_rotation_v1` when it took the target's rotation at match 1, or kept
+  its own at match 0 (kept and took as in version 1).
+- `timeline_move_match_rotation_v1`: **supports** when every judged move agrees, with at least 6 judged moves in each
+  of the four groups (references at match 0, references at match 1, actors at match 0, actors at match 1);
+  **contradicts** when one judged move disagrees (its role reported); **open** otherwise.
+- Version 1's three rules (`timeline_move_stored_rotation_v1`, `timeline_actor_stored_rotation_v1`,
+  `timeline_actor_target_rotation_v1`) are decided on the same judged moves by version 1's rules, with their outcomes
+  by match value, so that native Windows judges them with these points.
+- Reported, never judged: the moves not at the target and why, whether the rotation one second later still equals the
+  one right after, the player's health after each actor cell and its lowest value, the summary counts.
+
+What each outcome means: on Linux `observed`; native Windows decides with these points. Stays open in any case:
+MoveTo with offsets, moves to another space, the references MoveTo did not move (statics with a model, furniture),
+SetPosition and SetAngle, actors walking by a package, references with physics after the second read.
+
+Expected time: one launch of about 45 minutes (120 probe calls, 9 loads at 120 s, 89 console batches at 8 s, the 300 s
+launch).

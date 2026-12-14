@@ -2,7 +2,7 @@
 """CF21 (docs/cf21.md): confirmation batch 21, the pending rules the probe's revision 3 reaches (docs/probe-reads.md),
 first on Linux under Proton (observations, labelled by platform), then on native Windows, which decides. Design
 version 1 is part E; the parts for the lock state, the script state and the move's rotation follow in later design
-versions. Design version 2 adds part L, version 3 part S, version 4 part M, version 5 the Windows launches T and W. Each part is one launch from the level-1 test save, never saved. Rules, rows and decisions are fixed in
+versions. Design version 2 adds part L, version 3 part S, version 4 part M, version 5 the Windows launches T and W, version 6 part M's second version. Each part is one launch from the level-1 test save, never saved. Rules, rows and decisions are fixed in
 docs/cf21-preregistration.md, pinned here by its SHA-256 with the private input's (`cf21.json`, never this file).
 
 - E, `effect_start_effects_v1`: an actor's active magic effects at the start are those of its start spells' entries
@@ -23,6 +23,11 @@ docs/cf21-preregistration.md, pinned here by its SHA-256 with the private input'
   `timeline_actor_target_rotation_v1`): in one interior cell with no placed actor, unscripted references each moved
   once onto its own target, half with the target's rotation asked and half without (MoveRef); part E's placed actors,
   each moved in its cell onto one target without and then onto another with it.
+- M, version 2 (design version 6): pre-registered on `timeline_move_match_rotation_v1` (the rotation after the move is
+  the target's when the call asks to match it, its own otherwise); the references the call did not move on Linux
+  replaced by others of the kinds that moved, ten per match value; part E's actors but the one whose cell the game
+  reloaded the save in, twice; the player's health raised as in part W; a move is judged only when the reference
+  stands at the target's position right after the call.
 - T (version 5, Windows): part L and then part S in one launch, each unchanged.
 - W (version 5, Windows): part E's procedure over the input's section `ew`: the seven cells whose holder Linux judged
   (explore-27's rows), then four more chosen before any run of them; the player's health base raised to
@@ -37,11 +42,11 @@ import cf7_design
 from experiment_core import parse_sequence
 from situation import probe_command
 
-VERSION = 5
+VERSION = 6
 PARTS = ("E", "L", "S", "M", "T", "W")
 PREREGISTRATION = "docs/cf21-preregistration.md"
-PREREGISTRATION_SHA256 = "05fbe16aedb02b86802031ce1b9b58273cbfbe38cced0ee2d24ec5300972848f"
-INPUTS_SHA256 = "eac9d787dbf655f90d191d1aca0d6b2886408b83323387873cfca17693526ae7"
+PREREGISTRATION_SHA256 = "c7cbc14775abc3e5bffd1830c6bb8bbc09feb6e1f507350343bbe873e6346357"
+INPUTS_SHA256 = "183aaf4564158ebfbd9946e170cb7b581201be1c7a5911eccfff7cc5f93118de"
 PLUGIN = "Fallout4.esm"
 BLOCK = 8
 WAIT_AFTER_OPEN = 2000
@@ -284,7 +289,10 @@ def part_s(b):
 
 def part_m(b):
     m = b.inputs["m"]
+    h = b.inputs["health"]
     b.read("Player", [], question="level", at="start")
+    b.console(f"player.setav {h} {CELL_HEALTH_W}", f"player.restoreav {h} 1000000")
+    b.read("Values", ["player", 0, PLUGIN, HEALTH_AV], question="health", at="raised")
     b.flush()
     b.load(f"coc {m['coc']}")
     tag = b.read("Angle", ["player", 0], question="landed", cell=m["cell"])
@@ -298,6 +306,7 @@ def part_m(b):
                actor=False, match=r["match"], cell=m["cell"])
         b.flush(WAIT_AFTER_MOVE)
     for a in m["actors"]:
+        b.console(f"player.restoreav {h} 1000000")
         b.load(f"coc {a['coc']}")
         b.read("Angle", ["player", 0], question="landed", cell=a["cell"])
         b.read("Angle", [PLUGIN, a["id"]], question="angle", role=a["role"], what="moved", cell=a["cell"])
@@ -309,6 +318,7 @@ def part_m(b):
             b.call("MoveRef", [PLUGIN, a["id"], PLUGIN, x["target"]["id"], x["match"]], question="moveref",
                    role=f"{a['role']}.{n}", actor=True, match=x["match"], cell=a["cell"])
             b.flush(WAIT_AFTER_MOVE)
+        b.read("Values", ["player", 0, PLUGIN, HEALTH_AV], question="health", at="cell", cell=a["cell"])
     b.read("Player", [], question="level", at="end")
 
 
@@ -327,8 +337,8 @@ def safety(step_list, part="E", inputs=None):
         allowed, locks = {"ospsnap", "qqq"}, set()
     elif part == "M":
         m = i.get("m") or {}
-        allowed, locks = {"ospsnap", "qqq", f"coc {m.get('coc')}".casefold()} | {
-            f"coc {a['coc']}".casefold() for a in m.get("actors") or []}, set()
+        allowed, locks = {"ospsnap", "qqq", f"coc {m.get('coc')}".casefold(), f"player.setav {h} {CELL_HEALTH_W}",
+                          f"player.restoreav {h} 1000000"} | {f"coc {a['coc']}".casefold() for a in m.get("actors") or []}, set()
         moves = {f' "{PLUGIN.casefold()}" {r["id"]} "{PLUGIN.casefold()}" {r["target"]["id"]} {r["match"]}'
                  for r in m.get("rows") or []} | {
             f' "{PLUGIN.casefold()}" {a["id"]} "{PLUGIN.casefold()}" {x["target"]["id"]} {x["match"]}'
@@ -354,7 +364,7 @@ def safety(step_list, part="E", inputs=None):
             elif m.group(1) == "moveref":
                 if m.group(2) not in moves:
                     out.append(f"step {n}: MoveRef other than a listed reference onto its listed target")
-            elif m.group(1) == "values" and (part != "W" or m.group(2) != f' "player" 0 "{PLUGIN.casefold()}" {HEALTH_AV}'):
+            elif m.group(1) == "values" and (part not in ("W", "M") or m.group(2) != f' "player" 0 "{PLUGIN.casefold()}" {HEALTH_AV}'):
                 out.append(f"step {n}: Values other than part W's read of the player's health")
             elif m.group(1) not in SAFE or (part in ("E", "W") and m.group(1) in ("lockstate", "lockwatch", "hitsarm", "scriptstate", "running")) \
                     or (part in ("S", "M") and m.group(1) in ("lockstate", "lockwatch", "hitsarm", "haseffect")) or (part in ("L", "T") and m.group(1) == "haseffect") \
@@ -366,7 +376,7 @@ def safety(step_list, part="E", inputs=None):
 def steps(part, inputs, log):
     """(steps, reads) of the part; refuses a design that safety() does not pass."""
     if part not in PARTS:
-        raise ValueError("CF21 part is E, L, S, M, T or W (design version 5)")
+        raise ValueError("CF21 part is E, L, S, M, T or W (design version 6)")
     check_inputs(inputs)
     if part == "W" and inputs.get("ew") is None:
         raise ValueError("cf21.json: part W's rows (section ew)")

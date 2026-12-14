@@ -135,7 +135,7 @@ def pose(i, cell, rot, pos=(1.0, 2.0, 3.0)):
     return f"{i} {cell} {pos[0]} {pos[1]} {pos[2]} {rot[0]} {rot[1]} {rot[2]} 1.0"
 
 
-def m_lines(rotate=True, actor_turns=False, unanswered=()):
+def m_lines(rotate=True, actor_turns=False, unanswered=(), stuck=()):
     """MoveRef as the probe would write it: with match 1 the target's rotation, with 0 the reference's own."""
     _, reads = D.steps("M", INPUTS, LOG)
     rot = {r["role"]: (r["rot"], r["target"]["rot"]) for r in MROWS}
@@ -150,12 +150,17 @@ def m_lines(rotate=True, actor_turns=False, unanswered=()):
         elif q == "angle":
             own, tgt = rot[r["role"] if r["what"] == "target" else next(k for k in rot if k.split('.')[0] == r["role"])]
             out.append(f"{t} angle {pose(5, r['cell'], tgt if r['what'] == 'target' else own)}")
+        elif q == "health":
+            out.append(f"{t} values 99000.0 100000.0 0.99")
         elif q == "moveref" and r["role"] not in unanswered:
             own, tgt = rot[r["role"]]
             after = tgt if (r["match"] and rotate) else own
             if actor_turns and r["actor"] and not r["match"]:
                 after = (own[0], own[1], own[2] + 45.0)
-            b, a = pose(5, r["cell"], own), pose(5, r["cell"], after)
+            if r["role"] in stuck:
+                b = a = pose(5, r["cell"], own, pos=(400.0, 2.0, 3.0))
+            else:
+                b, a = pose(5, r["cell"], own, pos=(400.0, 2.0, 3.0)), pose(5, r["cell"], after)
             out.append(f"{t} moveref {b} {a} {a} {r['match']}")
     return out
 
@@ -357,6 +362,8 @@ class PartMTests(unittest.TestCase):
         moves = [c for c in cmds if "osp_probe.MoveRef" in c]
         self.assertEqual(len(moves), 16 + 2 * 7)
         self.assertEqual(sum(c.startswith("coc ") for c in cmds), 1 + 7)
+        self.assertIn(f"player.setav Health {D.CELL_HEALTH_W}", cmds)
+        self.assertEqual(sum(r["question"] == "health" for r in reads), 1 + 7)
         a = MACTORS[0]
         mine = [c for c in moves if f'"Fallout4.esm" {a["id"]} ' in c]
         self.assertEqual([c.split(" ")[-1] for c in mine], ["0", "1"])
@@ -383,7 +390,10 @@ class PartMTests(unittest.TestCase):
         a = analyse(m_lines(), "M")
         self.assertEqual(a["verdicts"], {"timeline_move_stored_rotation_v1": "contradicts",
                                          "timeline_actor_stored_rotation_v1": "contradicts",
-                                         "timeline_actor_target_rotation_v1": "contradicts"})
+                                         "timeline_actor_target_rotation_v1": "contradicts",
+                                         "timeline_move_match_rotation_v1": "supports"})
+        self.assertEqual(a["m"]["judged"], {"references:0": 8, "references:1": 8, "actors:0": 7, "actors:1": 7})
+        self.assertEqual(a["m"]["health"]["lowest"], 99000.0)
         self.assertEqual(a["m"]["by_match"]["timeline_move_stored_rotation_v1"], {"0": "supports", "1": "contradicts"})
         self.assertEqual(a["m"]["by_match"]["timeline_actor_target_rotation_v1"], {"0": "contradicts", "1": "supports"})
         self.assertEqual(a["m"]["summary"]["references:1"], dict(judged=8, kept=0, took=8))
@@ -394,6 +404,17 @@ class PartMTests(unittest.TestCase):
         self.assertEqual(a["m"]["disagreeing"]["timeline_actor_stored_rotation_v1"], [f"a{n:02d}.0" for n in range(7)])
         a = analyse(m_lines(rotate=False, unanswered=("a00.0", "a01.0")), "M")
         self.assertEqual(a["verdicts"]["timeline_actor_stored_rotation_v1"], "open")          # 5 judged with match 0
+        self.assertEqual(a["verdicts"]["timeline_move_match_rotation_v1"], "contradicts")    # match 1 kept its own
+
+    def test_the_target_gate(self):
+        a = analyse(m_lines(stuck=("m00", "m02")), "M")
+        miss = {x["role"]: x for x in a["m"]["not_at_target"]}
+        self.assertEqual(sorted(miss), ["m00", "m02"])
+        self.assertEqual(miss["m00"]["reading"], "not moved by the call (the same position right after and one second later)")
+        self.assertEqual(a["m"]["judged"]["references:1"], 6)
+        self.assertEqual(a["verdicts"]["timeline_move_match_rotation_v1"], "supports")      # 6 still judged
+        a = analyse(m_lines(stuck=("m00", "m02", "m04")), "M")
+        self.assertEqual(a["verdicts"]["timeline_move_match_rotation_v1"], "open")
 
 
 class WindowsPartsTests(unittest.TestCase):

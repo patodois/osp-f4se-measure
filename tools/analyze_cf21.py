@@ -30,6 +30,7 @@ judged move kept its rotation with at least MIN_MOVES judged for each match valu
 Writes analysis-cf21.json in the run folder; rows appear by role only."""
 import hashlib
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -43,6 +44,7 @@ RULES_L = ("vm_lock_state_v1", "walk_door_lock_record_closed_v1", "vm_lock_state
 MIN_DOORS = 3
 RULE_S = "pex_auto_state_inherited_v1"
 RULES_M = ("timeline_move_stored_rotation_v1", "timeline_actor_stored_rotation_v1", "timeline_actor_target_rotation_v1")
+RULE_M2 = "timeline_move_match_rotation_v1"    # part M's second version (design version 6)
 AXES = ("ax", "ay", "az")
 
 
@@ -212,7 +214,10 @@ def part_s(found, reads):
                 disagreeing=[x["role"] for x in judged if not x["agrees"]]), v
 
 
-def part_m(found, reads, inputs):
+def part_m(found, reads, inputs, gate=False):
+    """Part M. With `gate` (design version 6), a move is judged only when the reference stands within the position
+    tolerance of its target's position right after the call (the run's read of the target, else the record), and
+    RULE_M2 is decided; the version 4 rules are computed on the same judged moves and reported."""
     landed = landed_cells(found, reads)
     m = inputs["m"]
     record = {r["role"]: r["target"]["rot"] for r in m["rows"]}
@@ -222,6 +227,13 @@ def part_m(found, reads, inputs):
         if r["question"] == "angle" and r["what"] == "target":
             p = parsed(found, r["tag"])
             seen[r["role"]] = p if p and p.get("found") else None
+    rec_pos = {r["role"]: r["target"]["pos"] for r in m["rows"]}
+    rec_pos.update({f"{a['role']}.{n}": x["target"]["pos"] for a in m["actors"] for n, x in enumerate(a["moves"])})
+
+    def tpos(role):
+        t = seen.get(role)
+        return [t["x"], t["y"], t["z"]] if t else rec_pos[role]
+
     moves = []
     for r in reads:
         if r["question"] != "moveref":
@@ -232,6 +244,16 @@ def part_m(found, reads, inputs):
             row.update(judged=False, why="no answer" if p is None else "not found")
         elif not landed.get(r["cell"]):
             row.update(judged=False, why="cell not landed")
+        elif gate and max(abs(p["after"][c] - tpos(r["role"])[i]) for i, c in enumerate(("x", "y", "z"))) > D.TOL["pos"]:
+            before, after, later = ([p[w][c] for c in ("x", "y", "z")] for w in ("before", "after", "later"))
+            dist = lambda a, b: round(math.dist(a, b), 1)
+            moved = dist(before, after)
+            row.update(judged=False, why="not at the target's position", moved=moved, after_from_target=dist(after, tpos(r["role"])),
+                       later_from_target=dist(later, tpos(r["role"])), later_moved=dist(after, later),
+                       reading=("not moved by the call (the same position right after and one second later)"
+                                if moved <= D.TOL["pos"] and dist(after, later) <= D.TOL["pos"] else
+                                "not moved right after, moved later" if moved <= D.TOL["pos"] else
+                                "moved, not onto the target's position"))
         else:
             t = seen.get(r["role"])
             trot = [t[c] for c in AXES] if t else record[r["role"]]
@@ -258,9 +280,22 @@ def part_m(found, reads, inputs):
     summary = {f"{who}:{mt}": dict(judged=sum(1 for x in rows if x["judged"] and x["match"] == mt),
                                    kept=count(rows, mt, "kept"), took=count(rows, mt, "took"))
                for who, rows in (("references", refs), ("actors", acts)) for mt in (0, 1)}
-    return dict(moves=moves, by_match=by, summary=summary,
-                disagreeing={rule: [x["role"] for x in rows if x["judged"] and not x[key]]
-                             for rule, rows, key in zip(RULES_M, (refs, acts, acts), ("kept", "kept", "took"))}), v
+    disagreeing = {rule: [x["role"] for x in rows if x["judged"] and not x[key]]
+                   for rule, rows, key in zip(RULES_M, (refs, acts, acts), ("kept", "kept", "took"))}
+    if gate:
+        for x in moves:
+            if x["judged"]:
+                x["agrees_match_rule"] = x["took"] if x["match"] == 1 else x["kept"]
+        j = [x for x in moves if x["judged"]]
+        groups = {f"{who}:{mt}": sum(1 for x in j if x["actor"] == (who == "actors") and x["match"] == mt)
+                  for who in ("references", "actors") for mt in (0, 1)}
+        bad = [x["role"] for x in j if not x["agrees_match_rule"]]
+        v = dict(v, **{RULE_M2: "contradicts" if bad else "supports" if all(n >= D.MIN_MOVES for n in groups.values()) else "open"})
+        disagreeing[RULE_M2] = bad
+        return dict(moves=moves, by_match=by, summary=summary, judged=groups, disagreeing=disagreeing,
+                    not_at_target=[x for x in moves if x.get("why") == "not at the target's position"],
+                    health=health_reads(found, reads)), v
+    return dict(moves=moves, by_match=by, summary=summary, disagreeing=disagreeing), v
 
 
 def parsed_running(found, tag):
@@ -308,7 +343,7 @@ def analyse(run):
         ds, vs = part_s(found, reads)
         result.update(l=dl, s=ds, verdicts=dict(vl, **vs))
     else:
-        detail, verdicts = part_m(found, reads, e["inputs"])
+        detail, verdicts = part_m(found, reads, e["inputs"], gate=e["design_version"] >= 6)
         result.update(m=detail, verdicts=verdicts)
     write_json(run / "analysis-cf21.json", result)
     return result

@@ -53,8 +53,9 @@ def build_result(runs, platform, harness_commit, date):
                   if e["part"] == "L" else "Confirmation batch 21, part S: whether a script that declares no auto state "
                   "starts in its nearest ancestor's (pex_auto_state_inherited_v1), read with the probe's ScriptState."
                   if e["part"] == "S" else "Confirmation batch 21, part M: the rotation of a reference and of an actor "
-                  "after a script's MoveTo, with and without the target's rotation asked (timeline_move_stored_rotation_v1, "
-                  "timeline_actor_stored_rotation_v1, timeline_actor_target_rotation_v1)."),
+                  "after a script's MoveTo, with and without the target's rotation asked (timeline_move_match_rotation_v1 "
+                  "from design version 6; timeline_move_stored_rotation_v1, timeline_actor_stored_rotation_v1, "
+                  "timeline_actor_target_rotation_v1)."),
         game=dict(version=g.get("runtime_version") or g.get("version"),
                   f4se_version=f.get("version") if isinstance(f, dict) else None),
         platform=platform, date_utc=date,
@@ -76,7 +77,7 @@ BATCH = dict(
     name="cf21",
     design="cf21_design",
     parts=("E", "L", "S", "M", "T", "W"),
-    part_help="CF21: part E (effect_start_effects_v1 with HasEffect), L (the lock rules), S (the auto state), M (the rotation after MoveTo), T (L then S in one launch) or W (E at eleven cells, Windows); design version 5; docs/cf21.md",
+    part_help="CF21: part E (effect_start_effects_v1 with HasEffect), L (the lock rules), S (the auto state), M (the rotation after MoveTo), T (L then S in one launch) or W (E at eleven cells, Windows); design version 6; docs/cf21.md",
     hits_parts=("L", "T"),
     build_result=build_result,
     measures="Confirmation batch 21, parts E, L, S and M: magic effects at the start with the probe's HasEffect; lock state and lock events; inherited auto states; rotation after MoveTo",
