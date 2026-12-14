@@ -2,7 +2,7 @@
 """CF21 (docs/cf21.md): confirmation batch 21, the pending rules the probe's revision 3 reaches (docs/probe-reads.md),
 first on Linux under Proton (observations, labelled by platform), then on native Windows, which decides. Design
 version 1 is part E; the parts for the lock state, the script state and the move's rotation follow in later design
-versions. Design version 2 adds part L, version 3 part S, version 4 part M, version 5 the Windows launches T and W, version 6 part M's second version. Each part is one launch from the level-1 test save, never saved. Rules, rows and decisions are fixed in
+versions. Design version 2 adds part L, version 3 part S, version 4 part M, version 5 the Windows launches T and W, version 6 part M's second version, version 7 that version at interior cells only. Each part is one launch from the level-1 test save, never saved. Rules, rows and decisions are fixed in
 docs/cf21-preregistration.md, pinned here by its SHA-256 with the private input's (`cf21.json`, never this file).
 
 - E, `effect_start_effects_v1`: an actor's active magic effects at the start are those of its start spells' entries
@@ -27,7 +27,8 @@ docs/cf21-preregistration.md, pinned here by its SHA-256 with the private input'
   the target's when the call asks to match it, its own otherwise); the references the call did not move on Linux
   replaced by others of the kinds that moved, ten per match value; part E's actors but the one whose cell the game
   reloaded the save in, twice; the player's health raised as in part W; a move is judged only when the reference
-  stands at the target's position right after the call.
+  stands at the target's position right after the call. Design version 7: the same, with the one actor whose cell is an
+  exterior replaced by an actor of an interior cell (in exteriors the player's rads rose to a lethal level on Linux).
 - T (version 5, Windows): part L and then part S in one launch, each unchanged.
 - W (version 5, Windows): part E's procedure over the input's section `ew`: the seven cells whose holder Linux judged
   (explore-27's rows), then four more chosen before any run of them; the player's health base raised to
@@ -42,11 +43,11 @@ import cf7_design
 from experiment_core import parse_sequence
 from situation import probe_command
 
-VERSION = 6
+VERSION = 7
 PARTS = ("E", "L", "S", "M", "T", "W")
 PREREGISTRATION = "docs/cf21-preregistration.md"
-PREREGISTRATION_SHA256 = "c7cbc14775abc3e5bffd1830c6bb8bbc09feb6e1f507350343bbe873e6346357"
-INPUTS_SHA256 = "183aaf4564158ebfbd9946e170cb7b581201be1c7a5911eccfff7cc5f93118de"
+PREREGISTRATION_SHA256 = "24d25dc874c132333c84e66b082095e795840441387286bbbea2d7c5ecebbacf"
+INPUTS_SHA256 = "6ad7b6013d5198ce4594fe60ffecafd10771dab280ff6c23ccccc2da1e4b2e56"
 PLUGIN = "Fallout4.esm"
 BLOCK = 8
 WAIT_AFTER_OPEN = 2000
@@ -376,7 +377,7 @@ def safety(step_list, part="E", inputs=None):
 def steps(part, inputs, log):
     """(steps, reads) of the part; refuses a design that safety() does not pass."""
     if part not in PARTS:
-        raise ValueError("CF21 part is E, L, S, M, T or W (design version 6)")
+        raise ValueError("CF21 part is E, L, S, M, T or W (design version 7)")
     check_inputs(inputs)
     if part == "W" and inputs.get("ew") is None:
         raise ValueError("cf21.json: part W's rows (section ew)")

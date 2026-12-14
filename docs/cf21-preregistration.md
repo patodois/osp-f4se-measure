@@ -1,7 +1,7 @@
-# CF21 pre-registration (design version 6: parts E, L, S, M, T and W; part M in its second version)
+# CF21 pre-registration (design version 7: parts E, L, S, M, T and W; part M in its second version, at interior cells)
 
-Fixed before any run, with the design (`tools/cf21_design.py`, design version 6, design digest `d440b8839be0216500ee7f23d8b74392f74c479f10d4dedbe5e1fd291434a8cd`), the analysis
-(`tools/analyze_cf21.py`) and the private input (`build/experiments/cf21.json`, SHA-256 `183aaf4564158ebfbd9946e170cb7b581201be1c7a5911eccfff7cc5f93118de`). Original code is MIT
+Fixed before any run, with the design (`tools/cf21_design.py`, design version 7, design digest `c89004478faa3bd49a04d1ca74d356b2c5182448dd3830a4fcb458ed5a0139a4`), the analysis
+(`tools/analyze_cf21.py`) and the private input (`build/experiments/cf21.json`, SHA-256 `6ad7b6013d5198ce4594fe60ffecafd10771dab280ff6c23ccccc2da1e4b2e56`). Original code is MIT
 OR Apache-2.0. One run per part from the level-1 test save, never saved. On Linux under Proton an outcome is
 `observed`, labelled by platform, and no registry status changes; native Windows decides, with this file unchanged.
 The probe is compiled from the commit that holds this file and pinned by its SHA-256 in each run's sheet.
@@ -282,3 +282,26 @@ SetPosition and SetAngle, actors walking by a package, references with physics a
 
 Expected time: one launch of about 45 minutes (120 probe calls, 9 loads at 120 s, 89 console batches at 8 s, the 300 s
 launch).
+
+## Part M at interior cells (design version 7)
+
+Design version 7 changes part M's points only: version 2's rule, procedure, decision rules and tolerances above stand
+unchanged, and so do parts E, L, S, T and W. Version 6's input stays as it was but for one actor.
+
+Why: three Linux runs (part E at nine cells, part M version 1, part M version 2) lost the game to a save load, each in
+the first exterior cells it loaded, never in an interior, and in three different cells. The plugin's snapshots show
+why: the player's rads, 0 at every earlier load, stood at about 870 to 920 about two minutes after the arrival in an
+exterior cell, with the health that rads leave at the same fraction of its base whatever the base (100,000 in part M
+version 2's run), and the game loaded the save within the next minutes. Rads, not damage, took the player there.
+
+Points: version 2's references and cell, unchanged. Actors: version 2's eight, but the one whose cell is an exterior
+(the last loaded) is replaced by a placed actor of an interior cell not named by part M before, one of part W's
+holders, with its two targets chosen by version 1's criteria (the nearest plain references of its cell whose stored
+rotation about the vertical axis differs from the actor's by 20 degrees or more, and from each other's); it is still
+the last loaded. Every cell of the part is an interior.
+
+What this changes for the decision: nothing in the rules. It only removes the exposure that ended the earlier runs
+before their last moves.
+
+Expected time: as version 2's, one launch of about 45 minutes.
+
