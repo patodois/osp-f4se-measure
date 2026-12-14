@@ -82,7 +82,9 @@ Decision: **supports** when every judged row agrees with at least 8 empty rows a
 ## Reported, never judged
 
 The player's rads when each cell lands and when its reads end, the player's health, the level at the start and the
-end, rows not judged and why.
+end, rows not judged and why. When a cell's first rads read (on landing) is above 50, that read and every later row
+of the run are marked "read under radiation" in the report, so a lost load is explained at once; the mark changes no
+judgement.
 
 ## What each outcome means
 

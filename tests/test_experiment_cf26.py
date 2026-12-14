@@ -298,6 +298,18 @@ class AnalysisTests(unittest.TestCase):
         a = run(lambda r, w: ["14", "1", "1", "2", "3", "0", "0", "90", "1"] if r["question"] == "landed" and r["cell"] == landed else None)
         self.assertEqual(a["verdicts"][A.RULE_S], "open")
 
+    def test_radiation_mark(self):
+        a = run()
+        self.assertNotIn("radiation", a)
+        third = CELLS[2]["cell"]
+        a = run(lambda r, w: ["80", "0", "1"] if r["question"] == "rads" and r.get("cell") == third and r["at"] == "landed" else None)
+        self.assertEqual((a["radiation"]["mark"], a["radiation"]["from_cell"]), (50, third))
+        self.assertTrue(all(r.get("under_radiation") for r in a["s"]["rows"] if r["role"] != "player"))
+        self.assertFalse(any(r.get("under_radiation") for r in a["a"]["rows"] if r["role"].startswith(("a0", "a1"))))
+        self.assertEqual(a["verdicts"][A.RULE_A], "supports")
+        a = run(lambda r, w: ["50", "0", "1"] if r["question"] == "rads" and r["at"] == "landed" else None)
+        self.assertNotIn("radiation", a)
+
     def test_part_k4(self):
         a = run(part="K4")
         self.assertEqual((a["k4"]["verdict"], a["verdicts"]), ("agrees", {}))

@@ -37,7 +37,7 @@ from situation import probe_command
 VERSION = 1
 PARTS = ("R", "K4")
 PREREGISTRATION = "docs/cf26-preregistration.md"
-PREREGISTRATION_SHA256 = "02f9aa5b683f76de47d9381bbb6baa786f694255d89729dd555d37f611a932aa"
+PREREGISTRATION_SHA256 = "ac010822872644a92b35dea16ee09d04a52bec85ab5fa65e5aa3cfa7f970be7c"
 INPUTS_SHA256 = "d6df7fa53a8837f12d0b312bd9c11c3ac0b25b68bb4a123135edef6dc6acaa24"
 PLUGIN = "Fallout4.esm"
 BLOCK = 8

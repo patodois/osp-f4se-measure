@@ -30,7 +30,9 @@ actor of that cell names it and agrees when both reads are 1. The cell's other f
 use), not judged. `supports` when every judged row agrees with at least MIN_ROWS empty rows and MIN_SIT occupied rows,
 `contradicts` when one disagrees, `open` otherwise.
 
-The player's rads and health reads are reported. On Linux an outcome is an observation labelled by platform; native
+The player's rads and health reads are reported. When a cell's first rads read (on landing) is above RADS_MARK, that
+read and every later row of the run are marked `under_radiation` in the report (rads lower the health maximum, so a
+lost load after it is explained at once); the mark changes no judgement. On Linux an outcome is an observation labelled by platform; native
 Windows decides. Writes analysis-cf26.json in the run folder; rows appear by role only."""
 import hashlib
 import json
@@ -47,6 +49,7 @@ RULE_F = "vm_furniture_in_use_v1"
 RULE_S = "vm_sit_state_v1"
 RULE_K = "vm_keyword_runtime_v1"
 RULES = (RULE_A, RULE_F, RULE_S, RULE_K)
+RADS_MARK = 50
 
 
 def parsed(found, tag):
@@ -237,6 +240,27 @@ def values(found, reads, question):
                 highest=max(known) if known else None)
 
 
+def radiation(found, reads):
+    """The roles read at or after the first landing whose rads read is above RADS_MARK: (cell, set of roles), or
+    (None, empty set)."""
+    start = None
+    for n, r in enumerate(reads):
+        if r["question"] == "rads" and r["at"] == "landed":
+            x = (found.get(r["tag"]) or [None])[0]
+            if x and x[0] == "values" and len(x[1]) == 3 and float(x[1][0]) > RADS_MARK:
+                start = n
+                break
+    if start is None:
+        return None, set()
+    return reads[start]["cell"], {r.get("role") or r.get("what") or r["tag"] for r in reads[start:]}
+
+
+def mark(detail, marked):
+    for row in detail.get("rows") or []:
+        if (row.get("role") or row.get("what")) in marked:
+            row["under_radiation"] = True
+
+
 def analyse(run):
     run = Path(run)
     plan = json.loads((run / "plan.json").read_text())
@@ -266,6 +290,12 @@ def analyse(run):
         ds, vs, sitters = rule_s(found, reads, cl)
         df, vf = rule_f(found, reads, cl, sitters)
         result.update(a=da, k=dk, s=ds, f=df)
+        cell, marked = radiation(found, reads)
+        if cell is not None:
+            for d in (k4, da, dk, ds, df):
+                mark(d, marked)
+            result["radiation"] = dict(mark=RADS_MARK, from_cell=cell, rows_marked=sum(
+                1 for d in (k4, da, dk, ds, df) for row in d["rows"] if row.get("under_radiation")))
         got = {RULE_A: va, RULE_F: vf, RULE_S: vs, RULE_K: vk}
         if k4["verdict"] != "agrees":
             result["verdicts_if_known_cases_held"] = got
