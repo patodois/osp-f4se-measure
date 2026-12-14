@@ -1,0 +1,381 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF19",
+  "question": "Confirmation batch 19: trigger boxes turned about z read by where the player is placed, stages the records do not hold set by the console and by a script's call, the location change event on five moves, children whose own flag agrees with their chain, and reference aliases filled from a location's special references, on Windows.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "Windows 10 (native, no Wine)",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "f270584",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf19.py",
+    "decision_rules": "docs/cf19-preregistration.md",
+    "design": "tools/cf19_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc): QuestState, Stage, StageDone, Running, StageSet, StartQuest, AliasRef, AliasCollection, RefInfo, Ask, Player and Values",
+    "start": "the level-1 save, one fresh game process, never saved; five moves by the console, the player placed by setpos at the first and fourth places"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "0857d8329d7ac1f38034f73397989db6320433e164deb1684f92431d089dbe64",
+      "design_version": 2,
+      "preregistration_sha256": "d4db00e4b969742cceda8a2c0bd711164dda4a241c57bbf658c23d81ca00abfd",
+      "inputs_sha256": "8581d5b2d648f0740688b2b456339fecabe35c830380e7eea942cab70b9e7316",
+      "probe_sha256": "a871233c18263a0d3eb3ac926439bf0458f2d2f22315209ae9c40ff866cf3716",
+      "sequence_sha256": "64be4992cdea297e730d1b6caf9cdd29a23b98b508f02be5cc56e4a88b55b42e",
+      "probe_calls": 193,
+      "probe_answered": 193,
+      "rules": {
+        "world_trigger_box_v1": {
+          "cases": 6,
+          "judged": 6,
+          "disagree": 0,
+          "gated_out": 0,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "quest_set_stage_absent_state_cf16_v1": {
+          "cases": 14,
+          "judged": 14,
+          "disagree": 3,
+          "disagreeing": {
+            "absent:a2": {
+              "running": 0,
+              "done": 0,
+              "stage_changed": false
+            },
+            "absent:a4": {
+              "running": 0,
+              "done": 0,
+              "stage_changed": false
+            },
+            "absent:a12": {
+              "running": 0,
+              "done": 0,
+              "stage_changed": false
+            }
+          },
+          "by_kind": {
+            "stopped console": 4,
+            "stopped script": 6,
+            "running console": 2,
+            "running script": 2
+          },
+          "startup_done": [
+            [],
+            [],
+            [],
+            [],
+            [
+              0
+            ],
+            [],
+            [
+              1
+            ],
+            [],
+            [
+              0
+            ],
+            []
+          ],
+          "verdict": "refuted"
+        },
+        "world_location_change_event_v1": {
+          "cases": 6,
+          "judged": 5,
+          "disagree": 0,
+          "gated_out": 1,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "xesp_child_flag_agrees_chain_v1": {
+          "cases": 21,
+          "judged": 21,
+          "disagree": 0,
+          "gated_out": 0,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "quest_location_special_refs_added_v1": {
+          "cases": 13,
+          "judged": 13,
+          "disagree": 0,
+          "gated_out": 0,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        },
+        "quest_alias_location_ref_v2": {
+          "cases": 15,
+          "judged": 13,
+          "disagree": 0,
+          "gated_out": 2,
+          "unanswered": 0,
+          "disagreeing": {},
+          "verdict": "confirmed"
+        }
+      },
+      "reported": {
+        "starts": [
+          {
+            "before": 0,
+            "started": 1,
+            "refs": 1
+          },
+          {
+            "before": 0,
+            "started": 1,
+            "refs": 1
+          },
+          {
+            "before": 0,
+            "started": 1,
+            "refs": 1
+          },
+          {
+            "before": 0,
+            "started": 1,
+            "refs": 3
+          }
+        ],
+        "moves": {
+          "m0": {
+            "location_as_planned": true,
+            "in_location": 1
+          },
+          "m1": {
+            "location_as_planned": true,
+            "in_location": 1
+          },
+          "m2": {
+            "location_as_planned": true,
+            "in_location": 1
+          },
+          "m3": {
+            "location_as_planned": true,
+            "in_location": 1
+          },
+          "m4": {
+            "location_as_planned": true,
+            "in_location": 1
+          }
+        },
+        "where_unanswered": 0,
+        "queststate_known": {
+          "agrees": true,
+          "new": {
+            "running": 1,
+            "stage": 0,
+            "done": 0
+          },
+          "old": {
+            "running": 1,
+            "stage": 0,
+            "done": 0
+          }
+        },
+        "absent_event_route": {
+          "event 0 console": {
+            "judged": 3,
+            "agree": 3,
+            "running_after": 3
+          },
+          "event 0 script": {
+            "judged": 4,
+            "agree": 4,
+            "running_after": 4
+          },
+          "event 1 console": {
+            "judged": 1,
+            "agree": 0,
+            "running_after": 0
+          },
+          "event 1 script": {
+            "judged": 2,
+            "agree": 0,
+            "running_after": 0
+          }
+        },
+        "vitals": {
+          "m0": {
+            "health": {
+              "value": 100000.0,
+              "base": 100000.0,
+              "pct": 1.0
+            },
+            "rads": {
+              "value": 0.0,
+              "base": 0.0,
+              "pct": 1.0
+            }
+          },
+          "m1": {
+            "health": {
+              "value": 100000.0,
+              "base": 100000.0,
+              "pct": 1.0
+            },
+            "rads": {
+              "value": 0.0,
+              "base": 0.0,
+              "pct": 1.0
+            }
+          },
+          "m2": {
+            "health": {
+              "value": 100000.0,
+              "base": 100000.0,
+              "pct": 1.0
+            },
+            "rads": {
+              "value": 0.0,
+              "base": 0.0,
+              "pct": 1.0
+            }
+          },
+          "m3": {
+            "health": {
+              "value": 95928.1172,
+              "base": 100000.0,
+              "pct": 0.959281
+            },
+            "rads": {
+              "value": 40.718903,
+              "base": 0.0,
+              "pct": 1.0
+            }
+          },
+          "m4": {
+            "health": {
+              "value": 95138.2969,
+              "base": 100000.0,
+              "pct": 0.951383
+            },
+            "rads": {
+              "value": 48.617081,
+              "base": 0.0,
+              "pct": 1.0
+            }
+          },
+          "end": {
+            "health": {
+              "value": 95138.2969,
+              "base": 100000.0,
+              "pct": 0.951383
+            },
+            "rads": {
+              "value": 48.617081,
+              "base": 0.0,
+              "pct": 1.0
+            }
+          }
+        },
+        "stageset_answer": {
+          "stopped set 0": 6,
+          "running set 0": 2
+        },
+        "collection": {
+          "state": "collection",
+          "running": 1,
+          "count": 13,
+          "equal": true,
+          "missing": 0,
+          "extra": 0
+        },
+        "box_control": {
+          "done": 1,
+          "gate": true
+        },
+        "separation": [
+          {
+            "start": "off-chain",
+            "fnam_0x80": false,
+            "state": "empty",
+            "running": 1,
+            "holds_predicted": false
+          },
+          {
+            "start": "off-chain",
+            "fnam_0x80": true,
+            "state": "ref",
+            "running": 1,
+            "holds_predicted": true
+          }
+        ],
+        "trusted_queststate": true
+      },
+      "review_after_run": {
+        "analysis_recount": "the pinned analysis rerun on a copy of the run gives its file byte for byte",
+        "discrimination": {
+          "world_trigger_box_v1": "6 of 6 judged, the control fired; each other reading (the box unturned, the box turned the opposite way) is contradicted by 4 of them: its own outside point read not done and both fire points read done",
+          "world_location_change_event_v1": "5 of 6 judged, every one discriminating (its stage read not done before the move, done after it); the sixth's stage read done after its move, but its own stages then stopped the quest, so its gate (the quest running at that read) failed: reported, not judged",
+          "xesp_child_flag_agrees_chain_v1": "21 of 21 judged; the 7 reads after the parent's enable discriminate (the child's own flag alone would keep it disabled); the 14 at the start and after the disable again agree under either reading",
+          "quest_location_special_refs_added_v1": "13 of 13 judged, each discriminating: the reference read is named only in the location's added rows (ACSR), not in its own (LCSR): 7 starting enabled, 3 enabled through their chain, 3 disabled by their own flag under 0x80",
+          "quest_alias_location_ref_v2": "13 of 15 judged; the 4 references disabled by their own flag under 0x80 discriminate against a fill of enabled references only, and the 1 enabled through its chain under 0x80 is held as predicted; the other 8 start enabled. Two aliases of quests the probe started read the quest not running at their read (each start answered started), so their gate failed: reported, not judged"
+        },
+        "absent_stage": {
+          "event_by_route": {
+            "event_console": {
+              "judged": 1,
+              "running_after": 0
+            },
+            "event_script": {
+              "judged": 2,
+              "running_after": 0
+            },
+            "no_event_console": {
+              "judged": 3,
+              "running_after": 3
+            },
+            "no_event_script": {
+              "judged": 4,
+              "running_after": 4
+            }
+          },
+          "running": {
+            "judged": 4,
+            "stage_unchanged": 4
+          },
+          "reading": "the 3 disagreeing cases are the 3 stopped quests whose record names a story manager event: each stayed stopped, the stage not done and the current stage unchanged, by the console and by the script's call alike; every stopped quest without an event started, by either route, and the 4 running quests kept their stage. So the event, not the route, separates the cases here. Version 1's run, not judged, read the same for its 2 event quests under the console",
+          "startup_stages": "of the 3 stopped quests with start-up stages, the one without an event read its start-up stage done after the set and its current stage moved to it; the 2 with an event read theirs not done",
+          "script_answer": "the script's SetStage answered 0 (false) at all 8 script sets, those that started a quest included",
+          "scope": "observed only: 3 event quests (2 with start-up stages), one run; what else the 3 share beyond the event was not separated"
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "world_trigger_box_v1": "confirmed",
+    "quest_set_stage_absent_state_cf16_v1": "refuted",
+    "world_location_change_event_v1": "confirmed",
+    "xesp_child_flag_agrees_chain_v1": "confirmed",
+    "quest_location_special_refs_added_v1": "confirmed",
+    "quest_alias_location_ref_v2": "confirmed"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": true,
+  "status": "see verdicts; a failed run is not judged",
+  "evidence_sha256": {
+    "A/plan.json": "e64290fde3cb132597a7638b62673e39d6ec87288e583cd3231d81beb246466c",
+    "A/result.json": "84943801ee0a0c302ef1b2d818dee541a5e0f43d3ce01b7bd2d6e1110cfa86f2",
+    "A/ready.json": "cb67abd7008c293d9edd412c6f9755b81409dbae084270ccde72f8dfb19dde7b",
+    "A/harness.jsonl": "16507ef055fcf084fb0a7f9f0f42f50dbd384428243a47c1658bbfdf69eb1b70",
+    "A/probe.log": "bc87b649ea61385aef2ef50a000ebab12433bab00c1b8d0a3cbd416aa7e7a1da",
+    "A/analysis-cf19.json": "835fe607ef460a422e598263a27018116c78a4c217e28f1616ddbb0b31d098e4"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only."
+}

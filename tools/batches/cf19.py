@@ -25,6 +25,50 @@ V1_REVIEW = dict(
                "with the radiation at every place; the second box's points at heights where the player was read "
                "standing; event and no-event quests under both routes"))
 
+# Version 2's run (2026-12-13): every probe call answered; the review written after it, from a recount of the raw run.
+V2_RUN_PROBE_LOG = "bc87b649ea61385aef2ef50a000ebab12433bab00c1b8d0a3cbd416aa7e7a1da"
+V2_REVIEW = dict(
+    analysis_recount="the pinned analysis rerun on a copy of the run gives its file byte for byte",
+    discrimination=dict(
+        world_trigger_box_v1=("6 of 6 judged, the control fired; each other reading (the box unturned, the box turned "
+                              "the opposite way) is contradicted by 4 of them: its own outside point read not done and "
+                              "both fire points read done"),
+        world_location_change_event_v1=("5 of 6 judged, every one discriminating (its stage read not done before the "
+                                         "move, done after it); the sixth's stage read done after its move, but its "
+                                         "own stages then stopped the quest, so its gate (the quest running at that "
+                                         "read) failed: reported, not judged"),
+        xesp_child_flag_agrees_chain_v1=("21 of 21 judged; the 7 reads after the parent's enable discriminate (the "
+                                         "child's own flag alone would keep it disabled); the 14 at the start and "
+                                         "after the disable again agree under either reading"),
+        quest_location_special_refs_added_v1=("13 of 13 judged, each discriminating: the reference read is named only "
+                                              "in the location's added rows (ACSR), not in its own (LCSR): 7 starting "
+                                              "enabled, 3 enabled through their chain, 3 disabled by their own flag "
+                                              "under 0x80"),
+        quest_alias_location_ref_v2=("13 of 15 judged; the 4 references disabled by their own flag under 0x80 "
+                                     "discriminate against a fill of enabled references only, and the 1 enabled "
+                                     "through its chain under 0x80 is held as predicted; the other 8 start enabled. "
+                                     "Two aliases of quests the probe started read the quest not running at their "
+                                     "read (each start answered started), so their gate failed: reported, not "
+                                     "judged")),
+    absent_stage=dict(
+        event_by_route=dict(
+            event_console=dict(judged=1, running_after=0),
+            event_script=dict(judged=2, running_after=0),
+            no_event_console=dict(judged=3, running_after=3),
+            no_event_script=dict(judged=4, running_after=4)),
+        running=dict(judged=4, stage_unchanged=4),
+        reading=("the 3 disagreeing cases are the 3 stopped quests whose record names a story manager event: each "
+                 "stayed stopped, the stage not done and the current stage unchanged, by the console and by the "
+                 "script's call alike; every stopped quest without an event started, by either route, and the 4 "
+                 "running quests kept their stage. So the event, not the route, separates the cases here. Version "
+                 "1's run, not judged, read the same for its 2 event quests under the console"),
+        startup_stages=("of the 3 stopped quests with start-up stages, the one without an event read its start-up "
+                        "stage done after the set and its current stage moved to it; the 2 with an event read theirs "
+                        "not done"),
+        script_answer="the script's SetStage answered 0 (false) at all 8 script sets, those that started a quest included",
+        scope=("observed only: 3 event quests (2 with start-up stages), one run; what else the 3 share beyond the "
+               "event was not separated")))
+
 
 def build_result(runs, platform, harness_commit, date):
     from harness_result import FORMAT, digest, _cf4_words  # inside the function: the declaration stays light
@@ -59,6 +103,8 @@ def build_result(runs, platform, harness_commit, date):
         verdicts = {rule: "not judged (a failed run)" for rule in verdicts}
         if p.get("sha256") == V1_RUN_PROBE_LOG:
             part["review_after_run"] = V1_REVIEW
+    elif p.get("sha256") == V2_RUN_PROBE_LOG:
+        part["review_after_run"] = V2_REVIEW
     return _cf4_words(dict(
         result_format=FORMAT, kind="harness_experiment", experiment="CF19",
         question="Confirmation batch 19: trigger boxes turned about z read by where the player is placed, stages the "
