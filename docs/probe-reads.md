@@ -176,3 +176,40 @@ reason (the player's movement is the owner's own test).
 
 `timeline_actor_faces_way_v1` stays out: the turn during a walk needs a timed angle sampler of a walking actor and a
 walk the harness drives.
+
+## Revision 4
+
+Probe revision 4 adds five global functions to `papyrus/osp_probe.psc`. Three read and change nothing (`Activation`,
+`Furniture`, `SitState`); two change the game, each in one named way, in a session that is never saved
+(`ActivationSet` blocks or unblocks a reference's activation by script, its activate text left shown;
+`KeywordRemove` removes one keyword from a reference at run time). Both refuse the player. They exist for four
+pending rules no earlier read reaches (the table below). `PROBE_REVISION` is 4; a batch that calls any of them needs
+a `.pex` compiled from this source, pinned by its new hash. Our second script is unchanged.
+
+As for revision 3, nothing is compiled here: `tests/test_experiment_probe_rev4.py` checks the declared arguments
+against `PROBE_ARITY`, the closed pattern, that the reads call no native that changes the game, that each change
+calls only its own and refuses the player, the stub lines and the log lines' parsing (`tools/probe_reads.py`). The
+first run that uses a call reads it once on a known case before any rule depends on it, and that run's script log
+should show no error for it.
+
+| Call (after the log name) | Line | Natives |
+| --- | --- | --- |
+| `Activation` `TAG PLUGIN ID` (3) | `activation ID BLOCKED LOADED` (form ID; IsActivationBlocked 0 or 1; Is3DLoaded) or `activation none` | ObjectReference.IsActivationBlocked, Is3DLoaded |
+| `ActivationSet` `TAG PLUGIN ID BLOCK` (4) | `activationset ACTIVATIONTEXT ACTIVATIONTEXT` (the three words of Activation before, then right after) or `activationset none` (also for the player) | ObjectReference.BlockActivation(BLOCK, text shown) |
+| `Furniture` `TAG PLUGIN ID` (3) | `furniture ID INUSE INUSE_UNRESERVED LOADED` (IsFurnitureInUse with reservations counted, then ignored, each 0 or 1; Is3DLoaded) or `furniture none` | ObjectReference.IsFurnitureInUse, Is3DLoaded |
+| `SitState` `TAG PLUGIN ID` (3) | `sitstate ID STATE FURNITURE` (the actor's form ID; GetSitState as the engine numbers it; the form ID of the furniture it uses, 0 without one) or `sitstate none` (not an actor) | Actor.GetSitState, GetFurnitureReference |
+| `KeywordRemove` `TAG PLUGIN ID KEYWORD_PLUGIN KEYWORD_ID` (5) | `kwremove ID BEFORE AFTER BASE` (the reference's HasKeyword before and right after the removal; its base's HasKeyword after; each 0 or 1) or `kwremove none` (no reference, no keyword, or the player) | ObjectReference.RemoveKeyword, HasKeyword; Form.HasKeyword |
+
+The stubs added (`papyrus/stubs/`), each line as the member listing gives it, without defaults (the probe passes
+every argument): `ObjectReference.IsActivationBlocked`, `BlockActivation`, `IsFurnitureInUse`, `RemoveKeyword`
+(ObjectReference_Script, copy 2024-12-28), `Actor.GetSitState`, `GetFurnitureReference` (Actor_Script, copy
+2024-12-29).
+
+### Which pending rule each call reaches
+
+| Rule | Calls | Reached | What stays open |
+| --- | --- | --- | --- |
+| vm_activation_blocked_state_v1 | Activation, ActivationSet | Yes: never blocked, after a block and after an unblock | A block made by another script or by the record. |
+| vm_furniture_in_use_v1 | Furniture, SitState | Free furniture; furniture an actor of the place already uses (SitState names it) | The player sitting: no call makes the player sit, and the harness drives no activation of furniture. |
+| vm_sit_state_v1 | SitState | The standing player and actors, and actors the place already seats | The player's own sitting, as above. |
+| vm_keyword_runtime_v1 | KeywordRemove | The RemoveKeyword half, on a keyword the reference's base carries | The AddKeyword half (no call adds one). |

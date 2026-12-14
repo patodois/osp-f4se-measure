@@ -360,7 +360,8 @@ JUMP_PATTERNS = {
            r'adoptref|adoptalias|spawn|gear|fight|wear|setv|watch|fireat|status|hurt|killslot|remove|statsof|'
            r'deadref|giveread|placedmany|eftrack|efspells|efaddict|efdose|formkind|stageset|questreset|questround|'
            r'queststop|activateref|objective|setcount|settle|toggle|distance|combat|questproperty|queststate|'
-           r'haseffect|lockstate|angle|scriptstate|lockwatch|lockset|moveref)'
+           r'haseffect|lockstate|angle|scriptstate|lockwatch|lockset|moveref|'
+           r'activation|activationset|furniture|sitstate|keywordremove)'
            # the cell check plugin's diagnostic reads (docs/tp8-protocol.md), each in its own test script
            r'|osp_cc_(?:where\.wheren?|swim\.swim|inside\.inside|attached\.attached))"'
            r' "osp_[0-9a-f]{32}"(?: "[a-z0-9_ .-]{1,128}"| -?[0-9]{1,10}){0,9}',
@@ -393,11 +394,13 @@ PROBE_ARITY = {"open": 0, "mark": 1, "stage": 3, "stagedone": 4, "running": 3, "
                # revision 3's (docs/probe-reads.md)
                "haseffect": 5, "lockstate": 3, "angle": 3, "scriptstate": 7, "lockwatch": 3, "lockset": 4,
                "moveref": 6,
+               # revision 4's (docs/probe-reads.md)
+               "activation": 3, "activationset": 4, "furniture": 3, "sitstate": 3, "keywordremove": 5,
                # the cell check plugin's (docs/tp8-protocol.md), each the function of its own script
                "where": 4, "wheren": 4, "swim": 1, "inside": 1, "attached": 1}
 # The probe's source revision (docs/probe-reads.md): 1 is everything before revision 2's reads. The deployed
 # osp_probe.pex is still pinned by its SHA-256 in each run's plan and kit sheet; a new revision means a new .pex.
-PROBE_REVISION = 3
+PROBE_REVISION = 4
 # Verbs the game's command table does not list (checked against the ready
 # snapshot's catalogue otherwise).
 NOT_IN_TABLE = {"set"}

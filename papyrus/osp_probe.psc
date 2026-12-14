@@ -2333,3 +2333,77 @@ Function MoveRef(string asLog, string asTag, string asPlugin, int aiId, string a
 	Utility.Wait(1.0)
 	Put(asLog, asTag + " moveref " + before + " " + after + " " + PoseText(r) + " " + ((aiMatch != 0) as int))
 EndFunction
+
+; Probe revision 4 (docs/probe-reads.md): three reads that change nothing (Activation, Furniture, SitState) and two calls that
+; change the game, each in one named way (ActivationSet, KeywordRemove).
+
+; Whether a reference's activation is blocked: `activation ID BLOCKED LOADED` (form ID; IsActivationBlocked 0 or 1;
+; Is3DLoaded), or `activation none`.
+string Function ActivationText(ObjectReference r) global
+	return "" + r.GetFormID() + " " + (r.IsActivationBlocked() as int) + " " + (r.Is3DLoaded() as int)
+EndFunction
+
+Function Activation(string asLog, string asTag, string asPlugin, int aiId) global
+	ObjectReference r = RefOf(asPlugin, aiId)
+	if !r
+		Put(asLog, asTag + " activation none")
+		return
+	endif
+	Put(asLog, asTag + " activation " + ActivationText(r))
+EndFunction
+
+; Blocks (aiBlock 1) or unblocks (0) a reference's activation by script, its activate text left shown
+; (ObjectReference.BlockActivation(block, false)): `activationset ActivationText ActivationText` (before, then right
+; after), or `activationset none`. The player is refused. Changes the game.
+Function ActivationSet(string asLog, string asTag, string asPlugin, int aiId, int aiBlock) global
+	ObjectReference r = RefOf(asPlugin, aiId)
+	if !r || r == Game.GetPlayer()
+		Put(asLog, asTag + " activationset none")
+		return
+	endif
+	string before = ActivationText(r)
+	r.BlockActivation(aiBlock != 0, false)
+	Put(asLog, asTag + " activationset " + before + " " + ActivationText(r))
+EndFunction
+
+; Whether a furniture reference is in use: `furniture ID INUSE INUSE_UNRESERVED LOADED` (form ID; IsFurnitureInUse with
+; reservations counted, then ignored, each 0 or 1; Is3DLoaded), or `furniture none`.
+Function Furniture(string asLog, string asTag, string asPlugin, int aiId) global
+	ObjectReference r = RefOf(asPlugin, aiId)
+	if !r
+		Put(asLog, asTag + " furniture none")
+		return
+	endif
+	Put(asLog, asTag + " furniture " + r.GetFormID() + " " + (r.IsFurnitureInUse(false) as int) + " " + (r.IsFurnitureInUse(true) as int) + " " + (r.Is3DLoaded() as int))
+EndFunction
+
+; An actor's sit state and the furniture it uses: `sitstate ID STATE FURNITURE` (form ID; GetSitState as the engine
+; numbers it; the form ID of GetFurnitureReference, 0 without one), or `sitstate none` (not an actor).
+Function SitState(string asLog, string asTag, string asRefPlugin, int aiRefId) global
+	Actor a = RefOf(asRefPlugin, aiRefId) as Actor
+	if !a
+		Put(asLog, asTag + " sitstate none")
+		return
+	endif
+	ObjectReference f = a.GetFurnitureReference()
+	int fid = 0
+	if f
+		fid = f.GetFormID()
+	endif
+	Put(asLog, asTag + " sitstate " + a.GetFormID() + " " + a.GetSitState() + " " + fid)
+EndFunction
+
+; Removes a keyword from a reference at run time (ObjectReference.RemoveKeyword) and reads it back:
+; `kwremove ID BEFORE AFTER BASE` (form ID; the reference's HasKeyword before and right after; its base's HasKeyword
+; after, Form.HasKeyword; each 0 or 1), or `kwremove none` (no reference, no keyword, or the player). Changes the game.
+Function KeywordRemove(string asLog, string asTag, string asRefPlugin, int aiRefId, string asKwPlugin, int aiKwId) global
+	ObjectReference r = RefOf(asRefPlugin, aiRefId)
+	Keyword k = Game.GetFormFromFile(aiKwId, asKwPlugin) as Keyword
+	if !(r && k) || r == Game.GetPlayer()
+		Put(asLog, asTag + " kwremove none")
+		return
+	endif
+	int before = r.HasKeyword(k) as int
+	r.RemoveKeyword(k)
+	Put(asLog, asTag + " kwremove " + r.GetFormID() + " " + before + " " + (r.HasKeyword(k) as int) + " " + ((r.GetBaseObject() as Form).HasKeyword(k) as int))
+EndFunction

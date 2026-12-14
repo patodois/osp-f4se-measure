@@ -25,7 +25,7 @@ NEW = {"haseffect": 5, "lockstate": 3, "angle": 3, "scriptstate": 7, "lockwatch"
 
 class RevisionTests(unittest.TestCase):
     def test_the_revision_is_3_in_the_code_the_probe_and_the_doc(self):
-        self.assertEqual(core.PROBE_REVISION, 3)
+        self.assertGreaterEqual(core.PROBE_REVISION, 3)       # revision 4 is tests/test_experiment_probe_rev4.py's
         self.assertIn("Probe revision 3 (docs/probe-reads.md)", PROBE)
         doc = (REPO/"docs"/"probe-reads.md").read_text()
         self.assertIn("## Revision 3", doc)

@@ -86,3 +86,9 @@ bool Function IsSwimming() native
 ; Actor_Script, copy 2024-12-29): "Gets the actor's current combat state"; "0: Not in combat", "1: In combat",
 ; "2: Searching"
 int Function GetCombatState() native
+; For the probe's revision 4 (docs/probe-reads.md). Names and parameters from Actor_Script (copy 2024-12-29; it writes
+; no native flag); the notes are ours:
+; GetSitState: the actor's sit state as the engine numbers it
+int Function GetSitState() native
+; GetFurnitureReference: the furniture the actor uses, if any
+ObjectReference Function GetFurnitureReference() native

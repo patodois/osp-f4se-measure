@@ -119,3 +119,13 @@ Function SetPosition(float afX, float afY, float afZ) native
 ; OnLockStateChanged, an event: sent when the reference's lock changes state. Our second script
 ; receives it as a remote event (ScriptObject.RegisterForRemoteEvent).
 Event OnLockStateChanged() native
+; For the probe's revision 4 (docs/probe-reads.md). Names and parameters from ObjectReference_Script (copy 2024-12-28;
+; it writes no native flag or defaults, the probe passes every argument); the notes are ours:
+; IsActivationBlocked: whether the reference's activation is blocked
+bool Function IsActivationBlocked() native
+; BlockActivation: blocks or unblocks the reference's activation (changes the game)
+Function BlockActivation(bool abBlocked, bool abHideActivateText) native
+; IsFurnitureInUse: whether the furniture reference is in use (abIgnoreReserved: reservations not counted)
+bool Function IsFurnitureInUse(bool abIgnoreReserved) native
+; RemoveKeyword: removes a keyword from the reference at run time (changes the game)
+Function RemoveKeyword(Keyword akKeyword) native

@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
-"""The probe's revision 2 and 3 calls (docs/probe-reads.md): the console calls and their log lines.
+"""The probe's revision 2, 3 and 4 calls (docs/probe-reads.md): the console calls and their log lines.
 
 Revision 2: four reads that change nothing, Distance, Combat, QuestProperty and QuestState of papyrus/osp_probe.psc.
 Revision 3: four more reads (HasEffect, LockState, Angle, ScriptState), a registration of our second script for lock
 events (LockWatch, whose events come back as `ev lock` lines, read by `lock_events()`), and two calls that change the
-game (LockSet, MoveRef). `call()`
+game (LockSet, MoveRef). Revision 4: three more reads (Activation, Furniture, SitState) and two more calls that
+change the game (ActivationSet, KeywordRemove). `call()`
 gives the console line of one read (through situation.probe_command, so it passes the closed list), and `parse()`
 reads the words of one log line (as analyze_it1.probe_lines splits it: kind, then the words after the kind) into a
 dict, or None when the line is malformed. A `none` line parses to {"found": False}.
@@ -20,10 +21,14 @@ NO_SPACE = "-"
 KINDS = {"distance": "Distance", "combat": "Combat", "qprop": "QuestProperty", "queststate": "QuestState",
          # revision 3
          "haseffect": "HasEffect", "lockstate": "LockState", "angle": "Angle", "sstate": "ScriptState",
-         "lockwatch": "LockWatch", "lockset": "LockSet", "moveref": "MoveRef"}
+         "lockwatch": "LockWatch", "lockset": "LockSet", "moveref": "MoveRef",
+         # revision 4
+         "activation": "Activation", "activationset": "ActivationSet", "furniture": "Furniture",
+         "sitstate": "SitState", "kwremove": "KeywordRemove"}
 REVISION_3 = ("HasEffect", "LockState", "Angle", "ScriptState", "LockWatch", "LockSet", "MoveRef")
+REVISION_4 = ("Activation", "ActivationSet", "Furniture", "SitState", "KeywordRemove")
 # the calls that change the game (a design's safety names each one it makes)
-CHANGES_GAME = ("LockSet", "MoveRef")
+CHANGES_GAME = ("LockSet", "MoveRef", "ActivationSet", "KeywordRemove")
 COMBAT_STATES = {0: "not in combat", 1: "in combat", 2: "searching"}
 
 
@@ -70,7 +75,7 @@ def call(function, log, tag, *arguments):
         if actor[0] == "slot" or effect[0] in ("slot", "player"):
             raise ValueError("HasEffect takes an actor (plugin or `player`) and a magic effect (plugin)")
         args = ref_arguments(actor) + ref_arguments(effect)
-    elif function in ("LockState", "Angle", "LockWatch"):
+    elif function in ("LockState", "Angle", "LockWatch", "Activation", "Furniture", "SitState"):
         (ref,) = arguments
         if ref[0] == "slot":
             raise ValueError(f"{function} takes no slot")
@@ -85,13 +90,23 @@ def call(function, log, tag, *arguments):
         if ref[0] in ("slot", "player") or target[0] == "slot" or match not in (0, 1):
             raise ValueError("MoveRef moves a reference by plugin (never the player) onto a reference, match 0 or 1")
         args = ref_arguments(ref) + ref_arguments(target) + [match]
+    elif function == "ActivationSet":
+        ref, block = arguments
+        if ref[0] in ("slot", "player") or block not in (0, 1):
+            raise ValueError("ActivationSet takes a reference by plugin (never the player) and 0 or 1")
+        args = ref_arguments(ref) + [block]
+    elif function == "KeywordRemove":
+        ref, keyword = arguments
+        if ref[0] in ("slot", "player") or keyword[0] in ("slot", "player"):
+            raise ValueError("KeywordRemove takes a reference by plugin (never the player) and a keyword by plugin")
+        args = ref_arguments(ref) + ref_arguments(keyword)
     elif function == "ScriptState":
         plugin, form, alias, script = arguments
         if not isinstance(form, int) or form < 0 or not isinstance(alias, int) or alias < -1:
             raise ValueError("ScriptState takes a form ID and an alias ID (-1: the form itself)")
         args = [plugin, form, alias, *script_parts(script)]
     else:
-        raise ValueError(f"{function}: not a revision 2 or 3 call")
+        raise ValueError(f"{function}: not a revision 2, 3 or 4 call")
     return probe_command(function, log, tag, args)
 
 
@@ -131,6 +146,13 @@ def _lock(words):
     return None
 
 
+def _activation(words):
+    """ID BLOCKED LOADED (revision 4's ActivationText) as a dict, None when malformed."""
+    if len(words) == 3 and all(INTEGER.fullmatch(w) for w in words) and all(w in ("0", "1") for w in words[1:]):
+        return dict(id=int(words[0]), blocked=words[1] == "1", loaded=words[2] == "1")
+    return None
+
+
 def lock_events(text):
     """Our second script's `ev lock SEQ T REFID LOCKED LEVEL` lines, in the log's order: [dict]; malformed lines are
     left out (counted by the caller if needed)."""
@@ -150,7 +172,7 @@ def lock_events(text):
 
 
 def parse(kind, words):
-    """One revision 2 or 3 line (kind, words after the kind) as a dict, None when malformed."""
+    """One revision 2, 3 or 4 line (kind, words after the kind) as a dict, None when malformed."""
     if kind not in KINDS:
         return None
     if words == ["none"]:
@@ -196,6 +218,23 @@ def parse(kind, words):
         before, after = _lock(words[:5]), _lock(words[5:])
         if before and after and len(words) == 10:
             return dict(found=True, before=before, after=after)
+    elif kind == "activation":
+        d = _activation(words)
+        return None if d is None else dict(found=True, **d)
+    elif kind == "activationset":
+        before, after = _activation(words[:3]), _activation(words[3:])
+        if before and after and len(words) == 6:
+            return dict(found=True, before=before, after=after)
+    elif kind == "furniture":
+        if len(words) == 4 and ints(words) and all(w in ("0", "1") for w in words[1:]):
+            return dict(found=True, id=int(words[0]), in_use=words[1] == "1", in_use_unreserved=words[2] == "1",
+                        loaded=words[3] == "1")
+    elif kind == "sitstate":
+        if len(words) == 3 and ints(words):
+            return dict(found=True, actor=int(words[0]), state=int(words[1]), furniture=int(words[2]))
+    elif kind == "kwremove":
+        if len(words) == 4 and ints(words) and all(w in ("0", "1") for w in words[1:]):
+            return dict(found=True, id=int(words[0]), before=words[1] == "1", after=words[2] == "1", base=words[3] == "1")
     elif kind == "moveref":
         if len(words) == 28 and words[27] in ("0", "1"):
             poses = [_pose(words[k:k + 9]) for k in (0, 9, 18)]
