@@ -15,7 +15,8 @@ EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.lo
 # AddItem, 0 after EquipItem), and the rads read 500 at all 15 reads over 9.2 s. In EF1 the same item and the same
 # probe call (the same count line) took rads that another item's entry had raised (12) to 0 within 0.5 s, and no
 # lower although its entry's total is 300; EF1 never consumed it on rads raised by modav. Whether the item's effect
-# was on is not read (the effect check is not in this probe). Nothing is judged; a pilot of the route comes first.
+# was on is not read: the probe reads it on the track's extra form (HasMagicEffect), and this run gave none. Nothing
+# is judged; a pilot of the route comes first.
 # Keyed by the run's probe log, so no other run takes this review.
 RUN_PROBE_LOG = "9b0a3361563ef5a7662d2ce4af1219d2353a0a9defa6e7c80090cffa0e30789a"
 
@@ -31,8 +32,8 @@ def build_result(runs, platform, harness_commit, date):
                            "line) took rads raised by another item's entry (12) to 0 within 0.5 s and held at 0 for "
                            "9 s, although the entry's total is 300; EF1 never consumed the item on rads raised by "
                            "modav. The route's assumption (that modav raises rads the item can lower) did not hold "
-                           "in this run; whether the item's effect was applied is not read (the probe revision of "
-                           "this run has no effect check). A pilot of the route alone (ways to raise the rads, "
+                           "in this run; whether the item's effect was applied is not read (the probe reads it on "
+                           "the track's extra form, and this run gave none). A pilot of the route alone (ways to raise the rads, "
                            "ways to use the item) comes before any new batch"))
         out["status"] = "judged nothing: the route's control failed (the item did not lower rads raised by modav)"
     return out
