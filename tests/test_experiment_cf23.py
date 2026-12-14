@@ -246,3 +246,182 @@ class AnalysisTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------------------------------------------------------------------------- part R, the route pilot
+INPUTS_R = dict(copy.deepcopy(INPUTS), item_effect=dict(plugin="Fallout4.esm", id=0x603),
+                raisers=dict(small=dict(plugin="Fallout4.esm", id=0x604, mag=12.0, dur=0),
+                             large=dict(plugin="Fallout4.esm", id=0x605, mag=20.0, dur=0)))
+
+
+class PilotGame:
+    """Three layers of the rads: the console's modav (`fixed`), its damageav (`dmg`), the raisers' entries (`eff`).
+    The item lowers `eff` (and `dmg` when `item_lowers_damage`) at its rate for its duration, down to 0; the
+    console's use applies it only when `console_uses`."""
+
+    def __init__(self, item_lowers_damage=False, console_uses=True):
+        self.lowers_damage, self.console_uses = item_lowers_damage, console_uses
+        self.fixed = self.dmg = self.eff = 0.0
+        self.effect_until = -1.0
+
+    def rads(self):
+        return self.fixed + self.dmg + self.eff
+
+    def line(self, roles, has):
+        r = self.rads()
+        avs = " ".join(f"{P.AV_INDEX[x]}:{(r if x == 'rads' else 10000.0 - r):.6f}:"
+                       f"{(10000.0 if x == 'health' else 0.0):.6f}:1.000000" for x in roles)
+        return f"me {int(has)} fs -1 | {avs}"
+
+    def lower(self, dt):
+        cut = min(self.eff, 60.0 * dt)
+        self.eff -= cut
+        if self.lowers_damage:
+            self.dmg -= min(self.dmg, 60.0 * dt - cut)
+
+    def track(self, r):
+        t, case, way = r["tag"], r["case"], r.get("way")
+        if r.get("phase") == "use" and way in ("R1", "R2"):
+            if way == "R1":
+                self.fixed += D.RADS_RAISE
+            else:
+                self.dmg += D.RADS_RAISE
+        if r.get("phase") == "clear" and way in ("R1", "R2"):
+            if way == "R1":
+                self.fixed -= D.RADS_RAISE
+            else:
+                self.dmg = max(0.0, self.dmg - D.RADS_RAISE)
+        uses = []
+        if "_dose" in case:
+            self.eff += INPUTS_R["raisers"]["small" if way == "R3" else "large"]["mag"]
+        elif r["action"] == P.CONSUME:
+            uses = [0.0] + ([r["at"]] if r.get("second") else [])
+        elif r.get("phase") == "use" and self.console_uses:
+            uses = [(D.U2_LEAD_MS if way in ("R1", "R2") else D.DOSE_LEAD_MS) / 1000 + 7.6]
+        out = [f"{t} trkbegin 100.000 {self.line(r['avs'], False)}"]
+        if r["action"] == P.CONSUME:
+            out.append(f"{t} act 1 0.010 1 0 1 0")
+        start, n, on_from = 0.0, int(r["seconds"] / 0.05), None
+        for k in range(1, n + 1):
+            tt = k * 0.05
+            for u in uses:
+                if abs(tt - u - 0.4) < 0.025:
+                    self.effect_until = tt + 5.0
+                    on_from = tt
+            if on_from is not None and tt <= self.effect_until:
+                self.lower(0.05)
+            on = on_from is not None and tt <= self.effect_until
+            out.append(f"{t} trk {tt:.3f} {tt + 0.002:.3f} {self.line(r['avs'], on)}")
+        count = 0 if (r["action"] == P.CONSUME or self.console_uses or r.get("phase") != "use") else 1
+        out.append(f"{t} trkend {n} {r['seconds']:.3f} {count} 0")
+        return out
+
+    def lines(self, reads):
+        out = []
+        for r in reads:
+            if r["question"] == "track":
+                out += self.track(r)
+            elif r["question"] in ("arm", "av"):
+                out.append(f"{r['tag']} {'hitsarm 1' if r['question'] == 'arm' else 'hitsav 0 1'}")
+            else:
+                out.append(f"{r['tag']} status 0 0 0 0 100 100 -1 0 20 4096 8 0 1 0 0 0")
+        return out
+
+
+def analyse_r(game):
+    st, reads = D.steps("R", INPUTS_R, LOG)
+    with tempfile.TemporaryDirectory() as tmp:
+        run = Path(tmp)
+        plan = dict(name="cf23", experiment=dict(name="cf23", part="R", design_version=D.R_VERSION,
+                                                 design_sha256=D.design_digest("R"), inputs=INPUTS_R, reads=reads,
+                                                 preregistration_sha256=D.R_PROTOCOL_SHA256, inputs_sha256="3" * 64))
+        (run/"plan.json").write_text(json.dumps(plan))
+        (run/"probe.log").write_text("".join(f"[12/13/2026 - 09:00:00PM] osp {l}\n" for l in game.lines(reads)))
+        return C.analyse(run)
+
+
+class PilotTests(unittest.TestCase):
+    def test_steps_and_safety(self):
+        st, reads = D.steps("R", INPUTS_R, LOG)
+        self.assertEqual(D.safety(st, INPUTS_R, "R"), [])
+        self.assertEqual(len(reads), 88)
+        lines = [c for s in st for c in s.get("commands", [])]
+        for want in ("player.modav Avrads 500", "player.modav Avrads -500", "player.damageav Avrads -500",
+                     "player.damageav Avrads 500", "player.additem 00000601 1", "player.equipitem 00000601"):
+            self.assertIn(want, lines)
+        self.assertTrue(D.safety([{"commands": ["player.damageav Avrads -500"]}], INPUTS_R, "A"))
+        self.assertTrue(D.safety([{"commands": ["player.additem 00000604 1"]}], INPUTS_R, "R"))
+        uses = [r for r in reads if r.get("phase") == "use"]
+        self.assertEqual([r["case"] for r in uses], [r + u for r in D.RAISES for u in D.USES])
+        effect = INPUTS_R["item_effect"]["id"]
+        for r in uses:
+            call = next(c for s in st for c in s.get("commands", []) if f'"{r["tag"]}"' in c)
+            self.assertEqual(call.split()[-2], str(effect))      # the item's magic effect, the extra form
+        doses = [r for r in reads if "_dose" in r.get("case", "")]
+        self.assertEqual(len(doses), 2 * (D.R3_DOSES + D.R4_DOSES))
+        # Part A is unchanged by part R.
+        self.assertEqual(D.steps("A", INPUTS, LOG)[1][-1]["tag"], "k72")
+        self.assertLess(D.describe(INPUTS_R, ("R",), batch_cost=7.6, launch=90)["R"]["expected_seconds"], 12 * 60)
+
+    def test_input_checks(self):
+        D.check_inputs_r(INPUTS_R)
+        for change in (dict(item_effect={}), dict(item_effect=dict(plugin="Other.esm", id=1)),
+                       dict(raisers=dict(INPUTS_R["raisers"], large=dict(INPUTS_R["raisers"]["large"], mag=19.0))),
+                       dict(raisers=dict(INPUTS_R["raisers"], small=dict(INPUTS_R["raisers"]["small"], dur=5)))):
+            with self.assertRaises(ValueError):
+                D.check_inputs_r(dict(copy.deepcopy(INPUTS_R), **change))
+
+    def test_pins(self):
+        root = Path(__file__).resolve().parents[1]
+        text = (root/D.R_PROTOCOL).read_bytes()
+        self.assertEqual(hashlib.sha256(text).hexdigest(), D.R_PROTOCOL_SHA256)
+        self.assertIn(D.design_digest("R"), text.decode())
+        self.assertIn(D.R_INPUTS_SHA256, text.decode())
+
+    def test_plan(self):
+        raw = json.dumps(INPUTS_R).encode()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            prepared = tmp/"prepared"; prepared.mkdir()
+            (prepared/"cf23r.json").write_bytes(raw)
+            pex = tmp/"osp_probe.pex"; pex.write_bytes(b"pex"); (tmp/"osp_hits.pex").write_bytes(b"hits")
+            saves = tmp/"Saves"; saves.mkdir(); (saves/"a.fos").write_bytes(b"s")
+            args = mock.Mock(experiment="cf23", prepared=prepared, cf23_part="R", probe=pex, documents=tmp,
+                             output=tmp/"out", settings_list=None, game_dir=None, saves_dir=None, highball=tmp)
+            profile = dict(platform="windows", loader=str(pex), game=str(pex))
+            with mock.patch.object(harness, "WINDOWS", True), \
+                 mock.patch.object(harness, "load_windows_profile", return_value=profile), \
+                 mock.patch.object(harness, "load_launch_profile", return_value=profile), \
+                 mock.patch.object(harness, "saves_directory", return_value=saves), \
+                 mock.patch.object(D, "R_INPUTS_SHA256", hashlib.sha256(raw).hexdigest()):
+                e = harness.prepare_plan(args)["experiment"]
+            self.assertEqual((e["part"], e["preregistration_sha256"], len(e["reads"])), ("R", D.R_PROTOCOL_SHA256, 88))
+            self.assertEqual([x["script"] for x in e["probe"]["extra"]], ["osp_hits"])
+            (prepared/"cf23r.json").write_bytes(raw + b" ")
+            with mock.patch.object(harness, "WINDOWS", True), \
+                 mock.patch.object(harness, "load_windows_profile", return_value=profile), \
+                 mock.patch.object(harness, "load_launch_profile", return_value=profile), \
+                 mock.patch.object(harness, "saves_directory", return_value=saves), \
+                 mock.patch.object(D, "R_INPUTS_SHA256", hashlib.sha256(raw).hexdigest()):
+                with self.assertRaisesRegex(ValueError, "cf23r.json"):
+                    harness.prepare_plan(args)
+
+    def test_the_report(self):
+        a = analyse_r(PilotGame())
+        rp = a["route_pilot"]
+        self.assertNotIn("verdicts", a)
+        self.assertEqual(rp["lowered"], ["R3U1", "R3U2", "R4U1", "R4U2"])
+        r4 = rp["cells"]["R4U1"]
+        self.assertAlmostEqual(r4["start"], 420.0)
+        self.assertAlmostEqual(r4["fall"], 300.0, delta=4)
+        self.assertAlmostEqual(r4["rate_while_on"], 60.0, delta=3)
+        self.assertTrue(r4["used"])
+        self.assertEqual(r4["doses"], dict(asked=D.R4_DOSES, consumed=D.R4_DOSES))
+        self.assertAlmostEqual(r4["clear_end"], 0.0)
+        r1 = rp["cells"]["R1U1"]
+        self.assertAlmostEqual(r1["start"], 500.0)
+        self.assertEqual((r1["fall"], r1["lowered"], r1["clear_end"]), (0.0, False, 0.0))
+        self.assertIsNotNone(r1["effect_on"])
+        a = analyse_r(PilotGame(item_lowers_damage=True, console_uses=False))
+        self.assertEqual(a["route_pilot"]["lowered"], ["R2U1", "R3U1", "R4U1"])
+        self.assertFalse(a["route_pilot"]["cells"]["R4U2"]["used"])

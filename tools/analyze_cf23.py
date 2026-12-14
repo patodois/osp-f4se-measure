@@ -159,6 +159,54 @@ def rules(run):
     return out, reported
 
 
+def cell(run, name, raise_way, use):
+    """Part R's cell, reported (never judged): the rads the use met, their highest and last value in its track, the fall
+    and its rate while the item's effect was read on, whether the item was used (the probe's count line, or the item's
+    count at the track's end for the console's use), the raise's doses consumed, the clearing's end."""
+    tr = run.tracks.get(name)
+    out = dict(raise_way=raise_way, use=use)
+    if not tr:
+        return dict(out, read=None, reason="the use's track was not answered")
+    s = A.series(tr, "rads")
+    if not s:
+        return dict(out, read=None, reason="no rads in the use's track")
+    vals = [v for _, v in s]
+    k = max(range(len(vals)), key=vals.__getitem__)
+    on = [p["t"] for p in tr["points"] if p.get("kind") == "me" and p.get("has") == 1]
+    off = [p["t"] for p in tr["points"] if p.get("kind") == "me" and p.get("has") == 0]
+    low = min(vals[k:])
+    t_low = next(t for t, v in s[k:] if v == low)       # the rate stops where the rads reach their lowest
+    rate = A.slope(s, on[0], min(on[-1], t_low)) if on else None
+    acts = [a["result"] for a in tr["acts"] if a["n"] == 1]
+    out.update(start=round(vals[0], 4), highest=round(vals[k], 4), highest_t=round(s[k][0], 3),
+               lowest_after=round(low, 4), lowest_t=round(t_low, 3), end=round(vals[-1], 4),
+               fall=round(vals[k] - low, 4), effect_on=[round(on[0], 3), round(on[-1], 3)] if on else None,
+               effect_reads=dict(on=len(on), off=len(off)), rate_while_on=None if rate is None else round(-rate, 4),
+               end_count=(tr.get("end") or {}).get("count"))
+    if use == "U1":
+        out["used"] = bool(acts) and consumed(dict(act=acts[0]))
+        out["act"] = acts[0] if acts else None
+    else:
+        out["used"] = out["end_count"] == 0     # the console's additem of one, then equipitem: none left
+    doses = [x for x in run.reads if x.get("case", "").startswith(name + "_dose")]
+    if doses:
+        used = [consumed(dict(act=next((a["result"] for a in (run.tracks.get(x["case"]) or {}).get("acts", [])
+                                         if a["n"] == 1), None))) for x in doses]
+        out["doses"] = dict(asked=len(doses), consumed=sum(used))
+    out["clear_end"] = clear_end(run, name)
+    out["lowered"] = out["fall"] > 1.0 and bool(on)
+    return out
+
+
+def pilot(run):
+    """Part R: every cell, in the design's order, with the rads the run began with."""
+    start = run.tracks.get("start")
+    cells = {r + u: cell(run, r + u, r, u) for r in D.RAISES for u in D.USES}
+    return dict(start_rads=(A.series(start, "rads") or [(0, None)])[-1][1] if start else None,
+                item=dict(rate=run.inputs["item"]["mag"], seconds=run.inputs["item"]["dur"]), cells=cells,
+                lowered=sorted(k for k, c in cells.items() if c.get("lowered")))
+
+
 def analyse(run, write=True):
     run = Path(run)
     plan = json.loads((run / "plan.json").read_text())
@@ -174,7 +222,11 @@ def analyse(run, write=True):
         r = A.Run(run)
         result["probe_log"] = dict(sha256=hashlib.sha256(r.log_bytes).hexdigest(), bytes=len(r.log_bytes),
                                    calls=len(r.reads), answered=sum(1 for x in r.reads if r.found.get(x["tag"])))
-        result["verdicts"], result["reported"] = rules(r)
+        if e["part"] == "R":
+            result["route_pilot"] = pilot(r)
+            result["method"] += "; part R, the route pilot, reported and never judged (docs/cf23-route-pilot-preregistration.md)"
+        else:
+            result["verdicts"], result["reported"] = rules(r)
         result["last_answered"] = A.last_answered(r)
     if write:
         write_json(run / "analysis-cf23.json", result)
@@ -188,6 +240,11 @@ def main(argv):
     p = a.get("probe_log") or {}
     g = (a.get("reported") or {}).get("gate") or {}
     v = {k: x["verdict"] for k, x in a.get("verdicts", {}).items()}
+    if a["part"] == "R":
+        rp = a.get("route_pilot") or {}
+        print(f"CF23 part R (pilot, not judged): {p.get('answered')} of {p.get('calls')} probe calls answered; the item "
+              f"lowered the rads in {rp.get('lowered')}")
+        return 0
     print(f"CF23 part {a['part']}: {p.get('answered')} of {p.get('calls')} probe calls answered; control "
           f"{'held' if g and not g.get('fails') else 'failed: ' + str(g.get('fails'))}; verdicts {v}")
     return 0

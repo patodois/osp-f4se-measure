@@ -4,7 +4,9 @@ item's rads entry (PK1's item cases, with the rads raised by the console's modav
 itself), predicted before this run in docs/cf23-preregistration.md, whose SHA-256 and the private input's
 (build/experiments/cf23.json) are pinned in cf23_design.py and checked by the harness before anything is launched.
 """
+import hashlib
 import json
+from pathlib import Path
 
 EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.log", "analysis-cf23.json")
 
@@ -21,7 +23,31 @@ EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.lo
 RUN_PROBE_LOG = "9b0a3361563ef5a7662d2ce4af1219d2353a0a9defa6e7c80090cffa0e30789a"
 
 
+def plan(batch, args, context):
+    """Part A: the common shape. Part R, the route pilot (reported, never judged): its protocol
+    (docs/cf23-route-pilot-preregistration.md) and its private input (build/experiments/cf23r.json) checked against
+    the design's pins before anything is launched; the probe and the hit counter as part A's."""
+    import batch_registry as R
+    if context.part != "R":
+        return R.standard_plan(batch, args, context)
+    design = R.design_of(batch)
+    if hashlib.sha256((context.root / design.R_PROTOCOL).read_bytes()).hexdigest() != design.R_PROTOCOL_SHA256:
+        raise ValueError(batch.label + " part R: " + design.R_PROTOCOL + " is not the file fixed before the run")
+    raw = (args.prepared / design.R_INPUTS).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != design.R_INPUTS_SHA256:
+        raise ValueError(batch.label + " part R: " + design.R_INPUTS + " is not the input the protocol pinned")
+    inputs = json.loads(raw)
+    steps, reads = design.steps("R", inputs, "osp_" + context.token)
+    probe = R.probe_files(batch, "R", args, context.token, context.hits_script)
+    experiment = dict(name=batch.name, part="R", design_version=design.R_VERSION, design_sha256=design.design_digest("R"),
+                      preregistration_sha256=design.R_PROTOCOL_SHA256, inputs_sha256=hashlib.sha256(raw).hexdigest(),
+                      inputs=inputs, reads=reads, probe=probe, snapshot_count=1 + sum("tag" in s for s in steps))
+    return experiment, steps, json.dumps(dict(steps=steps), sort_keys=True)
+
+
 def build_result(runs, platform, harness_commit, date):
+    if any(json.loads((Path(r) / "plan.json").read_text())["experiment"]["part"] == "R" for r in runs):
+        raise ValueError("CF23's part R is a pilot: reported in its analysis (analysis-cf23.json), not summarised")
     out = _build(runs, platform, harness_commit, date)
     if isinstance(out, dict) and out.get("evidence_sha256", {}).get("A/probe.log") == RUN_PROBE_LOG:
         out["review_after_run"] = dict(
@@ -99,9 +125,12 @@ def _build(runs, platform, harness_commit, date):
 BATCH = dict(
     name="cf23",
     design="cf23_design",
-    parts=("A",),
-    part_help="CF23: one part (PK1's item cases with the rads raised by modav); docs/cf23.md",
-    hits_parts=("A",),
+    parts=("A", "R"),
+    part_help="CF23: A, PK1's item cases with the rads raised by modav (docs/cf23.md); R, the route pilot "
+              "(docs/cf23-route-pilot-preregistration.md)",
+    hits_parts=("A", "R"),
+    plan=plan,
+    docs=("docs/cf23.md", "docs/cf23-preregistration.md", "docs/cf23-route-pilot-preregistration.md"),
     also=False,
     build_result=build_result,
     measures=("Confirmation batch 23: the magnitude and duration entry points on a consumed item, function 2, function "
