@@ -134,9 +134,10 @@ with `result.json` and, for E1, E2 and M1, the analysis
   read a probe call's own lines once it has finished: `assert_hits` (CF14
   version 5) names a FireAt read and requires at least `min_hits` of its
   shots to have lowered the target's health; `assert_value` (CF23) names an
-  EfTrack read and an actor value index and requires the value to have
-  fallen by at least `min_fall` from its first read, or to end at most at
-  `max_end`. The plan refuses malformed checks, and checks in an experiment
+  EfTrack read and an actor value index and requires each bound it gives:
+  the value fallen by at least `min_fall` from its first read, ending at
+  most at `max_end`, ending at least at `min_end`. The plan refuses
+  malformed checks, and checks in an experiment
   that does not run the probe.
 
 ## Private inputs

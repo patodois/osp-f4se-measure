@@ -232,11 +232,13 @@ class EarlyCheckTests(unittest.TestCase):
     def test_malformed_checks_are_refused(self):
         harness.check_early_steps([{"assert_hits": dict(tag="k4", min_hits=8, timeout_ms=30000)},
                                    {"assert_value": dict(tag="k6", index=16, min_fall=250, timeout_ms=30000)},
-                                   {"assert_value": dict(tag="k6", index=16, max_end=1.0, timeout_ms=30000)}])
+                                   {"assert_value": dict(tag="k6", index=16, max_end=1.0, timeout_ms=30000)},
+                                   {"assert_value": dict(tag="k6", index=16, max_end=1.0, min_end=-1.0, timeout_ms=30000)}])
         for bad in ({"assert_hits": dict(tag="k4", min_hits=0, timeout_ms=30000)},
                     {"assert_hits": dict(tag="k4", min_hits=8, timeout_ms=30000, extra=1)},
                     {"assert_value": dict(tag="k6", index=16, timeout_ms=30000)},
-                    {"assert_value": dict(tag="k6", index=16, min_fall=1, max_end=1, timeout_ms=30000)},
+                    {"assert_value": dict(tag="k6", index=16, min_end=2, max_end=1, timeout_ms=30000)},
+                    {"assert_value": dict(tag="k6", index=16, max_start=1, timeout_ms=30000)},
                     {"assert_value": dict(tag="k6", index=20, max_end=1, timeout_ms=30000)},
                     {"assert_value": dict(tag="k6", index=16, min_fall=0, timeout_ms=30000)}):
             with self.assertRaises(ValueError):

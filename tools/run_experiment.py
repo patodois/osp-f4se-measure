@@ -1707,10 +1707,11 @@ def check_early_steps(steps):
                 raise ValueError(f"step {k}: assert_hits takes tag, a positive whole min_hits and timeout_ms")
             if key=="assert_value":
                 bound=set(a)-{"tag","index","timeout_ms"}
-                if len(bound)!=1 or not bound<={"min_fall","max_end"} or not number(a[next(iter(bound))]) or \
-                        type(a.get("index")) is not int or not 0<=a["index"]<20 or ("min_fall" in a and a["min_fall"]<=0):
-                    raise ValueError(f"step {k}: assert_value takes tag, an index from 0 to 19, one of min_fall (above 0) "
-                                     "or max_end, and timeout_ms")
+                if not bound or not bound<={"min_fall","max_end","min_end"} or not all(number(a[x]) for x in bound) or \
+                        type(a.get("index")) is not int or not 0<=a["index"]<20 or ("min_fall" in a and a["min_fall"]<=0) or \
+                        ("min_end" in a and "max_end" in a and a["min_end"]>a["max_end"]):
+                    raise ValueError(f"step {k}: assert_value takes tag, an index from 0 to 19, one or more of min_fall "
+                                     "(above 0), max_end and min_end (not above max_end), and timeout_ms")
 
 
 def probe_places(plan):
@@ -2280,13 +2281,15 @@ def execute(plan,args):
                         got=bounded_poll(lambda:probe_track_value(probe_user_log,a["tag"],a["index"]),a["timeout_ms"]/1000,
                                          "assert_value: no trkend line for "+a["tag"])
                         log("assert_value",step=i,tag=a["tag"],index=a["index"],first=got[0],last=got[1],
-                            **{k:a[k] for k in ("min_fall","max_end") if k in a})
+                            **{k:a[k] for k in ("min_fall","max_end","min_end") if k in a})
                         if got[0] is None:
                             raise RuntimeError("probe read %s never read actor value index %d; stopped before step %d, nothing more sent"%(a["tag"],a["index"],i+1))
                         if "min_fall" in a and got[0]-got[1]<a["min_fall"]:
                             raise RuntimeError("actor value index %d fell %.3f in probe read %s (at least %s needed); stopped before step %d, nothing more sent"%(a["index"],got[0]-got[1],a["tag"],a["min_fall"],i+1))
                         if "max_end" in a and got[1]>a["max_end"]:
                             raise RuntimeError("actor value index %d ended at %.3f in probe read %s (at most %s allowed); stopped before step %d, nothing more sent"%(a["index"],got[1],a["tag"],a["max_end"],i+1))
+                        if "min_end" in a and got[1]<a["min_end"]:
+                            raise RuntimeError("actor value index %d ended at %.3f in probe read %s (at least %s needed); stopped before step %d, nothing more sent"%(a["index"],got[1],a["tag"],a["min_end"],i+1))
                     else:
                         a=step["assert_moved"]
                         got=bounded_poll(lambda:probe_positions(probe_user_log,a["start"],a["tag"]),a["timeout_ms"]/1000,
