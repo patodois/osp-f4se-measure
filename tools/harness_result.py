@@ -2223,7 +2223,9 @@ def build_cf14(runs, platform, harness_commit, date):
                  "bounds at another damage, health taken as damage, the hit event of a computed hit, death by a hit, "
                  "armour on an actor other than the player), the perk sites outside PK1, the dead state and the two "
                  "timeline switches for dead actors (version 3: the bodies' place, and effects on an actor other "
-                 "than the player), read on Windows at new points.",
+                 "than the player), read on Windows at new points." + (
+                     " Version 4: the four rules version 3 left inconclusive (the hit event, death by a hit, armour "
+                     "on an actor, the perk sites), by the player's shots alone." if e["design_version"] >= 4 else ""),
         game=dict(version=g.get("runtime_version") or g.get("version"),
                   f4se_version=f.get("version") if isinstance(f, dict) else None),
         platform=platform, date_utc=date,
@@ -2233,7 +2235,8 @@ def build_cf14(runs, platform, harness_commit, date):
         plugin_dll_sha256=plan["plugin_installed_sha256"],
         method=dict(parts=["A"],
                     read_outs="the probe's user log (papyrus/osp_probe.psc) and the hit counter's events "
-                              "(papyrus/osp_hits.psc): Watch, FireAt, Status, KillSlot, Setv, Gear, Fight, Ask",
+                              "(papyrus/osp_hits.psc): Watch, FireAt, Status, KillSlot, Setv, Gear, Fight, Ask"
+                              + (", InventoryNear" if e["design_version"] >= 4 else ""),
                     start="a level-1 save, one fresh game process, never saved"),
         models=dict(A=part), verdicts=verdicts, negative_controls_pass=None,
         accepted_measurement=bool(verdicts),

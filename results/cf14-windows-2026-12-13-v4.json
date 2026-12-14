@@ -1,0 +1,155 @@
+{
+  "result_format": 1,
+  "kind": "harness_experiment",
+  "experiment": "CF14",
+  "question": "Confirmation batch 14: the damage model's pending rules (the formula outside DM1, the reduction's bounds at another damage, health taken as damage, the hit event of a computed hit, death by a hit, armour on an actor other than the player), the perk sites outside PK1, the dead state and the two timeline switches for dead actors (version 3: the bodies' place, and effects on an actor other than the player), read on Windows at new points. Version 4: the four rules version 3 left inconclusive (the hit event, death by a hit, armour on an actor, the perk sites), by the player's shots alone.",
+  "game": {
+    "version": "1.10.163.0",
+    "f4se_version": "0.6.23"
+  },
+  "platform": "windows",
+  "date_utc": "2026-12-13",
+  "harness": {
+    "repository": "osp-f4se-measure",
+    "commit": "c0b12cc",
+    "tool": "tools/run_experiment.py",
+    "analysis": "tools/analyze_cf14.py",
+    "decision_rules": "docs/cf14-preregistration.md",
+    "design": "tools/cf14_design.py"
+  },
+  "plugin_dll_sha256": "30a15d929594073aaa37b0b8bd1ea94713e99113d112632272cf4f0ca4b76a93",
+  "method": {
+    "parts": [
+      "A"
+    ],
+    "read_outs": "the probe's user log (papyrus/osp_probe.psc) and the hit counter's events (papyrus/osp_hits.psc): Watch, FireAt, Status, KillSlot, Setv, Gear, Fight, Ask, InventoryNear",
+    "start": "a level-1 save, one fresh game process, never saved"
+  },
+  "models": {
+    "A": {
+      "design_sha256": "9b9d947948fab82ded5a6c28f249ce88e4e4115180842f56cdffb1c4209f6bdc",
+      "design_version": 4,
+      "preregistration_sha256": "f231f3936b294982415029c7152e10cad05e7ed0129d62297ddb9ba74a7cf06b",
+      "inputs_sha256": "689e4d26f1986bbc2845e6bce6aee329feead6a5c33de5d1b8a4c6f051f7f744",
+      "probe_sha256": "0c08fb630b0dd8e4d66de34bfc65330366949de0b732ffbbd6e30acaf3b382ff",
+      "sequence_sha256": "43adcdf293050562915683cc97082b13f00867c8a04592176a25014b44e0d0cf",
+      "probe_calls": 166,
+      "probe_answered": 166,
+      "events": {
+        "hit": 42,
+        "guard": 3
+      },
+      "rules": {
+        "damage_model_events_v1": {
+          "verdict": "inconclusive",
+          "losses": 0,
+          "shot_losses": 0,
+          "drops": 0,
+          "matched": 0,
+          "share": null,
+          "counter_armed": true,
+          "control_drops": 22,
+          "control_share": 1.0,
+          "arguments_of_matched_shot_events": {}
+        },
+        "damage_death_by_hit_v1": {
+          "verdict": "inconclusive",
+          "judged": 0,
+          "cases": [
+            {
+              "case": "death shot 4",
+              "slot": 4,
+              "epoch": 1,
+              "route": "shot",
+              "hits": 0,
+              "hit_to_zero": false,
+              "dead": 0,
+              "health": 5.0,
+              "events": [],
+              "killers": [],
+              "dying_after_hit": false
+            },
+            {
+              "case": "death shot 5",
+              "slot": 5,
+              "epoch": 1,
+              "route": "shot",
+              "hits": 0,
+              "hit_to_zero": false,
+              "dead": 0,
+              "health": 5.0,
+              "events": [],
+              "killers": [],
+              "dying_after_hit": false
+            },
+            {
+              "case": "death shot 6",
+              "slot": 6,
+              "epoch": 1,
+              "route": "shot",
+              "hits": 0,
+              "hit_to_zero": false,
+              "dead": 0,
+              "health": 5.0,
+              "events": [],
+              "killers": [],
+              "dying_after_hit": false
+            }
+          ]
+        },
+        "damage_resistance_armour_sum_v1": {
+          "verdict": "inconclusive",
+          "judged": 0,
+          "cases": {
+            "gun": {
+              "armoured": null,
+              "health_held": true,
+              "av_only": null,
+              "av_plus_armour": null
+            },
+            "energy": {
+              "armoured": null,
+              "health_held": true,
+              "av_only": null,
+              "av_plus_armour": null
+            }
+          }
+        },
+        "perk_damage_sites_outside_pk1_v1": {
+          "verdict": "inconclusive",
+          "judged": 0,
+          "cases": []
+        }
+      },
+      "player_died": false
+    }
+  },
+  "verdicts": {
+    "damage_model_events_v1": "not judged: the targets could not be hit (0 of 86 shots lowered a target's health; every victim base of the run carries the ACBS bit version 5 tests)",
+    "damage_death_by_hit_v1": "not judged: the targets could not be hit (0 of 86 shots lowered a target's health; every victim base of the run carries the ACBS bit version 5 tests)",
+    "damage_resistance_armour_sum_v1": "not judged: the targets could not be hit (0 of 86 shots lowered a target's health; every victim base of the run carries the ACBS bit version 5 tests)",
+    "perk_damage_sites_outside_pk1_v1": "not judged: the targets could not be hit (0 of 86 shots lowered a target's health; every victim base of the run carries the ACBS bit version 5 tests)"
+  },
+  "negative_controls_pass": null,
+  "accepted_measurement": false,
+  "status": "judged nothing: the targets could not be hit",
+  "evidence_sha256": {
+    "plan.json": "f001d298eb044c7d00c283bc7fac67e7e5802fb31bdc6230f5da2eb50a5ebb28",
+    "result.json": "c00191b9989918f50bd371da95fbf2717b8baae52bc9962579755dc65fb79dab",
+    "ready.json": "c0da7780a6fb3d5a92f42c314e0feca61726b2c8edfd4b79bb24a4a928b41ed3",
+    "harness.jsonl": "2beb51d7ef0e980dcc2e2c98094b0a019111250a5eb687da156bc07f10d1010b",
+    "probe.log": "f553eae7a2066e52918413fdcb74258f4f685b08b60e639a2f5f6abe8e85c1fd",
+    "analysis-cf14.json": "56acfec6c6d9f9b2be9bfcdf4f46f771391dd25d30c5aebc36f307d93b075dad"
+  },
+  "notes": "Evidence files stay private with the person who measured (they hold record identifiers). Records appear by role only, actors by slot.",
+  "review_after_run": {
+    "what": "judged nothing: the targets could not be hit. The run answered every call (166 of 166) and the counter's control held (22 of 22 drops on the player matched), but none of the player's 86 shots lowered a target's health; the pinned analysis's verdicts (all four inconclusive) are kept in models.A.rules",
+    "pinned_verdicts": {
+      "damage_model_events_v1": "inconclusive",
+      "damage_death_by_hit_v1": "inconclusive",
+      "damage_resistance_armour_sum_v1": "inconclusive",
+      "perk_damage_sites_outside_pk1_v1": "inconclusive"
+    },
+    "after_the_run": "every FireAt run on the bench compared line by line: the same gun, arena, facing (read at 0, 8 of 8), probe call and arguments hit 63 of 64 shots (DM1), 47 of 60 (PK1) and 47 of 60 (CF6) at one victim base, and 0 of 76, 0 of 87 and 0 of 86 in CF14 versions 2, 3 and 4, whose victim bases all carry ACBS flag bit 0x20000000 (117 bases of the first master carry it); version 5 tests that bit (damage_acbs_bit29_no_shot_hit_v1) and shoots bases without it"
+  }
+}

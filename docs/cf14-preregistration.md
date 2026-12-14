@@ -1,8 +1,8 @@
 # CF14 pre-registration
 
-Fixed before the run sheets existed, with the design (`tools/cf14_design.py`, design version 3, design digest
-`6ab977e90244e8172ffbb79902f79704972184052af890062a417630a0ce0210`), the analysis (`tools/analyze_cf14.py`) and the private input (`build/experiments/cf14.json`, SHA-256
-`9cf5db84bd20663438922fe8589353fb2b2c1eb56d32aa890da6c6f9ff30c872`). Version 2's text, under which its one run was judged, is this file at harness commit 1fd56ff.
+Fixed before the run sheets existed, with the design (`tools/cf14_design.py`, design version 5, design digest
+`ac51dd043f8fef0b6fc7f84680fe9a0845c40bfb3a93ff2cfb53efe5c453a02f`), the analysis (`tools/analyze_cf14.py`) and the private input (`build/experiments/cf14.json`, SHA-256
+`83e30a9101b61832229dde75cdd3f73bdb8431541b40f486a229cf63909dff32`). Version 2's text, under which its one run was judged, is this file at harness commit 1fd56ff; version 3's is this file at de8dfbf; version 4's at c0b12cc.
 Original code is MIT OR Apache-2.0. The run starts from the level-1 test save, is never saved, on native Windows (no
 translation layer), from a fresh checkout at the commit that holds this file. One part (A), one run.
 
@@ -92,6 +92,80 @@ values first and Gear undid them). `timeline_dead_actor_left_out_v1` is settled 
 reported, not judged. CF13 part E's `effect_other_actors_v1`, not judged there (the actor's health never left 40 of
 40: the console's values set right after the placement did not take), is added with CF13's predictions and criteria
 on the same records, its values set by Setv 15 s after the placement.
+
+Amendment (version 4, 2026-12-13, after version 3's run was judged): version 3's run confirmed five rules, refuted
+one and left four inconclusive (docs/cf14.md, Result (version 3)). Version 4 judges only those four
+(`damage_model_events_v1`, `damage_death_by_hit_v1`, `damage_resistance_armour_sum_v1`,
+`perk_damage_sites_outside_pk1_v1`) with their predictions, tolerances, minimums and decisions as stated below,
+by the player's shots alone; the six settled rules are not read again. It changes:
+
+- The weapons. None of version 3's 87 shots hit, and its two weapons hit with 0 of 163 shots over every bench run
+  through the probe's FireAt, while three other weapons hit 63 to 98 percent of theirs through it. The gun is now
+  one of base damage 13 and the energy weapon one of typed energy damage 24, both of the first master, both with a
+  hit record on FireAt (29 of 30, 47 of 60 and 47 of 75 shots; 39 of 40 and 62 of 64). They break the rule above
+  that no record was named by an earlier input: both were named by DM1's, PK1's and CF1's inputs, taken on purpose
+  because only they are known to hit by this route. The cases stay outside the points those batches read: PK1 read
+  this gun with the damage-dealt entry on the player only, never with an entry of the target, and never the energy
+  weapon with a perk; no batch read either weapon at the armour point.
+- Nothing to pick up. Version 3's fight victim armed itself with a weapon its record does not list and killed the
+  attacker; the only source of that weapon in the start cell is a container there. The private generator reads the
+  cell's references: no weapon is placed in it, no actor, and one container holds weapons (directly or through
+  leveled lists). The console empties it first (`prid`, then `removeallitems`), its inventory read by the probe
+  before and after (reported). The shot victims' bases list no inventory and their outfits reach no weapon, leveled
+  lists expanded (the input's count, 0 for each, checked by the design).
+- No melee blocks. F, D1 and the actor-on-actor perk case are dropped: that route failed in all three versions.
+  Hits by an actor on an actor wait for a test cell of our own. The perk rule keeps its seven shot cases (5 judged
+  needed, as before).
+- The counter's control, which `damage_model_events_v1` needs, is one 30 s window of the attacker's melee hits on
+  the player at resistance 0; the attacker is then removed, and 15 s pass before the first victim appears.
+- Deaths by a shot: three victims at health 5 (the rule needs 3 judged cases), each shot twice by the gun.
+- The other actor, the player's other resistances and the lone kills are not run.
+
+With the new weapons (the player's shot at resistance 0 is twice the base: gun 26, energy 48), the tables below
+read as follows; the analysis predicts from the run's own controls, as before.
+
+| Weapon | Armour worn, values 0 | No armour at the armour's amounts | No armour at 0 |
+| --- | --- | --- | --- |
+| gun | as the sum | 14.3165 (physical 10) | 26 |
+| energy | as the sum | 42.5763 (energy 5) | 48 |
+
+| Case | Engine | Alternatives |
+| --- | --- | --- |
+| dealt_energy_r0 | 120.0 | none 48 |
+| dealt_energy_r50 | 64.1735 | post 45.9312, none 18.3725 |
+| taken_r0 | 20.8 | none 26 |
+| taken_r100 | 4.5557 | post 4.9422, none 6.1778 |
+| taken_r1000 | 1.9659 | post 2.1327, none 2.6659 |
+| both_multiply_r0 | 52.0 | dealt only 65.0, taken only 20.8, none 26 |
+| set_zero_with_multiply_r0 | 0 | the target's entry ignored 65.0 |
+
+Time: 166 probe calls, 111 console batches, 16 minutes of waits; expected 2143 seconds (36 minutes) = waits +
+batches x 8 s + 300 s for the launch.
+
+## Version 5
+
+Version 4's run judged nothing: none of the player's 86 shots lowered a target's health. Every earlier FireAt run on
+the bench hit at a victim base without ACBS flag bit 0x20000000 (DM1 63 of 64, PK1 47 of 60, CF6 47 of 60); every
+CF14 victim base carries it (docs/cf14.md, Result (version 4)). Version 5 changes two things and keeps the rest of
+version 4 as written above:
+
+- **G, a first block, the bit.** Seven bases of the first master, one at a time, each by DM1's route exactly: Spawn
+  at the player with health 1000 and its items removed, 3 s, Setv of the physical and energy resistances to 0 and the
+  health to 1000, then FireAt with version 4's gun; each victim is removed in the next one's Spawn batch (slots 2 and
+  3 alternate). In order: the positive control (DM1's victim base, which DM1, PK1 and CF6 hit; no bit), 10 shots;
+  the pair, 10 shots each: a base with the bit (version 4's shot victim) and one of the same quest and race whose ACBS
+  flags differ from it by the bit alone; then two more bases with the bit and two without, of other groups, 4 shots
+  each. Each base of the block has aggression 0, a body (a name and an outfit with armour) and reaches no weapon;
+  the block's bases appear in no other block.
+- **Early stop.** Right after the positive control's shots, the run stops unless at least 8 of its 10 shots lowered
+  its health (`assert_hits`, read from FireAt's own lines). A run stopped there is not judged.
+- **The four shot roles** (the shot victim, the two perk targets, the dying victims) on new bases without the bit,
+  by version 1's victim criteria and version 4's no-weapon check, each with a name and an outfit with armour.
+
+The G block's shots judge only `damage_acbs_bit29_no_shot_hit_v1` (below); they are not cases of the other rules.
+
+Time (version 5): 209 probe calls, 134 console batches, 19 minutes of waits; expected 2500 seconds (42 minutes) =
+waits + batches x 8 s + 300 s for the launch.
 
 ## Rules, predictions and decisions
 
@@ -230,6 +304,21 @@ the values of this input, from 200 of 500: 240, then 340, then 500. A case is le
 its health read before the tracks is not 200 of 500 (within 2.0), its health moves more than 2.0 in the drift
 track, it is dead, or (the item) its count does not fall. Decision: `confirmed` with at least 2 judged cases, all
 agreeing; `refuted` when a judged case does not; else `inconclusive`.
+
+### `damage_acbs_bit29_no_shot_hit_v1` (version 5)
+
+Pending, no engine behaviour. Cases: the G block's bases; a base is answered when FireAt wrote every shot it was
+asked for. A shot lowered the health when its read after the shot is more than 0.011 under its read before.
+Prediction: a base with the bit takes no hit and no damage from a shot: none of its shots lowers its health and the
+counter writes no hit on it naming the player. Judged only when the positive control lowered at least 8 of 10 (the
+run stops otherwise) and the pair's base without the bit lowered at least half of its shots. Decision:
+`confirmed` when every answered base with the bit has none of its shots lowering its health and no hit event naming
+the player, at least 3 answered, and every answered base without the bit lowered at least half of its shots, at
+least 3 answered; `refuted` when an answered base with the bit has a shot that lowered its health or a hit event
+naming the player; else `inconclusive`. The comparison that carries the rule is the pair (flags equal but for the
+bit, same quest and race): with the bit 0 of 10 against at least 5 of 10 without. Where the idea came from: a
+public description of another game's record layout names a flag at this position; nothing of it is taken as this
+game's behaviour, and the result is stated for the bases read here.
 
 ## Reported only
 

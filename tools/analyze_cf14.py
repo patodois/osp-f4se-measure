@@ -646,6 +646,60 @@ def rule_perks(points, ex, s, inputs, hasperk):
     return dict(verdict=verdict(len(judged), bad, MIN_PERKS), judged=len(judged), cases=cases)
 
 
+BIT_LAND = 0.5   # version 5: a base without the bit lands when at least this share of its shots lowered its health
+
+
+def rule_bit(points):
+    """Version 5, `damage_acbs_bit29_no_shot_hit_v1` (docs/cf14-preregistration.md, Version 5): each base of the bit
+    block, its shots answered (every shot read) or left out. A base with the bit agrees when none of its shots lowered
+    its health and the counter wrote no hit on it from the player, and disagrees otherwise; a base without it lands
+    when at least BIT_LAND of its shots lowered its health. Judged only when the positive control landed at least
+    BIT_POSITIVE_MIN times and the pair's base without the bit landed; confirmed when every base with the bit agrees,
+    at least three answered, and every base without it landed (three); refuted when a base with the bit disagrees."""
+    rows = []
+    for p in points:
+        if p["case"] != "bit":
+            continue
+        answered = p["shots"] == p["asked"]
+        hit_shots = sum(1 for sh in p["_shots"] if sh["loss"] > ABS_TOL)
+        player_events = sum(sh["from_player"] for sh in p["_shots"])
+        rows.append(dict(role=p["role"], kind=p["kind"], bit=p["bit"], shots=p["shots"], asked=p["asked"],
+                         answered=answered, lowered=hit_shots, player_hit_events=player_events,
+                         losses=p["losses"]))
+    by = {r["role"]: r for r in rows}
+    pos = [r for r in rows if r["kind"] == "positive"]
+    pair = [r for r in rows if r["kind"] == "without"][:1]
+    out = dict(cases=rows, positive_min=D.BIT_POSITIVE_MIN)
+    if not pos or not pos[0]["answered"] or pos[0]["lowered"] < D.BIT_POSITIVE_MIN:
+        return dict(out, verdict="inconclusive", reason="the positive control did not land")
+    if not pair or not pair[0]["answered"] or pair[0]["lowered"] < BIT_LAND * pair[0]["asked"]:
+        return dict(out, verdict="inconclusive", reason="the pair's base without the bit did not land")
+    with_bit = [r for r in rows if r["kind"] == "with" and r["answered"]]
+    without = [r for r in rows if r["kind"] == "without" and r["answered"]]
+    bad = [r["role"] for r in with_bit if r["lowered"] or r["player_hit_events"]]
+    landed = [r for r in without if r["lowered"] >= BIT_LAND * r["asked"]]
+    out.update(judged_with=len(with_bit), disagree=bad, landed_without=len(landed), answered_without=len(without))
+    if bad:
+        return dict(out, verdict="refuted")
+    if len(with_bit) >= 3 and len(landed) == len(without) >= 3:
+        return dict(out, verdict="confirmed")
+    return dict(out, verdict="inconclusive", reason="fewer than three answered bases of an arm, or a base without "
+                "the bit that did not land")
+
+
+def containers(found, reads):
+    """Version 4: each weapon container's inventory entries before and after the console emptied it (None: the
+    probe found no reference by the base and position)."""
+    out = {}
+    for r in reads:
+        if r["question"] == "container":
+            w = _line(found, r["tag"], "inventory")
+            n = dm1._int(w[3]) if w and len(w) >= 4 else None
+            out.setdefault(str(r["ref"]), {})[r["phase"]] = n
+    emptied = [v for v in out.values() if v.get("after") == 0]
+    return dict(read=out, emptied_read_back=len(emptied), containers=len(out))
+
+
 def faced(found, reads):
     """Version 3: the player's angles read after each turn to +y (x and z expected 0)."""
     out = []
@@ -705,20 +759,30 @@ def analyse(run):
     for r in reads:
         if r["question"] == "shots":
             p = shot_point(r, found, evs)
+            if r["case"] == "bit":
+                p.update(role=r["role"], kind=r["kind"], bit=r["bit"])
             p["_setv_tags"] = list(r.get("setv", []))
             p["setv_ok"] = setv_ok(p, by_tag) if p["_setv_tags"] else False
             points.append(p)
+    bit_points = [p for p in points if p["case"] == "bit"]
+    points = [p for p in points if p["case"] != "bit"]     # version 5: the bit block judges its own rule only
     hasperk = hasperk_reads(found, reads)
     armed = any(r["question"] == "arm" and _line(found, r["tag"], "hitsarm") == ["1"] for r in reads)
     held = holders(data.decode("latin-1"))
     rows = deaths(found, reads, evs, points, held)
     sw = sweep(found, reads, held)
     kept, earlier = dead_reads(rows, evs, held, sw)
-    V = {D.RULES["outside"]: rule_outside(ex, s), D.RULES["bounds"]: rule_bounds(ex, s),
-         D.RULES["health"]: rule_health(exposures), D.RULES["events"]: rule_events(points, exposures, armed),
-         D.RULES["death"]: rule_death(rows), D.RULES["armour"]: rule_armour(points, inputs),
-         D.RULES["perks"]: rule_perks(points, ex, s, inputs, hasperk), D.RULES["dead"]: rule_dead(kept),
-         D.RULES["lying"]: rule_lying(rows, kept, found, reads), D.RULES["others"]: rule_others(found, reads, inputs)}
+    judge = dict(outside=lambda: rule_outside(ex, s), bounds=lambda: rule_bounds(ex, s),
+                 health=lambda: rule_health(exposures), events=lambda: rule_events(points, exposures, armed),
+                 death=lambda: rule_death(rows), armour=lambda: rule_armour(points, inputs),
+                 perks=lambda: rule_perks(points, ex, s, inputs, hasperk), dead=lambda: rule_dead(kept),
+                 lying=lambda: rule_lying(rows, kept, found, reads), others=lambda: rule_others(found, reads, inputs),
+                 bit=lambda: rule_bit(bit_points))
+    # version 4 judges only JUDGED; the rules version 3's run settled are named in the report (D.SETTLED). A run
+    # of an earlier version is read as its own version judged it (every rule)
+    v4 = e["design_version"] >= 4
+    keys = [k for k in D.JUDGED if k != "bit" or e["design_version"] >= 5] if v4 else [k for k in D.RULES if k != "bit"]
+    V = {D.RULES[k]: judge[k]() for k in keys}
     player_died = any(x["kind"] in ("dying", "death") and x["slot"] == 0 for x in evs)
     if player_died:   # out of scope: the run is not judged (docs/cf14-preregistration.md, The run)
         V = {k: dict(verdict="inconclusive", reason="the player died: the run is not judged", read=v)
@@ -745,6 +809,7 @@ def analyse(run):
         shot_points=[{k: v for k, v in p.items() if not k.startswith("_")} for p in points],
         deaths=rows, sweep=sw, dead_slots=sorted({x["slot"] for x in kept}),
         dead_slots_earlier_holder=earlier, hasperk=hasperk,
+        **(dict(containers=containers(found, reads), settled_rules=D.SETTLED) if v4 else {}),
         armour_read=armour_read, fights=fights,
         guard=dict(n=len(guards), disarmed=sum(g["disarmed"] for g in guards)),
         player_died=player_died,

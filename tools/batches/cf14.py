@@ -45,6 +45,41 @@ V2_REVIEW = dict(
 )
 
 
+# CF14 version 4's one run (2026-12-13, Windows, confirm-26): 166 of 166 probe calls answered and the counter's
+# control held (22 of 22 drops on the player matched), but none of the player's 86 shots lowered a target's health.
+# Read after the run against every earlier FireAt run on the bench: the same gun, cell, facing and probe call hit 63
+# of 64 (DM1), 47 of 60 (PK1) and 47 of 60 (CF6) at one victim base, and 0 in every CF14 run (versions 2 to 4), whose
+# victim bases all carry ACBS flag bit 0x20000000. Nothing is judged; version 5 tests that bit and shoots bases
+# without it. Keyed by the run's probe log, so no other run takes this review.
+V4_RUN_PROBE_LOG = "f553eae7a2066e52918413fdcb74258f4f685b08b60e639a2f5f6abe8e85c1fd"
+V4_REVIEW = ("not judged: the targets could not be hit (0 of 86 shots lowered a target's health; every victim base "
+             "of the run carries the ACBS bit version 5 tests)")
+
+
+# CF14 version 5's one run (2026-12-13, Windows, confirm-30): the pinned verdicts stand; the recount from the raw run
+# (the same analysis's numbers, read again by case) is added for the three rules left inconclusive. Keyed by the
+# run's probe log.
+V5_RUN_PROBE_LOG = "043f3eeb68c8d5e5d6f4b4792d261f3e5f49e125bebb4e539dd617820df92b86"
+V5_RECOUNT = dict(
+    damage_model_events_v1=("31 of 33 shot losses matched one hit event naming the player (90 % and 10 needed); the "
+                            "2 others were killing shots that each wrote two such events; no loss without an event"),
+    damage_death_by_hit_v1="3 of 3, at the pre-registered minimum: one shot of 26 at health 5, health -21, dead",
+    damage_acbs_bit29_no_shot_hit_v1=(
+        "with the bit 0 of 18 shots over 3 bases (0 hit events); without it 18 of 18 over 3 bases (the positive "
+        "control 10 of 10, the 2+2's two 4 of 4) and the pair's base 3 of 10; the condition that failed is the "
+        "pair's base without the bit lowering at least half of its shots; no position was read between shots, so "
+        "its misses are not explained"),
+    damage_resistance_armour_sum_v1=(
+        "0 judged: each weapon's control at the armour's amounts landed 1 of 4 shots (2 in one class needed); the "
+        "armoured victim read energy resistance 6, not the record's 5, and its energy loss is the shot model's at 6 "
+        "(39.8355 against 39.8351; 42.5763 at 5); its gun loss is the model's at 10 (14.3164)"),
+    perk_damage_sites_outside_pk1_v1=(
+        "2 judged of 5 needed, both as the engine; single hits not judged: 120 and 52 as the engine, one at "
+        "resistance 50 as the factor after resistance (45.9316 against 64.1735), one at 1000 as no candidate; "
+        "loss classes full and half split the 4 shots of a point"),
+)
+
+
 def build_result(runs, platform, harness_commit, date):
     import harness_result
     out = harness_result.build_cf14(runs, platform, harness_commit, date)
@@ -63,6 +98,25 @@ def build_result(runs, platform, harness_commit, date):
         out["status"] = ("a run the design failed: one rule judged (timeline_dead_actor_left_out_v1 refuted); the rest "
                          "inconclusive, with what was missing")
         out["accepted_measurement"] = True
+    if isinstance(out, dict) and out.get("evidence_sha256", {}).get("probe.log") == V4_RUN_PROBE_LOG:
+        pinned = out["verdicts"]
+        out["verdicts"] = {r: V4_REVIEW for r in pinned}
+        out["review_after_run"] = dict(
+            what=("judged nothing: the targets could not be hit. The run answered every call (166 of 166) and the "
+                  "counter's control held (22 of 22 drops on the player matched), but none of the player's 86 shots "
+                  "lowered a target's health; the pinned analysis's verdicts (all four inconclusive) are kept in "
+                  "models.A.rules"),
+            pinned_verdicts=pinned,
+            after_the_run=("every FireAt run on the bench compared line by line: the same gun, arena, facing "
+                           "(read at 0, 8 of 8), probe call and arguments hit 63 of 64 shots (DM1), 47 of 60 (PK1) and "
+                           "47 of 60 (CF6) at one victim base, and 0 of 76, 0 of 87 and 0 of 86 in CF14 versions 2, 3 "
+                           "and 4, whose victim bases all carry ACBS flag bit 0x20000000 (117 bases of the first master "
+                           "carry it); version 5 tests that bit (damage_acbs_bit29_no_shot_hit_v1) and shoots bases "
+                           "without it"))
+        out["status"] = "judged nothing: the targets could not be hit"
+        out["accepted_measurement"] = False
+    if isinstance(out, dict) and out.get("evidence_sha256", {}).get("probe.log") == V5_RUN_PROBE_LOG:
+        out["recount_after_run"] = dict(V5_RECOUNT)
     return out
 
 
@@ -78,6 +132,8 @@ BATCH = dict(
     measures=("Confirmation batch 14: the damage model's pending rules (the formula outside DM1, the reduction's "
               "bounds, health taken as damage, the hit event of a computed hit, death by a hit, armour on an actor), "
               "the perk sites outside PK1, the dead state and the timeline's dead actors, at new points; version 3 adds "
-              "effects on an actor other than the player (CF13 part E's case)"),
+              "effects on an actor other than the player (CF13 part E's case); version 4 judges the four version 3 left "
+              "inconclusive by the player's shots alone; version 5 first tests ACBS bit 0x20000000 on the shots' "
+              "targets"),
     run_line="python3 tools/run_experiment.py CF14 --part A --probe build/probe/osp_probe.pex  # the hit counter beside it",
 )

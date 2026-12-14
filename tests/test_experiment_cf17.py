@@ -215,7 +215,33 @@ class EarlyCheckTests(unittest.TestCase):
             self.assertEqual(harness.probe_positions(p, "k0", "k2"), ((1.5, 2.5), (4000.0, -9000.0)))
             self.assertIsNone(harness.probe_positions(p, "k0", "k3"))
 
+    def test_hits_and_value_reads(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = self.log(tmp, "[x] osp k4 shot 0 5.0 100.0 87.0\n[x] osp k4 shot 1 6.6 87.0 87.0\n"
+                              "[x] osp k5 shot 0 9.0 50.0 40.0\n"
+                              "[x] osp k6 trkbegin 1.0 me 0 fs 0 | 16:500.0:0.0:1.0 0:100:100:1\n"
+                              "[x] osp k6 trk 1.0 1.05 me 1 fs 0 | 16:440.5:0.0:1.0\n")
+            self.assertIsNone(harness.probe_hits(p, "k4"))
+            self.assertIsNone(harness.probe_track_value(p, "k6", 16))
+            with open(p, "a") as f:
+                f.write("[x] osp k4 shotend 2\n[x] osp k6 trkend 3 2.0 0 0\n")
+            self.assertEqual(harness.probe_hits(p, "k4"), (1, 2))
+            self.assertEqual(harness.probe_track_value(p, "k6", 16), (500.0, 440.5))
+            self.assertEqual(harness.probe_track_value(p, "k6", 3), (None, None))
+
     def test_malformed_checks_are_refused(self):
+        harness.check_early_steps([{"assert_hits": dict(tag="k4", min_hits=8, timeout_ms=30000)},
+                                   {"assert_value": dict(tag="k6", index=16, min_fall=250, timeout_ms=30000)},
+                                   {"assert_value": dict(tag="k6", index=16, max_end=1.0, timeout_ms=30000)}])
+        for bad in ({"assert_hits": dict(tag="k4", min_hits=0, timeout_ms=30000)},
+                    {"assert_hits": dict(tag="k4", min_hits=8, timeout_ms=30000, extra=1)},
+                    {"assert_value": dict(tag="k6", index=16, timeout_ms=30000)},
+                    {"assert_value": dict(tag="k6", index=16, min_fall=1, max_end=1, timeout_ms=30000)},
+                    {"assert_value": dict(tag="k6", index=20, max_end=1, timeout_ms=30000)},
+                    {"assert_value": dict(tag="k6", index=16, min_fall=0, timeout_ms=30000)}):
+            with self.assertRaises(ValueError):
+                harness.check_early_steps([bad])
+
         good = {"assert_moved": dict(start="k0", tag="k9", min_units=2048, timeout_ms=60000)}
         harness.check_early_steps([good])
         for bad in ({"assert_answered": dict(tags=[], timeout_ms=60000)},

@@ -1549,7 +1549,7 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
     scene_names=("m1","jump","it1")+tuple(b.name for b in BATCHES.values() if b.scenes)
     if any("scene" in s for s in steps) and name not in scene_names:raise ValueError("scene dumps are "+batch_registry.words(n.upper() for n in scene_names)+" only")
     check_early_steps(steps)
-    if any("assert_answered" in s or "assert_moved" in s for s in steps) and name not in PROBE_EXPERIMENTS:
+    if any(k in s for s in steps for k in EARLY_CHECKS) and name not in PROBE_EXPERIMENTS:
         raise ValueError("the early checks read the probe's log: only a batch that runs the probe takes them")
     batch="osp_"+token
     if any(c in save.stem for c in '\r\n";'):
@@ -1642,6 +1642,44 @@ def probe_positions(path,start,tag):
     return (pos[a],pos[b]) if a in pos and b in pos else None
 
 
+def probe_hits(path,tag):
+    """A FireAt read's shots (`shot I T BEFORE AFTER`) once its `shotend` line is written: (shots that lowered the
+    target's health by more than 0.011, shots), or None before (assert_hits)."""
+    try:text=Path(path).read_bytes().decode("latin-1")
+    except OSError:return None
+    hits=shots=0;ended=False
+    for line in text.splitlines():
+        w=line.split("] ",1)[-1].split()
+        if len(w)<3 or w[0]!="osp" or w[1].lower()!=tag.lower():continue
+        if w[2]=="shotend":ended=True
+        elif w[2]=="shot" and len(w)==7 and w[3].isdigit():
+            try:before,after=float(w[5]),float(w[6])
+            except ValueError:continue
+            shots+=1;hits+=before-after>0.011
+    return (hits,shots) if ended else None
+
+
+def probe_track_value(path,tag,index):
+    """An EfTrack read's actor value at `index` (words `I:V:B:P` on its `trkbegin` and `trk` lines) once its `trkend`
+    line is written: (first value, last value), or None before; (None, None) when the index was never read
+    (assert_value)."""
+    try:text=Path(path).read_bytes().decode("latin-1")
+    except OSError:return None
+    values=[];ended=False
+    for line in text.splitlines():
+        w=line.split("] ",1)[-1].split()
+        if len(w)<3 or w[0]!="osp" or w[1].lower()!=tag.lower():continue
+        if w[2]=="trkend":ended=True
+        elif w[2] in ("trkbegin","trk"):
+            for x in w[3:]:
+                p=x.split(":")
+                if len(p)==4 and p[0]==str(index):
+                    try:values.append(float(p[1]))
+                    except ValueError:pass
+    if not ended:return None
+    return (values[0],values[-1]) if values else (None,None)
+
+
 def probe_missing(path,tags):
     """The tags among `tags` with no line in the probe's log yet (all of them while the log is not there)."""
     try:text=Path(path).read_bytes().decode("latin-1")
@@ -1650,20 +1688,34 @@ def probe_missing(path,tags):
     return [t for t in tags if t.lower() not in seen]
 
 
+EARLY_CHECKS=("assert_answered","assert_moved","assert_hits","assert_value")
+
+
 def check_early_steps(steps):
     """The early checks' steps as the harness runs them: tags of probe reads and a timeout of at most two minutes;
-    a moved check's distance in game units. A ValueError names the first malformed one."""
+    a moved check's distance in game units; a hits check's least number of shots that lowered health; a value
+    check's actor value index and either its least fall or its greatest last value. A ValueError names the first
+    malformed one."""
+    def number(x):return type(x) in (int,float) and math.isfinite(x)
     for k,s in enumerate(steps):
-        for key in ("assert_answered","assert_moved"):
+        for key in EARLY_CHECKS:
             if key not in s:continue
             a=s[key]
             if set(s)!={key} or not isinstance(a,dict) or type(a.get("timeout_ms")) is not int or not 0<a["timeout_ms"]<=120000:
                 raise ValueError(f"step {k}: {key} takes its fields and a timeout of at most 120000 ms")
-            tags=a.get("tags") if key=="assert_answered" else [a.get("start"),a.get("tag")]
+            tags=a.get("tags") if key=="assert_answered" else [a.get("start"),a.get("tag")] if key=="assert_moved" else [a.get("tag")]
             if not tags or not all(isinstance(x,str) and re.fullmatch(r"[a-z][a-z0-9]{0,15}",x) for x in tags):
                 raise ValueError(f"step {k}: {key} names probe read tags")
             if key=="assert_moved" and not (isinstance(a.get("min_units"),(int,float)) and a["min_units"]>0):
                 raise ValueError(f"step {k}: assert_moved needs a positive min_units")
+            if key=="assert_hits" and (set(a)!={"tag","min_hits","timeout_ms"} or type(a["min_hits"]) is not int or a["min_hits"]<1):
+                raise ValueError(f"step {k}: assert_hits takes tag, a positive whole min_hits and timeout_ms")
+            if key=="assert_value":
+                bound=set(a)-{"tag","index","timeout_ms"}
+                if len(bound)!=1 or not bound<={"min_fall","max_end"} or not number(a[next(iter(bound))]) or \
+                        type(a.get("index")) is not int or not 0<=a["index"]<20 or ("min_fall" in a and a["min_fall"]<=0):
+                    raise ValueError(f"step {k}: assert_value takes tag, an index from 0 to 19, one of min_fall (above 0) "
+                                     "or max_end, and timeout_ms")
 
 
 def probe_places(plan):
@@ -2207,7 +2259,7 @@ def execute(plan,args):
                     log("gate",name=step["gate"],complete=found[1],mismatches=found[0])
                     if found[0]:raise RuntimeError("the cell check failed: "+"; ".join(found[0])+"; nothing measured")
                     continue
-                if "assert_answered" in step or "assert_moved" in step:
+                if any(k in step for k in EARLY_CHECKS):
                     # Early checks (EX1 designs 11 and 12, common since CF17): the run stops in its first minutes
                     # when the probe wrote no line for a block's tags (the probe or the console is not answering),
                     # or when the player's read after a load lies within min_units of an earlier read (no load took
@@ -2222,6 +2274,27 @@ def execute(plan,args):
                             if "overall" in str(e):raise
                             raise RuntimeError("the probe did not answer %d of %d reads (%s); stopped before step %d, nothing more sent"%(len(missing),len(a["tags"]),", ".join(missing[:4]),i+1))
                         log("assert_answered",step=i,tags=len(a["tags"]))
+                    elif "assert_hits" in step:
+                        # CF14 version 5: a positive control's shots landed (FireAt's own reads), or nothing more
+                        a=step["assert_hits"]
+                        got=bounded_poll(lambda:probe_hits(probe_user_log,a["tag"]),a["timeout_ms"]/1000,
+                                         "assert_hits: no shotend line for "+a["tag"])
+                        log("assert_hits",step=i,tag=a["tag"],hits=got[0],shots=got[1],min_hits=a["min_hits"])
+                        if got[0]<a["min_hits"]:
+                            raise RuntimeError("the control's shots did not land: %d of %d lowered the target's health in probe read %s (at least %d needed); stopped before step %d, nothing more sent"%(got[0],got[1],a["tag"],a["min_hits"],i+1))
+                    elif "assert_value" in step:
+                        # CF23: a tracked actor value fell (an item works on it) or ended low enough to go on safely
+                        a=step["assert_value"]
+                        got=bounded_poll(lambda:probe_track_value(probe_user_log,a["tag"],a["index"]),a["timeout_ms"]/1000,
+                                         "assert_value: no trkend line for "+a["tag"])
+                        log("assert_value",step=i,tag=a["tag"],index=a["index"],first=got[0],last=got[1],
+                            **{k:a[k] for k in ("min_fall","max_end") if k in a})
+                        if got[0] is None:
+                            raise RuntimeError("probe read %s never read actor value index %d; stopped before step %d, nothing more sent"%(a["tag"],a["index"],i+1))
+                        if "min_fall" in a and got[0]-got[1]<a["min_fall"]:
+                            raise RuntimeError("actor value index %d fell %.3f in probe read %s (at least %s needed); stopped before step %d, nothing more sent"%(a["index"],got[0]-got[1],a["tag"],a["min_fall"],i+1))
+                        if "max_end" in a and got[1]>a["max_end"]:
+                            raise RuntimeError("actor value index %d ended at %.3f in probe read %s (at most %s allowed); stopped before step %d, nothing more sent"%(a["index"],got[1],a["tag"],a["max_end"],i+1))
                     else:
                         a=step["assert_moved"]
                         got=bounded_poll(lambda:probe_positions(probe_user_log,a["start"],a["tag"]),a["timeout_ms"]/1000,

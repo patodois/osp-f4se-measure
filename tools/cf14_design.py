@@ -48,6 +48,45 @@ changes and one block:
   damaged by the console on the picked reference, read by Status, then CF13's three EfTrack cases and their drift.
 `timeline_dead_actor_left_out_v1` was refuted by version 2's run; its reads are reported, not judged (SETTLED).
 
+Design version 4 (after version 3's run: five rules confirmed, one refuted, four inconclusive; docs/cf14.md, Result
+(version 3)): only the four inconclusive rules are judged (JUDGED), by the player's shots alone; the six settled by
+version 3 are listed in SETTLED and not read again. What version 3's run showed, and what this version changes:
+- none of the player's 87 shots hit, and the input's two weapons hit with 0 of 163 shots over every bench run, while
+  three other weapons hit 63 to 98 percent of theirs through the same probe function: the gun and the energy weapon
+  are now the two with a hit record on that function (named by earlier inputs, on purpose; the input says so);
+- a spawned victim armed itself and killed the attacker before it was made cowardly: the only source of its weapon in
+  the start cell is a container there, so every container of the cell that holds a weapon, directly or through a
+  leveled list, is emptied by the console first (`prid`, `removeallitems`), its inventory read before and after
+  (CONTAINERS); the victims' bases hold no inventory list and an outfit of armour only, expanded through leveled
+  lists by the private generator (the input's counts); no actor other than the victims and, for the counter's
+  control only, the attacker is ever in the arena, and the attacker is removed CLEAR_MS before the first victim
+  appears;
+- the melee blocks are dropped (F, D1, the actor-on-actor perk case): their route failed three times (version 1's
+  faction, version 2's victims hitting back, version 3's victim arming itself); hits by an actor on an actor wait
+  for a test cell of our own;
+- the counter's control (`damage_model_events_v1` is judged only when the counter matches the drops on the player)
+  is one window of WINDOW_S seconds of the attacker's hits on the player at resistance 0 (CONTROL_WINDOWS);
+- deaths by a shot: DEATH_SLOTS victims (three, the rule needs three judged cases), each at DYING_HEALTH;
+- OA, P beyond the control, the lone kills: dropped (their rules are settled).
+
+Design version 5 (after version 4's run, which judged nothing: none of the player's 86 shots lowered a target's
+health; docs/cf14.md, Result (version 4)): every earlier FireAt run on the bench hit at a victim base without ACBS
+flag bit 0x20000000 (63 of 64 in DM1, 47 of 60 in PK1 and CF6), every CF14 victim base carries it. Version 5:
+- G, a new first block (BIT_BLOCK, the input's `bit_block`): DM1's route exactly (Spawn with its health and items
+  removed, BIT_SPAWN_WAIT, Setv of the two resistances and the health, FireAt), one victim at a time: a positive
+  control (DM1's victim base), then a base with the bit and one of the same quest and race whose flags differ only by
+  the bit (BIT_SHOTS shots each), then two more of each arm (BIT_EXTRA_SHOTS each). An early check after the
+  positive control: the run stops unless at least BIT_POSITIVE_MIN of its shots lowered its health (assert_hits).
+  It judges the pending rule `damage_acbs_bit29_no_shot_hit_v1` (RULES["bit"]);
+- the four shot roles on new bases without the bit (the input's generator filters on it and on the no-weapon check);
+- everything else as version 4.
+
+Blocks (version 4's order, version 5 with G first):
+- Arena, then CN: the start cell's weapon containers read, emptied and read again.
+- C, the counter's control: the attacker placed, armed, its hits on the player at resistance 0 for one window,
+  removed, CLEAR_MS.
+- S and D2 as below (D2 with DEATH_SLOTS victims).
+
 Blocks (version 3's order):
 - Arena: the input's start cell (DM1's and PK1's, infrastructure, not a point) by `coc`, 120 seconds, the plugin's
   snapshot (CF9 version 2's gate); then the counter attached and armed, as DM1 did.
@@ -78,11 +117,11 @@ import dm1_design
 from experiment_core import parse_sequence
 from situation import probe_command, probe_wait
 
-VERSION = 3
+VERSION = 5
 PARTS = ("A",)
 PREREGISTRATION = "docs/cf14-preregistration.md"
-PREREGISTRATION_SHA256 = "0ac87e9fecafbd0922ca917424b4d0e16e8e16f451837f441707ea2876fb946a"
-INPUTS_SHA256 = "9cf5db84bd20663438922fe8589353fb2b2c1eb56d32aa890da6c6f9ff30c872"
+PREREGISTRATION_SHA256 = "9710431fb6f6dc9d997211792b9e88695cc2137287d59102a7c62d19551fffc9"
+INPUTS_SHA256 = "83e30a9101b61832229dde75cdd3f73bdb8431541b40f486a229cf63909dff32"
 WAIT_AFTER_OPEN = 2000
 WAIT_AFTER_LOAD = 120000     # CF9 version 2's: a load took about 90 s on the Windows bench (confirm-8)
 LOAD_GATE = "snapshot"       # CF9 version 2's: after the wait, the plugin's snapshot, confirmed with retries
@@ -123,6 +162,19 @@ OTHER_DAMAGE = 300
 TRACK_MARGIN_MS = 6000       # EF1's: after an EfTrack call of S seconds, S * 1000 + this
 OTHER_TRACKS = (("other_drift", None, 0, 4), ("other_rate_item", "food_a", 1, 14),
                 ("other_rate_spell", "curie_heal", 2, 6), ("other_instant", "heal_limbs", 2, 4))
+CONTROL_WINDOWS = 1          # version 4: the counter's control, one window on the player at resistance 0
+CLEAR_MS = 15000             # version 4: after the attacker is removed, before the first victim appears
+DEATH_SLOTS = (4, 5, 6)      # version 4: three victims killed by the gun's shots
+JUDGED = ("events", "death", "armour", "perks", "bit")   # the rules this version judges (keys of RULES); "bit" since 5
+BIT = 0x20000000             # version 5: the ACBS flag bit the G block tests
+BIT_KINDS = ("positive", "with", "without")
+BIT_SHOTS = 10               # the positive control and the pair
+BIT_EXTRA_SHOTS = 4          # the two more bases of each arm
+BIT_POSITIVE_MIN = 8         # the positive control's shots that must lower its health, or the run stops
+BIT_SPAWN_HEALTH = 1000      # DM1's: Spawn's health, then Setv's
+BIT_SPAWN_WAIT = 3000        # DM1's: after Spawn, before Setv
+BIT_SLOTS = (2, 3)           # alternate, so a victim is removed in the next one's Spawn batch
+EARLY_TIMEOUT_MS = 30000
 PLAYER_R = (0, 1, 10, 200, 10000)
 ACTOR_R = (0, 10, 200)
 # The shot points: (weapon, physical resistance, energy resistance) of the victim, set by Setv before the shots.
@@ -137,10 +189,19 @@ RULES = dict(outside="damage_physical_outside_dm1_v1", bounds="damage_reduction_
              health="damage_hit_health_damage_v1", events="damage_model_events_v1",
              death="damage_death_by_hit_v1", armour="damage_resistance_armour_sum_v1",
              perks="perk_damage_sites_outside_pk1_v1", dead="fight_dead_state_v1",
-             lying="timeline_dead_actor_lying_placeholder_v1", others="effect_other_actors_v1")
+             lying="timeline_dead_actor_lying_placeholder_v1", others="effect_other_actors_v1",
+             bit="damage_acbs_bit29_no_shot_hit_v1")
 # Version 3: rules settled by an earlier run of this batch; their reads are reported, not judged.
 SETTLED = dict(timeline_dead_actor_left_out_v1="refuted by version 2's run (results/cf14-windows-2026-12-13.json): "
-               "3 of 3 bodies enabled and loaded 30 s after their death")
+               "3 of 3 bodies enabled and loaded 30 s after their death",
+               damage_physical_outside_dm1_v1="confirmed on the player by version 3's run "
+               "(results/cf14-windows-2026-12-13-v3.json); a target other than the player waits for a test cell",
+               damage_reduction_bounds_v1="confirmed by version 3's run (results/cf14-windows-2026-12-13-v3.json)",
+               damage_hit_health_damage_v1="confirmed by version 3's run (results/cf14-windows-2026-12-13-v3.json)",
+               fight_dead_state_v1="confirmed by version 3's run (results/cf14-windows-2026-12-13-v3.json)",
+               timeline_dead_actor_lying_placeholder_v1="refuted by version 3's run "
+               "(results/cf14-windows-2026-12-13-v3.json): 2 of 3 bodies 98 and 103 units away 30 s later",
+               effect_other_actors_v1="confirmed by version 3's run (results/cf14-windows-2026-12-13-v3.json)")
 LEFT_OUT = "timeline_dead_actor_left_out_v1"
 DROPPED = dict(damage_typed_formula_v2="no typed hit by an actor other than the player can be had: the attacker never "
                "fired an energy weapon in DM1, no weapon carries fire or frost amounts, and the player's typed hits "
@@ -153,13 +214,16 @@ DROPPED = dict(damage_typed_formula_v2="no typed hit by an actor other than the 
                fight_combat_state_natives_v1="no probe function reads the player's IsInCombat or any GetCombatState, "
                "and the console's answer is not written on Windows")
 SAFE = ("open", "mark", "player", "hitsarm", "hitsav", "status", "clock", "adopt", "gear", "fight", "watch", "setv",
-        "spawn", "remove", "ask", "fireat", "killslot", "eftrack")
+        "spawn", "remove", "ask", "fireat", "killslot", "eftrack", "inventorynear")
 AV_INDEX = dict(AV_INDEX, confidence=CONFIDENCE_INDEX)
 OTHER_FORMS = ("food_a", "curie_heal", "heal_limbs")
 ROLE_NPC = ("attacker", "fight_victim", "perk_fighter", "shot_victim", "perk_target", "zero_target", "dying")
 PLACED = ("attacker", "perk_fighter", "perk_target", "zero_target")   # by the console, then held by Adopt
 VICTIM_ROLES = tuple(r for r in ROLE_NPC if r != "attacker")
 VICTIM_COUNTS = ("factions", "aggression", "inventory", "outfit_other")   # each 0 for a victim (version 2)
+SHOT_ROLES = ("shot_victim", "perk_target", "zero_target", "dying")         # version 4: the actors the player shoots
+VICTIM_WEAPONS = "weapons_reachable"   # version 4: per shot role, the weapons its inventory and outfit reach through
+                                       # leveled lists (the generator's expansion); each 0
 EDID = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,99}")
 PLUGIN = re.compile(r"[A-Za-z0-9_]{1,64}\.esm")
 PROBE_CALL = re.compile(r'cgf "osp_probe\.([a-z]+)" "[^"]*"(?: "[^"]*")?((?: (?:"[^"]*"|-?[0-9]+))*)$')
@@ -172,6 +236,11 @@ def design_digest():
         load_gate=LOAD_GATE, exposure=[EXPOSURE, ACTOR_EXPOSURE], armour_read=ARMOUR_READ_S, shots=[SHOTS, DEATH_SHOTS],
         health=[PLAYER_HEALTH, FIGHT_HEALTH, SHOT_HEALTH, DYING_HEALTH, ATTACKER_HEALTH], slots=SLOTS, guard=GUARD, av_index=AV_INDEX,
         settle=SETTLE_MS, windows=[WINDOW_S, PLAYER_WINDOWS, ACTOR_WINDOWS], death_fights=DEATH_FIGHTS,
+        v4=dict(control_windows=CONTROL_WINDOWS, clear=CLEAR_MS, death_slots=DEATH_SLOTS, judged=JUDGED),
+        v5=dict(bit=BIT, kinds=BIT_KINDS, shots=[BIT_SHOTS, BIT_EXTRA_SHOTS], positive_min=BIT_POSITIVE_MIN,
+                spawn=[BIT_SPAWN_HEALTH, BIT_SPAWN_WAIT], slots=BIT_SLOTS, early=EARLY_TIMEOUT_MS,
+                route="G first: DM1's Spawn, Setv, FireAt per base, assert_hits after the positive control; the shot "
+                      "roles on bases without the bit"),
         confidence=[CONFIDENCE_INDEX, COWARDLY], lone=LONE_KILLERS, near=NEAR,
         other=[OTHER_HEALTH, OTHER_DAMAGE, TRACK_MARGIN_MS, OTHER_TRACKS], settled=sorted(SETTLED),
         player_r=PLAYER_R, actor_r=ACTOR_R, control=CONTROL_POINTS, dealt=DEALT_POINTS, armour_av=ARMOUR_AV,
@@ -182,7 +251,9 @@ def design_digest():
                 "Spawn, Setv, FireAt", "Gear armour, Watch 1 s, FireAt", "Spawn, Fight or FireAt, Status",
                 "KillSlot", "Status sweep", "v3: setangle before FireAt, Setv after SETTLE_MS, cowardly victims, "
                 "Fight before each window, lone kills placed by one shot, a sweep after each stage",
-                "OA: console place, SETTLE_MS, Adopt, Setv health, console damageav, Status, EfTrack x 4"]),
+                "OA: console place, SETTLE_MS, Adopt, Setv health, console damageav, Status, EfTrack x 4",
+                "v4: InventoryNear, prid, removeallitems, InventoryNear on each weapon container of the start cell; the "
+                "attacker's control window, Remove, CLEAR_MS; S; D2 with three victims; weapons with a hit record"]),
         sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
@@ -242,6 +313,46 @@ def check_inputs(inputs):
     spawned = [inputs[r]["base"] for r in ROLE_NPC if r not in PLACED]
     if len(set(placed)) != len(placed) or set(placed) & set(spawned):
         raise ValueError("cf14.json: each actor placed by the console has a base of its own (Adopt finds it by base)")
+    for role in SHOT_ROLES:
+        if inputs[role].get(VICTIM_WEAPONS) != 0:
+            raise ValueError(f"cf14.json: {role} reaches no weapon through its inventory or outfit, leveled lists "
+                             f"expanded ({VICTIM_WEAPONS} 0)")
+    c = inputs.get("containers")
+    refs = [x.get("ref") for x in c] if isinstance(c, list) and all(isinstance(x, dict) for x in c) else None
+    if not refs or len(set(refs)) != len(refs) or any(
+            not (isinstance(x.get("pos"), list) and len(x["pos"]) == 3 and all(type(v) is int for v in x["pos"]))
+            for x in c):
+        raise ValueError("cf14.json: containers lists the start cell's weapon containers once each, with the "
+                         "reference ID and base of the first master and the position (whole units)")
+    for x in c:
+        _ident(x["ref"], "container")
+        _ident(x["base"], "container base")
+    if VERSION >= 5:
+        g = inputs.get("bit_block")
+        if not isinstance(g, list) or len(g) != 7 or [x.get("kind") for x in g] != \
+                ["positive", "with", "without", "with", "with", "without", "without"]:
+            raise ValueError("cf14.json: bit_block lists the positive control, the pair (with, without) and two more of "
+                             "each arm, in that order")
+        roles = [x.get("role") for x in g]
+        if len(set(roles)) != 7 or not all(isinstance(r, str) and re.fullmatch(r"g_[a-z0-9]{1,12}", r) for r in roles):
+            raise ValueError("cf14.json: each bit_block entry has a role of its own (g_...)")
+        for n, x in enumerate(g):
+            _plugin(x, x["role"], first=True)
+            _ident(x.get("base"), x["role"] + " base")
+            if type(x.get("acbs")) is not int or x.get("bit") is not bool(x["acbs"] & BIT) or \
+                    x["bit"] != (x["kind"] == "with"):
+                raise ValueError(f"cf14.json: {x['role']}: its ACBS flags, the bit read from them, and the bit only on "
+                                 "the with arm")
+            if x.get("shots") != (BIT_SHOTS if n < 3 else BIT_EXTRA_SHOTS):
+                raise ValueError(f"cf14.json: {x['role']}: {BIT_SHOTS} shots for the control and the pair, "
+                                 f"{BIT_EXTRA_SHOTS} for the others")
+        if g[1]["acbs"] & ~BIT != g[2]["acbs"]:
+            raise ValueError("cf14.json: the pair's flags differ by the bit alone")
+        if len({x["base"] for x in g}) != 7:
+            raise ValueError("cf14.json: seven bases in the bit block")
+        for role in SHOT_ROLES:
+            if inputs[role].get("bit") is not False:
+                raise ValueError(f"cf14.json: {role}'s base carries no ACBS bit 0x20000000 (bit false)")
     m = inputs.get("melee") or {}
     _plugin(m, "melee"); _ident(m.get("id"), "melee"); _number(m.get("base_damage"), "melee base_damage")
     g = inputs.get("gun") or {}
@@ -402,13 +513,14 @@ class _Builder(dm1_design._Builder):
         self.flush(WAIT_AFTER_ATTACKER)
         self.engaged = True
 
-    def exposure(self, case, slot, resist, perk=None):
+    def exposure(self, case, slot, resist, perk=None, windows=None):
         """Version 3: one exposure of the actor in slot to the attacker (slot 1), watched in windows of WINDOW_S
         seconds (PLAYER_WINDOWS on the player, ACTOR_WINDOWS on an actor), the attacker sent at it (Fight, which
         moves it there) before each; re-armed first when the target is an actor."""
         if slot != 0:
             self.rearm()
-        windows = PLAYER_WINDOWS if slot == 0 else ACTOR_WINDOWS
+        if windows is None:
+            windows = PLAYER_WINDOWS if slot == 0 else ACTOR_WINDOWS
         for n in range(windows):
             if not (slot == 0 and self.engaged and n == 0):
                 # in the watch's batch: Fight's one-second move and read overlap the watch's start
@@ -481,6 +593,48 @@ class _Builder(dm1_design._Builder):
         self.call("Remove", [slot], question="remove", slot=slot)
         self.flush()
 
+    def check(self, **step):
+        """An early check (run_experiment.py), after the batch before it (version 5)."""
+        self.flush()
+        self.text.append(step)
+
+    def bit_block(self):
+        """G (version 5): DM1's route, one base at a time: Spawn with BIT_SPAWN_HEALTH and its items removed,
+        BIT_SPAWN_WAIT, Setv of the two resistances to 0 and the health to BIT_SPAWN_HEALTH, FireAt with the gun;
+        removed in the next one's Spawn batch (slots alternate); after the positive control, assert_hits."""
+        gun = self.inputs["gun"]
+        self.face()
+        last = None
+        for n, x in enumerate(self.inputs["bit_block"]):
+            slot = BIT_SLOTS[n % 2]
+            if last is not None:     # the previous victim removed in the next one's Spawn batch (another slot)
+                self.call("Remove", [last], question="remove", slot=last)
+            self.call("Spawn", [slot, self.plugin, x["base"], BIT_SPAWN_HEALTH, 1], question="spawn", slot=slot,
+                      case="bit " + x["role"])
+            self.flush(BIT_SPAWN_WAIT)
+            tags = self.set_victim(slot, 0, 0, BIT_SPAWN_HEALTH)
+            tag = self.call("FireAt", [gun["plugin"], gun["id"], gun["ammo"], x["shots"], slot], question="shots",
+                            case="bit", role=x["role"], kind=x["kind"], bit=x["bit"], slot=slot, weapon="gun", dr=0,
+                            er=0, setv=tags, shots=x["shots"], dealt=False)
+            self.flush(x["shots"] * SHOT_MS + 5000)
+            if x["kind"] == "positive":
+                self.check(assert_hits=dict(tag=tag, min_hits=BIT_POSITIVE_MIN, timeout_ms=EARLY_TIMEOUT_MS))
+            last = slot
+        self.remove(last)
+
+    def empty_containers(self):
+        """Version 4: each weapon container of the start cell read (Inventory), emptied by the console on the
+        reference picked by `prid` (C1's route: a reference ID prefix does not run in the console's set), read
+        again."""
+        for x in self.inputs["containers"]:
+            # not persistent: the probe finds it by its base and position (IT1's route)
+            near = [self.plugin, x["base"]] + list(x["pos"])
+            self.call("InventoryNear", near, question="container", ref=x["ref"], phase="before")
+            self.flush()
+            self.console(f"prid {form(x['ref'])}", "removeallitems", wait=WAIT_AFTER_CHANGE)
+            self.call("InventoryNear", near, question="container", ref=x["ref"], phase="after")
+            self.flush()
+
     def kill(self, slot, killer, case):
         self.call("KillSlot", [slot, killer], question="kill", slot=slot, case=case, killer=killer)
         self.flush(WAIT_AFTER_KILL)
@@ -490,45 +644,36 @@ class _Builder(dm1_design._Builder):
 
 
 def part_a(b):
+    """Version 4's blocks (the module's docstring)."""
     i = b.inputs
     b.setup()
-    # OA (version 3): CF13 part E's other actor, before any other actor is in the arena
-    b.other()
-    # P: the attacker's hits on the player at each physical resistance
+    if VERSION >= 5:
+        b.bit_block()     # G (version 5): the bit's block, its positive control checked early
+    # CN: the start cell's weapon containers emptied
+    b.empty_containers()
+    # C: the counter's control, the attacker's hits on the player at resistance 0, one window; then it leaves
     b.place("attacker", 1)
     b.arm()
-    for r in PLAYER_R:
-        b.force("dr", r)
-        b.exposure(f"player_r{r}", 0, dict(dr=r))
     b.force("dr", 0)
-    # F: the attacker's hits on a spawned victim, then on a placed victim with the damage-taken perk
-    b.spawn(2, "fight_victim", "fight victim")
-    for n, r in enumerate(ACTOR_R):
-        if n == 0:
-            b.ready(2, "fight victim", FIGHT_HEALTH, dr=r)
-        else:
-            b.set_victim(2, r, None, FIGHT_HEALTH)
-        b.exposure(f"actor_r{r}", 2, dict(dr=r))
-    b.remove(2)
-    b.place("perk_fighter", 3, perk="taken")
-    b.ready(3, "perk fighter", FIGHT_HEALTH, dr=0)
-    b.exposure("actor_taken_r0", 3, dict(dr=0), perk="taken")
-    b.remove(3)
-    # D1: deaths by the attacker's hits, one Kill naming it; the stage's dead read SWEEP_WAIT later
-    for slot in (4, 5):
-        b.spawn(slot, "dying", f"death hit {slot}")
-        b.ready(slot, f"death hit {slot}", DYING_HEALTH, read=True)
-        b.rearm()
-        for n in range(DEATH_FIGHTS):
-            b.call("Fight", [1, slot], question="fight", slot=1, target=slot)
-            b.flush(DEATH_WAIT // DEATH_FIGHTS)
-        b.status(slot, f"death hit {slot}", route="hit", phase="after")
+    b.exposure("player_r0", 0, dict(dr=0), windows=CONTROL_WINDOWS)
+    b.removes(1)
+    b.wait(CLEAR_MS)
+    shots(b)
+    # D2: deaths by the player's shots; the stage's dead read SWEEP_WAIT later, then removed
+    for slot in DEATH_SLOTS:
+        b.spawn(slot, "dying", f"death shot {slot}")
+        pre = b.ready(slot, f"death shot {slot}", DYING_HEALTH)
+        b.face()
+        b.fire("death", slot, ("gun", 0, 0), setv=False, n=DEATH_SHOTS, pre=pre)
+        b.status(slot, f"death shot {slot}", route="shot", phase="after")
         b.flush()
-    b.spawn(6, "dying", "kill attacker")
-    b.kill(6, 1, "kill attacker")
-    b.sweep((4, 5, 6), "D1")
-    b.removes(1, 4, 5, 6)
-    # S: the player's shots
+    b.sweep(DEATH_SLOTS, "D2")
+    b.removes(*DEATH_SLOTS)
+
+
+def shots(b):
+    """S: the player's shots (version 3's block, unchanged)."""
+    i = b.inputs
     b.spawn(2, "shot_victim", "shot victim")
     b.ready(2, "shot victim", SHOT_HEALTH, dr=0, er=0)
     b.face()
@@ -568,28 +713,6 @@ def part_a(b):
     b.fire("zero", 3, ZERO_POINT)
     b.player_perk(False)
     b.remove(3)
-    # D2: deaths by the player's shots; the stage's dead read SWEEP_WAIT later, then removed
-    for slot in (4, 5):
-        b.spawn(slot, "dying", f"death shot {slot}")
-        pre = b.ready(slot, f"death shot {slot}", DYING_HEALTH)
-        b.face()
-        b.fire("death", slot, ("gun", 0, 0), setv=False, n=DEATH_SHOTS, pre=pre)
-        b.status(slot, f"death shot {slot}", route="shot", phase="after")
-        b.flush()
-    b.sweep((4, 5), "D2")
-    b.removes(4, 5)
-    # L (version 3): lone kills, one at a time with only the player alive, each body read and removed
-    for n, killer in enumerate(LONE_KILLERS):
-        case = f"lone kill {n}"
-        b.spawn(6, "dying", case)
-        pre = b.ready(6, case, SHOT_HEALTH)
-        b.face()
-        b.fire("place", 6, ("gun", 0, 0), setv=False, n=1, pre=pre)
-        b.kill(6, killer, case)
-        b.call("Player", [], question="where", phase="kill", case=case)
-        b.flush()
-        b.sweep((6,), case)
-        b.removes(6)
 
 
 def safety(step_list, inputs):
@@ -597,8 +720,9 @@ def safety(step_list, inputs):
     removed, its health set and restored, its angles), an actor of the input placed with its items removed (the
     attacker also made aggressive and set on the player, DM1's), a perk of the input added to the picked actor or
     to and from the player, the player's physical resistance forced to a value of PLAYER_R, the plugin's snapshot,
-    or a probe call on the safe list (Ask only for a perk). Nothing saves, loads another cell or changes another
-    value of the player."""
+    or a probe call on the safe list (Ask only for a perk); version 4: a weapon container of the input picked by
+    `prid` (then emptied by `removeallitems`). Nothing saves, loads another cell or changes another value of the
+    player."""
     i = inputs
     h = i["avs"]["health"]["edid"].casefold()
     dr = i["avs"]["dr"]["edid"].casefold()
@@ -610,6 +734,7 @@ def safety(step_list, inputs):
     allowed |= {f"addperk {form(i['perks'][p]['id'])}" for p in ("taken", "zero")}
     allowed |= {f"player.{v} {form(i['perks']['dealt']['id'])}" for v in ("addperk", "removeperk")}
     allowed |= {f"player.forceav {dr} {r}" for r in PLAYER_R}
+    allowed |= {f"prid {form(x['ref'])}" for x in i["containers"]}
     o = i["others"]
     allowed |= {f"player.placeatme {form(o['base'])} 1", f"damageav {h} {OTHER_DAMAGE}"}
     out = []
@@ -642,11 +767,26 @@ def steps(part, inputs, log):
     b.call("Player", [], question="where", phase="end")
     b.flush(WAIT_AT_END)
     b.text.append("qqq")
-    st = parse_sequence("\n".join(b.text) + "\n")
+    st = assemble(b.text)
     refused = safety(st, inputs)
     if refused:
         raise ValueError("CF14 refused by the safety check: " + "; ".join(refused))
     return st, b.reads
+
+
+def assemble(items):
+    """Steps from the builder's lines and early-check steps, in order (CF17's splice)."""
+    st, seg = [], []
+    for t in items + [None]:
+        if isinstance(t, str):
+            seg.append(t)
+            continue
+        if seg:
+            st += parse_sequence("\n".join(seg) + "\n")
+            seg = []
+        if t is not None:
+            st.append(t)
+    return st
 
 
 def wait_seconds(step_list):
