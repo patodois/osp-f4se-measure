@@ -145,6 +145,8 @@ def _build(run, platform, harness_commit, date, also=None):
         return build_cf8([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] == "cf9":
         return build_cf9([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
+    if plan["name"] == "cf11":
+        return build_cf11([run] + [Path(a) for a in (also or [])], platform, harness_commit, date)
     if plan["name"] != "e1":
         raise ValueError("only E1, E2 and M1 have a publishable summary so far")
     game, f4se = ready.get("game", {}), ready.get("f4se", {})
@@ -1904,6 +1906,92 @@ def build_cf8(runs, platform, harness_commit, date):
               "judged. " + CF8_NOTES))
 
 
+CF11_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.log", "analysis-cf11.json")
+
+
+def build_cf11(runs, platform, harness_commit, date):
+    """CF11: confirmation batch 11, parts P (the land pre-pass), LT and LU (the judged land tours) and B (docs/cf11.md),
+    judged against docs/cf11-preregistration.md by the analysis pinned there: the land rules across LT and LU, both
+    judged with the same pre-pass, which is among the runs given; part B by itself. A part whose run failed is not
+    judged and stays out. Records and points appear by role only."""
+    parts, evidence, plugin, game, verdicts = {}, {}, None, {}, {}
+    for run in runs:
+        plan = json.loads((run / "plan.json").read_text())
+        if plan["name"] != "cf11":
+            raise ValueError("a CF11 summary takes CF11 runs only")
+        res = json.loads((run / "result.json").read_text())
+        if res.get("success") is not True or not (run / "analysis-cf11.json").is_file():
+            raise ValueError("a failed CF11 run is not judged (docs/cf11-preregistration.md)")
+        a = json.loads((run / "analysis-cf11.json").read_text())
+        e = plan["experiment"]
+        if a["part"] in parts:
+            raise ValueError("two runs of the same CF11 part")
+        if e.get("preregistration_sha256") != a.get("preregistration_sha256"):
+            raise ValueError("the analysis and the plan name different pre-registrations")
+        ready = json.loads((run / "ready.json").read_text())
+        g, f = ready.get("game", {}), ready.get("f4se", {})
+        game = dict(version=g.get("runtime_version") or g.get("version"),
+                    f4se_version=f.get("version") if isinstance(f, dict) else None)
+        plugin = plan["plugin_installed_sha256"]
+        evidence["part_" + a["part"]] = {n: digest(run / n) for n in CF11_EVIDENCE if (run / n).is_file()}
+        p = a.get("probe_log") or {}
+        common = dict(design_sha256=e["design_sha256"], design_version=e["design_version"],
+                      preregistration_sha256=e["preregistration_sha256"], inputs_sha256=e["inputs_sha256"],
+                      probe_sha256=e["probe"]["pex_sha256"], sequence_sha256=plan.get("sequence_sha256"),
+                      probe_calls=p.get("calls"), probe_answered=p.get("answered"),
+                      probe_log_sha256=p.get("sha256"))
+        if a["part"] == "B":
+            keep = ("container", "copy", "answered", "found_own", "valid", "weight", "value", "listed",
+                    "templated_count", "unvalued_forms", "templated_value", "templated_weight")
+            rows = [{k: r.get(k) for k in keep if k in r} for r in a["reads"]]
+            for r in rows:
+                r["role"] = r.pop("container")
+            parts["B"] = dict(common, reads=rows, rules=a["verdicts"])
+            for rule, x in a["verdicts"].items():
+                verdicts[rule] = x["verdict"]
+        elif a["part"] == "P":
+            parts["P"] = dict(common, points=a["points"], excluded=a["excluded"], reported=a["reported"])
+        else:
+            parts[a["part"]] = dict(common, points=a["points"], prepass=a.get("prepass"), rules=a.get("verdicts", {}),
+                                    reported=a["reported"])
+    land = [parts[k] for k in ("LT", "LU") if k in parts]
+    if len(land) == 1:
+        raise ValueError("the land rules are judged across both launches (LT and LU): one is missing")
+    if land:
+        if "P" not in parts:
+            raise ValueError("the land launches are judged with the pre-pass: its run is missing")
+        if len({(x["design_sha256"], x["inputs_sha256"]) for x in land + [parts["P"]]}) != 1:
+            raise ValueError("P, LT and LU of different designs or inputs")
+        if any(not x["prepass"] or x["prepass"]["probe_log_sha256"] != parts["P"]["probe_log_sha256"] for x in land):
+            raise ValueError("LT and LU are judged with the pre-pass run given")
+        for rule in land[0]["rules"]:
+            v = [x["rules"][rule]["verdict"] for x in land]
+            verdicts[rule] = ("confirmed" if v == ["confirmed"] * 2 else
+                              "refuted" if "refuted" in v and "confirmed" not in v else "inconclusive")
+            if land[0]["rules"][rule].get("reported_only"):
+                verdicts[rule] = "reported: " + verdicts[rule]
+    return _cf4_words(dict(
+        result_format=FORMAT, kind="harness_experiment", experiment="CF11",
+        question="Confirmation batch 11: CF8's four open land readings at new points in two launches on Windows, "
+                 "after a pre-pass launch that leaves out only points where the player rests at no candidate, and "
+                 "CF8's narrowed template reading at a new container base and again at a base CF7 read.",
+        game=game, platform=platform, date_utc=date,
+        harness=dict(repository="osp-f4se-measure", commit=harness_commit, tool="tools/run_experiment.py",
+                     analysis="tools/analyze_cf11.py", decision_rules="docs/cf11-preregistration.md",
+                     design="tools/cf11_design.py"),
+        plugin_dll_sha256=plugin,
+        method=dict(parts=sorted(parts),
+                    read_outs="the probe's user log (papyrus/osp_probe.psc): parts P, LT and LU, the player's position "
+                              "and health after console positions; part B, InventoryPlaced on copies of each base",
+                    start="a level-1 save, each part a fresh game process, never saved"),
+        models=parts, verdicts=verdicts, negative_controls_pass=None,
+        accepted_measurement=bool(verdicts),
+        status="see verdicts; the land rules across LT and LU with P's exclusions; a part whose run failed is absent",
+        evidence_sha256={f"{part}/{n}": h for part, files in evidence.items() for n, h in files.items()},
+        notes="Evidence files stay private with the person who measured (they hold record identifiers). Records and "
+              "points appear by role only."))
+
+
 CF9_EVIDENCE = ("plan.json", "result.json", "ready.json", "harness.jsonl", "probe.log", "analysis-cf9.json")
 CF9_NOTES = (
     "After the run (reported, not judged). Part X: of the 38 aliases whose quest was running, 37 held the predicted "
@@ -2136,7 +2224,7 @@ def main(argv=None):
     make.add_argument("--harness-commit", required=True)
     make.add_argument("--date", required=True)
     make.add_argument("--out", type=Path, required=True)
-    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5, CF6, CF7, CF8 and CF9: each other part's run (CF3 has one run)")
+    make.add_argument("--also", type=Path, action="append", help="AV1: the other part's run; IT1, C1, AL1, DM1, AM1, EF1, PK1, CF1, CF2, CF4, CF5, CF6, CF7, CF8, CF9 and CF11: each other part's run (CF3 has one run)")
     make.add_argument("--accept-human-input", metavar="REASON",
                       help="build although a run is flagged human_input_suspected; the reason goes into the summary")
     verify = sub.add_parser("check")
@@ -2144,7 +2232,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "build":
         also = args.also
-        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4", "cf5", "cf6", "cf7", "cf8", "cf9"):
+        if also and json.loads((args.run / "plan.json").read_text())["name"] not in ("it1", "c1", "al1", "dm1", "am1", "ef1", "pk1", "cf1", "cf2", "cf4", "cf5", "cf6", "cf7", "cf8", "cf9", "cf11"):
             if len(also) > 1:
                 raise SystemExit("--also once for AV1")
             also = also[0]

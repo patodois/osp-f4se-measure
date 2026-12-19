@@ -31,6 +31,7 @@ the game. Published results it produced: [results/README.md](../results/README.m
 | `CF7` | Confirmation batch 7: nine rules EX1 supported on macOS (initial enable flags, enable-parent chains, globals, placed positions) read at new points by RefInfo and GlobalValue (all nine confirmed) (part A, reads only); three of CF6's container readings judged for the first time on placed copies of new bases (the draw per reference and the fixed-only sums confirmed; the listing refuted: copies of weapon holders also list their weapons' ammunition) (part B) ([cf7.md](cf7.md), [cf7-preregistration.md](cf7-preregistration.md)) |
 | `CF8` | Confirmation batch 8: the land readings EX1 supported (the engine's height decode against every alternative family, the quads' south-west to north-east split, GetParentCell at cell borders), at new points in two launches, the tour in each order (parts AT and AU, cell loads and console positions); CF7's two observed container readings at new bases (part B, placed copies) ([cf8.md](cf8.md), [cf8-preregistration.md](cf8-preregistration.md)) |
 | `CF9` | Confirmation batch 9: children whose own initially-disabled flag says disabled while their enable chain says enabled (part O, cell loads and console toggles); reference aliases filled from one location-ref row, globals set and read back, and console toggles of enable parents reaching their children, three rules EX1 supported on macOS, at new points (part X) ([cf9.md](cf9.md), [cf9-preregistration.md](cf9-preregistration.md)) |
+| `CF11` | Confirmation batch 11: CF8's four open land rules at new points, with a stricter clearance rule and a pre-pass launch that leaves out only points where the player rests at no candidate (parts P, LT, LU), and CF8's narrowed template reading at a new base and again at a base CF7 read (part B) ([cf11.md](cf11.md), [cf11-preregistration.md](cf11-preregistration.md)) |
 
 ## What a run needs
 
@@ -89,6 +90,7 @@ python3 tools/run_experiment.py CF6 --cf6-part A --probe build/probe/osp_probe.p
 python3 tools/run_experiment.py CF7 --cf7-part A --probe build/probe/osp_probe.pex  # then B
 python3 tools/run_experiment.py CF8 --cf8-part AT --probe build/probe/osp_probe.pex  # AU in a second launch; B
 python3 tools/run_experiment.py CF9 --cf9-part O --probe build/probe/osp_probe.pex  # then X
+python3 tools/run_experiment.py CF11 --cf11-part P --probe build/probe/osp_probe.pex  # then LT, LU, B
 python3 tools/situation.py batch FILE [--load-order FILE]  # prints the sequence; reads only
 python3 tools/run_experiment.py --recover RUN        # restore files after a killed run; launches nothing
 ```
