@@ -46,9 +46,10 @@ import probe_reads
 
 RULE_A = "vm_activation_blocked_state_v1"
 RULE_F = "vm_furniture_in_use_v1"
-RULE_S = "vm_sit_state_v1"
+RULE_S = "vm_sit_state_v2"
+RULE_Z = "vm_sit_state_sleep_v1"
 RULE_K = "vm_keyword_runtime_v1"
-RULES = (RULE_A, RULE_F, RULE_S, RULE_K)
+RULES = (RULE_A, RULE_F, RULE_S, RULE_Z, RULE_K)
 RADS_MARK = 50
 
 
@@ -168,64 +169,183 @@ def rule_k(found, reads, cells_landed):
                 disagreeing=[r["role"] for r in j if not r["agrees"]]), v
 
 
-def rule_s(found, reads, cells_landed):
-    cellof = {r["role"]: parsed(found, r["tag"]) for r in reads if r["question"] == "actorcell"}
+PLAYER_ID = 0x14
+
+
+def _xyz(p):
+    return (p["x"], p["y"], p["z"]) if p and p.get("found") else None
+
+
+def _furniture(found, reads, cells_landed):
+    """Each inhabited cell's listed furniture by form ID: role, class, new, pose, the two IsFurnitureInUse reads."""
+    out = {}
+    pose = {r["role"]: _xyz(parsed(found, r["tag"])) for r in reads if r["question"] == "furnpose"}
+    for r in reads:
+        if r["question"] == "furniture" and r["kind"] == "inhabited":
+            p = parsed(found, r["tag"])
+            ok = bool(cells_landed.get(r["cell"]) and p and p.get("found") and p["loaded"])
+            out[(r["cell"], p["id"] if p and p.get("found") else None)] = dict(
+                role=r["role"], klass=r["klass"], new=r["new"], pose=pose.get(r["role"]),
+                read=[int(p["in_use"]), int(p["in_use_unreserved"])] if ok else None)
+    return out
+
+
+def actors(found, reads, cells_landed, furn):
+    """One row per actor (and the player): judged when both SitState reads and both poses answered, the reads name the
+    same state and furniture, and its first pose names a cell that landed (the player: its one read answered).
+    `in_it` when the named furniture is listed in the cell and both poses lie within IN_IT units of its pose."""
+    poses = {}
+    for r in reads:
+        if r["question"] in ("actorcell", "pose"):
+            poses.setdefault(r["role"], {})[r["sweep"]] = parsed(found, r["tag"])
     rows = []
     for role, items in by_role(found, reads, "sit").items():
         r0 = items[0][0]
         ps = [p for r, p in items]
-        row = dict(role=role, player=role == "player")
+        row = dict(role=role, player=role == "player", new=r0.get("new"), cell=r0.get("cell"))
         if any(p is None or not p.get("found") for p in ps):
             row.update(judged=False, why="a SitState read did not answer")
-        elif len({(p["state"], p["furniture"]) for p in ps}) != 1:
-            row.update(judged=False, why="the two reads differ", read=[[p["state"], p["furniture"]] for p in ps])
-        elif role != "player" and not (cells_landed.get(r0["cell"]) and cellof.get(role) and cellof[role].get("found")
-                                         and cellof[role]["cell"] == r0["cell"]):
-            row.update(judged=False, why="the actor or the cell is elsewhere")
+            rows.append(row)
+            continue
+        fs = [furn.get((r0.get("cell"), p["furniture"])) for p in ps]
+        named = ["none" if p["furniture"] == 0 else f["klass"] if f else "unlisted" for p, f in zip(ps, fs)]
+        if len({(p["state"], p["furniture"]) for p in ps}) != 1:
+            row.update(judged=False, why="the two reads differ", read=[[p["state"], n] for p, n in zip(ps, named)])
+        elif role == "player":
+            row.update(judged=True, state=ps[0]["state"], furniture=ps[0]["furniture"], named="none" if ps[0]["furniture"] == 0 else "unlisted",
+                       in_it=False)
         else:
-            st, fu = ps[0]["state"], ps[0]["furniture"]
-            row.update(judged=True, state=st, sitting=fu != 0, furniture=fu, cell=r0.get("cell"),
-                       agrees=(st == 3 and fu != 0) or (st == 0 and fu == 0))
+            q = poses.get(role, {})
+            if not (cells_landed.get(r0["cell"]) and all(q.get(k) and q[k].get("found") for k in (0, 1))
+                    and q[0]["cell"] == r0["cell"]):
+                row.update(judged=False, why="the actor or the cell is elsewhere")
+            else:
+                f = fs[0]
+                dist = None
+                if f and f["pose"]:
+                    dist = round(max(sum((a - b) ** 2 for a, b in zip(_xyz(q[k]), f["pose"])) ** 0.5 for k in (0, 1)), 1)
+                row.update(judged=True, state=ps[0]["state"], furniture=ps[0]["furniture"], named=named[0],
+                           distance=dist, in_it=dist is not None and dist <= D.IN_IT)
         rows.append(row)
-    v = outcome(rows, (lambda r: r["sitting"], D.MIN_SIT), (lambda r: not r["sitting"], D.MIN_SIT))
-    j = [r for r in rows if r["judged"]]
+    return rows
+
+
+def rule_s(rows):
+    """vm_sit_state_v2: standing rows (no furniture named, the player's included) agree when the state is 0; rows in a
+    seat or a wall lean agree when it is 3. Other judged actors are reported."""
+    out = []
+    for a in rows:
+        row = {k: a[k] for k in ("role", "player", "new") if k in a}
+        if not a["judged"]:
+            row.update(judged=False, why=a["why"], **({"read": a["read"]} if "read" in a else {}))
+        elif a["named"] == "none":
+            row.update(judged=True, sitting=False, state=a["state"], agrees=a["state"] == 0)
+        elif a["named"] in ("seat", "lean") and a["in_it"]:
+            row.update(judged=True, sitting=True, named=a["named"], state=a["state"], distance=a["distance"],
+                       agrees=a["state"] == 3)
+        else:
+            row.update(judged=False, why="names " + a["named"] + " furniture" + ("" if a["named"] in ("other", "unlisted")
+                       else " but is not in it" if a["named"] != "sleep" else " (vm_sit_state_sleep_v1)"),
+                       state=a["state"], distance=a.get("distance"))
+        out.append(row)
+    v = outcome(out, (lambda r: r["sitting"], D.MIN_SIT), (lambda r: not r["sitting"], D.MIN_SIT))
+    j = [r for r in out if r["judged"]]
     states = {}
     for r in j:
         states[str(r["state"])] = states.get(str(r["state"]), 0) + 1
-    return dict(rows=[{k: x for k, x in r.items() if k != "furniture"} for r in rows],
-                judged_sitting=sum(1 for r in j if r["sitting"]), judged_standing=sum(1 for r in j if not r["sitting"]),
-                states=states, disagreeing=[r["role"] for r in j if not r["agrees"]]), v, j
+    return dict(rows=out, judged_sitting=sum(1 for r in j if r["sitting"]), judged_standing=sum(1 for r in j if not r["sitting"]),
+                states=states, disagreeing=[r["role"] for r in j if not r["agrees"]]), v
 
 
-def rule_f(found, reads, cells_landed, sitters):
-    occupied = {(r["cell"], r["furniture"]) for r in sitters if r["sitting"] and not r["player"]}
-    rows, unexplained, other = [], 0, 0
+def rule_sleep(rows, furn):
+    """vm_sit_state_sleep_v1, suggested by explore-33: a new actor in sleeping furniture that reads in use (the read
+    that counts reservations) is judged, and agrees when its state is 0. Repeat rows (read in explore-33) are
+    reported."""
+    by_cell = {(c, f["role"]): f for (c, i), f in furn.items()}
+    out = []
+    for a in rows:
+        if not a["judged"] or a["named"] != "sleep" or not a["in_it"]:
+            continue
+        f = next((f for (c, i), f in furn.items() if c == a["cell"] and i == a["furniture"]), None)
+        row = dict(role=a["role"], new=a["new"], state=a["state"], distance=a["distance"], furniture_read=f and f["read"])
+        if not (f and f["read"] and f["read"][0] == 1):
+            row.update(judged=False, why="the furniture does not read in use")
+        elif not a["new"]:
+            row.update(judged=False, why="a repeat row (read in explore-33)")
+        else:
+            row.update(judged=True, agrees=a["state"] == 0)
+        out.append(row)
+    del by_cell
+    v = outcome(out, (lambda r: True, D.MIN_SLEEP))
+    j = [r for r in out if r["judged"]]
+    return dict(rows=out, judged=len(j), repeat_rows=sum(1 for r in out if r.get("why", "").startswith("a repeat")),
+                states={str(s): sum(1 for r in out if r["state"] == s) for s in sorted({r["state"] for r in out})},
+                disagreeing=[r["role"] for r in j if not r["agrees"]]), v
+
+
+def rule_f(found, reads, cells_landed, rows):
+    """vm_furniture_in_use_v1: empty cells' furniture as version 1; an inhabited cell's furniture is occupied when a
+    judged actor of the cell names it with state 3, or names it in sleeping furniture and is in it (by its poses)."""
+    occupied, named = set(), set()
+    for a in rows:
+        if a["judged"] and not a["player"] and a["furniture"]:
+            named.add((a["cell"], a["furniture"]))
+            if a["state"] == 3 or (a["named"] == "sleep" and a["in_it"]):
+                occupied.add((a["cell"], a["furniture"]))
+    out, unexplained, other, named_only = [], 0, 0, 0
     for r in reads:
         if r["question"] != "furniture":
             continue
         p = parsed(found, r["tag"])
         row = dict(role=r["role"], kind=r["kind"])
+        if r["kind"] == "inhabited":
+            row.update(klass=r["klass"], new=r["new"])
         if not cells_landed.get(r["cell"]):
             row.update(judged=False, why="cell not landed")
         elif p is None or not p.get("found") or not p["loaded"]:
             row.update(judged=False, why="no answer or not loaded")
-        elif r["kind"] == "empty":
-            row.update(judged=True, occupied=False, agrees=not p["in_use"] and not p["in_use_unreserved"],
-                       read=[int(p["in_use"]), int(p["in_use_unreserved"])])
-        elif (r["cell"], p["id"]) in occupied:
-            row.update(judged=True, occupied=True, agrees=p["in_use"] and p["in_use_unreserved"],
-                       read=[int(p["in_use"]), int(p["in_use_unreserved"])])
         else:
-            row.update(judged=False, why="no judged sitter named it", read=[int(p["in_use"]), int(p["in_use_unreserved"])])
-            other += 1
-            unexplained += p["in_use"] or p["in_use_unreserved"]
-        rows.append(row)
-    v = outcome(rows, (lambda r: not r["occupied"], D.MIN_ROWS), (lambda r: r["occupied"], D.MIN_SIT))
-    j = [r for r in rows if r["judged"]]
-    return dict(rows=rows, judged_empty=sum(1 for r in j if not r["occupied"]), judged_occupied=sum(1 for r in j if r["occupied"]),
-                unoccupied_inhabited=other, unoccupied_in_use=unexplained,
-                reserved_differs=sum(1 for r in rows if "read" in r and r["read"][0] != r["read"][1]),
+            read = [int(p["in_use"]), int(p["in_use_unreserved"])]
+            if r["kind"] == "empty":
+                row.update(judged=True, occupied=False, agrees=read == [0, 0], read=read)
+            elif (r["cell"], p["id"]) in occupied:
+                row.update(judged=True, occupied=True, agrees=read == [1, 1], read=read)
+            elif (r["cell"], p["id"]) in named:
+                row.update(judged=False, why="named by an actor not in it", read=read)
+                named_only += 1
+            else:
+                row.update(judged=False, why="no judged actor named it", read=read)
+                other += 1
+                unexplained += bool(read[0] or read[1])
+        out.append(row)
+    v = outcome(out, (lambda r: not r["occupied"], D.MIN_ROWS), (lambda r: r["occupied"], D.MIN_SIT))
+    j = [r for r in out if r["judged"]]
+    return dict(rows=out, judged_empty=sum(1 for r in j if not r["occupied"]), judged_occupied=sum(1 for r in j if r["occupied"]),
+                named_not_in_it=named_only, unoccupied_inhabited=other, unoccupied_in_use=unexplained,
+                reserved_differs=[dict(role=r["role"], klass=r.get("klass"), read=r["read"]) for r in out
+                                  if "read" in r and r["read"][0] != r["read"][1]],
                 disagreeing=[r["role"] for r in j if not r["agrees"]]), v
+
+
+def report(found, reads, rows):
+    """Reported, never judged: the actors whose two SitState reads differ (state and the class named, the transitions),
+    and each inhabited cell's combat reads (who is in combat, who targets the player) beside the player's health."""
+    transitions = [dict(role=a["role"], read=a["read"]) for a in rows if a.get("why") == "the two reads differ"]
+    combat = {}
+    for r in reads:
+        if r["question"] == "combat":
+            p = parsed(found, r["tag"])
+            c = combat.setdefault(r["cell"], dict(asked=0, answered=0, in_combat=[], targets_player=[], dead=[]))
+            c["asked"] += 1
+            if p and p.get("found"):
+                c["answered"] += 1
+                if p["in_combat"]:
+                    c["in_combat"].append(r["role"])
+                if p["target"] == PLAYER_ID:
+                    c["targets_player"].append(r["role"])
+                if p["dead"]:
+                    c["dead"].append(r["role"])
+    return dict(transitions=transitions, combat=[dict(cell=k, **v) for k, v in combat.items()])
 
 
 def values(found, reads, question):
@@ -287,16 +407,19 @@ def analyse(run):
     if e["part"] == "R":
         da, va = rule_a(found, reads, cl)
         dk, vk = rule_k(found, reads, cl)
-        ds, vs, sitters = rule_s(found, reads, cl)
-        df, vf = rule_f(found, reads, cl, sitters)
-        result.update(a=da, k=dk, s=ds, f=df)
+        furn = _furniture(found, reads, cl)
+        rows = actors(found, reads, cl, furn)
+        ds, vs = rule_s(rows)
+        dz, vz = rule_sleep(rows, furn)
+        df, vf = rule_f(found, reads, cl, rows)
+        result.update(a=da, k=dk, s=ds, sleep=dz, f=df, reported=report(found, reads, rows))
         cell, marked = radiation(found, reads)
         if cell is not None:
-            for d in (k4, da, dk, ds, df):
+            for d in (k4, da, dk, ds, dz, df):
                 mark(d, marked)
             result["radiation"] = dict(mark=RADS_MARK, from_cell=cell, rows_marked=sum(
-                1 for d in (k4, da, dk, ds, df) for row in d["rows"] if row.get("under_radiation")))
-        got = {RULE_A: va, RULE_F: vf, RULE_S: vs, RULE_K: vk}
+                1 for d in (k4, da, dk, ds, dz, df) for row in d["rows"] if row.get("under_radiation")))
+        got = {RULE_A: va, RULE_F: vf, RULE_S: vs, RULE_Z: vz, RULE_K: vk}
         if k4["verdict"] != "agrees":
             result["verdicts_if_known_cases_held"] = got
             got = {r: "open" for r in RULES}

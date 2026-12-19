@@ -9,14 +9,16 @@ docs/cf26-preregistration.md, pinned here by its SHA-256 with the private input'
   reference that is not an actor. Inside each cell, the known halves of the rule reads: a reference read in a cell
   that landed is loaded (Activation), and the first KeywordRemove's `before` and `base` are the base's own keywords
   (vm_keyword_records_v1, supported).
-- R, K4 and then the four rules in one launch: `vm_activation_blocked_state_v1`, `vm_furniture_in_use_v1`,
-  `vm_sit_state_v1` and `vm_keyword_runtime_v1` (its RemoveKeyword half), at interior cells only, the player's rads
-  read (Values) when each cell lands and when its reads end. Empty cells (no placed actor): Activation of the listed
+- R, K4 and then the rules in one launch: `vm_activation_blocked_state_v1`, `vm_furniture_in_use_v1`,
+  `vm_sit_state_v2` (seats and wall leans), `vm_sit_state_sleep_v1` (sleeping furniture, suggested by explore-33: judged
+  on new rows only) and `vm_keyword_runtime_v1` (its RemoveKeyword half), at interior cells only, the player's rads
+  read (Values) when each cell lands and when its reads end, its health when each cell lands and when its reads end. Empty cells (no placed actor): Activation of the listed
   references, Furniture of every furniture reference, KeywordRemove of a keyword the base lacks (controls) and of one
   it carries (targets); then BlockActivation(true) of the listed targets, Activation again, the targets' KeywordRemove
   again; then BlockActivation(false) of the same targets (the restore, in the same cell), Activation again.
-  Inhabited cells: each listed actor's pose (Angle names its cell), SitState, Furniture of every furniture reference,
-  SitState again.
+  Inhabited cells (version 2): each listed actor's pose (Angle names its cell) with its SitState; Furniture and the pose
+  of every listed furniture reference; each actor's SitState again with its pose; each actor's combat state (Combat,
+  reported: which actors fight the player).
 - K4 alone is a short launch of the save's place reads (a check of the probe's new calls before R).
 
 What changes the game: ActivationSet (BlockActivation on listed targets, each blocked then unblocked in its cell) and
@@ -34,7 +36,7 @@ import cf21_design
 from experiment_core import parse_sequence
 from situation import probe_command
 
-VERSION = 1
+VERSION = 2
 PARTS = ("R", "K4")
 PREREGISTRATION = "docs/cf26-preregistration.md"
 PREREGISTRATION_SHA256 = "ac010822872644a92b35dea16ee09d04a52bec85ab5fa65e5aa3cfa7f970be7c"
@@ -51,10 +53,13 @@ HEALTH_AV = 0x2D4            # the health actor value's form ID in the first mas
 RADS_AV = 0x2E1              # the rads actor value's form ID in the first master
 MIN_ROWS = 8                 # judged targets and judged controls per rule
 MIN_SIT = 3                  # judged sitting and judged standing actors (SitState), occupied furniture
+MIN_SLEEP = 3                # judged new actors in sleeping furniture (vm_sit_state_sleep_v1)
+IN_IT = 64                   # an actor is in a furniture reference it names when both its poses are this close (units)
+CLASSES = ("seat", "lean", "sleep", "other")
 BATCH_COST_S = 8
 LAUNCH_S = 300
 SAFE = ("open", "mark", "player", "angle", "values", "activation", "furniture", "sitstate", "activationset",
-        "keywordremove")
+        "keywordremove", "combat")
 PROBE_CALL = cf7_design.PROBE_CALL
 EDID = re.compile(r"[A-Za-z0-9_]{1,64}")
 ROLE = dict(activation="a", furniture="f", actors="s", keywords="k")
@@ -63,7 +68,8 @@ ROLE = dict(activation="a", furniture="f", actors="s", keywords="k")
 def design_digest():
     text = json.dumps(dict(version=VERSION, parts=PARTS, block=BLOCK, waits=[WAIT_AFTER_OPEN, WAIT_AFTER_CONSOLE,
         WAIT_AFTER_LOAD, WAIT_AT_END, WAIT_AFTER_SET], cost=[BATCH_COST_S, LAUNCH_S], health=[CELL_HEALTH, HEALTH_AV],
-        rads=RADS_AV, min_rows=MIN_ROWS, min_sit=MIN_SIT, safe=SAFE), sort_keys=True)
+        rads=RADS_AV, min_rows=MIN_ROWS, min_sit=MIN_SIT, min_sleep=MIN_SLEEP, in_it=IN_IT, classes=CLASSES,
+        safe=SAFE), sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -89,8 +95,8 @@ def check_inputs(inputs):
         places.add(c["cell"])
         for section, prefix in ROLE.items():
             for r in c.get(section) or []:
-                if r.get("role") in roles or not re.fullmatch(prefix + r"[0-9]{2}", r.get("role", "")) or not _id(r.get("id")):
-                    raise ValueError(f"cf26.json: a {section} row has a unique role {prefix}NN and a reference")
+                if r.get("role") in roles or not re.fullmatch(prefix + r"[0-9]{2,3}", r.get("role", "")) or not _id(r.get("id")):
+                    raise ValueError(f"cf26.json: a {section} row has a unique role {prefix}NN or {prefix}NNN and a reference")
                 roles.add(r["role"])
         if c["kind"] == "empty":
             if c.get("actors"):
@@ -107,6 +113,11 @@ def check_inputs(inputs):
             ids |= set(mine)
         elif c.get("activation") or c.get("keywords") or not c.get("actors"):
             raise ValueError("cf26.json: an inhabited cell lists actors only, with its furniture")
+        elif type(c.get("new")) is not bool or any(type(r.get("new")) is not bool for s in ("actors", "furniture")
+                                                   for r in c.get(s) or []) \
+                or any(r.get("class") not in CLASSES for r in c.get("furniture") or []):
+            raise ValueError("cf26.json: an inhabited cell, its actors and its furniture say whether they are new (not "
+                             "read in explore-33), and each furniture row its class")
     first = cells[0]
     if first["kind"] != "empty" or not first.get("keywords") or inputs["nonactor"] not in [r["id"] for r in first.get("furniture") or []]:
         raise ValueError("cf26.json: the first cell is empty, has keyword rows and holds the reference that is not an actor")
@@ -169,16 +180,21 @@ def empty_cell(b, c, first):
 
 
 def inhabited_cell(b, c):
-    actors = c["actors"]
+    """Each actor's pose and SitState side by side (sweep 0), every furniture reference's Furniture and pose, each
+    actor's SitState and pose again (sweep 1), then each actor's combat state."""
+    actors, new = c["actors"], c["new"]
     for r in actors:
-        b.read("Angle", [PLUGIN, r["id"]], question="actorcell", role=r["role"], cell=c["cell"])
-    for n in (0, 1):
-        for r in actors:
-            b.read("SitState", [PLUGIN, r["id"]], question="sit", role=r["role"], sweep=n, cell=c["cell"])
-        if n == 0:
-            for r in c.get("furniture") or []:
-                b.read("Furniture", [PLUGIN, r["id"]], question="furniture", role=r["role"], kind="inhabited",
-                       cell=c["cell"])
+        b.read("Angle", [PLUGIN, r["id"]], question="actorcell", role=r["role"], sweep=0, cell=c["cell"])
+        b.read("SitState", [PLUGIN, r["id"]], question="sit", role=r["role"], sweep=0, new=r["new"], cell=c["cell"])
+    for r in c.get("furniture") or []:
+        b.read("Furniture", [PLUGIN, r["id"]], question="furniture", role=r["role"], kind="inhabited",
+               klass=r["class"], new=r["new"], cell=c["cell"])
+        b.read("Angle", [PLUGIN, r["id"]], question="furnpose", role=r["role"], cell=c["cell"])
+    for r in actors:
+        b.read("SitState", [PLUGIN, r["id"]], question="sit", role=r["role"], sweep=1, new=r["new"], cell=c["cell"])
+        b.read("Angle", [PLUGIN, r["id"]], question="pose", role=r["role"], sweep=1, cell=c["cell"])
+    for r in actors:
+        b.read("Combat", [PLUGIN, r["id"]], question="combat", role=r["role"], cell=c["cell"], new=new)
     b.flush()
 
 
@@ -200,6 +216,7 @@ def part_r(b):
         if n == 0:
             b.assert_answered([tag])
         rads(b, "landed", c["cell"])
+        b.read("Values", ["player", 0, PLUGIN, HEALTH_AV], question="health", at="landed", cell=c["cell"])
         if c["kind"] == "empty":
             empty_cell(b, c, n == 0)
         else:
@@ -259,7 +276,7 @@ def safety(step_list, part="R", inputs=None):
 def steps(part, inputs, log):
     """(steps, reads) of the part; refuses a design that safety() does not pass."""
     if part not in PARTS:
-        raise ValueError("CF26 part is R or K4 (design version 1)")
+        raise ValueError("CF26 part is R or K4 (design version 2)")
     check_inputs(inputs)
     b = _Builder(inputs, log)
     b.text += [probe_command("Open", log, "open"), f"wait {WAIT_AFTER_OPEN}", "snapshot start"]
