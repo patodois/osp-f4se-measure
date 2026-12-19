@@ -14,7 +14,7 @@ import sys
 from experiment_core import write_json
 import tp_design as D
 
-DRIVES = ("round", "stageset", "reset", "stop", "start", "console", "activate")
+DRIVES = ("round", "stageset", "reset", "stop", "start", "console", "activate", "drive")
 MIN_VALID = 0.75   # a group is judged on at least this share of its rounds
 
 
@@ -398,7 +398,7 @@ def analyse(run):
         result["groups"] = dict(G1=g1(reads, own, events), G2=g2(reads, own, events), G3=g3(reads, own, events),
                                 G4=g4(reads, own, events), G5=g5(reads, own, events), G6=g6(reads, own, events),
                                 G7=g7(reads, own, events), G8=g8(reads, own, events))
-    else:
+    elif part in D.TP3_PARTS:
         # TP3 (docs/tp3-preregistration.md): both parts' groups, G1 with the reading earlier runs observed, then each
         # rule's reading against the engine's candidate.
         inputs = plan["experiment"]["inputs"]
@@ -408,6 +408,11 @@ def analyse(run):
                                 G9=g9(reads, own, events, inputs), G10=g10(reads, own, events, inputs),
                                 G11=g11(reads, own, hidden=True), G12=g12(reads, own, events),
                                 G13=g13(reads, own, events), G14=g14(reads, own))
+        result["before_events"] = events.get("before", [])
+    if part in D.TP4_PARTS:
+        # TP4 (docs/tp4-preregistration.md): groups G15 to G19 on the quest lab version 5.
+        import analyze_tp4
+        result["groups"] = analyze_tp4.groups(reads, own, events, plan["experiment"]["inputs"])
         result["before_events"] = events.get("before", [])
     if part != "0" and not result["cell"]["passed"]:
         for g in result["groups"].values():
@@ -423,6 +428,9 @@ def analyse(run):
                     sub.pop("reading", None)
     if part in D.TP3_PARTS:
         result["rules"] = tp3_rules(result["groups"])
+    if part in D.TP4_PARTS:
+        import analyze_tp4
+        result["rules"] = analyze_tp4.rules(result["groups"])
     write_json(run / "analysis-tp.json", result)
     return result
 
@@ -703,7 +711,7 @@ def main(argv):
                 for name, x in ((sub.items() if sk == "functions" else [(sk, sub)]) if isinstance(sub, dict) else ()):
                     if isinstance(x, dict) and "verdict" in x and k not in ("G9", "G13"):
                         v[f"{k}.{name}"] = x["verdict"] if "reading" not in x else f"{x['verdict']} {x['reading']}"
-        if a["part"] in D.TP3_PARTS:
+        if a["part"] in D.TP3_PARTS + D.TP4_PARTS:
             n = {}
             for row in a["rules"].values():
                 n[row["outcome"]] = n.get(row["outcome"], 0) + 1

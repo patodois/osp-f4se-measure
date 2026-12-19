@@ -2369,8 +2369,8 @@ def build_cf3(run, plan, result, analysis, ready, platform, harness_commit, date
 
 
 def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date):
-    """TP0, TP1, TP2 or TP3 (docs/tp.md): the test profile's room check and, for TP1 to TP3, each group's verdict (at
-    best `observed`; TP3 also each rule's outcome); TPW (the walk gym's rest points), TPC (the diagnostic rooms' outcomes) and TPB (the bisection's
+    """TP0 to TP4 (docs/tp.md): the test profile's room check and, for TP1 to TP4, each group's verdict (at
+    best `observed`; TP3 and TP4 also each rule's outcome); TPW (the walk gym's rest points), TPC (the diagnostic rooms' outcomes) and TPB (the bisection's
     rows) as readings. The test plugin
     by its hashes and its writer's commit only."""
     test = plan["test_profile"]
@@ -2399,7 +2399,9 @@ def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date)
         for name, g in analysis["groups"].items():
             row = dict(verdict=g.get("verdict"), reading=g.get("reading"), rounds=g.get("rounds"), valid=g.get("valid"))
             for key in ("by_code", "functions", "order", "instance", "stageset", "remote", "drives",
-                        "forced", "alias_value", "alias_event", "objectives", "stop"):
+                        "forced", "alias_value", "alias_event", "objectives", "stop", "conditions", "disabled",
+                        "held", "ran", "load", "cellattach", "trigger", "alias", "start", "shutdown", "required",
+                        "load_3d", "moves", "items", "fragments"):
                 if key in g:
                     row[key] = _tp_plain(g[key])
             verdicts = [row["verdict"]] if row["verdict"] is not None else []
@@ -2408,14 +2410,15 @@ def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date)
             if not verdicts or any(v not in ("observed", "inconclusive", "void") for v in verdicts):
                 raise ValueError("a test-profile verdict is at best observed")
             models[name] = row
-        if part == "3":
-            # TP3 (docs/tp3-preregistration.md): each registry rule's reading against the engine's candidate.
+        if part in ("3", "4"):
+            # TP3 and TP4 (docs/tp3-preregistration.md, docs/tp4-preregistration.md): each registry rule's reading
+            # against the engine's.
             rules = {}
             for rule, r in analysis["rules"].items():
                 if r["verdict"] not in ("observed", "inconclusive", "void"):
                     raise ValueError("a test-profile verdict is at best observed")
-                rules[rule] = {k: r[k] for k in ("groups", "engine", "seen_before", "readings", "verdict", "outcome",
-                                                 "reading", "why") if k in r}
+                rules[rule] = {k: r[k] for k in ("groups", "group", "parts", "engine", "named", "seen_before",
+                                                 "readings", "verdict", "outcome", "reading", "why") if k in r}
             models["rules"] = rules
     evidence = ["plan.json", "result.json", "ready.json", "analysis-tp.json", "probe.log", "papyrus.log"]
     return dict(
@@ -2438,6 +2441,9 @@ def build_tp(run, plan, result, analysis, ready, platform, harness_commit, date)
             "and tp-1's log entry reading at new stages." if part == "2" else
             ", then the pre-registered run of every group on its version 4 (G1 to G14 in one launch), each rule's "
             "engine reading against the reading earlier test-profile runs observed." if part == "3" else
+            ", then the pre-registered run on its version 5 (G15 to G19 in one launch): the alias search, condition "
+            "flags, reference and alias event handlers, quest stop and start, and the stage set event's item, each "
+            "rule's engine reading against the readings named beside it." if part == "4" else
             ", then a first observation of stage log entry selection, operator codes, OR groups, a comparison with a "
             "global, two condition functions, the repeat flag, the startup stage and fragment order and instance."),
         game=dict(version=game.get("runtime_version") or game.get("version"),

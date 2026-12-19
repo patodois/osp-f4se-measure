@@ -30,7 +30,8 @@ VERSION = 2                   # 2 (tp-2): log lines read case-insensitively; the
 TP1_PARTS = ("0", "1")
 TP2_PARTS = ("2",)
 TP3_PARTS = ("3",)
-PARTS = TP1_PARTS + TP2_PARTS + TP3_PARTS
+TP4_PARTS = ("4",)
+PARTS = TP1_PARTS + TP2_PARTS + TP3_PARTS + TP4_PARTS
 PROTOCOL = "docs/tp1-protocol.md"
 PROTOCOL_SHA256 = "5aed17a987c1005a501c4980dd8e46376f12d0a57d4270ffefbd33a2243f13c3"
 # TP2 (part 2): its own protocol, design version and digest; the start and the cell check are TP1's version 2.
@@ -71,6 +72,39 @@ LAB4_PROTOCOL = "docs/tp10-protocol.md"
 LAB4_PROTOCOL_SHA256 = "acc9cee6bf1c7c85359a4fddbe042cd5590ab10290cfe4d6601404f09b8e7ac8"
 LAB4_REFERENCES = ("r_coc", "r_marker", "r_marker2", "r_acti_1", "r_acti_2")
 LAB4_PARTS = LAB2_PARTS + TP3_PARTS
+# Quest lab version 5 (TP4, docs/tp4-preregistration.md): version 4's records, ids, editor ids and scripts unchanged,
+# with new records from id 0x880 for the alias search, condition flags, more event handlers, OnQuestShutdown, the start
+# cases and OnStageSet's item (the writer's bytes unchanged since a4bcaf0; 1fb145f lets its check pass an alias-flagged
+# condition's parameter).
+LAB5_PLUGIN_SHA256 = "cd2082c9952217677d5d4673048c9011a648b7378f3189ab4a04dea00198e42a"
+LAB5_CASE_SHA256 = "31796012e7ab6fc5f408b193bfc44ba41243bb45bb26c494f5bba0e6d1314aaa"
+LAB5_WRITER_COMMIT = "1fb145f"
+LAB5_VERSION = 5
+LAB5_PARTS = ("0",) + TP4_PARTS
+LAB5_REFERENCES = LAB4_REFERENCES + ("r_search", "r_multi_a", "r_multi_b", "r_multi_c", "r_hidden", "r_trigger", "r_load")
+LAB5_QUESTS = ("q_search", "q_flags", "q_trig", "q_stop", "q_required", "q_item")
+LAB5_GLOBALS = dict(g_item=0)
+TP4_VERSION = 1
+TP4_PROTOCOL = "docs/tp4-preregistration.md"
+TP4_PROTOCOL_SHA256 = "0" * 64
+# G17's moves (player.setpos, x then y): into the trigger box (centre 512, 0; half extents 100) and out, then back to
+# the entry point. A move's coordinate stays inside the lab cell's floor (|v| <= LAB_EXTENT).
+G17_MOVES = ((("x", 512), ("y", 0)), (("y", -256),), (("x", 0),))
+LAB_EXTENT = 1024
+# Each TP4 rule: its group and sub-reading, the engine's readings, and the readings named beside them.
+TP4_RULES = {
+    "quest_alias_match_conditions_v1": ("G15", "conditions", ("matched",), ("empty", "other")),
+    "quest_alias_match_placement_order_v1": ("G15", "order", ("first_placed",), ("middle", "last_placed", "empty",
+                                                                                 "other")),
+    "quest_alias_allow_disabled_v1": ("G15", "disabled", ("flag_decides",), ("never", "always", "other")),
+    "cond_flag_parameters_v1": ("G16", None, ("alias_param",), ("not_alias", "swap_differs")),
+    "vm_event_handlers_v1": ("G17", ("load", "cellattach", "trigger"), ("delivered",), ("not_delivered",)),
+    "vm_event_alias_scripts_v1": ("G17", "alias", ("delivered",), ("not_delivered",)),
+    "quest_stop_v1": ("G18", "shutdown", ("delivered_kept",), ("not_delivered", "not_kept")),
+    "quest_start_v1": ("G18", ("start", "required"), ("running_unchanged", "starts"), ("restarted", "stopped",
+                                                                                      "fails")),
+    "quest_on_stage_set_v1": ("G19", None, ("selected_entry",), ("first_entry", "last_entry", "other")),
+}
 # TP3 (docs/tp3-preregistration.md): the quest lab's pre-registered run on lab version 4, G1 to G14 in one launch,
 # each rule's engine prediction and the readings earlier runs observed fixed as named candidates before the run.
 TP3_VERSION = 1
@@ -175,7 +209,7 @@ def make_inputs(plugin, mod_index):
     expected load-order index: our forms by role, the references' bases (load-order form IDs, as the script engine
     prints them) and positions, the globals' defaults."""
     pins = {(PLUGIN_SHA256, CASE_SHA256): 1, (LAB2_PLUGIN_SHA256, LAB2_CASE_SHA256): 2,
-            (LAB4_PLUGIN_SHA256, LAB4_CASE_SHA256): 4}
+            (LAB4_PLUGIN_SHA256, LAB4_CASE_SHA256): 4, (LAB5_PLUGIN_SHA256, LAB5_CASE_SHA256): 5}
     lab = pins.get((plugin["sha256"], plugin["case_sha256"]))
     if lab is None or plugin["file"] != PLUGIN_FILE:
         raise ValueError("TP is fixed for the quest lab plugins named in tools/tp_design.py")
@@ -202,25 +236,56 @@ def make_inputs(plugin, mod_index):
         for r in cell["references"]:
             refs[r["role"]] = dict(id=forms[r["role"]]["id"], base=load_order_id(r["base"]),
                                    position=[float(v) for v in r["position"]],
-                                   **({"disabled": bool(r.get("disabled", False))} if lab == 4 else {}))
+                                   **({"disabled": bool(r.get("disabled", False))} if lab >= 4 else {}))
             ref_roles.append(r["role"])
-    missing = [r for r in (LAB4_REFERENCES if lab == 4 else REFERENCES) if r not in refs] + [q for q in QUESTS if q not in forms]
-    missing += [g for g in GLOBAL_DEFAULTS if g not in forms]
+    quests = QUESTS + (LAB5_QUESTS if lab == 5 else ())
+    defaults = dict(GLOBAL_DEFAULTS, **(LAB5_GLOBALS if lab == 5 else {}))
+    wanted = LAB5_REFERENCES if lab == 5 else LAB4_REFERENCES if lab == 4 else REFERENCES
+    missing = [r for r in wanted if r not in refs] + [q for q in quests if q not in forms]
+    missing += [g for g in defaults if g not in forms]
     if missing:
         raise ValueError("the case lacks roles TP reads: " + ", ".join(missing))
     globals_ = {g["role"]: g for g in case.get("globals", [])}
-    for role, value in GLOBAL_DEFAULTS.items():
+    for role, value in defaults.items():
         given = globals_.get(role, {}).get("value")
         if given is not None and float(given) != float(value):
             raise ValueError("the case's default of " + role + " is not the one TP's readings assume")
     # Lab version 2 (revision 4, tp-4b): tp-1 to tp-4 never read the player resting on the floor (heights -0.6 to
     # -120, moving up to 45 units in 2 s; in tp-4, y moving 7 units in 2 s), so its position is reported, not gated.
     # Lab version 4: the walk gym's room, where tp-5 read the player at rest at this entry point: both gate again.
-    gates = dict(rest_gate=False, xy_gate=False) if lab == 2 else dict(rest_gate=True, xy_gate=True) if lab == 4 else {}
-    return dict(plugin=PLUGIN_FILE, mod_index=mod_index, forms=forms, refs=refs, lab=lab, **gates,
+    gates = dict(rest_gate=False, xy_gate=False) if lab == 2 else dict(rest_gate=True, xy_gate=True) if lab >= 4 else {}
+    lab5 = dict(quests=list(quests), global_defaults=defaults, tp4=_tp4_facts(case, refs)) if lab == 5 else {}
+    return dict(plugin=PLUGIN_FILE, mod_index=mod_index, forms=forms, refs=refs, lab=lab, **gates, **lab5,
                 ref_roles=list(REFERENCES) if lab == 1 else ref_roles,
                 cell_id=forms["room"]["id"], load_order_base=mod_index << 24,
                 tp2=_tp2_facts(case, refs, load_order_id))
+
+
+def _tp4_facts(case, placed):
+    """What TP4's readings assume of the case, checked: q_search's four searched aliases (optional; the last two on
+    the disabled reference's base, only the fourth allowing disabled), r_multi_a to r_multi_c in id order, q_item's
+    stage 10 with three entries of which only the second holds at the global's default, and the trigger box's
+    extents around G17's inside point."""
+    quests = {q["role"]: q for q in case.get("quests", [])}
+    refs = {r["role"]: r for c in case["cells"] for r in c["references"]}
+    for role in ("r_search", "r_hidden", "r_trigger", "r_load"):
+        if not refs[role]["base"].startswith("ours:"):
+            raise ValueError("TP4's searched and scripted references are on bases of ours")
+    flags = [a.get("flags", 0) for a in quests["q_search"]["aliases"]]
+    if [a["id"] for a in quests["q_search"]["aliases"]] != [0, 1, 2, 3] or flags != [2, 2, 2, 0x82]:
+        raise ValueError("q_search is not the four optional searched aliases TP4 reads")
+    ids = [placed[r]["id"] for r in ("r_multi_a", "r_multi_b", "r_multi_c")]
+    if ids != sorted(ids) or not refs["r_hidden"].get("disabled"):
+        raise ValueError("the searched references are not as TP4 reads them")
+    st = [s for s in quests["q_item"]["stages"] if s["stage"] == 10][0]
+    values = [float(e["conditions"][0]["value"]) for e in st["entries"]]
+    if values != [5.0, 0.0, 7.0]:
+        raise ValueError("q_item's stage 10 is not [5, 0, 7] on the global")
+    t = refs["r_trigger"]
+    inside = dict(x=512, y=0)
+    if any(abs(inside[a] - t["position"][k]) >= t["primitive"]["bounds"][k] for k, a in enumerate("xy")):
+        raise ValueError("G17's inside point is not inside the trigger box")
+    return dict(multi=["r_multi_a", "r_multi_b", "r_multi_c"], item_entries=3, item_holds=1)
 
 
 def tp2_digest():
@@ -302,8 +367,24 @@ def tp3_digest():
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def lab5_digest():
+    """SHA-256 of the quest lab version 5's design (TP4): its pins, the gates, the groups' constants and rules."""
+    text = json.dumps(dict(version=LAB5_VERSION, tp4=TP4_VERSION, parts=LAB5_PARTS, plugin=LAB5_PLUGIN_SHA256,
+                           case=LAB5_CASE_SHA256, writer=LAB5_WRITER_COMMIT, floor=FLOOR_TOP, rest=REST_TOLERANCE,
+                           still=STILL_TOLERANCE, stand_ms=STAND_MS, position=POSITION_TOLERANCE, traces=TRACES,
+                           references=LAB5_REFERENCES, quests=LAB5_QUESTS, globals=LAB5_GLOBALS, moves=G17_MOVES,
+                           extent=LAB_EXTENT, rules=TP4_RULES,
+                           gated=["player", "height", "forms", "refs", "disabled", "quests", "globals"]),
+                      sort_keys=True)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 def protocol_of(part, lab=1):
     """(path, SHA-256) of the protocol fixed for a part on a lab version."""
+    if part in TP4_PARTS or lab == 5:
+        if lab != 5:
+            raise ValueError("TP4 runs on the quest lab version 5 only (docs/tp4-preregistration.md)")
+        return TP4_PROTOCOL, TP4_PROTOCOL_SHA256
     if part in TP3_PARTS:
         if lab != 4:
             raise ValueError("TP3 runs on the quest lab version 4 only (docs/tp3-preregistration.md)")
@@ -316,6 +397,8 @@ def protocol_of(part, lab=1):
 
 
 def version_of(part, lab=1):
+    if lab == 5:
+        return 400 + TP4_VERSION      # 401: TP4, the pre-registered run on lab version 5
     if part in TP3_PARTS:
         return 300 + TP3_VERSION      # 301: TP3, the pre-registered run on lab version 4
     if lab == 4:
@@ -326,6 +409,8 @@ def version_of(part, lab=1):
 
 
 def digest_of(part, lab=1):
+    if lab == 5:
+        return lab5_digest()
     if part in TP3_PARTS:
         return tp3_digest()
     if lab == 4:
@@ -449,10 +534,10 @@ def cell_check(b):
     for role in b.inputs.get("ref_roles", REFERENCES):
         b.call("RefInfo", [b.plugin, b.id(role)], question="ref", role=role)
     b.flush()
-    for role in QUESTS:
+    for role in b.inputs.get("quests", QUESTS):
         b.call("Running", [b.plugin, b.id(role)], question="running", role=role, phase="cell")
     b.flush()
-    for role in GLOBAL_DEFAULTS:
+    for role in b.inputs.get("global_defaults", GLOBAL_DEFAULTS):
         b.call("GlobalValue", [b.plugin, b.id(role)], question="global", role=role, phase="cell")
     b.flush()
     b.call("Mark", [], question="cellcheck")
@@ -598,13 +683,67 @@ def part_2(b):
             objective(b, index, action, value, "g14", group="G14", step=step)
 
 
+def part_4(b):
+    """TP4 (docs/tp4-preregistration.md), on lab version 5. G17's OnLoad and OnCellAttach of r_load come at the cell's
+    load, before any drive (the analysis reads them there)."""
+    q = lambda role: b.id(role)
+    # G15: q_search started by the probe (its four aliases read in the same call), then each alias read again.
+    b.drive("start", group="G15")
+    b.call("StartQuest", [b.plugin, q("q_search"), 0, 0, 4], question="startcall", group="G15", quest="q_search")
+    b.flush(WAIT_PER_ROUND)
+    for alias in range(4):
+        b.call("AliasRef", [b.plugin, q("q_search"), alias], question="aliasref", group="G15", alias=alias)
+    b.flush()
+    # G16: q_flags started (alias 0 forced to r_marker), then stages 10 (0x02), 20 (0x10) and 30 (no flag).
+    b.reset("G16", "q_flags")
+    b.call("AliasRef", [b.plugin, q("q_flags"), 0], question="aliasref", group="G16", alias=0)
+    b.flush()
+    for stage in (10, 20, 30):
+        b.stage("G16", "q_flags", stage)
+    # G17: q_trig started (its alias holds the trigger box), then the player into the box, out, and back.
+    b.reset("G17", "q_trig")
+    b.call("AliasRef", [b.plugin, q("q_trig"), 0], question="aliasref", group="G17", alias=0)
+    b.flush()
+    for n, move in enumerate(G17_MOVES):
+        b.console(*[f"player.setpos {axis} {value}" for axis, value in move], group="G17", move=n)
+        b.call("Player", [], question="moved", group="G17", move=n)
+        b.flush()
+    # G18: q_stop started and its stage 10 set; Start on it while it runs; then stopped. Then Start on q_required,
+    # whose required alias nothing fills.
+    # A mark before the reset and the stop: the quest's start and stop events may come before or after the probe's
+    # own line, and the analysis reads them from the mark's drive and the action's.
+    b.drive("drive", group="G18", case="init")
+    b.reset("G18", "q_stop")
+    b.stage("G18", "q_stop", 10)
+    b.drive("start", group="G18", case="running")
+    b.call("StartQuest", [b.plugin, q("q_stop"), 0, 0, 0], question="startcall", group="G18", case="running")
+    b.flush(WAIT_PER_ROUND)
+    b.read_quest("G18", "q_stop", 10, phase="after_start")
+    b.drive("drive", group="G18", case="shutdown")
+    b.stop("G18", "q_stop")
+    b.read_quest("G18", "q_stop", 10, phase="stopped")
+    b.drive("start", group="G18", case="required")
+    b.call("StartQuest", [b.plugin, q("q_required"), 0, 0, 1], question="startcall", group="G18", case="required")
+    b.flush(WAIT_PER_ROUND)
+    b.call("Running", [b.plugin, q("q_required")], question="running", group="G18", quest="q_required",
+           phase="required")
+    b.flush()
+    # G19: q_item started, then stage 10 (entries on the global == 5, == 0, == 7; the global stays 0).
+    b.reset("G19", "q_item")
+    b.stage("G19", "q_item", 10)
+
+
 def steps(part, inputs, log):
     """(steps, reads) of one part."""
     if part not in PARTS:
-        raise ValueError("TP part is 0, 1, 2 or 3")
+        raise ValueError("TP part is 0, 1, 2, 3 or 4")
     if part in TP3_PARTS and inputs.get("lab", 1) != 4:
         raise ValueError("TP3 runs on the quest lab version 4 only (docs/tp3-preregistration.md)")
-    if inputs.get("lab", 1) >= 2 and part not in (LAB4_PARTS if inputs.get("lab") == 4 else LAB2_PARTS):
+    if part in TP4_PARTS and inputs.get("lab", 1) != 5:
+        raise ValueError("TP4 runs on the quest lab version 5 only (docs/tp4-preregistration.md)")
+    if inputs.get("lab") == 5 and part not in LAB5_PARTS:
+        raise ValueError("the quest lab version 5 runs parts 0 and 4 (docs/tp4-preregistration.md)")
+    if inputs.get("lab", 1) in (2, 4) and part not in (LAB4_PARTS if inputs.get("lab") == 4 else LAB2_PARTS):
         raise ValueError("the quest lab versions 2 and 4 run parts 0 and 2, and version 4 part 3 (docs/tp4-protocol.md, "
                          "docs/tp10-protocol.md, docs/tp3-preregistration.md)")
     b = _Builder(inputs, log)
@@ -616,6 +755,8 @@ def steps(part, inputs, log):
         part_1(b)
     elif part == "2":
         part_2(b)
+    elif part == "4":
+        part_4(b)
     else:
         part_1(b)       # TP3: part 1's groups, then part 2's, in one launch
         part_2(b)
@@ -638,6 +779,9 @@ SAFE = ("open", "mark", "player", "formkind", "refinfo", "running", "stage", "st
         "questround", "stageset", "questreset", "queststop", "startquest", "activateref", "aliasref", "objective",
         "setcount", "settle", "questproperty", "queststate", "aliascollection")
 SAFE_CONSOLE = re.compile(r"(?:player\.aps osp_hits|coc ospqlroom|setstage ospql[a-z]+ [0-9]{1,3}|startquest ospql[a-z]+)")
+# Lab version 5 only (TP4's G17): the player moved on the floor of our cell, one axis (x or y) at a time, to a
+# whole-number coordinate within the floor's extent.
+SAFE_MOVE = re.compile(r"player\.setpos ([xy]) (-?[0-9]{1,4})")
 
 
 def safety(step_list, inputs=None):
@@ -652,6 +796,11 @@ def safety(step_list, inputs=None):
         for c in s.get("commands", []):
             low = c.casefold()
             if low == "ospsnap" or SAFE_CONSOLE.fullmatch(low):
+                continue
+            move = SAFE_MOVE.fullmatch(low)
+            if move:
+                if (inputs or {}).get("lab") != 5 or abs(int(move.group(2))) > LAB_EXTENT:
+                    out.append(f"step {n}: a move TP allows only on the quest lab version 5, within its floor")
                 continue
             m = PROBE_CALL.fullmatch(low)
             if not m:
@@ -674,7 +823,7 @@ def describe(inputs):
     """Counts of the design (no names): reads, batches and the expected minutes with the per-batch overhead."""
     out = {}
     lab = inputs.get("lab", 1)
-    for p in (LAB4_PARTS if lab == 4 else LAB2_PARTS if lab >= 2 else TP1_PARTS + TP2_PARTS):
+    for p in (LAB5_PARTS if lab == 5 else LAB4_PARTS if lab == 4 else LAB2_PARTS if lab >= 2 else TP1_PARTS + TP2_PARTS):
         st, reads = steps(p, inputs, "osp_" + "0" * 32)
         batches = sum(1 for s in st if "commands" in s)
         out[p] = dict(reads=len(reads), batches=batches, wait_minutes=math.ceil(wait_seconds(st) / 60),

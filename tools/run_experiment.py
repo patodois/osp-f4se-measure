@@ -1489,7 +1489,7 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
         # (tt_design.py), the cell check plugin's (tc_design.py) or the quest lab's.
         other={tw_design.PLUGIN_FILE:tw_design,tt_design.PLUGIN_FILE:tt_design,**{f:tc_design for f in tc_design.GIVEN_FILES}}.get(info["file"])
         if (getattr(other,"ALL_PARTS",other.PARTS) if other else tp_design.PARTS).count(part)!=1:
-            raise ValueError("TP: part W runs the walk gym, part T the talk stage, parts C and B the cell check plugin, part S the split's seventh room, parts 0 to 3 the quest lab")
+            raise ValueError("TP: part W runs the walk gym, part T the talk stage, parts C and B the cell check plugin, part S the split's seventh room, parts 0 to 4 the quest lab")
         walk=other is not None   # a design of its own module (not the quest lab's)
         if walk:
             # Part B (the bisection, docs/tp11-protocol.md) loads five more test plugins of ours, named and pinned by
@@ -1521,7 +1521,7 @@ def prepare_plan(args, *, validation=False, mode=None, save=None):
             scripts.append(dict(script=script,pex=str(compiled),pex_sha256=hashlib.sha256(compiled.read_bytes()).hexdigest()))
         rows=inputs.get("plugins") if walk else None
         test_plan=dict(plugins=[dict(file=info["file"],sha256=info["sha256"],bytes=info["bytes"],case_sha256=info["case_sha256"],
-                                     writer_commit=inputs.get("writer_commit",other.WRITER_COMMIT) if walk else {1:tp_design.WRITER_COMMIT,2:tp_design.LAB2_WRITER_COMMIT,4:tp_design.LAB4_WRITER_COMMIT}[inputs["lab"]])]
+                                     writer_commit=inputs.get("writer_commit",other.WRITER_COMMIT) if walk else {1:tp_design.WRITER_COMMIT,2:tp_design.LAB2_WRITER_COMMIT,4:tp_design.LAB4_WRITER_COMMIT,5:tp_design.LAB5_WRITER_COMMIT}[inputs["lab"]])]
                                if not rows else [{k:r[k] for k in ("file","sha256","bytes","case_sha256","writer_commit")} for r in rows],
                        plugin_path=info["path"],
                        **({"plugin_paths":[str(Path(info["path"]).parent/r["file"]) for r in rows]} if rows else {}),mod_index=inputs["mod_index"],scripts=scripts,plugins_txt=str(plugins_txt),
@@ -2550,7 +2550,7 @@ def main(argv=None):
     parser.add_argument("--test-plugin-index",type=int,help="test profile: the plugin's expected load-order index (the count of the game's own full plugins; parts B and S: the first of their test plugins)")
     parser.add_argument("--plugins-txt",type=Path,help="the user's plugin list (default on Windows: plugins.txt in %%LOCALAPPDATA%%\\Fallout4)")
     parser.add_argument("--test-profile-baseline",action="store_true",help="record the plugin list's SHA-256 as the measurement state (build/test-profile/baseline.json); refused when a test file of ours is present")
-    parser.add_argument("--tp-part",choices=("0","1","2","3","W","T","C","B","S"),default="0",help="TP: part 0 (the smoke cell), 1 (the quest lab, first measurement), 2 (TP2: aliases, objectives, properties, functions 56, 72 and 47), 3 (TP3: the quest lab's pre-registered run on its version 4, G1 to G14), W (the walk gym: placements and rest heights), T (the talk stage: a smoke of its actor, hello, scenes and greeting), C (the cell check plugin: why the player does not rest), B (the bisection: six test plugins from the walk gym to the cell check plugin, the given one last) or S (the split: the walk gym and seven rooms, each with one group of the gym's references, the seventh given and last); docs/tp.md")
+    parser.add_argument("--tp-part",choices=("0","1","2","3","4","W","T","C","B","S"),default="0",help="TP: part 0 (the smoke cell), 1 (the quest lab, first measurement), 2 (TP2: aliases, objectives, properties, functions 56, 72 and 47), 3 (TP3: the quest lab's pre-registered run on its version 4, G1 to G14), 4 (TP4: the quest lab's pre-registered run on its version 5, G15 to G19), W (the walk gym: placements and rest heights), T (the talk stage: a smoke of its actor, hello, scenes and greeting), C (the cell check plugin: why the player does not rest), B (the bisection: six test plugins from the walk gym to the cell check plugin, the given one last) or S (the split: the walk gym and seven rooms, each with one group of the gym's references, the seventh given and last); docs/tp.md")
     parser.add_argument("--recover",type=Path,help="restore originals journal; no launch/signals")
     args=parser.parse_args(argv)
     try:
